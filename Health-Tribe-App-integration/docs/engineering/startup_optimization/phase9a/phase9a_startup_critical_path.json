@@ -1,0 +1,525 @@
+{
+  "cold_start_n10": {
+    "am_total_time_ms": {
+      "n": 10,
+      "min": 1794,
+      "p50": 1860.0,
+      "mean": 2083.9,
+      "p90": 2301.6,
+      "max": 3675,
+      "stddev": 571.94
+    },
+    "first_flutter_frame_ms": {
+      "n": 10,
+      "min": 142,
+      "p50": 149.0,
+      "mean": 165.6,
+      "p90": 181.9,
+      "max": 289,
+      "stddev": 44.4
+    },
+    "first_raster_frame_ms": {
+      "n": 10,
+      "min": 155,
+      "p50": 161.5,
+      "mean": 181.3,
+      "p90": 206.1,
+      "max": 324,
+      "stddev": 51.7
+    },
+    "secure_prewarm_start_ms": {
+      "n": 10,
+      "min": 119,
+      "p50": 123.5,
+      "mean": 140,
+      "p90": 157.3,
+      "max": 259,
+      "stddev": 42.88
+    },
+    "secure_prewarm_done_ms": {
+      "n": 10,
+      "min": 859,
+      "p50": 956.5,
+      "mean": 1041.6,
+      "p90": 1164.1,
+      "max": 1714,
+      "stddev": 254.06
+    },
+    "secure_storage_ready_ms": {
+      "n": 10,
+      "min": 1779,
+      "p50": 2038.5,
+      "mean": 2158.2,
+      "p90": 2474.5,
+      "max": 3217,
+      "stddev": 409.48
+    },
+    "session_restore_done_ms": {
+      "n": 10,
+      "min": 1780,
+      "p50": 2039.5,
+      "mean": 2158.8,
+      "p90": 2475.4,
+      "max": 3217,
+      "stddev": 409.35
+    },
+    "auth_restore_cache_start_ms": {
+      "n": 10,
+      "min": 1795,
+      "p50": 2058.5,
+      "mean": 2177.2,
+      "p90": 2495.3,
+      "max": 3236,
+      "stddev": 410.26
+    },
+    "auth_restore_cache_done_ms": {
+      "n": 10,
+      "min": 2170,
+      "p50": 2491.5,
+      "mean": 2608.9,
+      "p90": 3002.1,
+      "max": 3732,
+      "stddev": 449.85
+    },
+    "profile_ready_ms": {
+      "n": 10,
+      "min": 2176,
+      "p50": 2506.5,
+      "mean": 2620.1,
+      "p90": 3010.1,
+      "max": 3749,
+      "stddev": 452.03
+    },
+    "onboarding_snapshot_resolved_ms": {
+      "n": 10,
+      "min": 2644,
+      "p50": 3033.0,
+      "mean": 3139.2,
+      "p90": 3612.2,
+      "max": 4199,
+      "stddev": 450.42
+    },
+    "bottom_nav_ready_ms": {
+      "n": 10,
+      "min": 2644,
+      "p50": 3033.5,
+      "mean": 3139.6,
+      "p90": 3612.3,
+      "max": 4200,
+      "stddev": 450.57
+    },
+    "discover_mount_ms": {
+      "n": 10,
+      "min": 2646,
+      "p50": 3035.0,
+      "mean": 3140.8,
+      "p90": 3613.2,
+      "max": 4200,
+      "stddev": 450.03
+    },
+    "discovery_filters_ready_ms": {
+      "n": 10,
+      "min": 2961,
+      "p50": 3330.5,
+      "mean": 3444,
+      "p90": 3970.8,
+      "max": 4662,
+      "stddev": 501.37
+    },
+    "discover_first_useful_content_ms": {
+      "n": 10,
+      "min": 3289,
+      "p50": 3662.5,
+      "mean": 3815.8,
+      "p90": 4313.0,
+      "max": 5132,
+      "stddev": 533.08
+    },
+    "discover_interactive_ms": {
+      "n": 10,
+      "min": 3303,
+      "p50": 3680.5,
+      "mean": 3832.6,
+      "p90": 4327.0,
+      "max": 5146,
+      "stddev": 531.64
+    },
+    "startup_api_count": {
+      "n": 10,
+      "min": 11,
+      "p50": 11.0,
+      "mean": 11.4,
+      "p90": 12.0,
+      "max": 12,
+      "stddev": 0.52
+    },
+    "push_register_count": {
+      "n": 10,
+      "min": 0,
+      "p50": 0.0,
+      "mean": 0.4,
+      "p90": 1.0,
+      "max": 1,
+      "stddev": 0.52
+    },
+    "actual_interval_peak_concurrency": {
+      "n": 10,
+      "min": 3,
+      "p50": 3.5,
+      "mean": 3.6,
+      "p90": 4.1,
+      "max": 5,
+      "stddev": 0.7
+    }
+  },
+  "warm_resume_n10": {
+    "am_total_time_ms": {
+      "n": 10,
+      "min": 220,
+      "p50": 241.5,
+      "mean": 257.1,
+      "p90": 297.3,
+      "max": 336,
+      "stddev": 35.34
+    },
+    "api_calls_on_resume": {
+      "n": 10,
+      "min": 0,
+      "p50": 0.0,
+      "mean": 0.2,
+      "p90": 0.2,
+      "max": 2,
+      "stddev": 0.63
+    }
+  },
+  "representative_http_run1": [
+    {
+      "id": 1,
+      "method": "GET",
+      "path": "/api/v1/challenges",
+      "start_ms": 3237,
+      "dur_ms": 380,
+      "status": 404,
+      "cache_hit": false,
+      "source": "dio_error",
+      "reported_inflight": 1,
+      "reported_peak": 3
+    },
+    {
+      "id": 2,
+      "method": "GET",
+      "path": "/api/v1/challenges",
+      "start_ms": 3238,
+      "dur_ms": 388,
+      "status": 404,
+      "cache_hit": false,
+      "source": "dio_error",
+      "reported_inflight": 2,
+      "reported_peak": 3
+    },
+    {
+      "id": 3,
+      "method": "GET",
+      "path": "/api/challenges-v2/official/available",
+      "start_ms": 3293,
+      "dur_ms": 334,
+      "status": 200,
+      "cache_hit": false,
+      "source": "dio",
+      "reported_inflight": 3,
+      "reported_peak": 3
+    },
+    {
+      "id": 4,
+      "method": "GET",
+      "path": "/api/v1/challenges/enrollments",
+      "start_ms": 3622,
+      "dur_ms": 276,
+      "status": 404,
+      "cache_hit": false,
+      "source": "dio_error",
+      "reported_inflight": 3,
+      "reported_peak": 3
+    },
+    {
+      "id": 5,
+      "method": "GET",
+      "path": "/api/v1/challenges/enrollments",
+      "start_ms": 3630,
+      "dur_ms": 268,
+      "status": 404,
+      "cache_hit": false,
+      "source": "dio_error",
+      "reported_inflight": 2,
+      "reported_peak": 3
+    },
+    {
+      "id": 6,
+      "method": "GET",
+      "path": "/api/v1/me/onboarding",
+      "start_ms": 4196,
+      "dur_ms": 184,
+      "status": 200,
+      "cache_hit": false,
+      "source": "api_service",
+      "reported_inflight": 1,
+      "reported_peak": 3
+    },
+    {
+      "id": 7,
+      "method": "GET",
+      "path": "/api/config/features",
+      "start_ms": 4235,
+      "dur_ms": 149,
+      "status": 404,
+      "cache_hit": false,
+      "source": "api_service",
+      "reported_inflight": 2,
+      "reported_peak": 4
+    },
+    {
+      "id": 9,
+      "method": "GET",
+      "path": "/api/v1/me/tribe-matches",
+      "start_ms": 4381,
+      "dur_ms": 280,
+      "status": 404,
+      "cache_hit": false,
+      "source": "api_service",
+      "reported_inflight": 3,
+      "reported_peak": 4
+    },
+    {
+      "id": 8,
+      "method": "GET",
+      "path": "/api/discovery/filters",
+      "start_ms": 4325,
+      "dur_ms": 336,
+      "status": 200,
+      "cache_hit": false,
+      "source": "dio",
+      "reported_inflight": 3,
+      "reported_peak": 4
+    },
+    {
+      "id": 10,
+      "method": "GET",
+      "path": "/api/tribes/me",
+      "start_ms": 4381,
+      "dur_ms": 497,
+      "status": 200,
+      "cache_hit": false,
+      "source": "api_service",
+      "reported_inflight": 4,
+      "reported_peak": 4
+    },
+    {
+      "id": 11,
+      "method": "GET",
+      "path": "/api/discovery/filters/6fe1f64a-d745-4a0a-903e-edf5678ba796/content",
+      "start_ms": 4663,
+      "dur_ms": 469,
+      "status": 200,
+      "cache_hit": false,
+      "source": "dio",
+      "reported_inflight": 2,
+      "reported_peak": 4
+    }
+  ],
+  "frame_batches": [
+    {
+      "batch": 1,
+      "ui_p50": 1.66,
+      "ui_p90": 2.86,
+      "ui_max": 22.35,
+      "raster_p50": 11.24,
+      "raster_p90": 22.51,
+      "raster_max": 38.51,
+      "ui_missed16": 2,
+      "raster_missed16": 18,
+      "total_missed16": 27
+    },
+    {
+      "batch": 2,
+      "ui_p50": 2.12,
+      "ui_p90": 2.79,
+      "ui_max": 2.94,
+      "raster_p50": 16.59,
+      "raster_p90": 20.66,
+      "raster_max": 21.71,
+      "ui_missed16": 0,
+      "raster_missed16": 27,
+      "total_missed16": 34
+    },
+    {
+      "batch": 3,
+      "ui_p50": 1.97,
+      "ui_p90": 2.25,
+      "ui_max": 2.38,
+      "raster_p50": 10.9,
+      "raster_p90": 14.92,
+      "raster_max": 15.95,
+      "ui_missed16": 0,
+      "raster_missed16": 0,
+      "total_missed16": 21
+    },
+    {
+      "batch": 4,
+      "ui_p50": 1.93,
+      "ui_p90": 2.25,
+      "ui_max": 2.43,
+      "raster_p50": 10.22,
+      "raster_p90": 14.52,
+      "raster_max": 16.1,
+      "ui_missed16": 0,
+      "raster_missed16": 0,
+      "total_missed16": 14
+    },
+    {
+      "batch": 5,
+      "ui_p50": 1.9,
+      "ui_p90": 2.28,
+      "ui_max": 2.41,
+      "raster_p50": 10.3,
+      "raster_p90": 15.45,
+      "raster_max": 17.81,
+      "ui_missed16": 0,
+      "raster_missed16": 1,
+      "total_missed16": 14
+    },
+    {
+      "batch": 6,
+      "ui_p50": 2.06,
+      "ui_p90": 2.38,
+      "ui_max": 4.09,
+      "raster_p50": 9.75,
+      "raster_p90": 13.7,
+      "raster_max": 15.46,
+      "ui_missed16": 0,
+      "raster_missed16": 0,
+      "total_missed16": 4
+    },
+    {
+      "batch": 7,
+      "ui_p50": 2.05,
+      "ui_p90": 2.31,
+      "ui_max": 4.33,
+      "raster_p50": 9.86,
+      "raster_p90": 12.72,
+      "raster_max": 14.35,
+      "ui_missed16": 0,
+      "raster_missed16": 0,
+      "total_missed16": 1
+    },
+    {
+      "batch": 8,
+      "ui_p50": 1.6,
+      "ui_p90": 2.22,
+      "ui_max": 2.58,
+      "raster_p50": 15.9,
+      "raster_p90": 20.46,
+      "raster_max": 22.04,
+      "ui_missed16": 0,
+      "raster_missed16": 22,
+      "total_missed16": 44
+    },
+    {
+      "batch": 9,
+      "ui_p50": 1.37,
+      "ui_p90": 1.72,
+      "ui_max": 3.66,
+      "raster_p50": 7.62,
+      "raster_p90": 9.55,
+      "raster_max": 21.15,
+      "ui_missed16": 0,
+      "raster_missed16": 1,
+      "total_missed16": 1
+    },
+    {
+      "batch": 10,
+      "ui_p50": 1.33,
+      "ui_p90": 1.62,
+      "ui_max": 2.66,
+      "raster_p50": 8.0,
+      "raster_p90": 10.95,
+      "raster_max": 13.96,
+      "ui_missed16": 0,
+      "raster_missed16": 0,
+      "total_missed16": 0
+    },
+    {
+      "batch": 11,
+      "ui_p50": 1.36,
+      "ui_p90": 1.75,
+      "ui_max": 13.05,
+      "raster_p50": 8.15,
+      "raster_p90": 9.97,
+      "raster_max": 41.12,
+      "ui_missed16": 0,
+      "raster_missed16": 5,
+      "total_missed16": 7
+    },
+    {
+      "batch": 12,
+      "ui_p50": 1.64,
+      "ui_p90": 2.06,
+      "ui_max": 22.93,
+      "raster_p50": 4.99,
+      "raster_p90": 6.09,
+      "raster_max": 15.83,
+      "ui_missed16": 1,
+      "raster_missed16": 0,
+      "total_missed16": 1
+    }
+  ],
+  "memory_stages": [
+    {
+      "stage": "INITIAL_STARTUP",
+      "pss_kb": 257290,
+      "rss_kb": 371120,
+      "native_kb": 21296,
+      "dalvik_kb": 14388,
+      "graphics_kb": 32276
+    },
+    {
+      "stage": "DISCOVER_ENTRY",
+      "pss_kb": 267709,
+      "rss_kb": 385260,
+      "native_kb": 28664,
+      "dalvik_kb": 15308,
+      "graphics_kb": 35808
+    },
+    {
+      "stage": "AFTER_EXTENDED_SCROLL",
+      "pss_kb": 265629,
+      "rss_kb": 383352,
+      "native_kb": 29316,
+      "dalvik_kb": 12240,
+      "graphics_kb": 36464
+    },
+    {
+      "stage": "AFTER_10_FILTER_SWITCHES",
+      "pss_kb": 274845,
+      "rss_kb": 404076,
+      "native_kb": 33800,
+      "dalvik_kb": 12296,
+      "graphics_kb": 36896
+    },
+    {
+      "stage": "AFTER_BOTTOM_NAV_SWITCHES",
+      "pss_kb": 262745,
+      "rss_kb": 392648,
+      "native_kb": 33228,
+      "dalvik_kb": 14228,
+      "graphics_kb": 6592
+    },
+    {
+      "stage": "AFTER_BG_RESUME",
+      "pss_kb": 286123,
+      "rss_kb": 416136,
+      "native_kb": 34428,
+      "dalvik_kb": 13524,
+      "graphics_kb": 41552
+    }
+  ]
+}

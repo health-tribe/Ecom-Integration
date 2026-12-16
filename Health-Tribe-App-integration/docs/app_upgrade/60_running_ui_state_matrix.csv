@@ -1,0 +1,30 @@
+state_id,category,trigger_or_condition,current_ui_behaviour,target_ui_behaviour,source_location,status,backend_dependency
+ST-01,Loading,RunChallengePage._loaded == false,Centered CircularProgressIndicator,RunPanel skeleton placeholder cards,run_challenge_page.dart,IMPLEMENTED,None
+ST-02,Error,RunChallengePage._failed == true,Error text + Retry RunButton,Semantic error RunPanel + Retry RunButton,run_challenge_page.dart,IMPLEMENTED,None
+ST-03,Empty,No recorded runs in challenge,Empty timeline text ('Saved runs and photos appear here'),Illustrated SVG empty card (runKettlebellSvg),run_challenge_page.dart,IMPLEMENTED,None
+ST-04,Empty,No runs in selected day (_RunFeed),Plain text empty state,Illustrated SVG empty state + Start Run CTA,run_challenge_page.dart,IMPLEMENTED,None
+ST-05,Empty,No privacy zones configured,Plain text helper,Visual offset-circle preview placeholder,run_challenge_page.dart,IMPLEMENTED,None
+ST-06,Permission,RunLocationStatus.disabled,Banner on _ReadyPage + settings link,Warning banner + Open Location Settings + Retry check,run_challenge_page.dart,IMPLEMENTED,None
+ST-07,Permission,RunLocationStatus.denied,Requests OS permission or opens _RunPermissionPage,Pre-prompt rationale + OS permission request,run_challenge_page.dart,IMPLEMENTED,None
+ST-08,Permission,RunLocationStatus.settings (deniedForever),Opens _RunPermissionPage with 2-step guide,2-step guide + visual diagram (11808:2541),run_challenge_page.dart,IMPLEMENTED,None
+ST-09,Permission,RunLocationStatus.approximate,Opens _RunPermissionPage requiring precise location,2-step guide + precision circle diagram,run_challenge_page.dart,IMPLEMENTED,None
+ST-10,Permission,RunLocationStatus.ready,Ready to start run,Green GPS ready chip + destination/zone preview,run_challenge_page.dart,IMPLEMENTED,None
+ST-11,GPS_Session,RunState.idle / gpsReady,Title 'Starting GPS' while _tracker.busy,Clear 'Acquiring GPS...' pill with disabled Pause/Finish,run_tracking_page.dart,IMPLEMENTED,None
+ST-12,GPS_Session,RunState.running (no fix yet),'Acquiring GPS signal' in green panel,Neutral/amber acquiring status until first fix,run_tracking_page.dart,IMPLEMENTED,None
+ST-13,GPS_Session,RunState.running (waitingForMovement),'Checking movement' in green panel,Clear 'Checking movement' indicator,run_tracking_page.dart,IMPLEMENTED,None
+ST-14,GPS_Session,RunState.running (weak GPS >20m or >=10s),'Weak GPS signal' in green runMapColor panel,Amber warning banner (#FFF4AE / #904A00),run_tracking_page.dart,PARTIAL,None
+ST-15,GPS_Session,RunState.running (signal lost -> auto-pause),'GPS updates stopped...' + title 'Run paused',Amber/red paused banner + prominent Resume run CTA,run_tracking_page.dart,PARTIAL,None
+ST-16,GPS_Session,RunState.paused,Title 'Run paused' + Resume run button,Paused banner showing frozen elapsed time + segment notice,run_tracking_page.dart,IMPLEMENTED,None
+ST-17,GPS_Session,Privacy zone cleared (_clearedZone),Text 'You've cleared a privacy zone',Green checkmark banner matching 11808:2545,run_tracking_page.dart,IMPLEMENTED,None
+ST-18,GPS_Session,Destination geofence <=150m (_arrived),SnackBar + 'You reached your destination',SnackBar + persistent green arrival badge,run_tracking_page.dart,IMPLEMENTED,None
+ST-19,GPS_Session,Map visibility toggle (_showMapGeography),Toggles 'Line only' / 'Show map' (runSurface vs runMapColor),Preserve toggle; add subtle map grid when geography shown on non-iOS,run_tracking_page.dart / run_route_preview.dart,IMPLEMENTED,None
+ST-20,GPS_Session,Average stride unavailable,Displays '—' with 'Avg. stride (unavailable)',Keep unavailable state until session step/cadence sensor wired,run_tracking_page.dart,IMPLEMENTED,Session step/cadence sensor
+ST-21,GPS_Session,Finish < runMinimumSaveMeters,AlertDialog('Discard this run?'),Styled confirmation dialog with RunButton tokens,run_tracking_page.dart,IMPLEMENTED,None
+ST-22,GPS_Session,Finish >= runMinimumSaveMeters,Immediate _tracker.finish() on single tap,Optional confirm dialog / hold-to-end (founder confirm),run_tracking_page.dart,PARTIAL,None
+ST-23,Recovery,Interrupted draft detected (_draft != null),CTA changes to 'Resume run',Prominent recovery banner on dashboard + Resume/Discard option,run_challenge_page.dart,IMPLEMENTED,None
+ST-24,Offline_Sync,RunState.completed / pendingSync,Syncs silently via RunningSyncCoordinator,'Saved locally · Pending sync' chip on summary & history,running_sync_coordinator.dart,PARTIAL,RunningRepository
+ST-25,Offline_Sync,RunState.syncFailed,No visible retry banner in UI,'Sync failed' non-blocking banner with Retry Now button,running_sync_coordinator.dart,MISSING,RunningRepository
+ST-26,Offline_Sync,RunState.synced + validationStatus,No server validation pill in _RunFeed,'Synced' / 'Validation pending' / 'Validated' pill,running_repository.dart,MISSING,GET /api/v1/activity/running/{id}
+ST-27,Offline_Sync,RunState.rejected,No explanation shown in UI,'Activity not accepted' pill + reason from server,running_repository.dart,MISSING,RunReceipt validation reason
+ST-28,Sharing,RunVisibility.standard / statsOnly / privateOnly,3 radio options on _RunSharePage,Preserve 3 options + clear 'Save privately' vs 'Post to feed' CTAs,run_challenge_page.dart,IMPLEMENTED,StoryService
+ST-29,Account,walletAccountProvider != store.accountId,Auto-pauses tracker and pops RunTrackingPage,Preserve unchanged (critical account-isolation guard),run_tracking_page.dart,IMPLEMENTED,None

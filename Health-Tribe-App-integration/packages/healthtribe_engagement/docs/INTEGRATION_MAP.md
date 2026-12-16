@@ -1,0 +1,3 @@
+# Integration map (candidate interfaces, not verified filenames)
+
+Read-only discovery after standalone baseline: nutrition diary saved event (not scan), step sync authoritative local day, running finish idempotent completion, UCGE published challenge state/streak eligibility, wallet ledger/reward eligibility, own commerce cart revision and payment status, support case status, auth lifecycle and existing notification/router. Exact filenames and contracts must be collected from main repos later. Never connect directly to Shopify for user cart state. 1 Gold = 1000 Silver remains external; no conversion or ledger logic here.

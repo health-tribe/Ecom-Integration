@@ -1,0 +1,212 @@
+{
+  "AuthState": {
+    "source": "lib/features/auth/domain/auth_state.dart",
+    "kind": "sealed_class",
+    "values": [
+      "AuthUnknown",
+      "Unauthenticated(reason)",
+      "LockedBiometric(userId)",
+      "Authenticated(userId, expiresAt)",
+      "Refreshing(userId, expiresAt)"
+    ]
+  },
+  "OnboardingStage": {
+    "source": "lib/features/auth/presentation/auth_switch_gate.dart",
+    "kind": "enum",
+    "values": [
+      "goals",
+      "tribeSelection",
+      "home"
+    ]
+  },
+  "AccountLifecycleStatus": {
+    "source": "lib/features/account_lifecycle/models/account_lifecycle_status.dart",
+    "kind": "wire_string",
+    "values": [
+      "active",
+      "deactivated",
+      "deletion_pending",
+      "deletion_processing",
+      "deleted",
+      "erasure_complete"
+    ]
+  },
+  "ActivityStepSource": {
+    "source": "lib/core/services/activity_steps_service.dart",
+    "kind": "enum",
+    "values": [
+      "HEALTH_CONNECT",
+      "APPLE_HEALTHKIT"
+    ]
+  },
+  "NutritionMealType": {
+    "source": "lib/core/models/nutrition_model.dart",
+    "kind": "enum",
+    "values": [
+      "breakfast",
+      "lunch",
+      "dinner",
+      "snacks"
+    ]
+  },
+  "RunState": {
+    "source": "lib/features/challenges/services/run_challenge_store.dart",
+    "kind": "enum",
+    "values": [
+      "idle",
+      "gpsReady",
+      "running",
+      "paused",
+      "completed",
+      "pendingSync",
+      "synced",
+      "aborted",
+      "rejected",
+      "syncFailed"
+    ]
+  },
+  "RunningSyncPhase": {
+    "source": "lib/features/challenges/providers/running_sync_coordinator.dart",
+    "kind": "enum",
+    "values": [
+      "idle",
+      "waitingForInternet",
+      "syncing",
+      "waitingForRetry",
+      "authRequired",
+      "synced",
+      "validationPending",
+      "rejected",
+      "retryRequired"
+    ]
+  },
+  "WorkoutSessionStatus": {
+    "source": "lib/core/models/workout_session_model.dart",
+    "kind": "enum",
+    "values": [
+      "ACTIVE",
+      "PAUSED",
+      "COMPLETED",
+      "ABORTED"
+    ]
+  },
+  "OfficialChallengeStatus": {
+    "source": "lib/features/challenges/domain/models/official_challenge_models.dart",
+    "kind": "wire_string",
+    "values": [
+      "ONGOING",
+      "COMPLETED",
+      "ABORTED",
+      "EXPIRED"
+    ]
+  },
+  "OfficialEnrollmentStatus": {
+    "source": "lib/features/challenges/domain/models/official_challenge_models.dart",
+    "kind": "wire_string",
+    "values": [
+      "ACTIVE",
+      "COMPLETED",
+      "ABORTED"
+    ]
+  },
+  "OfficialDayStatus": {
+    "source": "lib/features/challenges/domain/models/official_challenge_models.dart",
+    "kind": "wire_string",
+    "values": [
+      "COMPLETED",
+      "MISSED",
+      "CURRENT",
+      "UPCOMING"
+    ]
+  },
+  "OfficialActivityStatus": {
+    "source": "lib/features/challenges/domain/models/official_challenge_models.dart",
+    "kind": "wire_string",
+    "values": [
+      "PENDING",
+      "COMPLETED"
+    ]
+  },
+  "OfficialRewardReversalStatus": {
+    "source": "lib/features/challenges/domain/models/official_challenge_models.dart",
+    "kind": "wire_string",
+    "values": [
+      "NONE",
+      "PENDING",
+      "REVERSED",
+      "PARTIAL"
+    ]
+  },
+  "ChallengeEnrollmentStatus_V1": {
+    "source": "lib/features/challenges/models/challenge_model.dart",
+    "kind": "enum",
+    "values": [
+      "active",
+      "completed",
+      "failed",
+      "abandoned"
+    ]
+  },
+  "ChallengeDayStatus_V1": {
+    "source": "lib/features/challenges/models/challenge_model.dart",
+    "kind": "enum",
+    "values": [
+      "completed",
+      "inProgress",
+      "missed",
+      "upcoming",
+      "unverified"
+    ]
+  },
+  "ClubChallengeLifecycleState": {
+    "source": "lib/features/rewards/models/club_dynamic_challenge.dart",
+    "kind": "enum",
+    "values": [
+      "locked",
+      "inProgress",
+      "claimable",
+      "claimed"
+    ]
+  },
+  "TribeLevel": {
+    "source": "lib/features/rewards/models/tribe_rewards_model.dart",
+    "kind": "enum",
+    "values": [
+      "beginner(0-199)",
+      "consistent(200-599)",
+      "achiever(600-1499)",
+      "tribeChampion(1500+)"
+    ]
+  },
+  "ProfileMembershipTier": {
+    "source": "lib/features/profile/domain/membership_state.dart",
+    "kind": "enum",
+    "values": [
+      "standard",
+      "silver",
+      "gold"
+    ]
+  },
+  "CheckoutStatus": {
+    "source": "lib/features/commerce/data/models/commerce_models.dart",
+    "kind": "enum",
+    "values": [
+      "requiresPayment",
+      "pending",
+      "confirmed",
+      "failed",
+      "cancelled",
+      "expired"
+    ]
+  },
+  "RazorpayOutcomeKind": {
+    "source": "lib/features/commerce/data/models/commerce_models.dart",
+    "kind": "enum",
+    "values": [
+      "success",
+      "failed",
+      "cancelled",
+      "pending"
+    ]
+  }
+}

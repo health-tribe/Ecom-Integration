@@ -1,0 +1,3183 @@
+{
+  "metadata": {
+    "version": "it06",
+    "description": "Complete exhaustive mapping matrix with 5 additional thoughts added to EVERY category. Total: 287 unique pathways.",
+    "author": "Yogi"
+  },
+  "database": [
+    {
+      "l0_id": "workspace",
+      "label": "Workspace",
+      "signals": [
+        {
+          "l1_id": "frustration",
+          "label": "Frustration",
+          "thoughts": [
+            {
+              "id": "ws_fr_1",
+              "text": "No matter how hard I try, nothing changes.",
+              "l3": {
+                "ground": "It feels stuck right now, and that’s tiring.",
+                "reframe": "Change often moves slowly and quietly before it shows.",
+                "release": "I can stop forcing outcomes and take one steady step.",
+                "take_action": "Do a 10-second straw-bubble rant into water, then message a teammate: 'Give me the tiniest next step in one line.' Start before they over-explain."
+              }
+            },
+            {
+              "id": "ws_fr_2",
+              "text": "I’m putting in effort, but it’s not being seen.",
+              "l3": {
+                "ground": "Feeling unseen after effort hurts.",
+                "reframe": "Not all work is recognised immediately.",
+                "release": "I don’t need constant validation to keep going.",
+                "take_action": "Run a 2-minute 'ugly draft' race with yourself: open the file, write the worst first version possible, then improve only line one."
+              }
+            },
+            {
+              "id": "ws_fr_3",
+              "text": "Why is everything harder than it needs to be?",
+              "l3": {
+                "ground": "This does feel unnecessarily difficult.",
+                "reframe": "Complexity doesn’t mean I’m doing something wrong.",
+                "release": "I can loosen my resistance to how things are today.",
+                "take_action": "Stand up, shake out your hands like you’re flinging printer demons away, then finish one task before opening any new tab."
+              }
+            },
+            {
+              "id": "ws_fr_4",
+              "text": "I keep fixing problems that shouldn’t exist.",
+              "l3": {
+                "ground": "Anyone would feel frustrated fixing avoidable issues.",
+                "reframe": "Broken systems are not a personal failure.",
+                "release": "I don’t have to carry this frustration alone.",
+                "take_action": "Drop a note in the team chat: 'What’s the cleanest workaround here?' Borrow speed instead of wrestling the whole system alone."
+              }
+            },
+            {
+              "id": "ws_fr_5",
+              "text": "This is not what I signed up for.",
+              "l3": {
+                "ground": "There’s disappointment here, and it’s valid.",
+                "reframe": "Roles and realities change over time.",
+                "release": "I can acknowledge the gap without burning out.",
+                "take_action": "Rename the task to something stupidly simple—'just send the thing'—and do only that part."
+              }
+            },
+            {
+              "id": "ws_fr_6",
+              "text": "I’m tired of repeating the same thing.",
+              "l3": {
+                "ground": "Repetition without progress is draining.",
+                "reframe": "Fatigue is a signal, not weakness.",
+                "release": "I can pause the push and reset my energy.",
+                "take_action": "Set a 6-minute timer and tell a colleague, 'Mini sprint with me?' Shared momentum beats solo sulking."
+              }
+            },
+            {
+              "id": "ws_fr_7",
+              "text": "They don’t listen anyway.",
+              "l3": {
+                "ground": "Feeling unheard naturally shuts energy down.",
+                "reframe": "Not being listened to doesn’t make me wrong.",
+                "release": "I can choose where my voice is worth spending.",
+                "take_action": "Use the 'one sentence only' rule: say your point once, in one line, then stop spending premium energy where nobody is listening."
+              }
+            },
+            {
+              "id": "ws_fr_8",
+              "text": "I’m stuck, and it’s draining me.",
+              "l3": {
+                "ground": "Being stuck takes a real emotional toll.",
+                "reframe": "Stuck is a state, not a life sentence.",
+                "release": "I can release the pressure to fix everything now.",
+                "take_action": "Change locations for 90 seconds—doorway, balcony, corridor—then come back and do just the starter move."
+              }
+            },
+            {
+              "id": "ws_fr_9",
+              "text": "The goalposts keep constantly shifting.",
+              "l3": {
+                "ground": "Hitting a moving target is objectively exhausting.",
+                "reframe": "Changing requirements are a project management issue, not my inability to deliver.",
+                "release": "I focus only on the target defined for today.",
+                "take_action": "Write today's moving goalpost on a sticky note. Circle only today's version and ignore every ghost version."
+              }
+            },
+            {
+              "id": "ws_fr_10",
+              "text": "I am being micro-managed over trivial details.",
+              "l3": {
+                "ground": "Lack of autonomy feels suffocating and breeds resentment.",
+                "reframe": "Micromanagement is usually about their own anxiety, not my competence.",
+                "release": "I detach my ego from their need to control.",
+                "take_action": "Turn micromanagement into a game: send one crisp update before they ask, then reclaim the rest of your brain for real work."
+              }
+            },
+            {
+              "id": "ws_fr_11",
+              "text": "These tools and systems are actively working against me.",
+              "l3": {
+                "ground": "Fighting with inefficient technology wastes valuable mental bandwidth.",
+                "reframe": "The system is flawed. I am doing the best I can within its constraints.",
+                "release": "I release the need for perfect efficiency in an imperfect system.",
+                "take_action": "Name the broken tool out loud like a cartoon villain, laugh once, then switch to backup mode instead of perfect mode."
+              }
+            },
+            {
+              "id": "ws_fr_12",
+              "text": "This meeting could have easily been an email.",
+              "l3": {
+                "ground": "Having my time wasted is highly irritating.",
+                "reframe": "Corporate inefficiency is a universal tax on time. It is annoying, but not a crisis.",
+                "release": "I reclaim my internal peace even while sitting in the room.",
+                "take_action": "During the useless meeting, privately make a 3-box list: decision, risk, owner. If none appear, mentally clock out and keep the best note only."
+              }
+            },
+            {
+              "id": "ws_fr_13",
+              "text": "The rules don't seem to apply equally to everyone.",
+              "l3": {
+                "ground": "Witnessing unfairness triggers a deep sense of injustice.",
+                "reframe": "Workplaces are inherently political. Focusing on others' unfair advantages only drains my own energy.",
+                "release": "I pull my focus away from their unearned breaks and back to my own path.",
+                "take_action": "Pick one unfair thing you cannot control and one move you can. Then invest exactly 100% in the second one."
+              }
+            }
+          ]
+        },
+        {
+          "l1_id": "burnout",
+          "label": "Burnout",
+          "thoughts": [
+            {
+              "id": "ws_bo_1",
+              "text": "I have nothing left to give, but they expect more.",
+              "l3": {
+                "ground": "My energy is genuinely depleted, and that is a biological fact.",
+                "reframe": "I cannot pour from an empty cup; resting is a requirement, not a reward.",
+                "release": "I release the guilt of stopping when my body and mind tell me to.",
+                "take_action": "Switch into 'power-save mode': close three tabs, silence pings for 12 minutes, and finish the smallest useful task with zero heroics."
+              }
+            },
+            {
+              "id": "ws_bo_2",
+              "text": "If I drop this, everything falls apart.",
+              "l3": {
+                "ground": "It feels like the entire weight of the project is on my shoulders.",
+                "reframe": "Systems are designed to have redundancies. If it breaks because I rest, the system is flawed, not me.",
+                "release": "I step back and let the pieces fall where they may today.",
+                "take_action": "Write 'not mine to carry' on a sticky note, put it near your screen, and remove one invisible burden from your list today."
+              }
+            },
+            {
+              "id": "ws_bo_3",
+              "text": "Taking a break will just put me further behind.",
+              "l3": {
+                "ground": "The anxiety of the backlog is making rest feel impossible.",
+                "reframe": "Working while exhausted creates mistakes. Rest is an investment in future efficiency.",
+                "release": "I detach from the timeline for the next hour to recalibrate.",
+                "take_action": "Take a one-minute screen fast: look at the farthest object you can see, then come back and do a boring admin task on autopilot."
+              }
+            },
+            {
+              "id": "ws_bo_4",
+              "text": "I can't look at another screen for another minute.",
+              "l3": {
+                "ground": "Sensory and digital fatigue is a real, physical exhaustion.",
+                "reframe": "My eyes and brain need analog reality to reset. This is a physiological limit.",
+                "release": "I grant myself the right to disconnect and stare at a blank wall.",
+                "take_action": "Text a teammate: 'My brain is toasted. What’s the lowest-IQ useful thing I can finish right now?' Then do only that."
+              }
+            },
+            {
+              "id": "ws_bo_5",
+              "text": "I am carrying the emotional labor for my whole team.",
+              "l3": {
+                "ground": "Being the unofficial therapist at work drains my core energy.",
+                "reframe": "I am contracted to do a job, not to regulate my colleagues' nervous systems.",
+                "release": "I set down the emotional baggage that does not belong to me.",
+                "take_action": "Put down one emotional backpack today—no pep talk, no smoothing, no fixing. Just let one person manage their own weather."
+              }
+            },
+            {
+              "id": "ws_bo_6",
+              "text": "The emails never stop, even on the weekend.",
+              "l3": {
+                "ground": "The lack of boundaries feels like a slow invasion of my life.",
+                "reframe": "Their choice to send an email on Saturday does not obligate me to reply on Saturday.",
+                "release": "I mute the notifications and enforce my right to off-hours.",
+                "take_action": "Make weekend-you impossible to reach for 20 minutes: mute, stretch, sip water, then do one clean closeout task."
+              }
+            },
+            {
+              "id": "ws_bo_7",
+              "text": "I am too tired to even care if I do a good job.",
+              "l3": {
+                "ground": "Apathy is the mind's last defense against total systemic collapse.",
+                "reframe": "Caring less right now is a survival strategy, not a sign of poor character.",
+                "release": "I allow myself to just do the bare minimum needed to survive today.",
+                "take_action": "Give yourself an official 'minimum viable employee' window: one essential deliverable, no gold-plating, no proving."
+              }
+            },
+            {
+              "id": "ws_bo_8",
+              "text": "Every time I finish a task, three more appear.",
+              "l3": {
+                "ground": "The hydra-like backlog creates a deep sense of defeat.",
+                "reframe": "The inbox is a river, not a bucket. It will always flow; I am just meant to stand in it for 8 hours.",
+                "release": "I release the need to reach 'inbox zero' to feel accomplished.",
+                "take_action": "Treat the backlog like airport announcements: hear it, don’t marry it. Pick one gate and walk there."
+              }
+            }
+          ]
+        },
+        {
+          "l1_id": "anxiety",
+          "label": "Anxiety",
+          "thoughts": [
+            {
+              "id": "ws_anx_1",
+              "text": "I'm going to be fired for this mistake.",
+              "l3": {
+                "ground": "The fear of losing my livelihood is intense and terrifying.",
+                "reframe": "One mistake rarely defines a career. It is an event, not a conclusion.",
+                "release": "I release catastrophic thinking and focus on the immediate next step to solve the issue.",
+                "take_action": "Before reacting, do a 'facts first' note with only three bullets: what happened, what matters, next move. No fortune-telling allowed."
+              }
+            },
+            {
+              "id": "ws_anx_2",
+              "text": "I have too much to do and not enough time.",
+              "l3": {
+                "ground": "The sheer volume of tasks is overwhelming my nervous system.",
+                "reframe": "I can only do one thing at a time. The rest must wait, and that is okay.",
+                "release": "I let go of the entire mountain and just look at the single rock in front of me.",
+                "take_action": "Convert the mountain into a menu: pick the easiest high-value bite and finish it before checking anything else."
+              }
+            },
+            {
+              "id": "ws_anx_3",
+              "text": "My 1:1 meeting tomorrow is definitely going to be bad news.",
+              "l3": {
+                "ground": "Anticipatory anxiety is causing a physical stress response.",
+                "reframe": "My brain is trying to predict danger to keep me safe, but it is inventing narratives without data.",
+                "release": "I pull myself out of tomorrow's fictional meeting and back into today.",
+                "take_action": "Write tomorrow’s scary meeting headline in the funniest possible way, then list one normal explanation beside it."
+              }
+            },
+            {
+              "id": "ws_anx_4",
+              "text": "I am going to freeze up during the presentation.",
+              "l3": {
+                "ground": "Performance anxiety is a very natural human reaction to being perceived.",
+                "reframe": "Even if I stumble, the audience is mostly focused on the information, not me.",
+                "release": "I give myself permission to be a little nervous; it means I care.",
+                "take_action": "Do a 30-second rehearsal where you purposely stumble once and keep going. Your nervous system needs proof that imperfect is survivable."
+              }
+            },
+            {
+              "id": "ws_anx_5",
+              "text": "I am expected to know this new software, but I'm lost.",
+              "l3": {
+                "ground": "The learning curve feels steep and dangerous.",
+                "reframe": "Nobody is born knowing software. Confusion is the first mandatory step of learning.",
+                "release": "I release the shame of being a beginner and ask for the tutorial.",
+                "take_action": "Ask one human, 'What’s the beginner version of this?' Fast clarity beats silent panic."
+              }
+            },
+            {
+              "id": "ws_anx_6",
+              "text": "If I miss this deadline, it will ruin everything.",
+              "l3": {
+                "ground": "The pressure of the clock feels like an impending disaster.",
+                "reframe": "Most deadlines are arbitrary corporate constructs, not life-or-death ticking clocks.",
+                "release": "I communicate clearly about what is possible and release the artificial panic.",
+                "take_action": "Replace deadline doom with one message: 'Here’s what’s done, what’s left, and the earliest realistic finish.' Clarity lowers panic fast."
+              }
+            },
+            {
+              "id": "ws_anx_7",
+              "text": "Every time Slack pings, my heart drops.",
+              "l3": {
+                "ground": "My nervous system has been conditioned to treat notifications as threats.",
+                "reframe": "A notification is just a digital tap on the shoulder. 99% of them are non-lethal.",
+                "release": "I take a slow breath before clicking, remembering I am safe.",
+                "take_action": "Every time Slack pings, touch the desk, relax your jaw, then say: 'message, not meteor.' Open it only after the exhale."
+              }
+            }
+          ]
+        },
+        {
+          "l1_id": "shame",
+          "label": "Shame",
+          "thoughts": [
+            {
+              "id": "ws_sh_1",
+              "text": "I asked a stupid question in front of everyone.",
+              "l3": {
+                "ground": "Public embarrassment is a sharp, burning sensation.",
+                "reframe": "Asking questions demonstrates engagement and courage. Everyone forgets quicker than I do.",
+                "release": "I release my ego bruise and forgive myself for learning.",
+                "take_action": "Ask one more question today on purpose—small, clean, confident. Tiny public courage rewires shame faster than hiding does."
+              }
+            },
+            {
+              "id": "ws_sh_2",
+              "text": "I am not as smart as my colleagues.",
+              "l3": {
+                "ground": "Comparison is making me feel small and unworthy of my seat.",
+                "reframe": "I bring a different, necessary perspective. Diversity of thought requires my unique brain.",
+                "release": "I release the need to be the smartest in the room to be valuable.",
+                "take_action": "Make an 'evidence file' with three things you solved this month. Read that before comparing yourself upward again."
+              }
+            },
+            {
+              "id": "ws_sh_3",
+              "text": "I made an embarrassing typo in a company-wide email.",
+              "l3": {
+                "ground": "The permanence of a written mistake feels highly exposing.",
+                "reframe": "Typos are proof of humanity, not proof of incompetence. People skim and move on.",
+                "release": "I laugh off the small error and release the need for perfect optics.",
+                "take_action": "Reply to the typo in your head with: 'Congrats, I’m human.' Then move on without performing a trial."
+              }
+            },
+            {
+              "id": "ws_sh_4",
+              "text": "I got reprimanded and feel like a child.",
+              "l3": {
+                "ground": "Being corrected by authority triggers deep, historical feelings of shame.",
+                "reframe": "Feedback at work is about a specific output, not my fundamental worth as a human being.",
+                "release": "I separate my identity from the task that needs correcting.",
+                "take_action": "After feedback, do one repair move immediately. Shame shrinks when action starts."
+              }
+            },
+            {
+              "id": "ws_sh_5",
+              "text": "I was passed over for a project I really wanted.",
+              "l3": {
+                "ground": "Rejection stings and makes me question my value.",
+                "reframe": "Resource allocation is based on many invisible variables. It is rarely a direct measure of my worth.",
+                "release": "I detach my self-esteem from their organizational choices.",
+                "take_action": "Turn the rejection into data: ask what the chosen project needed, then steal the criteria for your next shot."
+              }
+            },
+            {
+              "id": "ws_sh_6",
+              "text": "I don't know an acronym everyone else uses freely.",
+              "l3": {
+                "ground": "Feeling out of the loop brings up a fear of being exposed as a fraud.",
+                "reframe": "Corporate jargon is made up. Asking for a definition is a sign of confidence, not stupidity.",
+                "release": "I release the pressure to pretend I know everything.",
+                "take_action": "Say the acronym question with a straight face: 'Quick decode for me?' Mature people answer; insecure people judge."
+              }
+            },
+            {
+              "id": "ws_sh_7",
+              "text": "My presentation deck looked amateur compared to theirs.",
+              "l3": {
+                "ground": "Aesthetic comparison makes me feel unprofessional and exposed.",
+                "reframe": "Substance matters more than flash. I am here for my analysis, not my graphic design skills.",
+                "release": "I let go of the cosmetic comparison and stand by my actual work.",
+                "take_action": "Share the deck only after asking, 'Did it communicate?' not 'Did it look expensive?' Substance gets the last word."
+              }
+            }
+          ]
+        },
+        {
+          "l1_id": "helpless",
+          "label": "Helpless",
+          "thoughts": [
+            {
+              "id": "ws_hp_1",
+              "text": "Management makes decisions that ruin my work, and I can't stop it.",
+              "l3": {
+                "ground": "Having my work undone by forces above me is deeply demoralizing.",
+                "reframe": "My worth is in the quality of the work I produce, regardless of what happens to it afterward.",
+                "release": "I release attachment to the final outcome of the project.",
+                "take_action": "Keep a private 'my good work still counts' log. Systems can waste effort; you do not have to erase your own receipts."
+              }
+            },
+            {
+              "id": "ws_hp_2",
+              "text": "I have no control over my career trajectory here.",
+              "l3": {
+                "ground": "Feeling trapped in a dead-end brings a heavy sense of defeat.",
+                "reframe": "I may not control their promotions, but I entirely control my skill development.",
+                "release": "I take my power back by focusing on building my own resume, not their company.",
+                "take_action": "Spend 15 minutes upgrading one portable skill—portfolio, pitch, résumé line, artifact. That is real control."
+              }
+            },
+            {
+              "id": "ws_hp_3",
+              "text": "Another company reorg means starting from scratch again.",
+              "l3": {
+                "ground": "Constant instability creates a deep sense of futility.",
+                "reframe": "Reorgs are chaos out of my control. My ability to adapt is a portable skill I keep forever.",
+                "release": "I ride the wave of corporate chaos without trying to steer the ocean.",
+                "take_action": "When the reorg hits, make a 'same / changed / next' note. Chaos feels smaller when sorted."
+              }
+            },
+            {
+              "id": "ws_hp_4",
+              "text": "My toxic boss is entirely untouchable by HR.",
+              "l3": {
+                "ground": "Systemic failure to protect employees makes me feel trapped and powerless.",
+                "reframe": "I cannot fix a broken system, but I have the agency to plan my exit strategy.",
+                "release": "I shift from feeling like a victim to acting like a strategist.",
+                "take_action": "Start an exit strategy folder, even if you stay. Helplessness hates preparation."
+              }
+            },
+            {
+              "id": "ws_hp_5",
+              "text": "Budget cuts mean I can't do my job properly.",
+              "l3": {
+                "ground": "Being asked to build a house without bricks is an impossible position.",
+                "reframe": "I can only deliver what is reasonable with the resources provided. The shortfall is theirs, not mine.",
+                "release": "I absolve myself of the responsibility to perform miracles.",
+                "take_action": "Write the actual resource gap in one sentence and deliver to the right person. No miracle-performance beyond that sentence."
+              }
+            },
+            {
+              "id": "ws_hp_6",
+              "text": "Rigid corporate policies prevent any real innovation.",
+              "l3": {
+                "ground": "Red tape stifles creativity and makes me feel like a cog in a machine.",
+                "reframe": "This environment prioritizes safety over speed. I can save my best ideas for an environment that deserves them.",
+                "release": "I stop trying to force a square peg into a round hole.",
+                "take_action": "Save your best rebellious idea in a private note called 'for a room that deserves this.'"
+              }
+            },
+            {
+              "id": "ws_hp_7",
+              "text": "The industry is down, and I feel stuck in this specific role.",
+              "l3": {
+                "ground": "Macro-economic fears make me feel like a hostage to the market.",
+                "reframe": "Markets cycle. My core skills—thinking, communicating, solving—are transferrable across industries.",
+                "release": "I release the panic of the moment and trust my long-term adaptability.",
+                "take_action": "Translate market fear into one adaptability move: one outreach, one skill refresh, or one old contact ping."
+              }
+            }
+          ]
+        },
+        {
+          "l1_id": "fear",
+          "label": "Fear",
+          "thoughts": [
+            {
+              "id": "ws_fe_1",
+              "text": "I am afraid of getting negative feedback.",
+              "l3": {
+                "ground": "My nervous system anticipates feedback as a physical threat.",
+                "reframe": "Feedback is data about the work, not an indictment of my soul.",
+                "release": "I lower my defenses and choose to view critique as a tool, not a weapon.",
+                "take_action": "Book a 10-minute slot with your own fear: write the worst feedback, the likely feedback, and your reply to both."
+              }
+            },
+            {
+              "id": "ws_fe_2",
+              "text": "What if the company does layoffs?",
+              "l3": {
+                "ground": "Economic instability creates deep existential fear.",
+                "reframe": "Worrying about a layoff won't prevent it. My resilience is what will carry me through, no matter what.",
+                "release": "I release my grip on the unknown future and anchor myself in today's work.",
+                "take_action": "Top up your safety instead of spiraling: refresh résumé, review savings, or message one trusted contact. Fear needs structure."
+              }
+            },
+            {
+              "id": "ws_fe_3",
+              "text": "I'm terrified they will put me on a Performance Improvement Plan.",
+              "l3": {
+                "ground": "The threat to my job security makes me operate from pure panic.",
+                "reframe": "Operating in fear guarantees mistakes. The best defense is clear, calm execution of my daily tasks.",
+                "release": "I release the phantom threat and focus on doing good work today.",
+                "take_action": "Do today's work at 'clear and calm' speed, not panic speed. PIP fear loves frantic mistakes."
+              }
+            },
+            {
+              "id": "ws_fe_4",
+              "text": "AI or automation is going to replace my role soon.",
+              "l3": {
+                "ground": "Technological shifts create highly valid career anxiety.",
+                "reframe": "Tools change, but human judgment remains valuable. My ability to learn is my actual job security.",
+                "release": "I pivot my fear into curiosity and focus on adapting.",
+                "take_action": "Spend 12 minutes learning one adjacent AI tool instead of doom-scrolling replacement narratives."
+              }
+            },
+            {
+              "id": "ws_fe_5",
+              "text": "I am aging out of this fast-paced industry.",
+              "l3": {
+                "ground": "Ageism is a real prejudice that creates deep fear of obsolescence.",
+                "reframe": "Experience brings efficiency and wisdom that raw hustle cannot replicate.",
+                "release": "I anchor in the value of my experience and release the need to sprint like a junior.",
+                "take_action": "Use your experience like a cheat code: solve one thing the fast kids would overcomplicate, and notice it."
+              }
+            },
+            {
+              "id": "ws_fe_6",
+              "text": "If I speak up about this issue, they will retaliate.",
+              "l3": {
+                "ground": "The fear of political blowback forces me into an uncomfortable silence.",
+                "reframe": "Calculated silence is a valid survival tool, but I must document my reality to protect myself.",
+                "release": "I validate my instinct to protect myself while quietly building my case.",
+                "take_action": "If speaking up is risky, write the factual version for yourself first. Documentation is courage in a trench coat."
+              }
+            },
+            {
+              "id": "ws_fe_7",
+              "text": "I am about to make an error that costs the company thousands.",
+              "l3": {
+                "ground": "High-stakes work naturally triggers intense performance anxiety.",
+                "reframe": "I am a human operator. If a single human error can destroy a system, the system's design is the problem.",
+                "release": "I check my work once, trust my process, and let go of the catastrophic outcome.",
+                "take_action": "One careful check, one second pass, then ship. No third loop unless something is actually on fire."
+              }
+            }
+          ]
+        },
+        {
+          "l1_id": "anger",
+          "label": "Anger",
+          "thoughts": [
+            {
+              "id": "ws_ag_1",
+              "text": "They promoted someone much less qualified.",
+              "l3": {
+                "ground": "This feels like a blatant injustice and it infuriates me.",
+                "reframe": "Corporate decisions are often flawed and political. Their success does not diminish my capability.",
+                "release": "I release my energy from their journey and pull it back to my own path.",
+                "take_action": "Do 20 push-ups, wall push-ups, or hard chair squats before replying. Angry fingers write invoices for future regret."
+              }
+            },
+            {
+              "id": "ws_ag_2",
+              "text": "My personal time is constantly disrespected.",
+              "l3": {
+                "ground": "Boundary violations create a righteous anger.",
+                "reframe": "Anger means I value myself. It is my job to enforce the boundary, not just set it.",
+                "release": "I drop the expectation that they will magically respect my time, and choose to enforce it calmly.",
+                "take_action": "Protect your evening like a calendar bouncer: decline, defer, or shorten one disrespectful ask today."
+              }
+            },
+            {
+              "id": "ws_ag_3",
+              "text": "A colleague blatantly took credit for my idea.",
+              "l3": {
+                "ground": "Intellectual theft in the workplace boils my blood.",
+                "reframe": "A thief cannot steal the engine, only the output. I am the source of the ideas.",
+                "release": "I let them have the scraps while I quietly ensure my future work is visibly tracked.",
+                "take_action": "Create a visible trail for your ideas—date, doc, message, follow-up. Let process do the revenge, not the rant."
+              }
+            },
+            {
+              "id": "ws_ag_4",
+              "text": "Leadership is incredibly hypocritical regarding their own rules.",
+              "l3": {
+                "ground": "Double standards destroy trust and generate intense resentment.",
+                "reframe": "Their lack of integrity is a reflection of them, not a mandate for me to lose mine.",
+                "release": "I detach from their hypocrisy and maintain my own internal standard.",
+                "take_action": "When leadership is hypocritical, take one integrity action of your own. Their mess does not get to recruit your character."
+              }
+            },
+            {
+              "id": "ws_ag_5",
+              "text": "I am furious about the forced return-to-office mandate.",
+              "l3": {
+                "ground": "Losing autonomy over my body and time feels like a massive violation.",
+                "reframe": "This is a control tactic. I cannot change the policy today, but I retain the freedom to look elsewhere.",
+                "release": "I release the rage of the commute and channel that energy into updating my resume.",
+                "take_action": "Turn commute rage into exit fuel: update one bullet on your résumé before dinner."
+              }
+            },
+            {
+              "id": "ws_ag_6",
+              "text": "I had to skip lunch again because of their poor planning.",
+              "l3": {
+                "ground": "Denying my basic biological needs for their deadlines makes me rightfully angry.",
+                "reframe": "A job that starves me is failing me. My physical health outranks their urgency.",
+                "release": "I log off, step away, and prioritize feeding myself.",
+                "take_action": "Eat first. No principled martyrdom on an empty stomach."
+              }
+            },
+            {
+              "id": "ws_ag_7",
+              "text": "That peer spoke to me in an incredibly condescending tone.",
+              "l3": {
+                "ground": "Disrespect triggers an immediate ego-defense and anger response.",
+                "reframe": "Condescension is a mask for their own insecurity. It says nothing about my actual competence.",
+                "release": "I let their arrogant tone bounce off me without absorbing the poison.",
+                "take_action": "When someone goes condescending, answer with composed gravity: 'Walk me through your thinking.' Calm pressure is louder than snapping."
+              }
+            }
+          ]
+        },
+        {
+          "l1_id": "doubt",
+          "label": "Self Doubt",
+          "thoughts": [
+            {
+              "id": "ws_sd_1",
+              "text": "I am an imposter in this role.",
+              "l3": {
+                "ground": "The fear of being 'found out' creates constant underlying tension.",
+                "reframe": "Imposter syndrome is a symptom of stretching into new growth, not a sign of failure.",
+                "release": "I accept my current competence and release the demand for immediate mastery.",
+                "take_action": "Make a 'why they trusted me' list with three reasons. Read it before your brain starts the imposter documentary."
+              }
+            },
+            {
+              "id": "ws_sd_2",
+              "text": "I don't have the skills to complete this project.",
+              "l3": {
+                "ground": "Staring at a gap in my knowledge is highly intimidating.",
+                "reframe": "I wasn't hired because I know everything; I was hired because I am capable of figuring things out.",
+                "release": "I release the shame of not knowing, and embrace the process of learning.",
+                "take_action": "Split the project into 'know / can learn / can ask'. That is what competent people actually do."
+              }
+            },
+            {
+              "id": "ws_sd_3",
+              "text": "I work so much slower than everyone else on the team.",
+              "l3": {
+                "ground": "Comparing my pace to theirs makes me feel defective.",
+                "reframe": "Speed is only one metric. Thoroughness, creativity, and stability are equally vital to a team ecosystem.",
+                "release": "I honor my own operational pace and stop racing invisible competitors.",
+                "take_action": "Work at your pace for 12 focused minutes without comparing. Accuracy has its own speed."
+              }
+            },
+            {
+              "id": "ws_sd_4",
+              "text": "I am not cut out for a leadership position.",
+              "l3": {
+                "ground": "The weight of responsibility makes me question my own strength.",
+                "reframe": "Great leaders are built through trial and error, not born with perfect instincts.",
+                "release": "I release the myth of the 'perfect leader' and allow myself to lead as a human.",
+                "take_action": "Lead like a human, not a statue: make one clear decision and one honest check-in today."
+              }
+            },
+            {
+              "id": "ws_sd_5",
+              "text": "My degree feels completely useless here.",
+              "l3": {
+                "ground": "Feeling unequipped despite my education brings a heavy sense of doubt.",
+                "reframe": "A degree proves I can learn complex systems; it was never meant to be a manual for this specific job.",
+                "release": "I pivot from relying on past credentials to trusting my present adaptability.",
+                "take_action": "Turn degree panic into pattern confidence: list two hard things you learned from scratch before this job."
+              }
+            },
+            {
+              "id": "ws_sd_6",
+              "text": "I feel like I've forgotten how to do my core job.",
+              "l3": {
+                "ground": "Brain fog and burnout can mimic a terrifying loss of competence.",
+                "reframe": "My skills haven't vanished; my processor is just overwhelmed. Rest will restore the hard drive.",
+                "release": "I grant myself grace for my mental fatigue without assuming permanent decline.",
+                "take_action": "Assume fog, not failure. Drink water, close distractions, do one familiar task to prove the engine still starts."
+              }
+            },
+            {
+              "id": "ws_sd_7",
+              "text": "Maybe I am just inherently lazy.",
+              "l3": {
+                "ground": "Procrastination and exhaustion make me judge my own character.",
+                "reframe": "Laziness is a myth. I am either exhausted, overwhelmed, or lacking clear direction.",
+                "release": "I replace self-judgment with curiosity about what my body actually needs.",
+                "take_action": "Replace 'lazy' with a diagnostic: low energy, low clarity, or low reward? Then solve the real problem."
+              }
+            }
+          ]
+        },
+        {
+          "l1_id": "numb",
+          "label": "Numb",
+          "thoughts": [
+            {
+              "id": "ws_nu_1",
+              "text": "I don't even care if I get fired anymore.",
+              "l3": {
+                "ground": "This total apathy is my brain shutting down from prolonged stress.",
+                "reframe": "Numbness is a protective shield. It means I need a profound reset, not that I am a bad worker.",
+                "release": "I permit myself to coast in neutral today without judging my lack of passion.",
+                "take_action": "Borrow motion before motivation: stand, stretch, and do one mechanical task like a competent robot with good shoes."
+              }
+            },
+            {
+              "id": "ws_nu_2",
+              "text": "I am just going through the motions like a robot.",
+              "l3": {
+                "ground": "The lack of connection to my work makes the day feel hollow.",
+                "reframe": "Not every day requires passion. Routine execution is still valuable.",
+                "release": "I release the pressure to be inspired and allow myself to just 'do the job' today.",
+                "take_action": "Gamify the hollow day: 'Can I finish this one thing before the song ends?' Tiny stakes revive dead batteries."
+              }
+            },
+            {
+              "id": "ws_nu_3",
+              "text": "I find myself infinitely scrolling during work hours.",
+              "l3": {
+                "ground": "Doomscrolling is my nervous system seeking dopamine to escape the void.",
+                "reframe": "My brain is seeking an exit from under-stimulation or overwhelm. It's a symptom, not a sin.",
+                "release": "I gently close the tab without punishing myself for the distraction.",
+                "take_action": "Turn the doom-scroll into a deal: one minute of scrolling earns one minute of real work. Then stop the bargain early and keep the win."
+              }
+            },
+            {
+              "id": "ws_nu_4",
+              "text": "I completely zoned out during that entire meeting.",
+              "l3": {
+                "ground": "Dissociation at work leaves me feeling blank and disconnected.",
+                "reframe": "If the information was truly vital, it will be in an email. My brain took a necessary offline break.",
+                "release": "I forgive my lack of attention and re-engage with the present moment.",
+                "take_action": "After zoning out, send yourself one line: 'What matters from this meeting?' Write the answer and rejoin life."
+              }
+            },
+            {
+              "id": "ws_nu_5",
+              "text": "We hit a massive milestone, and I feel absolutely nothing.",
+              "l3": {
+                "ground": "Anhedonia makes successes feel like nothing more than a checked box.",
+                "reframe": "Burnout flattens all emotional peaks. I do not have to perform excitement to validate the win.",
+                "release": "I accept my flat affect without forcing a fake celebration.",
+                "take_action": "Celebrate with absurdity, not enthusiasm theatre: quietly whisper 'huge scenes' to yourself and log the win anyway."
+              }
+            },
+            {
+              "id": "ws_nu_6",
+              "text": "I am starting to treat our clients/users like mere numbers.",
+              "l3": {
+                "ground": "Compassion fatigue makes me feel cynical and cold.",
+                "reframe": "Detachment is a survival mechanism when empathy is depleted. It means I am tired, not cruel.",
+                "release": "I allow myself to be transactional today to protect my remaining energy.",
+                "take_action": "Give yourself permission to be efficient, not warm, for one block. Protect the battery before rebuilding empathy."
+              }
+            },
+            {
+              "id": "ws_nu_7",
+              "text": "I see urgent red flags, but I just don't care enough to raise them.",
+              "l3": {
+                "ground": "The feeling of 'not my problem anymore' is heavy and deeply apathetic.",
+                "reframe": "When a system repeatedly ignores warnings, the messenger eventually stops warning. This is systemic conditioning.",
+                "release": "I release the responsibility of saving a ship that refuses to patch its own holes.",
+                "take_action": "If the ship ignores red flags, log the fact once, send it once, then stop volunteering as unpaid lifeboat captain."
+              }
+            }
+          ]
+        },
+        {
+          "l1_id": "resentment",
+          "label": "Resentment",
+          "thoughts": [
+            {
+              "id": "ws_re_1",
+              "text": "I do all the heavy lifting, but my boss takes the credit.",
+              "l3": {
+                "ground": "Being erased from my own hard work creates a bitter resentment.",
+                "reframe": "Their ego doesn't erase my actual skill. My portfolio is mine, regardless of who presents it.",
+                "release": "I release the need for their validation and quietly secure my own leverage.",
+                "take_action": "Keep a private brag file with timestamps. Let the evidence accumulate where credit thieves cannot edit it."
+              }
+            },
+            {
+              "id": "ws_re_2",
+              "text": "I am paid far less than my effort is worth.",
+              "l3": {
+                "ground": "Financial undervaluation feels like a personal insult.",
+                "reframe": "My salary reflects a corporate budget, not my human worth or potential.",
+                "release": "I detach my self-esteem from my paycheck and focus on my next strategic move.",
+                "take_action": "Convert underpay rage into market research: check one comparable role or message one recruiter today."
+              }
+            },
+            {
+              "id": "ws_re_3",
+              "text": "I am constantly picking up the slack for a lazy coworker.",
+              "l3": {
+                "ground": "Covering for incompetence while getting paid the same breeds deep anger.",
+                "reframe": "Over-functioning enables their under-functioning. I must let them fail so management can see it.",
+                "release": "I drop the rope and choose to only carry my own weight.",
+                "take_action": "Drop one piece of slack you keep carrying for someone else and let reality introduce itself to them."
+              }
+            },
+            {
+              "id": "ws_re_4",
+              "text": "New hires are making more money than I am.",
+              "l3": {
+                "ground": "Wage compression feels like a massive betrayal of my loyalty.",
+                "reframe": "Corporate budgets favor acquisition over retention. This is a math problem, not a measure of my value.",
+                "release": "I pivot my frustration into motivation to test my own market value.",
+                "take_action": "Use the new-hire salary sting as a trigger to benchmark your value, not to shrink it."
+              }
+            },
+            {
+              "id": "ws_re_5",
+              "text": "This role is a complete bait-and-switch from the job description.",
+              "l3": {
+                "ground": "Being lied to during the hiring process creates instant, valid distrust.",
+                "reframe": "I am not trapped by a false promise. I can redefine my boundaries based on the actual reality.",
+                "release": "I release the fantasy of the job I was sold and navigate the job I actually have.",
+                "take_action": "Write the real job on one side of paper and the sold job on the other. Then choose your boundary from the reality column."
+              }
+            },
+            {
+              "id": "ws_re_6",
+              "text": "They expect us to act like a 'family' instead of employees.",
+              "l3": {
+                "ground": "Toxic corporate loyalty demands blur healthy professional boundaries.",
+                "reframe": "A job is a transactional contract, not a blood relation. 'Family' culture is often just a tool for exploitation.",
+                "release": "I firmly re-establish my professional walls and reject the emotional manipulation.",
+                "take_action": "When someone says 'we’re family,' translate it to 'this is still a contract' and make one cleaner professional boundary."
+              }
+            },
+            {
+              "id": "ws_re_7",
+              "text": "There is zero budget or path for my professional growth here.",
+              "l3": {
+                "ground": "Stagnation breeds a heavy, claustrophobic resentment.",
+                "reframe": "My growth is my own responsibility. If they won't build the ladder, I must build my own.",
+                "release": "I stop waiting for them to invest in me, and begin investing in myself.",
+                "take_action": "Invest in yourself for 15 minutes today—course, note, portfolio, outreach. Resentment softens when momentum returns."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "l0_id": "relationships",
+      "label": "Relationships",
+      "signals": [
+        {
+          "l1_id": "frustration",
+          "label": "Frustration",
+          "thoughts": [
+            {
+              "id": "rel_fr_1",
+              "text": "We keep having the exact same argument without resolution.",
+              "l3": {
+                "ground": "This loop is maddening and makes me feel totally unheard.",
+                "reframe": "Recurring arguments are usually about unmet core needs, not the surface topic.",
+                "release": "I step off the merry-go-round for now and let the argument rest.",
+                "take_action": "Do 10 furious straw-bubbles into water, then send: 'Round 2 later. I vote we come back cuter and smarter.'"
+              }
+            },
+            {
+              "id": "rel_fr_2",
+              "text": "They just don't listen when I try to explain my side.",
+              "l3": {
+                "ground": "Being misunderstood by someone close to me is deeply invalidating.",
+                "reframe": "They may lack the capacity to understand right now, but that doesn't make my side wrong.",
+                "release": "I validate my own reality; I do not need them to agree for my feelings to be real.",
+                "take_action": "Text exactly this and stop there: 'My doctor said I’m lacking Vitamin U.' Then give the conversation 15 minutes to soften."
+              }
+            },
+            {
+              "id": "rel_fr_3",
+              "text": "They left their mess for me to clean up, again.",
+              "l3": {
+                "ground": "Physical clutter left by others feels like a direct disrespect of my space and time.",
+                "reframe": "Their messiness is a habit, not necessarily an intentional attack on me.",
+                "release": "I leave the mess where it is and release the urge to be the eternal caretaker.",
+                "take_action": "Leave the mess for five minutes and send a photo captioned: 'Modern art: Untitled Domestic Chaos.' Humor first, lecture later."
+              }
+            },
+            {
+              "id": "rel_fr_4",
+              "text": "Scheduling anything with them requires impossible logistics.",
+              "l3": {
+                "ground": "Constant friction around basic plans drains the joy out of the connection.",
+                "reframe": "If they wanted to make it easy, they would. I don't have to force the puzzle pieces together.",
+                "release": "I put the ball in their court and let go of the calendar.",
+                "take_action": "Send: 'We need less logistics and more plot. Pick one: chai walk, 7-minute call, or meme exchange at 8?'"
+              }
+            },
+            {
+              "id": "rel_fr_5",
+              "text": "They keep forgetting important details I've repeated ten times.",
+              "l3": {
+                "ground": "Feeling forgotten makes me feel completely invisible and unvalued.",
+                "reframe": "Poor memory or lack of attention is their deficiency, not a reflection of my importance.",
+                "release": "I stop relying on them to hold my history and trust myself instead.",
+                "take_action": "Text one forgotten detail with mock drama: 'Reminder from your local historian: this mattered to me.' Keep it light, not sharp."
+              }
+            },
+            {
+              "id": "rel_fr_6",
+              "text": "They are constantly interrupting me when I speak.",
+              "l3": {
+                "ground": "Being talked over is incredibly invalidating and silencing.",
+                "reframe": "Interrupting is often a sign of their own poor impulse control, not my lack of value.",
+                "release": "I calmly hold my space and finish my sentence without raising my voice.",
+                "take_action": "When interrupted, raise one finger, smile, and say: 'Trailer first, director’s cut after.' Then finish your sentence."
+              }
+            },
+            {
+              "id": "rel_fr_7",
+              "text": "They are always looking at their phone when we are together.",
+              "l3": {
+                "ground": "Being 'phubbed' (phone-snubbed) creates a sharp feeling of rejection.",
+                "reframe": "Screens are engineered to be addictive. Their distraction is a dopamine issue, not a 'me' issue.",
+                "release": "I disengage from competing with a screen and redirect my attention to my own peace.",
+                "take_action": "Send them a ridiculous reel or meme and write: 'Come back from the phone dimension. I miss my person.'"
+              }
+            }
+          ]
+        },
+        {
+          "l1_id": "burnout",
+          "label": "Burnout",
+          "thoughts": [
+            {
+              "id": "rel_bo_1",
+              "text": "I am exhausted by constantly managing their moods.",
+              "l3": {
+                "ground": "Walking on eggshells is depleting my core energy.",
+                "reframe": "I am over-functioning in this dynamic. I am allowed to let them be upset without fixing it.",
+                "release": "I drop the emotional heavy lifting and step back into my own peace.",
+                "take_action": "Send: 'Low battery, still yours. I need 30 quiet minutes so I don’t become an emotionally advanced potato.'"
+              }
+            },
+            {
+              "id": "rel_bo_2",
+              "text": "Relationship drama is draining my life force.",
+              "l3": {
+                "ground": "The constant highs and lows have burned out my empathy.",
+                "reframe": "Peace is not boring; it's healthy. Drama is a choice I no longer have to participate in.",
+                "release": "I disengage from the chaos and choose quiet stability.",
+                "take_action": "Call a temporary ceasefire with a voice note: one bad line of singing, then 'I love you; I’m just out of sparkle today.'"
+              }
+            },
+            {
+              "id": "rel_bo_3",
+              "text": "I am always the one planning our dates and activities.",
+              "l3": {
+                "ground": "Carrying the entire logistical load makes the relationship feel like a job.",
+                "reframe": "If I step back, they either step up, or they don't. Both outcomes give me vital information.",
+                "release": "I surrender my role as the event coordinator and enjoy doing nothing.",
+                "take_action": "Drop planning for a night and text: 'Your turn to create plot. Surprise me with something under 20 minutes and under zero pressure.'"
+              }
+            },
+            {
+              "id": "rel_bo_4",
+              "text": "I am drowning in the invisible mental load of this household.",
+              "l3": {
+                "ground": "Managing everyone's life behind the scenes is exhausting and thankless.",
+                "reframe": "I have trained them to rely on my hyper-vigilance. I can untrain them by letting minor balls drop.",
+                "release": "I release the need for perfect domestic management.",
+                "take_action": "Declare a 'lazy luxury reset': sit side by side, no fixing, no planning, just tea plus feet up for 10 minutes."
+              }
+            },
+            {
+              "id": "rel_bo_5",
+              "text": "I am tired of mediating drama between my family members.",
+              "l3": {
+                "ground": "Being forced into the middle of other people's conflicts is draining.",
+                "reframe": "I am not the family therapist. Their relationships with each other are not my responsibility.",
+                "release": "I step out of the triangle and let them resolve their own issues.",
+                "take_action": "Step out of mediator mode and text both sides less; for your partner send: 'I’m retiring from United Nations duty tonight.'"
+              }
+            },
+            {
+              "id": "rel_bo_6",
+              "text": "I feel completely 'touched out' and need physical space.",
+              "l3": {
+                "ground": "Sensory overload from physical demands is a highly valid biological limit.",
+                "reframe": "My body is my own property. Needing space does not mean I don't love them.",
+                "release": "I claim my physical autonomy and enforce a boundary of personal space.",
+                "take_action": "Ask for a no-touch recharge with warmth: 'I need 20 minutes of personal airspace, then I want a hug upgrade.'"
+              }
+            },
+            {
+              "id": "rel_bo_7",
+              "text": "I cannot listen to them complain about the same thing one more time.",
+              "l3": {
+                "ground": "Compassion fatigue sets in when venting never leads to action.",
+                "reframe": "I can be a supportive partner without being an emotional dumping ground.",
+                "release": "I gently but firmly redirect the conversation or excuse myself from the loop.",
+                "take_action": "Reply to repetitive venting with: 'I love you and my brain is full. Give me the headline and the one thing you want from me—hug, help, or just witness.'"
+              }
+            }
+          ]
+        },
+        {
+          "l1_id": "anxiety",
+          "label": "Anxiety",
+          "thoughts": [
+            {
+              "id": "rel_anx_1",
+              "text": "They are pulling away; I must have done something wrong.",
+              "l3": {
+                "ground": "The distance feels scary and triggers my fear of abandonment.",
+                "reframe": "Distance often means the other person is dealing with their own internal world, not punishing me.",
+                "release": "I release the need to control their distance and focus on grounding myself.",
+                "take_action": "Before spiraling, send one playful anchor: 'My doctor said I’m lacking Vitamin U.' Then put the phone away and let mystery stay boring."
+              }
+            },
+            {
+              "id": "rel_anx_2",
+              "text": "If I express my needs, they will leave.",
+              "l3": {
+                "ground": "It feels safer to stay quiet to keep the peace.",
+                "reframe": "A relationship that breaks from me expressing basic needs was not built to support me.",
+                "release": "I allow myself to take up space, even if it feels momentarily uncomfortable.",
+                "take_action": "Say your need in one tiny sentence: 'I need reassurance, not a solution.' Small honesty prevents big stories."
+              }
+            },
+            {
+              "id": "rel_anx_3",
+              "text": "If I set a boundary, they will get angry with me.",
+              "l3": {
+                "ground": "Setting boundaries is terrifying when I'm used to accommodating others.",
+                "reframe": "A boundary is a manual for how to love me, not a weapon to push them away.",
+                "release": "I release the responsibility for their emotional reaction to my healthy limits.",
+                "take_action": "Text: 'I’m setting a boundary and my nervous system thinks I’m filing for war. Please read this with a soft face.'"
+              }
+            },
+            {
+              "id": "rel_anx_4",
+              "text": "I am responsible for managing their emotions.",
+              "l3": {
+                "ground": "Hyper-vigilance about their mood is exhausting me.",
+                "reframe": "I can be supportive, but I cannot regulate another adult's nervous system for them.",
+                "release": "I step out of the manager role and return to being a partner/friend.",
+                "take_action": "When you feel responsible for their mood, ask: 'Do you want comfort, solutions, or just company?' Then stop guessing."
+              }
+            },
+            {
+              "id": "rel_anx_5",
+              "text": "They haven't texted back; something terrible happened or they hate me.",
+              "l3": {
+                "ground": "My anxious attachment turns silence into catastrophic scenarios.",
+                "reframe": "Silence usually means they are busy, asleep, or simply disconnected from their phone. It rarely means danger.",
+                "release": "I put my phone down and redirect my attention to my immediate physical surroundings.",
+                "take_action": "Replace the panic double-text with one meme and one real line: 'Brain made a movie. Checking in, not chasing.'"
+              }
+            },
+            {
+              "id": "rel_anx_6",
+              "text": "There was a shift in their tone of voice, I am in trouble.",
+              "l3": {
+                "ground": "Scanning for micro-expressions is a trauma response designed to keep me safe.",
+                "reframe": "A sigh or a flat tone could be indigestion, fatigue, or stress from work. It is not always about me.",
+                "release": "I refuse to mind-read and allow them to explicitly state if there is an issue.",
+                "take_action": "If tone scares you, send: 'You sound far away—bad day, low battery, or something with us?' Ask, don’t perform telepathy."
+              }
+            },
+            {
+              "id": "rel_anx_7",
+              "text": "What if we are fundamentally incompatible and wasting time?",
+              "l3": {
+                "ground": "The pressure to guarantee a forever outcome creates intense relationship anxiety.",
+                "reframe": "There are no guarantees. All relationships are experiences that teach me, regardless of how long they last.",
+                "release": "I let go of the distant future and focus on the quality of our connection today.",
+                "take_action": "Turn future panic into present play: ask them for a two-minute 'compatibility audit'—favorite snack, current stress, one thing they need tonight."
+              }
+            },
+            {
+              "id": "rel_anx_8",
+              "text": "I am terrified they will eventually cheat on me.",
+              "l3": {
+                "ground": "The fear of betrayal makes me want to control and monitor them.",
+                "reframe": "I cannot control another person's integrity. If they break my trust, it is a reflection of them, and I will survive it.",
+                "release": "I surrender the illusion of control and choose to trust until given explicit reason not to.",
+                "take_action": "When betrayal fear spikes, ask for one tiny ritual of reassurance: a goodnight text, a silly selfie, or a one-line check-in."
+              }
+            },
+            {
+              "id": "rel_anx_9",
+              "text": "I am terrified to bring up this hard topic.",
+              "l3": {
+                "ground": "Conflict avoidance feels safer than the risk of an explosion.",
+                "reframe": "Swallowing my words builds a wall of resentment. A healthy relationship can survive an uncomfortable conversation.",
+                "release": "I take a deep breath and give us the chance to navigate the discomfort together.",
+                "take_action": "Open the hard topic with disarming softness: 'I want to talk about something awkward without turning it into a Netflix season finale.'"
+              }
+            }
+          ]
+        },
+        {
+          "l1_id": "shame",
+          "label": "Shame",
+          "thoughts": [
+            {
+              "id": "rel_sh_1",
+              "text": "I am too needy or toxic to be loved properly.",
+              "l3": {
+                "ground": "This core belief makes me feel fundamentally unworthy of love.",
+                "reframe": "My needs are human. My past reactions were survival mechanisms, not permanent character flaws.",
+                "release": "I forgive my past self and accept that I am worthy of gentle love now.",
+                "take_action": "Send: 'I’m feeling extra human and a little tender. Can you be on Team Gentle for five minutes?'"
+              }
+            },
+            {
+              "id": "rel_sh_2",
+              "text": "I hide parts of myself because they are unlovable.",
+              "l3": {
+                "ground": "Wearing a mask to keep someone around is deeply lonely.",
+                "reframe": "True intimacy requires visibility. If they only love the mask, I am still alone.",
+                "release": "I release the fear of being seen, and allow my true self to exist.",
+                "take_action": "Reveal one small true thing you usually hide, then add a wink or emoji. Intimacy grows in tiny brave inches."
+              }
+            },
+            {
+              "id": "rel_sh_3",
+              "text": "I completely overreacted and ruined the night.",
+              "l3": {
+                "ground": "The shame hangover after an emotional outburst is heavy and isolating.",
+                "reframe": "A moment of dysregulation does not erase all the good parts of me. I can apologize and reset.",
+                "release": "I forgive myself for losing control and focus on making repair.",
+                "take_action": "After overreacting, send a repair combo: one honest apology, one funny GIF, one line: 'Can we do a less dramatic sequel?'"
+              }
+            },
+            {
+              "id": "rel_sh_4",
+              "text": "My body isn't good enough for them to truly desire me.",
+              "l3": {
+                "ground": "Physical insecurity creates a wall of shame between me and intimacy.",
+                "reframe": "Desire is complex and rarely hinges on magazine-cover perfection. My body is worthy of touch exactly as it is.",
+                "release": "I evict the societal standards from my bedroom and embrace my physical self.",
+                "take_action": "Ask for desire with play instead of comparison: 'Please flirt with me like I’m illegally attractive.'"
+              }
+            },
+            {
+              "id": "rel_sh_5",
+              "text": "I rely on them too much financially and feel useless.",
+              "l3": {
+                "ground": "Financial imbalance brings up deep feelings of inadequacy and dependency.",
+                "reframe": "Partnerships have many currencies. Emotional support, household labor, and companionship are deeply valuable contributions.",
+                "release": "I detach my worth from my bank account and recognize my holistic value.",
+                "take_action": "Say: 'Money shame is loud today. Please remind me I bring more than invoices to this relationship.'"
+              }
+            },
+            {
+              "id": "rel_sh_6",
+              "text": "My past baggage makes me a burden to them.",
+              "l3": {
+                "ground": "Carrying historical trauma makes me feel like damaged goods.",
+                "reframe": "Everyone has a history. A loving partner chooses to hold my hand while I unpack, not run away from the suitcase.",
+                "release": "I release the shame of my scars; they are proof I survived.",
+                "take_action": "Name the baggage without becoming it: 'Old ghosts are being loud. I don’t need fixing; I need a little softness.'"
+              }
+            },
+            {
+              "id": "rel_sh_7",
+              "text": "I yelled at my child/partner and feel like a monster.",
+              "l3": {
+                "ground": "Parental or partner guilt is a sharp, agonizing form of shame.",
+                "reframe": "I am a human who hit a limit, not a monster. The repair after the rupture is more important than achieving perfection.",
+                "release": "I release self-flagellation and step forward to make a sincere amends.",
+                "take_action": "After yelling, repair with unexpected warmth: water, one hand on heart, then 'I don’t like that version of me either. Can we restart smaller?'"
+              }
+            }
+          ]
+        },
+        {
+          "l1_id": "helpless",
+          "label": "Helpless",
+          "thoughts": [
+            {
+              "id": "rel_hp_1",
+              "text": "Nothing I say ever changes how they treat me.",
+              "l3": {
+                "ground": "Screaming into a void brings a profound sense of despair.",
+                "reframe": "I cannot control their behavior, but I have absolute control over my proximity to it.",
+                "release": "I stop trying to change them and start focusing on my own boundaries.",
+                "take_action": "Stop persuading. Send: 'I can’t argue you into treating me well. I’m taking space and choosing calm.'"
+              }
+            },
+            {
+              "id": "rel_hp_2",
+              "text": "I am trapped in this toxic dynamic.",
+              "l3": {
+                "ground": "The history and entanglement make leaving feel physically impossible.",
+                "reframe": "I am feeling stuck, but I am an adult with agency. Small steps create exits.",
+                "release": "I release the illusion of being trapped and look for the smallest step forward.",
+                "take_action": "When stuck, make one tiny exit move—message a friend, save money, document facts—then reward yourself with a walk or good snack."
+              }
+            },
+            {
+              "id": "rel_hp_3",
+              "text": "I can't save them from their addiction or mental illness.",
+              "l3": {
+                "ground": "Watching someone I love self-destruct makes me feel entirely powerless.",
+                "reframe": "I am not the cure. My love cannot rewire their chemistry or override their choices.",
+                "release": "I surrender the illusion of saving them and focus on protecting myself.",
+                "take_action": "If you’re trying to save them, text yourself first: 'Love is not emergency services.' Then step back for one hour."
+              }
+            },
+            {
+              "id": "rel_hp_4",
+              "text": "The long distance is slowly killing our connection.",
+              "l3": {
+                "ground": "Geographic barriers make the relationship feel starved of oxygen.",
+                "reframe": "Distance tests the foundation. If the foundation is strong, we can endure this chapter.",
+                "release": "I release the frustration of miles and focus on the quality of our digital connection.",
+                "take_action": "Turn long-distance ache into something alive: send a 30-second 'day trailer' video instead of another flat text exchange."
+              }
+            },
+            {
+              "id": "rel_hp_5",
+              "text": "We have fundamental value differences we can't bridge.",
+              "l3": {
+                "ground": "Hitting an ideological brick wall is terrifying for the future of the relationship.",
+                "reframe": "Love does not conquer all incompatibilities. Acknowledging an impasse is a sign of clarity, not failure.",
+                "release": "I accept the reality of who they are, rather than mourning who I want them to be.",
+                "take_action": "At the values wall, ask one strange but revealing question: 'What hill are you absolutely willing to die on, and why?' Listen for truth, not harmony."
+              }
+            },
+            {
+              "id": "rel_hp_6",
+              "text": "My in-laws hate me and my partner won't defend me.",
+              "l3": {
+                "ground": "Being unprotected by my partner creates deep feelings of betrayal and helplessness.",
+                "reframe": "I cannot force my partner to find their spine, but I can enforce my own boundaries with their family.",
+                "release": "I release the expectation of rescue and step up to protect myself.",
+                "take_action": "If your partner won’t defend you, protect yourself with clean boundaries and later say: 'I noticed I had to self-defend alone. That mattered.'"
+              }
+            },
+            {
+              "id": "rel_hp_7",
+              "text": "Our fertility struggles are destroying our intimacy.",
+              "l3": {
+                "ground": "Biological grief turns the relationship into a clinical, painful battlefield.",
+                "reframe": "Our bodies are doing their best. Our worth as a couple is not defined solely by our ability to reproduce.",
+                "release": "I release the timeline, take a deep breath, and reconnect with my partner outside of the struggle.",
+                "take_action": "During fertility or grief strain, propose a no-problem date: 'Tonight no strategy, no data, just us and one stupid comedy clip.'"
+              }
+            }
+          ]
+        },
+        {
+          "l1_id": "fear",
+          "label": "Fear",
+          "thoughts": [
+            {
+              "id": "rel_fe_1",
+              "text": "They are going to leave me eventually.",
+              "l3": {
+                "ground": "Anticipatory grief is ruining the joy of the present moment.",
+                "reframe": "I cannot prevent loss by worrying about it. If they leave, I will survive it.",
+                "release": "I release the illusion of control and choose to be present today.",
+                "take_action": "When abandonment fear rises, ask for a tiny present-tense ritual: 'Send me one thing you appreciate about us today.'"
+              }
+            },
+            {
+              "id": "rel_fe_2",
+              "text": "I am terrified of being completely alone.",
+              "l3": {
+                "ground": "The fear of isolation keeps me accepting sub-par treatment.",
+                "reframe": "Being alone is a state; loneliness is an emotion. Being alone with myself can be safe.",
+                "release": "I let go of the terror of solitude and learn to be my own safe company.",
+                "take_action": "Make solitude less scary on purpose: take yourself on a 10-minute mini-date and text no one about it."
+              }
+            },
+            {
+              "id": "rel_fe_3",
+              "text": "I am afraid of dying alone.",
+              "l3": {
+                "ground": "Existential fear of a solitary end creates desperate clinging in the present.",
+                "reframe": "A romantic partner is not the only source of companionship. Community, friends, and self-love are equally valid.",
+                "release": "I release the morbid projection of the future and focus on building community now.",
+                "take_action": "Build community, not prophecy: send one message to a friend, sibling, or group instead of feeding the 'die alone' cinema."
+              }
+            },
+            {
+              "id": "rel_fe_4",
+              "text": "They are going to realize they can do better than me.",
+              "l3": {
+                "ground": "Insecurity paints me as a placeholder rather than a prize.",
+                "reframe": "They chose me. To constantly assume they will leave is to insult their judgment and my own worth.",
+                "release": "I choose to believe I am entirely worthy of the love I am receiving.",
+                "take_action": "When insecurity says they can do better, send something confident and playful: 'Just checking if you’re aware you pulled a very elite person.'"
+              }
+            },
+            {
+              "id": "rel_fe_5",
+              "text": "I am repeating the exact same mistakes my parents made.",
+              "l3": {
+                "ground": "Generational trauma patterns feel inescapable and terrifying.",
+                "reframe": "Awareness is the circuit breaker. The fact that I see the pattern means I have the power to break it.",
+                "release": "I unbind myself from my family's history and write my own narrative.",
+                "take_action": "Break the family pattern with one conscious opposite move today—softer tone, slower reply, cleaner boundary."
+              }
+            },
+            {
+              "id": "rel_fe_6",
+              "text": "True intimacy and vulnerability terrify me.",
+              "l3": {
+                "ground": "Letting down my armor feels like handing someone a loaded gun.",
+                "reframe": "Vulnerability is a risk, but it is the only gateway to genuine connection. I can open the door an inch at a time.",
+                "release": "I allow myself to be softly seen without demanding immediate perfection.",
+                "take_action": "Practice vulnerability in teaspoons: send a 20-second voice note saying one true thing, not your whole autobiography."
+              }
+            },
+            {
+              "id": "rel_fe_7",
+              "text": "I will lose my independence if I commit to this.",
+              "l3": {
+                "ground": "The fear of being engulfed makes me want to sabotage the relationship.",
+                "reframe": "Interdependence is not codependence. A healthy relationship enhances my freedom; it doesn't erase my identity.",
+                "release": "I release the fear of engulfment and maintain my individual borders.",
+                "take_action": "Protect independence with design, not distance: schedule one solo pocket this week and tell them clearly instead of sabotaging closeness."
+              }
+            }
+          ]
+        },
+        {
+          "l1_id": "anger",
+          "label": "Anger",
+          "thoughts": [
+            {
+              "id": "rel_ag_1",
+              "text": "They crossed a hard boundary again.",
+              "l3": {
+                "ground": "The disrespect makes my blood boil, and rightfully so.",
+                "reframe": "Anger is my protector. The boundary is only real if I enforce the consequence.",
+                "release": "I release the hope that they will change, and enforce my consequence.",
+                "take_action": "Before answering, do 20 push-ups, wall push-ups, or stomp-jumps, then send: 'I want to respond, not explode. Give me 10.'"
+              }
+            },
+            {
+              "id": "rel_ag_2",
+              "text": "They expect me to apologize when they were the one who hurt me.",
+              "l3": {
+                "ground": "The gaslighting and unfairness is incredibly enraging.",
+                "reframe": "I do not have to accept their distorted version of reality to keep the peace.",
+                "release": "I stand firm in my truth and release the need to make them comfortable.",
+                "take_action": "Reply to gaslighting with one calm line only: 'That’s not how I experienced it.' No essay, no courtroom, no self-erasure."
+              }
+            },
+            {
+              "id": "rel_ag_3",
+              "text": "Their weaponized incompetence is driving me insane.",
+              "l3": {
+                "ground": "Pretending not to know how to do chores to avoid doing them is manipulative.",
+                "reframe": "I am not their parent. Re-doing their shoddy work only reinforces the behavior.",
+                "release": "I refuse to step in and fix it. I let the consequence stand.",
+                "take_action": "When incompetence is weaponized, don’t rescue. Narrate the handoff with a smile: 'Your dragon, your quest.'"
+              }
+            },
+            {
+              "id": "rel_ag_4",
+              "text": "They broke another promise they swore they'd keep.",
+              "l3": {
+                "ground": "Shattered trust creates a cold, hard anger.",
+                "reframe": "Actions speak, words do not. I must base my decisions on what they do, not what they promise.",
+                "release": "I drop the fantasy of their potential and face the reality of their actions.",
+                "take_action": "After another broken promise, stop arguing the promise and ask for the new evidence: 'What will I actually see differently this week?'"
+              }
+            },
+            {
+              "id": "rel_ag_5",
+              "text": "They were blatantly disrespectful to my family/friends.",
+              "l3": {
+                "ground": "An attack on my tribe triggers a deep, primal defensiveness.",
+                "reframe": "Their behavior is a reflection of their own character flaws. I have the right to demand baseline respect.",
+                "release": "I draw a firm line in the sand without escalating the chaos.",
+                "take_action": "Protect your people with composed steel: 'You don’t have to love them, but you do have to be respectful.' Then exit the performance."
+              }
+            },
+            {
+              "id": "rel_ag_6",
+              "text": "The financial contribution here is completely unequal.",
+              "l3": {
+                "ground": "Feeling financially used or burdened creates immense resentment and anger.",
+                "reframe": "I am a partner, not an ATM or a sugar parent. Money conversations require brutal honesty, not polite silence.",
+                "release": "I release the taboo of talking about money and initiate the hard conversation.",
+                "take_action": "Make the money talk weirdly easier by opening with: 'Welcome to tonight’s thrilling episode of Budget & Feelings.'"
+              }
+            },
+            {
+              "id": "rel_ag_7",
+              "text": "They are dismissive of my career and my goals.",
+              "l3": {
+                "ground": "Having my ambitions minimized by the person who should cheer loudest is infuriating.",
+                "reframe": "My drive threatens their comfort zone. I do not need their permission to be ambitious.",
+                "release": "I detach my success from their validation and pursue my goals anyway.",
+                "take_action": "When your ambition gets minimized, text a friend or partner-safe person your next bold move first. Let encouragement get there before doubt."
+              }
+            }
+          ]
+        },
+        {
+          "l1_id": "doubt",
+          "label": "Self Doubt",
+          "thoughts": [
+            {
+              "id": "rel_sd_1",
+              "text": "Am I overreacting to this situation?",
+              "l3": {
+                "ground": "Constantly questioning my own reality is destabilizing.",
+                "reframe": "My feelings are a valid data point. If it hurts, it hurts—there is no 'overreacting' to my own pain.",
+                "release": "I stop gaslighting myself and honor my initial emotional response.",
+                "take_action": "When you think you’re overreacting, ask for a reality check without shrinking: 'Can I tell you what landed badly and just be heard first?'"
+              }
+            },
+            {
+              "id": "rel_sd_2",
+              "text": "Maybe I really am the problem in this relationship.",
+              "l3": {
+                "ground": "Taking all the blame feels crushing but somehow easier than conflict.",
+                "reframe": "Relationships are systems. It takes two people to create a dynamic. I am not solely responsible.",
+                "release": "I release the burden of carrying all the blame.",
+                "take_action": "Replace 'maybe I’m the problem' with a two-column note: my part / their part. Relationships are duets, not solos."
+              }
+            },
+            {
+              "id": "rel_sd_3",
+              "text": "Am I just settling because I'm afraid to start over?",
+              "l3": {
+                "ground": "The fear of the sunk-cost fallacy makes me doubt my love for them.",
+                "reframe": "Comfort is not a crime, but staying purely out of fear is a disservice to both of us. I have time to gain clarity.",
+                "release": "I release the pressure to make an immediate decision and just observe my feelings today.",
+                "take_action": "If you fear you’re settling, ask yourself one alive question: 'Do I feel more myself here, or less?'"
+              }
+            },
+            {
+              "id": "rel_sd_4",
+              "text": "Am I asking for too much?",
+              "l3": {
+                "ground": "Being told I'm 'too needy' has made me doubt my basic requirements.",
+                "reframe": "Basic respect, communication, and affection are the floor of a relationship, not the ceiling. I am not asking for too much.",
+                "release": "I validate my own needs and stop apologizing for having them.",
+                "take_action": "Text your need cleanly once: 'I’m not asking for luxury. I’m asking for basic care.'"
+              }
+            },
+            {
+              "id": "rel_sd_5",
+              "text": "Do I even know how to love someone properly?",
+              "l3": {
+                "ground": "A history of failed relationships makes me doubt my capacity to love.",
+                "reframe": "Love is a practice, not an inherent talent. Every failure was a lesson in what doesn't work.",
+                "release": "I forgive my messy learning curve and trust my capacity to grow.",
+                "take_action": "Try a playful love audit with your partner: each send one thing you do well in love and one thing you’re still learning."
+              }
+            },
+            {
+              "id": "rel_sd_6",
+              "text": "What if I am the toxic one?",
+              "l3": {
+                "ground": "Realizing my own flaws is a painful but necessary mirror.",
+                "reframe": "Truly toxic people do not worry about being toxic. The fact that I am asking shows self-awareness and potential for change.",
+                "release": "I step out of shame and step into accountability.",
+                "take_action": "When you worry you’re toxic, choose one accountable move fast—apology, pause, or changed behavior—not a shame spiral speech."
+              }
+            },
+            {
+              "id": "rel_sd_7",
+              "text": "Are my standards just impossibly high?",
+              "l3": {
+                "ground": "Perfectionism in relationships keeps me perpetually dissatisfied.",
+                "reframe": "No human will check every single box. I must differentiate between dealbreakers and minor annoyances.",
+                "release": "I release the fantasy of a flawless partner and embrace the reality of a good enough one.",
+                "take_action": "If standards feel confusing, make a 'must have / nice to have / fantasy' list and laugh at the last column together if it’s safe to do so."
+              }
+            }
+          ]
+        },
+        {
+          "l1_id": "numb",
+          "label": "Numb",
+          "thoughts": [
+            {
+              "id": "rel_nu_1",
+              "text": "I don't feel any spark or connection anymore.",
+              "l3": {
+                "ground": "The emptiness where love used to be is hollow and sad.",
+                "reframe": "Numbness is often the result of suppressed feelings, not a permanent lack of love.",
+                "release": "I allow myself to feel nothing right now without forcing a connection.",
+                "take_action": "Don’t force spark. Invite a micro-connection: '7-minute tea and no phones? No pressure to be magical.'"
+              }
+            },
+            {
+              "id": "rel_nu_2",
+              "text": "I am staying just because it's comfortable and familiar.",
+              "l3": {
+                "ground": "The inertia of the relationship is stronger than my desire to leave.",
+                "reframe": "Comfort is valid, but it is not a substitute for fulfillment. I have time to figure this out.",
+                "release": "I release the pressure to make a major decision today.",
+                "take_action": "If you’re staying from familiarity, break autopilot gently—sit in a different spot, change the soundtrack, ask a new question."
+              }
+            },
+            {
+              "id": "rel_nu_3",
+              "text": "I am only staying for the kids/pets.",
+              "l3": {
+                "ground": "Sacrificing my own happiness for dependents feels noble but deeply suffocating.",
+                "reframe": "A martyred, numb version of myself is not the best model of love for my dependents.",
+                "release": "I give myself permission to prioritize my own joy alongside my responsibilities.",
+                "take_action": "If you’re staying for dependents, give yourself one joy bite that belongs only to you today, not the role."
+              }
+            },
+            {
+              "id": "rel_nu_4",
+              "text": "We are just engaged in parallel play, but no actual connection.",
+              "l3": {
+                "ground": "Sitting in the same room but worlds apart is profoundly lonely.",
+                "reframe": "Shared silence can be restful, but if the bridge is broken, it requires intentional action to rebuild.",
+                "release": "I drop the expectation of spontaneous magic and plan one small point of contact.",
+                "take_action": "Interrupt roommate mode with a silly rule: no logistics for five minutes, only odd questions or bad flirting."
+              }
+            },
+            {
+              "id": "rel_nu_5",
+              "text": "Physical intimacy feels like a chore I just want to get over with.",
+              "l3": {
+                "ground": "Losing desire creates guilt and a physical disconnect.",
+                "reframe": "My body belongs to me. Obligation is the enemy of desire. It is okay to take a break and reset.",
+                "release": "I release the guilt of saying 'no' and honor my body's current boundaries.",
+                "take_action": "If intimacy feels like a chore, take sex off the table for tonight and ask for playful affection instead—hair rub, foot poke, forehead kiss."
+              }
+            },
+            {
+              "id": "rel_nu_6",
+              "text": "I find myself actively avoiding going home.",
+              "l3": {
+                "ground": "Dreading the environment that should be my sanctuary is a heavy realization.",
+                "reframe": "Avoidance is an incredibly clear signal from my nervous system that my boundaries are compromised at home.",
+                "release": "I stop judging my avoidance and start questioning what I need to feel safe.",
+                "take_action": "If you avoid home, create a landing ritual before entering: one song, one breath, one decision about what energy you will not carry inside."
+              }
+            },
+            {
+              "id": "rel_nu_7",
+              "text": "We are just living like two polite roommates.",
+              "l3": {
+                "ground": "The death of romance leaves behind a sterile, logistical partnership.",
+                "reframe": "A roommate phase is normal in long-term relationships; it only becomes permanent if we both accept it.",
+                "release": "I accept the current plateau without assuming it is the end of the road.",
+                "take_action": "Text from across the room: 'Dear co-tenant of my heart, would you like to upgrade to mildly romantic tonight?'"
+              }
+            }
+          ]
+        },
+        {
+          "l1_id": "resentment",
+          "label": "Resentment",
+          "thoughts": [
+            {
+              "id": "rel_re_1",
+              "text": "I am always the one compromising.",
+              "l3": {
+                "ground": "The imbalance is creating a heavy, quiet anger.",
+                "reframe": "Resentment is often a signal that my own boundaries have been crossed—sometimes by my own silence.",
+                "release": "I drop the expectation that they should read my mind, and choose to speak up.",
+                "take_action": "Say the quiet truth sooner and softer: 'I’m building resentment in places where I should be building closeness.'"
+              }
+            },
+            {
+              "id": "rel_re_2",
+              "text": "I do everything, and they barely notice.",
+              "l3": {
+                "ground": "Feeling taken for granted is incredibly painful and isolating.",
+                "reframe": "People often get accustomed to consistency; their lack of verbal praise doesn't erase my value.",
+                "release": "I acknowledge my own efforts today without waiting for their applause.",
+                "take_action": "Ask for appreciation playfully: 'For tonight’s program, please list three reasons I’m a catch.'"
+              }
+            },
+            {
+              "id": "rel_re_3",
+              "text": "I have to lower my standards just to keep the peace.",
+              "l3": {
+                "ground": "Shrinking myself to fit their comfort zone is suffocating.",
+                "reframe": "True peace isn't the absence of conflict, it's the presence of authentic connection.",
+                "release": "I release the urge to play small to make someone else feel big.",
+                "take_action": "Instead of shrinking, make one honest request that raises the standard without starting a war."
+              }
+            },
+            {
+              "id": "rel_re_4",
+              "text": "I gave up my dreams to support theirs.",
+              "l3": {
+                "ground": "The grief of unlived potential turns into a toxic bitterness.",
+                "reframe": "I made a choice in the past based on what I knew then. I still hold the pen for my future.",
+                "release": "I release the blame on them and take ownership of my next chapter.",
+                "take_action": "If you gave up too much, reclaim one tiny dream this week and tell them: 'I’m bringing this part of me back online.'"
+              }
+            },
+            {
+              "id": "rel_re_5",
+              "text": "They get to be the 'fun' parent/partner while I have to be the strict one.",
+              "l3": {
+                "ground": "Being forced into the role of the bad cop builds immense resentment.",
+                "reframe": "Their avoidance of responsibility does not force me to overcompensate. I can drop the authoritarian act.",
+                "release": "I relinquish control over outcomes that should be shared responsibilities.",
+                "take_action": "Retire from permanent bad-cop duty for one moment and let natural consequences do some parenting."
+              }
+            },
+            {
+              "id": "rel_re_6",
+              "text": "They bring me zero romance or thoughtful gestures anymore.",
+              "l3": {
+                "ground": "The lack of pursuit makes me feel completely uncherished.",
+                "reframe": "I deserve romance, but waiting silently for it only builds a wall. I can ask directly for what I want.",
+                "release": "I stop keeping score and start communicating my desires.",
+                "take_action": "Ask for romance with specificity, not telepathy: 'Send one flirty text and one plan, even if it’s terrible.'"
+              }
+            },
+            {
+              "id": "rel_re_7",
+              "text": "I offer them deep emotional support, but get none in return.",
+              "l3": {
+                "ground": "A one-sided emotional economy leaves me feeling bankrupt.",
+                "reframe": "I cannot squeeze water from a stone. If they lack the capacity, I must seek support from friends or a therapist.",
+                "release": "I stop trying to withdraw funds from an empty account.",
+                "take_action": "If emotional support feels one-sided, widen the support bench—friend, therapist, sibling—so the whole relationship stops carrying a job it cannot do alone."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "l0_id": "emotions",
+      "label": "Emotions",
+      "signals": [
+        {
+          "l1_id": "frustration",
+          "label": "Frustration",
+          "thoughts": [
+            {
+              "id": "emo_fr_1",
+              "text": "Why can't I just be happy like normal people?",
+              "l3": {
+                "ground": "The comparison brings a sharp, bitter frustration.",
+                "reframe": "'Normal' is an illusion. Everyone is fighting a hidden battle. My struggle is valid.",
+                "release": "I release the comparison to an imaginary baseline of normalcy.",
+                "take_action": "When the 'normal people' thought appears, name three people you know who look fine outside and are absolutely not simple inside."
+              }
+            },
+            {
+              "id": "emo_fr_2",
+              "text": "I keep sliding back into old, toxic habits.",
+              "l3": {
+                "ground": "Relapse in behavior is incredibly disappointing.",
+                "reframe": "Healing is a spiral, not a straight line. Revisiting an old habit is data, not a reset to zero.",
+                "release": "I drop the self-punishment and gently redirect myself back to the path.",
+                "take_action": "Interrupt the old habit mid-loop with a weird marker—stand up, change rooms, wash hands, say 'not today, old script' out loud."
+              }
+            },
+            {
+              "id": "emo_fr_3",
+              "text": "These coping skills take way too much effort for too little payoff.",
+              "l3": {
+                "ground": "When you are exhausted, doing the 'work' feels like an unfair mountain to climb.",
+                "reframe": "Coping skills are maintenance, not a magic cure. They prevent the bottom from falling out.",
+                "release": "I accept that the work is slow and drop the expectation of an instant fix.",
+                "take_action": "Choose the lowest-friction coping tool you own, not the ideal one—ice on wrists, dark room, one song, one lap, one shower."
+              }
+            },
+            {
+              "id": "emo_fr_4",
+              "text": "Therapy is so expensive and I'm still not fixed.",
+              "l3": {
+                "ground": "The financial and emotional toll of seeking help is deeply frustrating.",
+                "reframe": "Therapy is a toolkit, not a mechanic's shop. I am not a broken car. I am acquiring tools.",
+                "release": "I release the pressure to be 'cured' and focus on managing my symptoms.",
+                "take_action": "At the end of the next therapy session, ask for one experiment for the week. No more paying to leave with only insight vapor."
+              }
+            },
+            {
+              "id": "emo_fr_5",
+              "text": "The side effects of my medication are worse than the symptoms.",
+              "l3": {
+                "ground": "Playing chemistry experiments with your brain is a miserable, frustrating process.",
+                "reframe": "My body is adjusting. This is a temporary trial phase, and I have the right to advocate for changes.",
+                "release": "I give my body grace while it adapts and release the anger toward the pill.",
+                "take_action": "Keep a side-effect scorecard with time, symptom, intensity, and food/sleep context. Your doctor needs patterns, not vague suffering."
+              }
+            },
+            {
+              "id": "emo_fr_6",
+              "text": "I am crying randomly and I have no idea why.",
+              "l3": {
+                "ground": "Emotional unpredictability makes me feel out of control.",
+                "reframe": "Crying is just my nervous system releasing pressure. I don't need a logical reason to let the steam out.",
+                "release": "I let the tears fall without demanding a thesis statement for them.",
+                "take_action": "Cry into something on purpose—towel, pillow, shower—then do a body reset: water, toilet, washed face, open window."
+              }
+            },
+            {
+              "id": "emo_fr_7",
+              "text": "This brain fog makes me feel so stupid.",
+              "l3": {
+                "ground": "Losing cognitive sharpness due to stress is infuriating.",
+                "reframe": "Brain fog is my system reallocating resources to survive. My intellect hasn't vanished; it's just paused.",
+                "release": "I stop fighting the fog and allow my brain to operate on low power mode today.",
+                "take_action": "Treat brain fog like low battery mode: no identity conclusions, only support actions—notes, slower pace, simpler choices, protein, light."
+              }
+            }
+          ]
+        },
+        {
+          "l1_id": "burnout",
+          "label": "Burnout",
+          "thoughts": [
+            {
+              "id": "emo_bo_1",
+              "text": "Processing my own feelings is completely exhausting.",
+              "l3": {
+                "ground": "Emotional labor, even on myself, drains my battery to zero.",
+                "reframe": "Healing is not a race. I do not have to analyze every single feeling I have.",
+                "release": "I give myself permission to close the therapy notebook for the day.",
+                "take_action": "Call a feelings ceasefire for two hours. You are allowed to be a mammal first and a meaning-maker later."
+              }
+            },
+            {
+              "id": "emo_bo_2",
+              "text": "I have compassion fatigue for myself.",
+              "l3": {
+                "ground": "I am so tired of trying to be kind to myself when I just feel awful.",
+                "reframe": "Neutrality is a perfectly acceptable middle ground when self-love feels too hard.",
+                "release": "I release the pressure to love myself today and just aim for neutrality.",
+                "take_action": "Switch from self-kindness to self-maintenance: eat, medication, shower, daylight. Neutral care is enough when tenderness is unavailable."
+              }
+            },
+            {
+              "id": "emo_bo_3",
+              "text": "Trying to stay positive is wearing me down.",
+              "l3": {
+                "ground": "Toxic positivity requires a massive, unsustainable amount of energy.",
+                "reframe": "I don't have to be happy about this. I just have to survive it. Negativity is a valid emotion.",
+                "release": "I drop the fake smile and let myself feel appropriately miserable.",
+                "take_action": "Take a break from performing hope. Replace 'I need to be positive' with 'I need to be honest and functional.'"
+              }
+            },
+            {
+              "id": "emo_bo_4",
+              "text": "Navigating the healthcare system is a full-time job I didn't want.",
+              "l3": {
+                "ground": "Administrative burnout on top of mental health struggles is deeply unfair.",
+                "reframe": "The system is broken, I am not. Taking breaks from advocacy is necessary for my survival.",
+                "release": "I step away from the phone calls and insurance portals for the next 24 hours.",
+                "take_action": "Make one admin-day container for the healthcare mess—one call, one portal message, one form. Not your whole life at once."
+              }
+            },
+            {
+              "id": "emo_bo_5",
+              "text": "I am so tired of explaining my triggers to people.",
+              "l3": {
+                "ground": "Having to constantly educate others about my boundaries is exhausting.",
+                "reframe": "I do not owe anyone an educational seminar on my trauma. A simple 'no' is a complete sentence.",
+                "release": "I put down the chalkboard and stop trying to make everyone understand.",
+                "take_action": "Write your three most common triggers on your phone so you stop spending full emotional energy re-explaining your map every time."
+              }
+            },
+            {
+              "id": "emo_bo_6",
+              "text": "Journaling and meditating just feel like more homework.",
+              "l3": {
+                "ground": "When self-care becomes a chore, it loses its healing power.",
+                "reframe": "If a tool isn't working today, I don't have to force it. Doing nothing is also a form of rest.",
+                "release": "I close the journal and give myself permission to exist without 'doing the work'.",
+                "take_action": "Ban self-improvement homework tonight. Pick one passive-regulating practice instead: weighted blanket, boring show, dark room, feet up."
+              }
+            },
+            {
+              "id": "emo_bo_7",
+              "text": "Fighting this chemical imbalance every day is soul-crushing.",
+              "l3": {
+                "ground": "Chronic mental illness is a marathon with no finish line.",
+                "reframe": "I am tired because I am fighting a war inside my head. The fatigue is proof of my effort, not my weakness.",
+                "release": "I acknowledge my warrior fatigue and allow myself to rest in the trenches.",
+                "take_action": "Treat the chemical fight like weather management. Simplify the day aggressively instead of judging your soul for needing a storm plan."
+              }
+            }
+          ]
+        },
+        {
+          "l1_id": "anxiety",
+          "label": "Anxiety",
+          "thoughts": [
+            {
+              "id": "emo_anx_1",
+              "text": "My mind won't stop racing; I can't turn it off.",
+              "l3": {
+                "ground": "The physical sensation of a racing mind is exhausting and scary.",
+                "reframe": "My brain is trying to protect me by hyper-analyzing. It’s working too hard, not broken.",
+                "release": "I stop fighting the thoughts and just let them pass like cars on a highway.",
+                "take_action": "Give the racing mind a runway: write every thought for 90 seconds without punctuation, then circle only one that needs action."
+              }
+            },
+            {
+              "id": "emo_anx_2",
+              "text": "I am anxious about having a panic attack.",
+              "l3": {
+                "ground": "Fear of the fear itself is creating a terrible feedback loop.",
+                "reframe": "A panic attack is a false alarm in the nervous system. It is uncomfortable, but not dangerous.",
+                "release": "I release the resistance to anxiety and allow my body to feel what it feels.",
+                "take_action": "Prepare a panic-card for yourself: 'cold water, longer exhale, feet down, name five blue things, do not argue with the wave.'"
+              }
+            },
+            {
+              "id": "emo_anx_3",
+              "text": "Every physical ache means I have a terminal illness.",
+              "l3": {
+                "ground": "Health anxiety turns minor physical sensations into imminent doom.",
+                "reframe": "My brain is misinterpreting normal bodily noise as an alarm. Anxiety mimics physical illness.",
+                "release": "I step away from WebMD and trust that my body is just being noisy.",
+                "take_action": "Google ban for one hour. Put the symptom plus time started in notes; if it is still there later, use a doctor rule, not a search spiral."
+              }
+            },
+            {
+              "id": "emo_anx_4",
+              "text": "I am filled with a vague, existential dread about nothing specific.",
+              "l3": {
+                "ground": "Free-floating anxiety is terrifying because there is no problem to fix.",
+                "reframe": "Dread is an emotion, not a premonition. My nervous system is just misfiring.",
+                "release": "I stop looking for a reason to be afraid and just focus on the breath in my lungs.",
+                "take_action": "When dread has no object, give it a container—dim light, blanket, timer, one grounding scent. Undefined fear calms through body cues first."
+              }
+            },
+            {
+              "id": "emo_anx_5",
+              "text": "I am so anxious about my anxiety that I can't function.",
+              "l3": {
+                "ground": "Meta-anxiety is a brutal, paralyzing cycle.",
+                "reframe": "Judging the anxiety only feeds it. It is okay to be anxious. I don't have to fix it right now.",
+                "release": "I drop the rope, stop pulling against the anxiety, and just let it sit next to me.",
+                "take_action": "Name it exactly: 'secondary anxiety.' Then stop trying to stop it. Your job is to lower the struggle, not win the war in one round."
+              }
+            },
+            {
+              "id": "emo_anx_6",
+              "text": "I am terrified of going to sleep because of the nightmares.",
+              "l3": {
+                "ground": "Sleep anxiety turns the ultimate rest into a battlefield.",
+                "reframe": "Dreams cannot physically harm me. They are just the brain archiving data violently.",
+                "release": "I remind myself that my bed is safe, and I will wake up safe.",
+                "take_action": "Change the pre-sleep terrain—tiny light on, comforting audio, one object touching your hand. Safety cues matter before sleep logic does."
+              }
+            },
+            {
+              "id": "emo_anx_7",
+              "text": "I wake up with a pit of dread in my stomach every morning.",
+              "l3": {
+                "ground": "Morning cortisol spikes make the start of the day feel impossibly heavy.",
+                "reframe": "This is a chemical wave peaking. It will recede as the morning goes on.",
+                "release": "I ignore the alarm bells, get up slowly, and start the day anyway.",
+                "take_action": "Before talking to anyone, put something warm in your stomach. Morning dread is harsher when the body is empty and scared."
+              }
+            }
+          ]
+        },
+        {
+          "l1_id": "shame",
+          "label": "Shame",
+          "thoughts": [
+            {
+              "id": "emo_sh_1",
+              "text": "If they knew the real me, they would be disgusted.",
+              "l3": {
+                "ground": "This deep sense of being flawed makes me want to hide completely.",
+                "reframe": "Everyone has shadows. Shame thrives in secrecy but dissolves in self-compassion.",
+                "release": "I forgive myself for being a complex, imperfect human being.",
+                "take_action": "Tell one safe person one thing that feels secretly ugly. Shame rots faster in fresh air than in sealed rooms."
+              }
+            },
+            {
+              "id": "emo_sh_2",
+              "text": "I am fundamentally broken and unfixable.",
+              "l3": {
+                "ground": "This heaviness feels like a permanent stain on my character.",
+                "reframe": "Trauma and pain can leave scars, but I am not broken; I am adapting and healing.",
+                "release": "I release the need to be 'fixed' and choose to accept myself exactly as I am today.",
+                "take_action": "Ban the word 'broken' for 24 hours. Replace it with the more accurate word every time—hurt, overloaded, scared, tired, altered."
+              }
+            },
+            {
+              "id": "emo_sh_3",
+              "text": "I don't deserve the good things in my life.",
+              "l3": {
+                "ground": "Feeling unworthy makes me want to sabotage my own happiness.",
+                "reframe": "Good things don't require a resume of perfection. I am allowed to just receive.",
+                "release": "I open my hands to accept the good, without having to earn it.",
+                "take_action": "When goodness arrives, do one receiving action—say thank you, keep the gift, eat the meal, rest in the kindness without repayment."
+              }
+            },
+            {
+              "id": "emo_sh_4",
+              "text": "I am ashamed that I need medication to be normal.",
+              "l3": {
+                "ground": "Internalized stigma makes treating my illness feel like a moral failure.",
+                "reframe": "If my pancreas didn't make insulin, I would take it. My brain needs serotonin. It is biology, not morality.",
+                "release": "I release the stigma and take my medicine as an act of self-care.",
+                "take_action": "Take your medication like a professional uses a tool, not like a criminal hiding evidence. Put it next to something dignified, not secret."
+              }
+            },
+            {
+              "id": "emo_sh_5",
+              "text": "I need special accommodations and it makes me feel weak.",
+              "l3": {
+                "ground": "Asking for help makes me feel like a burden to the system.",
+                "reframe": "Accommodations level the playing field; they do not give an unfair advantage. I deserve a fair chance.",
+                "release": "I step out of the shame of needing help and step into self-advocacy.",
+                "take_action": "State the accommodation plainly once without apology. Your brain needing a ramp is not moral weakness."
+              }
+            },
+            {
+              "id": "emo_sh_6",
+              "text": "I had a public meltdown and I can never show my face again.",
+              "l3": {
+                "ground": "Losing composure in public creates a searing, intense shame hangover.",
+                "reframe": "Everyone breaks down eventually. People are usually more empathetic than my shame allows me to believe.",
+                "release": "I forgive my nervous system for crashing and hold my head up.",
+                "take_action": "Make a re-entry plan, not a disappearance plan: one short explanation if needed, one safe person, one next outing date."
+              }
+            },
+            {
+              "id": "emo_sh_7",
+              "text": "I completely overshared and now I regret everything I said.",
+              "l3": {
+                "ground": "The vulnerability hangover makes me want to retract every word.",
+                "reframe": "Seeking connection through sharing is a human instinct. I was just trying to be seen.",
+                "release": "I forgive my messy attempt at connection and let the words go.",
+                "take_action": "Instead of replaying every word, write the one thing you wish you had not said and the one thing you are glad was real."
+              }
+            }
+          ]
+        },
+        {
+          "l1_id": "helpless",
+          "label": "Helpless",
+          "thoughts": [
+            {
+              "id": "emo_hp_1",
+              "text": "I can't control my own mood swings.",
+              "l3": {
+                "ground": "Feeling like a passenger in my own brain is terrifying.",
+                "reframe": "Emotions are weather patterns. I cannot stop the rain, but I can build an umbrella.",
+                "release": "I surrender to the current emotion, knowing the weather will eventually change.",
+                "take_action": "Track the mood swing like weather—time, trigger, body signal, intensity. Pattern creates leverage where control feels absent."
+              }
+            },
+            {
+              "id": "emo_hp_2",
+              "text": "Therapy and coping skills aren't working fast enough.",
+              "l3": {
+                "ground": "The desperation for relief makes the process feel like a failure.",
+                "reframe": "Rewiring a nervous system takes time. A lack of immediate results does not mean lack of progress.",
+                "release": "I release the timeline for my healing and trust the slow process.",
+                "take_action": "Choose one metric of progress smaller than 'healed'—faster recovery, fewer spirals, one honest boundary, one less catastrophic morning."
+              }
+            },
+            {
+              "id": "emo_hp_3",
+              "text": "I am genetically predisposed to this; I have no chance.",
+              "l3": {
+                "ground": "Biological destiny feels like an inescapable prison.",
+                "reframe": "Genetics load the gun, but environment and habits pull the trigger. I still have influence over the outcome.",
+                "release": "I release the fatalism and focus on the daily habits I can control.",
+                "take_action": "Do one anti-destiny act today that your genes did not choose for you—sleep, walk, text, medication, sunlight, therapy homework."
+              }
+            },
+            {
+              "id": "emo_hp_4",
+              "text": "My trauma responses take over before I even realize it.",
+              "l3": {
+                "ground": "Being hijacked by my amygdala makes me feel utterly powerless.",
+                "reframe": "My brain is just trying to protect me based on old data. With time, I can update the software.",
+                "release": "I forgive my body for its lightning-fast defenses.",
+                "take_action": "When the response takes over, narrate after the fact without blame: 'Trigger, body surge, reaction, repair.' This builds recognition faster than shame."
+              }
+            },
+            {
+              "id": "emo_hp_5",
+              "text": "I feel like I am just fundamentally wired wrong.",
+              "l3": {
+                "ground": "The feeling of inherent defectiveness is incredibly heavy.",
+                "reframe": "Neurodivergence isn't a broken version of normal; it's a different operating system altogether.",
+                "release": "I stop trying to run standard software on my custom hardware.",
+                "take_action": "Ask not 'what is wrong with me?' but 'what does my system do when threatened?' Same symptoms, far less existential poison."
+              }
+            },
+            {
+              "id": "emo_hp_6",
+              "text": "Winter is coming and my seasonal depression is inevitable.",
+              "l3": {
+                "ground": "Watching the light fade brings a sense of impending doom.",
+                "reframe": "I know it is coming, which means I can prepare. I am not walking into the dark without a flashlight.",
+                "release": "I release the dread of the season and begin gathering my tools.",
+                "take_action": "Build the winter kit before winter mood convinces you not to—vitamin check, lamp, warm routine, friend touchpoint, movement plan."
+              }
+            },
+            {
+              "id": "emo_hp_7",
+              "text": "My chronic pain dictates my entire emotional state.",
+              "l3": {
+                "ground": "Being physically trapped in pain naturally drags the mind down with it.",
+                "reframe": "The pain is real, but suffering over the pain is optional. I can find small moments of peace outside the pain.",
+                "release": "I detach my identity from my physical symptoms for just this minute.",
+                "take_action": "Treat pain and mood as linked twins. When pain spikes, lower expectations by one full level before interpreting your life."
+              }
+            }
+          ]
+        },
+        {
+          "l1_id": "fear",
+          "label": "Fear",
+          "thoughts": [
+            {
+              "id": "emo_fe_1",
+              "text": "What if I feel this dark and sad forever?",
+              "l3": {
+                "ground": "Depression tricks the brain into believing it is a permanent state.",
+                "reframe": "My track record for surviving bad days is 100%. State changes are a biological inevitability.",
+                "release": "I detach from the concept of 'forever' and just focus on getting through today.",
+                "take_action": "Write a future note dated six months ahead describing one thing that improved. Your brain needs evidence that time can still move."
+              }
+            },
+            {
+              "id": "emo_fe_2",
+              "text": "I am afraid of my own thoughts.",
+              "l3": {
+                "ground": "Intrusive thoughts can feel violent and highly disturbing.",
+                "reframe": "Thoughts are just electrical impulses. Having a thought does not mean I endorse it or will act on it.",
+                "release": "I unbind my identity from the random noise of my brain.",
+                "take_action": "If thoughts scare you, reduce privacy with them: move toward a person, a call, a lit room, or a public space. Do not sit alone as judge and jury."
+              }
+            },
+            {
+              "id": "emo_fe_3",
+              "text": "I am terrified I am literally going crazy.",
+              "l3": {
+                "ground": "High anxiety causes depersonalization that feels exactly like losing my mind.",
+                "reframe": "Crazy people don't worry about going crazy. The fact that I am worried proves my reality testing is intact.",
+                "release": "I anchor myself in reality and release the fear of insanity.",
+                "take_action": "Reality-check the 'going crazy' fear by naming three things you know for sure right now—date, room, body position. Orientation first."
+              }
+            },
+            {
+              "id": "emo_fe_4",
+              "text": "I am afraid I might actually hurt myself.",
+              "l3": {
+                "ground": "Passive ideation is a terrifying signal of extreme overwhelm.",
+                "reframe": "This thought is an extreme request for rest and relief, not a literal command. I can find rest without harm.",
+                "release": "I recognize the cry for help and choose to protect myself today.",
+                "take_action": "Put immediate distance between you and the means, and get a human in the loop now—call local emergency services or a suicide/crisis hotline immediately if you might act on these thoughts."
+              }
+            },
+            {
+              "id": "emo_fe_5",
+              "text": "I am scared the dark cloud is returning again.",
+              "l3": {
+                "ground": "The early warning signs of a depressive episode trigger intense fear of a relapse.",
+                "reframe": "If it returns, I am facing it with more tools and wisdom than I had last time.",
+                "release": "I stop bracing for impact and deal only with the symptoms present today.",
+                "take_action": "When you sense the cloud returning, activate your relapse plan on day one, not day ten—sleep guardrails, contact, meds, light, reduced load."
+              }
+            },
+            {
+              "id": "emo_fe_6",
+              "text": "What if they decide I need to be institutionalized?",
+              "l3": {
+                "ground": "The fear of losing my autonomy is paralyzing.",
+                "reframe": "I am in control of asking for help. Seeking higher care is a choice for safety, not a punishment.",
+                "release": "I release the stigma of severe care and trust myself to make safe choices.",
+                "take_action": "Write down what you fear will happen if you tell the truth, then tell one clinician or trusted person the cleaner, shorter version anyway."
+              }
+            },
+            {
+              "id": "emo_fe_7",
+              "text": "I am terrified of silence because that's when the thoughts get loud.",
+              "l3": {
+                "ground": "Using constant noise to avoid my brain is exhausting but feels necessary for survival.",
+                "reframe": "The thoughts are loud because they want to be processed. Avoiding them only increases their volume.",
+                "release": "I allow 5 minutes of silence today, knowing I can turn the noise back on if needed.",
+                "take_action": "Put sound into the silence before thoughts colonize it—fan, rain audio, podcast, prayer, brown noise, anything gentle and steady."
+              }
+            }
+          ]
+        },
+        {
+          "l1_id": "anger",
+          "label": "Anger",
+          "thoughts": [
+            {
+              "id": "emo_ag_1",
+              "text": "I am so mad at myself for feeling this way.",
+              "l3": {
+                "ground": "Being angry at my own pain is a painful double-bind.",
+                "reframe": "My emotions are reacting exactly how they were wired to survive. My brain is doing its best.",
+                "release": "I lay down the weapons I am using against myself.",
+                "take_action": "Aim the anger into protection, not self-attack: ask, 'What is this feeling trying to defend in me right now?'"
+              }
+            },
+            {
+              "id": "emo_ag_2",
+              "text": "I hate my brain and how it works.",
+              "l3": {
+                "ground": "Neurodivergence or mental illness can feel like a curse.",
+                "reframe": "My brain has unique challenges, but it also has unique, beautiful strengths. I am not my diagnosis.",
+                "release": "I release the self-hatred and aim for radical self-acceptance.",
+                "take_action": "Speak to your brain like a difficult teammate, not an enemy organ: 'You are loud today. I am still leading.'"
+              }
+            },
+            {
+              "id": "emo_ag_3",
+              "text": "Why me? Why do I have to suffer like this?",
+              "l3": {
+                "ground": "The sheer unfairness of chronic struggle boils into a righteous rage.",
+                "reframe": "There is no cosmic scorecard. Pain is just a part of the human condition, even if unevenly distributed.",
+                "release": "I stop demanding answers from the universe and focus on soothing my current pain.",
+                "take_action": "Write the unfairness letter uncensored, then tear it, save it, or delete it. Rage needs exit before wisdom."
+              }
+            },
+            {
+              "id": "emo_ag_4",
+              "text": "I am furiously angry at the people who abused me.",
+              "l3": {
+                "ground": "Trauma rage is entirely valid; they stole something precious from me.",
+                "reframe": "My anger proves my worth. I did not deserve it. But holding the hot coal only burns my own hand today.",
+                "release": "I honor the justice in my anger, but choose to put it down so I can heal.",
+                "take_action": "Move the anger physically before making meaning—push a wall, stomp, punch a pillow, fast walk. Trauma rage hates stillness."
+              }
+            },
+            {
+              "id": "emo_ag_5",
+              "text": "Toxic positivity makes me want to scream.",
+              "l3": {
+                "ground": "Being told 'good vibes only' when I am suffering is deeply invalidating.",
+                "reframe": "Their inability to hold space for the dark is their limitation, not my failing.",
+                "release": "I ignore their empty platitudes and validate my own darkness.",
+                "take_action": "Use one anti-toxic-positivity line and keep it ready: 'I do not need silver lining right now. I need honest company.'"
+              }
+            },
+            {
+              "id": "emo_ag_6",
+              "text": "I am so angry at the years I lost to this illness.",
+              "l3": {
+                "ground": "Grieving the time stolen by depression or anxiety is a profound, angry sorrow.",
+                "reframe": "Those years weren't wasted; they were spent surviving. I am alive today because of that battle.",
+                "release": "I release the ghost of the past and claim the time I have right now.",
+                "take_action": "List what the illness stole, then add one thing it did not steal. Rage needs truth, not flattening."
+              }
+            },
+            {
+              "id": "emo_ag_7",
+              "text": "People who say 'just do yoga' make me furious.",
+              "l3": {
+                "ground": "Simplistic advice for complex clinical issues is insulting.",
+                "reframe": "They do not understand the depth of the neurobiology. Their ignorance does not change my reality.",
+                "release": "I dismiss the uneducated advice and trust my clinical protocol.",
+                "take_action": "When someone says 'just do yoga,' answer with a boundary, not a TED talk: 'Please don't oversimplify this for me.'"
+              }
+            }
+          ]
+        },
+        {
+          "l1_id": "doubt",
+          "label": "Self Doubt",
+          "thoughts": [
+            {
+              "id": "emo_sd_1",
+              "text": "I am going to be exposed as a fraud soon.",
+              "l3": {
+                "ground": "The fear of being 'found out' is highly stressful and feels real right now.",
+                "reframe": "Highly capable people often experience impostor syndrome. It is a byproduct of growth, not fraudulence.",
+                "release": "I drop the expectation of perfection and accept my current level of competence.",
+                "take_action": "Instead of defending your legitimacy, collect three moments where you handled something hard better than your old self would have."
+              }
+            },
+            {
+              "id": "emo_sd_2",
+              "text": "I should be further along in life by now.",
+              "l3": {
+                "ground": "Feeling behind makes me feel completely inadequate.",
+                "reframe": "Timelines are societal constructs. My path has its own necessary pace, detours, and lessons.",
+                "release": "I release the painful comparison to an imaginary, perfect schedule.",
+                "take_action": "Cross out the timeline in your head and write the season you are actually in—survival, rebuilding, experimenting, stabilizing."
+              }
+            },
+            {
+              "id": "emo_sd_3",
+              "text": "Every mistake I make proves I'm not good enough.",
+              "l3": {
+                "ground": "Failure stings and my brain is using it as evidence against me.",
+                "reframe": "Mistakes are data points for learning, not verdicts on my inherent worth.",
+                "release": "I detach my identity from this specific error and view it as feedback.",
+                "take_action": "For one day, treat mistakes as information only. No moral language, no identity sentence, no courtroom."
+              }
+            },
+            {
+              "id": "emo_sd_4",
+              "text": "I will never be able to handle what's coming next.",
+              "l3": {
+                "ground": "The future looks overwhelmingly large from where I am standing.",
+                "reframe": "I have survived 100% of my bad days so far. My resilience is proven.",
+                "release": "I stop trying to solve tomorrow's problems with today's energy.",
+                "take_action": "Shrink the future into the next safe hour. Your nervous system cannot responsibly manage next year from this level of activation."
+              }
+            },
+            {
+              "id": "emo_sd_5",
+              "text": "Am I just faking this for attention?",
+              "l3": {
+                "ground": "Imposter syndrome regarding my own mental illness is confusing and invalidating.",
+                "reframe": "People faking it for attention don't secretly agonize over whether they are faking it. My pain is real.",
+                "release": "I validate my own suffering and drop the self-interrogation.",
+                "take_action": "Ask: 'If attention disappeared, would the pain still be here?' If yes, stop putting yourself on trial for needing help."
+              }
+            },
+            {
+              "id": "emo_sd_6",
+              "text": "Maybe I just need to try harder to be happy.",
+              "l3": {
+                "ground": "The belief that I am just not applying enough willpower makes me feel lazy.",
+                "reframe": "Willpower cannot cure a broken leg, and it cannot cure a chemical imbalance. I am trying exactly as hard as I can.",
+                "release": "I release the myth that brute force is the cure for everything.",
+                "take_action": "Trying harder is not the same as resourcing better. Add support before you add pressure."
+              }
+            },
+            {
+              "id": "emo_sd_7",
+              "text": "Is my therapist just humoring me?",
+              "l3": {
+                "ground": "Trust issues make me doubt even professional support.",
+                "reframe": "They are a trained professional bound by ethics to help me, not to patronize me.",
+                "release": "I choose to lean into the trust and accept their validation.",
+                "take_action": "Take one live question to therapy instead of waiting for perfect insight. Test whether you get substance back."
+              }
+            },
+            {
+              "id": "emo_sd_8",
+              "text": "Can I even trust my own gut anymore?",
+              "l3": {
+                "ground": "Anxiety mimics intuition, making me doubt my own internal compass.",
+                "reframe": "Intuition is calm; anxiety is urgent. I can learn to tell the difference again with practice.",
+                "release": "I pause the urgency and wait for the calm answer to surface.",
+                "take_action": "Use a gut triad: what does my body say, what do the facts say, what does fear say? Do not let one voice impersonate all three."
+              }
+            },
+            {
+              "id": "emo_sd_9",
+              "text": "Am I completely misinterpreting reality?",
+              "l3": {
+                "ground": "Gaslighting (from others or myself) makes reality feel terrifyingly slippery.",
+                "reframe": "My perception of how an event made me *feel* is 100% accurate, even if the details are blurred.",
+                "release": "I anchor into the truth of my feelings without needing to prove the facts in court.",
+                "take_action": "Reality-test with one trusted external mind, not with ten internet tabs. One grounded mirror beats many noisy ones."
+              }
+            }
+          ]
+        },
+        {
+          "l1_id": "numb",
+          "label": "Numb",
+          "thoughts": [
+            {
+              "id": "emo_nu_1",
+              "text": "I just feel completely disconnected from everything.",
+              "l3": {
+                "ground": "The emptiness is a heavy, blank fog right now.",
+                "reframe": "Numbness is my nervous system pulling the emergency brake because it was overwhelmed.",
+                "release": "I give my system permission to rest in neutral without forcing myself to feel.",
+                "take_action": "Name five ordinary facts around you out loud—cup, wall, fan, sock, window. Reconnection often begins with the blunt world."
+              }
+            },
+            {
+              "id": "emo_nu_2",
+              "text": "It's safer to feel nothing than to risk getting hurt again.",
+              "l3": {
+                "ground": "My armor is up, and it's doing its job to protect me.",
+                "reframe": "While the wall keeps the pain out, it also keeps the joy out. But I can lower it slowly.",
+                "release": "I honor my defense mechanisms, but choose to let just a sliver of light in.",
+                "take_action": "Try one feeling with low stakes—sad song, warm shower, old photo, gentle scene. You are not opening every vault, just one drawer."
+              }
+            },
+            {
+              "id": "emo_nu_3",
+              "text": "I feel like I am floating outside my own body.",
+              "l3": {
+                "ground": "Dissociation is a very real, very disorienting survival reflex.",
+                "reframe": "My brain checked out to avoid pain. I can slowly invite it back into the room with sensory grounding.",
+                "release": "I tap five things I can see and gently call myself back to the present.",
+                "take_action": "Touch something temperature-specific—ice, warm mug, cool tile. Dissociation often answers to sensation before language."
+              }
+            },
+            {
+              "id": "emo_nu_4",
+              "text": "Nothing brings me pleasure anymore, not even my hobbies.",
+              "l3": {
+                "ground": "Anhedonia steals the color out of the world, leaving it gray.",
+                "reframe": "My dopamine receptors are depleted. Forcing fun won't work, but resting might.",
+                "release": "I release the pressure to be entertained and accept a boring, restful day.",
+                "take_action": "Borrow pleasure, do not chase it. Revisit the hobby for five minutes only, without demanding fireworks."
+              }
+            },
+            {
+              "id": "emo_nu_5",
+              "text": "I am just staring blankly at the wall for hours.",
+              "l3": {
+                "ground": "Catatonia or extreme lethargy feels like being trapped in concrete.",
+                "reframe": "My body is mandating a hard shutdown. This is a pause, not a permanent state.",
+                "release": "I allow myself to be completely still without guilt.",
+                "take_action": "Set a wall-stare timer for ten minutes, then stand up when it ends. Numbness needs edges and endings."
+              }
+            },
+            {
+              "id": "emo_nu_6",
+              "text": "I am scrolling on my phone just to avoid existing.",
+              "l3": {
+                "ground": "Digital anesthesia is the easiest way to avoid the void.",
+                "reframe": "I am self-medicating with distraction. It is a symptom of pain, not a lack of discipline.",
+                "release": "I put the phone down for just two minutes to check in with my body.",
+                "take_action": "Move the scroll to a less dissociative avoidance—audio, simple game, folding laundry, sitting outside. Same escape, less self-erasure."
+              }
+            },
+            {
+              "id": "emo_nu_7",
+              "text": "My face is completely flat; I can't even fake a smile.",
+              "l3": {
+                "ground": "Flat affect is a physiological symptom of depression, not a bad attitude.",
+                "reframe": "I am not required to perform facial expressions to make others comfortable.",
+                "release": "I allow my face to rest in its natural, neutral state.",
+                "take_action": "Massage your face or hold it in your hands for a minute. Flat affect softens faster when the face gets gentle input."
+              }
+            }
+          ]
+        },
+        {
+          "l1_id": "resentment",
+          "label": "Resentment",
+          "thoughts": [
+            {
+              "id": "emo_re_1",
+              "text": "I resent my past for making me this way.",
+              "l3": {
+                "ground": "The grief over what I lost to trauma is profound and valid.",
+                "reframe": "My past shaped my survival mechanisms, but it does not write my future. I hold the pen now.",
+                "release": "I acknowledge the unfairness, but release the grip my past has on my present.",
+                "take_action": "Write a sentence beginning with 'What happened to me was…' Resentment often needs witness before it can loosen."
+              }
+            },
+            {
+              "id": "emo_re_2",
+              "text": "It's unfair that I have to work so hard just to feel okay.",
+              "l3": {
+                "ground": "The daily maintenance of mental health is exhausting and feels unfair.",
+                "reframe": "It is unfair, but doing the work is the ultimate act of self-love and rebellion.",
+                "release": "I let go of the bitterness of the hand I was dealt, and just play my cards.",
+                "take_action": "When life feels unfairly effortful, cut one optional task. Stop proving strength through over-endurance."
+              }
+            },
+            {
+              "id": "emo_re_3",
+              "text": "Normal people have it so ridiculously easy.",
+              "l3": {
+                "ground": "Watching neurotypical or healthy people glide through life breeds intense envy.",
+                "reframe": "I am comparing my behind-the-scenes struggle to their highlight reel. Everyone has a battle.",
+                "release": "I stop measuring my heavy load against their seemingly light one.",
+                "take_action": "Catch comparison mid-flight and translate it: 'I am not angry at them; I am grieving what feels harder for me.'"
+              }
+            },
+            {
+              "id": "emo_re_4",
+              "text": "Society is not built to accommodate my brain.",
+              "l3": {
+                "ground": "Systemic lack of support is a massive, frustrating barrier.",
+                "reframe": "The system is flawed, but I can curate my own micro-environment to support how I work best.",
+                "release": "I stop trying to mold myself to the system, and mold my environment to myself.",
+                "take_action": "Design one accommodation for yourself instead of waiting for society to become humane overnight."
+              }
+            },
+            {
+              "id": "emo_re_5",
+              "text": "My family refuses to understand my diagnosis.",
+              "l3": {
+                "ground": "Wilful ignorance from loved ones is a deep betrayal.",
+                "reframe": "I cannot cure their ignorance. My healing does not require their comprehension or approval.",
+                "release": "I release the need to make them understand, and find validation elsewhere.",
+                "take_action": "Stop auditioning for family understanding this week. Take the diagnosis explanation to people with capacity, not denial."
+              }
+            },
+            {
+              "id": "emo_re_6",
+              "text": "I lost my entire 20s to this depression.",
+              "l3": {
+                "ground": "Grieving the loss of time and potential is one of the heaviest resentments.",
+                "reframe": "Those years were the crucible that forged my current resilience. They were painful, but not wasted.",
+                "release": "I forgive the time that was lost and fiercely protect the time I have left.",
+                "take_action": "Mourn the decade specifically—what was lost, what was learned, what is still salvageable. Unnamed loss ferments into bitterness."
+              }
+            },
+            {
+              "id": "emo_re_7",
+              "text": "People with money can buy their way out of this pain.",
+              "l3": {
+                "ground": "The financial barriers to top-tier wellness care are objectively infuriating.",
+                "reframe": "Money buys access, but it does not buy inner peace. The core work is internal and free.",
+                "release": "I focus on the free tools I have—breath, movement, awareness—rather than what I lack.",
+                "take_action": "Translate money envy into access planning—what low-cost support, subsidy, community resource, or swap can reduce the gap now?"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "l0_id": "social",
+      "label": "Social",
+      "signals": [
+        {
+          "l1_id": "anxiety",
+          "label": "Anxiety",
+          "thoughts": [
+            {
+              "id": "soc_anx_1",
+              "text": "I am going to say something awkward.",
+              "l3": {
+                "ground": "Social anxiety makes me feel like I am walking through a minefield.",
+                "reframe": "Awkwardness is a shared human experience. People are forgiving of minor stumbles.",
+                "release": "I give myself permission to be a little clumsy with my words.",
+                "take_action": "Carry one preloaded question so you do not have to invent a personality under pressure: 'How do you know the host?' works almost anywhere."
+              }
+            },
+            {
+              "id": "soc_anx_2",
+              "text": "Everyone is judging my appearance or behavior.",
+              "l3": {
+                "ground": "The spotlight effect makes me feel intensely scrutinized.",
+                "reframe": "Most people are completely preoccupied with their own insecurities, not mine.",
+                "release": "I step out of the imaginary spotlight and just exist.",
+                "take_action": "Choose one body anchor before entering—neck long, jaw loose, shoulders down. Let your posture answer judgment before your mind does."
+              }
+            },
+            {
+              "id": "soc_anx_3",
+              "text": "I hate being the first one to arrive at a party.",
+              "l3": {
+                "ground": "The awkwardness of an empty room triggers deep vulnerability.",
+                "reframe": "Arriving first just means I am punctual. It gives me a chance to anchor myself before the crowd arrives.",
+                "release": "I claim my space in the room and release the panic of being seen.",
+                "take_action": "If you arrive first, claim the room instead of apologizing for existing in it—water, bathroom scan, one good seat, one breath."
+              }
+            },
+            {
+              "id": "soc_anx_4",
+              "text": "Eating in front of other people makes me hyper-aware and panicked.",
+              "l3": {
+                "ground": "Social eating anxiety is a highly physical, distressing response.",
+                "reframe": "Eating is a basic biological function. Nobody is analyzing my chewing; they are focused on their own food.",
+                "release": "I bring my focus to the taste of the food, not the eyes of the room.",
+                "take_action": "Order or eat the simplest thing that needs the least monitoring. Social eating gets easier when the menu is not a performance stage."
+              }
+            },
+            {
+              "id": "soc_anx_5",
+              "text": "I am terrified of running into someone from my past.",
+              "l3": {
+                "ground": "The fear of unscripted encounters with ghosts puts me on edge.",
+                "reframe": "I am not the person I used to be. A brief 'hello' does not require me to justify my current life.",
+                "release": "I trust my ability to set a polite boundary and walk away.",
+                "take_action": "Pre-write your one-line script if you run into them: 'Good to see you, take care.' You do not need improvisation plus history."
+              }
+            },
+            {
+              "id": "soc_anx_6",
+              "text": "I am going to mess up my public introduction.",
+              "l3": {
+                "ground": "The circle of introductions feels like a firing squad.",
+                "reframe": "People only remember their own introductions. If I stumble on my name, it proves I'm human.",
+                "release": "I lower the stakes and allow myself to just say 'hi'.",
+                "take_action": "Memorize a skeletal intro: name, one line, one anchor. Good enough beats charismatic panic."
+              }
+            },
+            {
+              "id": "soc_anx_7",
+              "text": "Did I say goodbye to everyone correctly before I left?",
+              "l3": {
+                "ground": "The post-social rumination loop is searching for any minor error.",
+                "reframe": "The 'Irish exit' is perfectly acceptable. I do not owe everyone a customized farewell performance.",
+                "release": "I close the door on the event and refuse to review the footage.",
+                "take_action": "Create a private leaving ritual: door, keys, text host if needed, done. Stop grading your exit like a final exam."
+              }
+            }
+          ]
+        },
+        {
+          "l1_id": "burnout",
+          "label": "Burnout",
+          "thoughts": [
+            {
+              "id": "soc_bo_1",
+              "text": "I have absolutely zero social battery left for anyone.",
+              "l3": {
+                "ground": "My introversion or sensory overload has hit a hard limit.",
+                "reframe": "Withdrawing is a biological necessity for recovery, not a social failure.",
+                "release": "I grant myself unapologetic permission to go offline and recharge in solitude.",
+                "take_action": "Protect the battery before it dies. Send the low-drama line now: 'I am at low capacity today, so I may be quiet or leave early.'"
+              }
+            },
+            {
+              "id": "soc_bo_2",
+              "text": "I say 'yes' to plans and then dread them the entire week.",
+              "l3": {
+                "ground": "The dread of upcoming obligations is draining my present peace.",
+                "reframe": "My past self made a commitment my current self doesn't have the energy for. This is a pacing issue.",
+                "release": "I release the guilt of needing to protect my energy, and allow myself to renegotiate.",
+                "take_action": "Use a 24-hour honesty check on plans. If dread is already sitting in your throat, convert the yes into a softer no early."
+              }
+            },
+            {
+              "id": "soc_bo_3",
+              "text": "Hosting this event is destroying my peace of mind.",
+              "l3": {
+                "ground": "The pressure to create a perfect experience for others is exhausting.",
+                "reframe": "My friends are here for my company, not a Michelin-star performance. Good enough is perfect.",
+                "release": "I drop the perfectionism and allow the gathering to be messy and real.",
+                "take_action": "Lower the hosting standard by 30% immediately—fewer dishes, fewer options, fewer details. Guests remember atmosphere more than garnish."
+              }
+            },
+            {
+              "id": "soc_bo_4",
+              "text": "Maintaining my digital presence feels like a second job.",
+              "l3": {
+                "ground": "The pressure to post, reply, and engage online is constant and heavy.",
+                "reframe": "I am not a brand. I do not owe the internet my constant availability or aesthetic updates.",
+                "release": "I log out and reclaim my right to exist unperceived.",
+                "take_action": "Choose one platform to neglect on purpose this week. A digital presence is not a moral obligation."
+              }
+            },
+            {
+              "id": "soc_bo_5",
+              "text": "Code-switching around different groups is frying my brain.",
+              "l3": {
+                "ground": "Constantly adjusting my personality to fit the room is a massive cognitive load.",
+                "reframe": "It is a survival skill, but it is tiring. I need to find spaces where I can be completely unedited.",
+                "release": "I give myself grace for the exhaustion of wearing the masks.",
+                "take_action": "Schedule a decompression gap after each group. Your real voice returns faster when it gets alone-time quickly."
+              }
+            },
+            {
+              "id": "soc_bo_6",
+              "text": "I have a massive 'extrovert hangover' today.",
+              "l3": {
+                "ground": "The physical and emotional depletion after socializing is a real physiological state.",
+                "reframe": "My battery is in the red. The only cure is aggressive, unapologetic rest in a dark room.",
+                "release": "I cancel all minor obligations today and treat the hangover with rest.",
+                "take_action": "Treat the extrovert hangover like actual recovery—salt, water, dim light, no more people, no life conclusions."
+              }
+            },
+            {
+              "id": "soc_bo_7",
+              "text": "Trying to keep up with pop culture just to relate is tiring.",
+              "l3": {
+                "ground": "The sheer velocity of trends makes relevance feel impossible.",
+                "reframe": "True connection is built on shared values, not shared knowledge of the latest viral video.",
+                "release": "I step off the cultural treadmill and embrace being out of the loop.",
+                "take_action": "Ask one real question from your own curiosity instead of pretending to track all the references. Connection beats relevance theatre."
+              }
+            }
+          ]
+        },
+        {
+          "l1_id": "shame",
+          "label": "Shame",
+          "thoughts": [
+            {
+              "id": "soc_sh_1",
+              "text": "I don't have enough friends or a 'cool' life.",
+              "l3": {
+                "ground": "Comparing my social circle to others makes me feel inadequate.",
+                "reframe": "Quality of connection matters infinitely more than the quantity of acquaintances.",
+                "release": "I release the high school mentality of popularity.",
+                "take_action": "Write a list titled 'life that is real, not impressive.' Shame about coolness loses power when your actual values arrive."
+              }
+            },
+            {
+              "id": "soc_sh_2",
+              "text": "I am a loser compared to my peers.",
+              "l3": {
+                "ground": "This deep shame is paralyzing and isolating.",
+                "reframe": "Social media creates a distorted reality. I am only seeing their highlight reel.",
+                "release": "I unfollow the comparison and honor my own quiet, unique life.",
+                "take_action": "When the loser script hits, look at one thing in your life that has depth even if it lacks glamour."
+              }
+            },
+            {
+              "id": "soc_sh_3",
+              "text": "I completely missed a cultural reference and looked stupid.",
+              "l3": {
+                "ground": "The fear of being 'out of touch' triggers instant social shame.",
+                "reframe": "Nobody knows everything. Laughing at my own ignorance diffuses the shame instantly.",
+                "release": "I release the need to be the smartest person in the room.",
+                "take_action": "Miss the reference with style: 'I missed that one—fill me in.' Social confidence often looks like not panicking."
+              }
+            },
+            {
+              "id": "soc_sh_4",
+              "text": "I am embarrassed that I am the 'broke' friend in the group.",
+              "l3": {
+                "ground": "Financial disparity in friendships creates deep, uncomfortable shame.",
+                "reframe": "My worth is not tied to my disposable income. Real friends value my presence, not my wallet.",
+                "release": "I release the pressure to keep up and boldly suggest free activities.",
+                "take_action": "Pre-plan one money-safe choice before going out so you stop improvising under class shame."
+              }
+            },
+            {
+              "id": "soc_sh_5",
+              "text": "My apartment isn't aesthetic enough to host people.",
+              "l3": {
+                "ground": "Domestic shame keeps me isolated from my community.",
+                "reframe": "A home is meant to be lived in, not photographed for a magazine. People come for the warmth, not the decor.",
+                "release": "I open my imperfect door and invite connection in.",
+                "take_action": "Invite one person into the imperfect apartment before it becomes a museum you are too ashamed to use."
+              }
+            },
+            {
+              "id": "soc_sh_6",
+              "text": "I have outgrown these friends, but I feel guilty leaving them.",
+              "l3": {
+                "ground": "The shame of outgrowing people feels like a betrayal of loyalty.",
+                "reframe": "Growth requires shedding old skins. It is natural for seasons to end. It doesn't mean I don't love who they were.",
+                "release": "I release the guilt of moving forward and honor the history we shared.",
+                "take_action": "Outgrowing is not betrayal by default. Reduce exposure before you announce a whole thesis about it."
+              }
+            },
+            {
+              "id": "soc_sh_7",
+              "text": "I am the only single friend left, and it feels pathetic.",
+              "l3": {
+                "ground": "Being the outlier in a coupled-up group brings up deep feelings of defectiveness.",
+                "reframe": "My relationship status is not a measure of my worth. Solitude is a valid, powerful choice.",
+                "release": "I release the societal timeline and embrace the freedom of my own company.",
+                "take_action": "When the single shame hits, do not scan the room for proof. Ask one person one interesting question and re-enter your own life."
+              }
+            }
+          ]
+        },
+        {
+          "l1_id": "helpless",
+          "label": "Helpless",
+          "thoughts": [
+            {
+              "id": "soc_hp_1",
+              "text": "The world is too chaotic, and I have zero control.",
+              "l3": {
+                "ground": "The sheer volume of negative noise is entirely paralyzing.",
+                "reframe": "I cannot control the macro scale, but I have complete agency over my micro scale: my room, my mind, my time.",
+                "release": "I surrender my need to fix the whole world and focus on grounding my immediate present.",
+                "take_action": "Reduce the world to your radius today—body, room, one person, one task. Chaos is too large for a nervous system to hold whole."
+              }
+            },
+            {
+              "id": "soc_hp_2",
+              "text": "It doesn't matter what I do, I'll always feel like an outsider.",
+              "l3": {
+                "ground": "The loneliness feels permanent and inescapable right now.",
+                "reframe": "Feeling like an outsider often just means I haven't found my specific people yet.",
+                "release": "I release the pressure to fit in everywhere, and remain open to fitting in somewhere.",
+                "take_action": "Find one place you belong by participation, not by fantasy certainty—class, call, group, volunteering, recurring table."
+              }
+            },
+            {
+              "id": "soc_hp_3",
+              "text": "Systemic political issues are ruining our daily lives.",
+              "l3": {
+                "ground": "Macro-level injustice creates a heavy, crushing sense of defeat.",
+                "reframe": "I cannot dismantle a system in a day, but I can vote, advocate locally, and protect my peace.",
+                "release": "I channel my despair into micro-actions and release the rest.",
+                "take_action": "Pick one political action size your body can survive—donate, call, read, share, attend. Doom without action turns helpless fast."
+              }
+            },
+            {
+              "id": "soc_hp_4",
+              "text": "I am completely priced out of participating in society.",
+              "l3": {
+                "ground": "Economic barriers to entry create brutal isolation.",
+                "reframe": "The economy is hostile, but human connection does not strictly require capital. Nature and conversation are free.",
+                "release": "I detach my social worth from my ability to consume.",
+                "take_action": "Create a 'cheap belonging' list—walks, chai, library, park, calls, potluck, museum day. Scarcity feels worse when joy looks premium."
+              }
+            },
+            {
+              "id": "soc_hp_5",
+              "text": "All my close friends are moving away.",
+              "l3": {
+                "ground": "The geographic scattering of a support system feels like a profound loss of control.",
+                "reframe": "Proximity changes, but deep bonds stretch. I have the capacity to build new local community while keeping old ties.",
+                "release": "I grieve the changing era, but refuse to close my heart to new people.",
+                "take_action": "Migrate friendship on purpose—schedule the next call before they leave, not after nostalgia starts eating you."
+              }
+            },
+            {
+              "id": "soc_hp_6",
+              "text": "Everyone is stuck in their own echo chambers.",
+              "l3": {
+                "ground": "The inability to have nuanced conversations anymore is deeply isolating.",
+                "reframe": "I cannot force others out of their dogma, but I can rigorously protect my own open mind.",
+                "release": "I step back from the debate stage and save my energy.",
+                "take_action": "Leave one echo chamber gently by asking one sincere question instead of trying to win the whole room."
+              }
+            },
+            {
+              "id": "soc_hp_7",
+              "text": "I am terrified of saying the wrong thing and being canceled.",
+              "l3": {
+                "ground": "The hyper-vigilant social climate makes genuine expression feel dangerous.",
+                "reframe": "I am allowed to learn and make mistakes. True friends will call me in, not call me out.",
+                "release": "I release the paralyzing fear of public opinion and speak authentically to those I trust.",
+                "take_action": "If you fear saying the wrong thing, slow the reply. 'I want to answer this carefully' buys dignity and time."
+              }
+            }
+          ]
+        },
+        {
+          "l1_id": "fear",
+          "label": "Fear",
+          "thoughts": [
+            {
+              "id": "soc_fe_1",
+              "text": "Everyone else has it figured out except me.",
+              "l3": {
+                "ground": "Looking at others' highlights makes me feel deeply isolated and flawed.",
+                "reframe": "I am unfairly comparing my messy internal struggle to their curated external presentation.",
+                "release": "I detach from the illusion of others' perfection and focus on my own reality.",
+                "take_action": "Pick one area where you are quietly not lost at all. Social fear paints the whole map black too quickly."
+              }
+            },
+            {
+              "id": "soc_fe_2",
+              "text": "If I show up as my true self, I will be rejected.",
+              "l3": {
+                "ground": "Rejection hurts, and protecting my true self makes logical sense.",
+                "reframe": "Authenticity acts as a filter: it repels those who don't fit and attracts those who do.",
+                "release": "I risk mild disapproval to find my genuine sense of belonging.",
+                "take_action": "Show one true preference in public—music choice, opinion, clothing detail, food choice. Authenticity grows through visible inches."
+              }
+            },
+            {
+              "id": "soc_fe_3",
+              "text": "Everyone is secretly judging everything I do.",
+              "l3": {
+                "ground": "The anxiety of being watched puts my nervous system on high alert.",
+                "reframe": "Most people are the main characters of their own lives and are paying far less attention to me than I think.",
+                "release": "I free myself from the imaginary audience judging me in my head.",
+                "take_action": "When you feel watched, deliberately soften your gaze onto objects, not faces. It interrupts the sense of being under a spotlight."
+              }
+            },
+            {
+              "id": "soc_fe_4",
+              "text": "If I speak up in a group, I will embarrass myself.",
+              "l3": {
+                "ground": "The fear of saying the wrong thing makes my throat tighten.",
+                "reframe": "Awkwardness is a universal human experience, not a fatal error.",
+                "release": "I allow myself the grace to stumble over my words; perfection is not required to belong.",
+                "take_action": "Speak early once, before the anxiety matures into a monster. One small contribution beats one perfect one too late."
+              }
+            },
+            {
+              "id": "soc_fe_5",
+              "text": "I have terrible FOMO (Fear Of Missing Out).",
+              "l3": {
+                "ground": "Seeing the event online makes me feel left behind and forgotten.",
+                "reframe": "I am only seeing the highlight reel. I made the choice to stay home for a reason, and that reason was valid.",
+                "release": "I embrace JOMO (Joy Of Missing Out) and sink into my current comfort.",
+                "take_action": "Turn FOMO into a choice question: 'Do I want this, or do I just hate the idea of not being there?'"
+              }
+            },
+            {
+              "id": "soc_fe_6",
+              "text": "I am aging out of the scene and will be left behind.",
+              "l3": {
+                "ground": "The fear of irrelevance as I get older is a sharp, existential pain.",
+                "reframe": "Aging out of chaos means aging into peace. My tribe changes, but it doesn't disappear.",
+                "release": "I release the desperate grip on my youth and step into the calm of my current era.",
+                "take_action": "Dress for your current self, not for the scene's approval. Aging out hurts less when you stop asking youth for permission."
+              }
+            },
+            {
+              "id": "soc_fe_7",
+              "text": "I am terrified of being the 'backup' friend.",
+              "l3": {
+                "ground": "Feeling disposable triggers deep attachment wounds.",
+                "reframe": "If I am treated as an option, I can choose to remove myself from the menu.",
+                "release": "I reclaim my primary value and invest only in those who choose me first.",
+                "take_action": "Offer one direct plan to someone you value instead of measuring your worth through who chose you first."
+              }
+            }
+          ]
+        },
+        {
+          "l1_id": "frustration",
+          "label": "Frustration",
+          "thoughts": [
+            {
+              "id": "soc_fr_1",
+              "text": "People are so fake and superficial.",
+              "l3": {
+                "ground": "The lack of depth in daily interactions is highly frustrating.",
+                "reframe": "Small talk is a bridge to deep talk. Not everyone has earned access to my depth right away.",
+                "release": "I release the expectation of deep intimacy from casual acquaintances.",
+                "take_action": "Stop asking shallow rooms for deep nourishment. Redirect one social effort toward someone with actual interiority."
+              }
+            },
+            {
+              "id": "soc_fr_2",
+              "text": "Trying to make friends as an adult is impossible.",
+              "l3": {
+                "ground": "The constant effort with no return is exhausting.",
+                "reframe": "It is mathematically harder, but not impossible. It just requires sustained, repeated proximity.",
+                "release": "I release the timeline for making friends and just focus on showing up to things I enjoy.",
+                "take_action": "Make adult friendship embarrassingly practical—recurring walk, monthly call, fixed coffee. Depth often arrives through repetition, not magic."
+              }
+            },
+            {
+              "id": "soc_fr_3",
+              "text": "My friends are incredibly flaky and constantly cancel.",
+              "l3": {
+                "ground": "Disrespect for my time makes me feel undervalued.",
+                "reframe": "Their inability to commit is a reflection of their chaotic lives, not my worth.",
+                "release": "I stop holding space for people who don't show up, and reclaim my time.",
+                "take_action": "Institute a cancellation policy in your own life: after two flakes, they no longer get premium access to your calendar."
+              }
+            },
+            {
+              "id": "soc_fr_4",
+              "text": "The group chat dynamics are passive-aggressive and exhausting.",
+              "l3": {
+                "ground": "Digital communication breeds misinterpretation and endless frustration.",
+                "reframe": "I am not a hostage to the chat. I can mute it and engage only when I have the capacity.",
+                "release": "I put the phone on silent and step out of the digital crossfire.",
+                "take_action": "Mute the chat for an hour before replying. Passive-aggressive energy becomes easier to see when you are not inside it."
+              }
+            },
+            {
+              "id": "soc_fr_5",
+              "text": "Networking events feel like soulless transactions.",
+              "l3": {
+                "ground": "Forced extroversion for personal gain feels highly unnatural to me.",
+                "reframe": "I don't have to 'network'. I can just try to make one genuine connection in the room.",
+                "release": "I lower my quota to one good conversation and release the pressure to work the room.",
+                "take_action": "Set a networking mission smaller than 'be impressive'—leave with one honest exchange and one follow-up name."
+              }
+            },
+            {
+              "id": "soc_fr_6",
+              "text": "Dividing the bill always turns into unnecessary drama.",
+              "l3": {
+                "ground": "Financial tension in social settings is universally uncomfortable.",
+                "reframe": "I can set the expectation before the dinner starts, or simply pay for what I ordered and leave it at that.",
+                "release": "I release the awkwardness and firmly communicate my boundary.",
+                "take_action": "Before the bill lands, suggest the split format. Money drama hates pre-emption."
+              }
+            },
+            {
+              "id": "soc_fr_7",
+              "text": "People are always late, and it disrespects my punctuality.",
+              "l3": {
+                "ground": "Waiting for others feels like a direct theft of my time.",
+                "reframe": "I cannot control their clocks. I can only control how long I am willing to wait before leaving.",
+                "release": "I establish a 15-minute rule and release the anger of waiting.",
+                "take_action": "Build your own late buffer ritual—book, walk, notes, tea. Protect your nervous system from other people's clocks."
+              }
+            }
+          ]
+        },
+        {
+          "l1_id": "anger",
+          "label": "Anger",
+          "thoughts": [
+            {
+              "id": "soc_ag_1",
+              "text": "I was excluded from the group event.",
+              "l3": {
+                "ground": "The sting of rejection brings up immediate defensive anger.",
+                "reframe": "Exclusion hurts, but it is often circumstantial, not malicious. And if it is malicious, they aren't my people.",
+                "release": "I retract my energy from places I am not celebrated.",
+                "take_action": "Do not beg the group for belonging. Put the hurt where it belongs, then invest in people who do not make you earn entry."
+              }
+            },
+            {
+              "id": "soc_ag_2",
+              "text": "Society's expectations are ridiculous and unfair.",
+              "l3": {
+                "ground": "Systemic pressure makes me want to burn it all down.",
+                "reframe": "I can reject societal scripts without letting anger consume my daily peace.",
+                "release": "I rebel by living joyfully on my own terms, not by stewing in rage.",
+                "take_action": "Name the rule you reject and stop performing it for a day. Anger needs at least one act of disobedience."
+              }
+            },
+            {
+              "id": "soc_ag_3",
+              "text": "They gave me completely unsolicited advice on my life.",
+              "l3": {
+                "ground": "Being managed by others when I didn't ask for it is infuriating.",
+                "reframe": "Unsolicited advice is usually about their own anxiety, not my incompetence.",
+                "release": "I let their words fall flat and trust my own steering wheel.",
+                "take_action": "Use a short stop-sign sentence: 'I wasn't looking for advice right now.' Let the awkwardness sit with them."
+              }
+            },
+            {
+              "id": "soc_ag_4",
+              "text": "That was a blatant backhanded compliment.",
+              "l3": {
+                "ground": "Passive-aggressive digs trigger a fast, hot anger.",
+                "reframe": "A backhanded compliment reveals their insecurity, not my flaw. It is a weak attack.",
+                "release": "I refuse to play the subtext game and take the compliment at face value, letting the insult die.",
+                "take_action": "Respond to the backhand with daylight: 'What do you mean by that?' Polite exposure is often enough."
+              }
+            },
+            {
+              "id": "soc_ag_5",
+              "text": "My 'friends' blatantly ignore my stated boundaries.",
+              "l3": {
+                "ground": "Disrespecting a boundary is a direct threat to my safety, triggering righteous rage.",
+                "reframe": "A boundary without a consequence is just a suggestion. It is time to enforce the consequence.",
+                "release": "I drop the expectation of their compliance and enforce my distance.",
+                "take_action": "Treat repeated boundary misses as data, not confusion. Move that person one tier down in access."
+              }
+            },
+            {
+              "id": "soc_ag_6",
+              "text": "There is a complete lack of reciprocity in this friendship.",
+              "l3": {
+                "ground": "Being the only one rowing the boat creates deep resentment and anger.",
+                "reframe": "I am choosing to over-invest. I can choose to match their energy level instead.",
+                "release": "I stop rowing and let the boat drift where it naturally wants to go.",
+                "take_action": "Stop over-investing in asymmetry. Match energy for one month and see what survives."
+              }
+            },
+            {
+              "id": "soc_ag_7",
+              "text": "I caught them gossiping about me behind my back.",
+              "l3": {
+                "ground": "Betrayal of trust is a sharp, painful cut.",
+                "reframe": "People who gossip *to* me will gossip *about* me. The trash took itself out.",
+                "release": "I release my loyalty to those who don't protect my name in rooms I am not in.",
+                "take_action": "Do not perform okayness. Note exactly who carried the gossip and adjust intimacy with precision."
+              }
+            }
+          ]
+        },
+        {
+          "l1_id": "doubt",
+          "label": "Self Doubt",
+          "thoughts": [
+            {
+              "id": "soc_sd_1",
+              "text": "Nobody actually likes me; they just tolerate me.",
+              "l3": {
+                "ground": "This core insecurity is loud and painful.",
+                "reframe": "People generally do not spend their limited free time tolerating people they dislike. My brain is lying.",
+                "release": "I choose to trust their presence over my paranoia.",
+                "take_action": "Instead of guessing tolerance, watch behavior: who replies, who includes, who asks, who stays? Let evidence outrank insecurity."
+              }
+            },
+            {
+              "id": "soc_sd_2",
+              "text": "I am boring and have nothing to contribute to the conversation.",
+              "l3": {
+                "ground": "Feeling uninteresting makes me shrink into myself.",
+                "reframe": "Good listeners are incredibly rare and valuable. I don't need to perform to be worthy.",
+                "release": "I release the pressure to be an entertainer.",
+                "take_action": "Prepare two topics you genuinely care about before the event. Boringness often drops when self-censorship drops."
+              }
+            },
+            {
+              "id": "soc_sd_3",
+              "text": "I bet they have a separate group chat without me in it.",
+              "l3": {
+                "ground": "The paranoia of exclusion is isolating and anxiety-inducing.",
+                "reframe": "Even if they do, I cannot control it. Trying to monitor their hidden spaces only harms me.",
+                "release": "I let go of the need to be omnipresent and focus on the spaces I am invited to.",
+                "take_action": "Even if there is another chat, that fact alone is not a verdict. Do not turn incomplete information into identity proof."
+              }
+            },
+            {
+              "id": "soc_sd_4",
+              "text": "Am I being too loud or annoying right now?",
+              "l3": {
+                "ground": "Hyper-monitoring my own behavior steals the joy of the moment.",
+                "reframe": "Enthusiasm is not a crime. The right people will love my volume.",
+                "release": "I stop shrinking myself to make hypothetical critics comfortable.",
+                "take_action": "Check the room, not your volume obsession. If people are leaning in and responding, you are likely fine."
+              }
+            },
+            {
+              "id": "soc_sd_5",
+              "text": "I think I overstayed my welcome at that party.",
+              "l3": {
+                "ground": "The post-event cringe makes me doubt my social calibration.",
+                "reframe": "If they wanted me to leave, adults are capable of saying 'it's getting late.'",
+                "release": "I trust that I am not responsible for managing their unspoken boundaries.",
+                "take_action": "Use the host rule: if the host did not move you toward the door, you probably did not break the social contract."
+              }
+            },
+            {
+              "id": "soc_sd_6",
+              "text": "I am just a burden to my friends when I am sad.",
+              "l3": {
+                "ground": "Depression tells me that my pain makes me unlovable.",
+                "reframe": "Friendship is for the valleys, not just the peaks. I would hold space for them; they can hold it for me.",
+                "release": "I allow myself to lean on the people who have offered their strength.",
+                "take_action": "Text one friend with truth in small dosage: 'I am low today, no need to solve it, just saying hi.' Burdens do not communicate; humans do."
+              }
+            },
+            {
+              "id": "soc_sd_7",
+              "text": "Why wasn't I invited to that specific event?",
+              "l3": {
+                "ground": "Seeing evidence of my absence hurts my ego and creates doubt.",
+                "reframe": "Not every event is for every person. An un-invitation is not necessarily a rejection of me as a whole.",
+                "release": "I release the ego bruise and trust that my value is not tied to an RSVP list.",
+                "take_action": "Before assuming rejection, generate three non-personal reasons for the invite gap. Your mind should not be the only narrator."
+              }
+            }
+          ]
+        },
+        {
+          "l1_id": "numb",
+          "label": "Numb",
+          "thoughts": [
+            {
+              "id": "soc_nu_1",
+              "text": "I don't enjoy socializing anymore at all.",
+              "l3": {
+                "ground": "The anhedonia (lack of pleasure) is a heavy sign of burnout or depression.",
+                "reframe": "My system is tired. Joy will return when my battery is sufficiently recharged.",
+                "release": "I stop forcing myself to have fun, and allow myself to just rest.",
+                "take_action": "Try a shorter social dose before concluding you hate people entirely—20 minutes, one person, one cafe, one exit plan."
+              }
+            },
+            {
+              "id": "soc_nu_2",
+              "text": "I feel completely disconnected even in a crowded room.",
+              "l3": {
+                "ground": "Being lonely in a crowd is a specific, sharp kind of pain.",
+                "reframe": "Proximity is not connection. It is okay to feel detached when I am not truly known by these people.",
+                "release": "I permit myself to mentally leave the room if it isn't serving me.",
+                "take_action": "In the crowded room, find one texture, one sound, one person with kind eyes. Disconnection shrinks through narrowing."
+              }
+            },
+            {
+              "id": "soc_nu_3",
+              "text": "I have been isolating in my room for days.",
+              "l3": {
+                "ground": "The urge to hibernate is a strong protective mechanism against overwhelm.",
+                "reframe": "A cocoon is safe, but eventually I must emerge. I can start by just opening the window.",
+                "release": "I forgive my retreat and take one micro-step back toward the world.",
+                "take_action": "Open the door physically once today, even if you do not leave for long. Isolation deepens when the threshold stays sealed."
+              }
+            },
+            {
+              "id": "soc_nu_4",
+              "text": "I have ignored texts from my best friends for three weeks.",
+              "l3": {
+                "ground": "The shame of avoidance only makes the paralysis worse.",
+                "reframe": "True friends will understand a 'low battery' phase. I just need to send one short text to break the seal.",
+                "release": "I drop the need for a perfect apology and just send a simple 'thinking of you'.",
+                "take_action": "Send one low-pressure return text: 'I went quiet. No emergency. Re-emerging slowly.' Re-entry does not need a perfect excuse."
+              }
+            },
+            {
+              "id": "soc_nu_5",
+              "text": "I am just pretending to laugh at their jokes.",
+              "l3": {
+                "ground": "Masking to appear 'normal' is exhausting and alienating.",
+                "reframe": "I am not obligated to perform joy. A quiet nod is an acceptable response.",
+                "release": "I let my face drop the mask and rest in its natural state.",
+                "take_action": "Stop performing joy at full volume. Offer one real smile, one real sentence, or one honest 'I am low-energy tonight.'"
+              }
+            },
+            {
+              "id": "soc_nu_6",
+              "text": "I went to the event, but I just stayed in the corner the whole time.",
+              "l3": {
+                "ground": "Showing up physically but hiding mentally feels like a failure.",
+                "reframe": "Showing up was a victory. Existing quietly in the corner is still participation.",
+                "release": "I celebrate the fact that I left the house and release the need to be the life of the party.",
+                "take_action": "Next event, give yourself a corner mission—talk to one person or stay for one hour. Corners become gentler with a defined job."
+              }
+            },
+            {
+              "id": "soc_nu_7",
+              "text": "I am just doomscrolling social media instead of talking to humans.",
+              "l3": {
+                "ground": "Digital consumption is a low-effort substitute for actual connection.",
+                "reframe": "My brain is seeking dopamine without the risk of vulnerability. It makes sense, but it won't cure the loneliness.",
+                "release": "I gently close the app and look at a real object in the physical world.",
+                "take_action": "Move one unit toward live human texture—voice note, call, chai with one person—before social media becomes your whole species."
+              }
+            }
+          ]
+        },
+        {
+          "l1_id": "resentment",
+          "label": "Resentment",
+          "thoughts": [
+            {
+              "id": "soc_re_1",
+              "text": "People only reach out when they need something.",
+              "l3": {
+                "ground": "Feeling used breeds deep resentment.",
+                "reframe": "If I am always the helper, people will treat me as a utility. I can choose to say no.",
+                "release": "I release the expectation that takers will suddenly become givers, and I adjust my boundaries.",
+                "take_action": "When they contact only for favors, do not retaliate with essays. Answer at the energy level they have historically earned."
+              }
+            },
+            {
+              "id": "soc_re_2",
+              "text": "I always initiate; no one ever checks on me.",
+              "l3": {
+                "ground": "The one-sided effort makes me feel unvalued.",
+                "reframe": "People get used to the roles we play. I can step back and see who steps forward.",
+                "release": "I match their effort and release the need to orchestrate the connection.",
+                "take_action": "Stop using invisible friendship tests. Ask one person directly for contact, and notice who actually shows up."
+              }
+            },
+            {
+              "id": "soc_re_3",
+              "text": "I am always the designated planner for every event.",
+              "l3": {
+                "ground": "Carrying the logistical load for the whole group is unpaid labor.",
+                "reframe": "If I stop planning, they will either learn to plan, or the group will naturally dissolve into what it's meant to be.",
+                "release": "I surrender my role as the social director and enjoy being a passenger.",
+                "take_action": "Plan one event without saving everyone. If nobody steps in, the data is painful but clean."
+              }
+            },
+            {
+              "id": "soc_re_4",
+              "text": "I am the 'therapist' friend, but nobody listens to my problems.",
+              "l3": {
+                "ground": "Being an emotional dumping ground without reciprocity is toxic.",
+                "reframe": "I trained them to see me as a vault. I must explicitly state when I need to be the one sharing.",
+                "release": "I put up the 'closed for therapy' sign and demand equal airtime.",
+                "take_action": "Retire from unpaid therapist duty once this week: 'I can listen for ten minutes, then I need us to shift.'"
+              }
+            },
+            {
+              "id": "soc_re_5",
+              "text": "My friends completely ditched me the second they got a partner.",
+              "l3": {
+                "ground": "Being abandoned for a romantic relationship feels like a betrayal of our history.",
+                "reframe": "New relationship energy is blinding. Their disappearance is about their lack of balance, not my lack of worth.",
+                "release": "I leave the door unlocked but stop waiting on the porch for their return.",
+                "take_action": "Let coupled friends sit lower in your emotional ranking and build parallel intimacy elsewhere instead of waiting resentfully."
+              }
+            },
+            {
+              "id": "soc_re_6",
+              "text": "They only invite me out when they need a wingman or a favor.",
+              "l3": {
+                "ground": "Being treated as a social utility is insulting and reductive.",
+                "reframe": "I am not an accessory to their life. I have the power to decline transactional invitations.",
+                "release": "I say 'no' to being used and save my energy for those who just want my company.",
+                "take_action": "If you are only useful socially, stop being so available. Utility friendships reveal themselves when favors dry up."
+              }
+            },
+            {
+              "id": "soc_re_7",
+              "text": "I introduced them to each other, and now they hang out without me.",
+              "l3": {
+                "ground": "Being excluded by people I brought together triggers deep jealousy and resentment.",
+                "reframe": "Connections grow independently. Their bond is not a rejection of me, it is just a separate entity.",
+                "release": "I release my ownership over their friendship and focus on my own one-on-one ties.",
+                "take_action": "Grieve the exclusion cleanly, then stop funding the triangle with your introductions, labor, or access."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
