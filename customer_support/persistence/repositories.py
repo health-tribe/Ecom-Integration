@@ -1,12 +1,13 @@
 """Repository Protocols for Customer Support Phase 1A persistence (Python 3.9)."""
 from typing import Any, Dict, List, Optional, Protocol, Tuple
 
-from customer_support.domain.enums import TicketStatus
+from customer_support.domain.enums import Priority, TicketStatus
 from customer_support.domain.models import (
     AuditLogEntry,
     PolicyVersionRef,
     Ticket,
     TicketCreateRequest,
+    TicketEntityLink,
     TicketMessage,
     TicketStatusHistoryEntry,
 )
@@ -27,6 +28,7 @@ class TicketRepository(Protocol):
         actor_role: str,
         audit_entry: AuditLogEntry,
         outbox_payload: Dict[str, Any],
+        lease_guard: Optional[Tuple[str, int]] = None,
     ) -> Tuple[Ticket, bool]:
         ...
 
@@ -61,6 +63,7 @@ class TicketRepository(Protocol):
         audit_entry: AuditLogEntry,
         outbox_payload: Dict[str, Any],
         resolution_code: Optional[str] = None,
+        lease_guard: Optional[Tuple[str, int]] = None,
     ) -> Ticket:
         ...
 
@@ -70,6 +73,7 @@ class TicketRepository(Protocol):
         *,
         audit_entry: AuditLogEntry,
         outbox_payload: Dict[str, Any],
+        lease_guard: Optional[Tuple[str, int]] = None,
     ) -> Tuple[TicketMessage, bool]:
         ...
 
@@ -86,4 +90,45 @@ class TicketRepository(Protocol):
         partner_id: Optional[str] = None,
         limit: int = 100,
     ) -> List[AuditLogEntry]:
+        ...
+
+    async def link_entity(
+        self,
+        ticket_id: str,
+        link: TicketEntityLink,
+        *,
+        expected_row_version: int,
+        correlation_id: str,
+        audit_entry: AuditLogEntry,
+        outbox_payload: Dict[str, Any],
+        lease_guard: Optional[Tuple[str, int]] = None,
+    ) -> Ticket:
+        ...
+
+    async def reclassify_ticket(
+        self,
+        ticket_id: str,
+        *,
+        category_id: str,
+        subcategory_id: Optional[str],
+        domain_category: str,
+        priority: Priority,
+        expected_row_version: int,
+        correlation_id: str,
+        audit_entry: AuditLogEntry,
+        outbox_payload: Dict[str, Any],
+        classification: Optional[Dict[str, Any]] = None,
+    ) -> Ticket:
+        ...
+
+    async def find_active_tickets_for_customer(
+        self,
+        customer_id: str,
+        *,
+        entity_refs: Optional[List[Tuple[str, str]]] = None,
+        category_id: Optional[str] = None,
+    ) -> List[Ticket]:
+        ...
+
+    async def record_audit_entry(self, audit_entry: AuditLogEntry) -> None:
         ...

@@ -18,6 +18,7 @@ from customer_support.domain.tickets.service import TicketService
 from customer_support.integrations.reference_adapters import (
     InMemoryReferenceActorProvider,
     InMemoryReferenceIdentityProvider,
+    InMemoryReferenceIncidentBridge,
     InMemoryReferencePartnerProvider,
     InMemoryReferencePolicyProvider,
 )
@@ -31,24 +32,30 @@ def _build_phase1b_app():
 
     ident = InMemoryReferenceIdentityProvider(allow_test_reference=True)
     ident.register_entity("cust-1", EntityType.ORDER, "ord-api-1")
+    ident.register_entity("cust-1", EntityType.ORDER, "ord-api-2")
     ident.register_entity("cust-1", EntityType.ACCOUNT, "cust-1")
     pol = InMemoryReferencePolicyProvider(allow_test_reference=True)
     pol.register_policy(policy_id="pol-api", policy_version_id="pv-api-1", version=1, rules={}, category_id="cat_order")
 
     actor_prov = InMemoryReferenceActorProvider(allow_test_reference=True)
     actor_prov.register_actor("p1-user", SupportRole.PARTNER_AGENT, partner_ids=frozenset({"partner-1"}))
+    actor_prov.register_actor("spec-p1", SupportRole.SUPPORT_SUPERVISOR, partner_ids=frozenset({"partner-1"}))
     actor_prov.register_actor("spec-p2", SupportRole.TECHNICAL_ADMIN, partner_ids=frozenset({"partner-2"}))
+    actor_prov.register_actor("spec-global", SupportRole.TECHNICAL_ADMIN)
     partner_reg = InMemoryReferencePartnerProvider(allow_test_reference=True)
     partner_reg.register_partner("partner-1", name="Partner One", provider="shopify", connection_id="conn-1")
     partner_reg.register_partner("partner-2", name="Partner Two", provider="shopify", connection_id="conn-2")
     partner_reg.register_order_attribution("ord-api-1", "partner-1", connection_id="conn-1", provider="shopify")
+    partner_reg.register_order_attribution("ord-api-2", "partner-2", connection_id="conn-2", provider="shopify")
+    inc_bridge = InMemoryReferenceIncidentBridge(allow_test_reference=True)
+    inc_bridge.register_incident("PLATFORM", "inc-api-1", status="OPEN")
 
     cat_svc = CategoryService(repo1b)
     q_svc = QueueService(repo1b, actor_provider=actor_prov)
     r_eng = RoutingEngine(repo1b, queue_service=q_svc)
     asg_svc = AssignmentService(repo, repo1b, actor_provider=actor_prov)
     p_svc = PartnerSupportService(repo, repo1b, partner_registry=partner_reg)
-    rel_svc = RelationshipService(repo, repo1b)
+    rel_svc = RelationshipService(repo, repo1b, incident_bridge=inc_bridge)
     part_svc = ParticipantService(repo, repo1b, actor_provider=actor_prov, identity_provider=ident)
 
     t_svc = TicketService(
@@ -65,7 +72,9 @@ def _build_phase1b_app():
         "tok-cust2": SupportPrincipal(actor_id="cust-2", actor_type=PrincipalType.CUSTOMER, role=SupportRole.CUSTOMER, session_epoch="ep-2"),
         "tok-ops": SupportPrincipal(actor_id="ops-1", actor_type=PrincipalType.ADMIN, role=SupportRole.OPERATIONS_ADMIN),
         "tok-agent1": SupportPrincipal(actor_id="agent-1", actor_type=PrincipalType.ADMIN, role=SupportRole.CUSTOMER_CARE),
+        "tok-scoped-p1": SupportPrincipal(actor_id="spec-p1", actor_type=PrincipalType.ADMIN, role=SupportRole.SUPPORT_SUPERVISOR, partner_ids=frozenset({"partner-1"})),
         "tok-scoped-p2": SupportPrincipal(actor_id="spec-p2", actor_type=PrincipalType.ADMIN, role=SupportRole.SUPPORT_SUPERVISOR, partner_ids=frozenset({"partner-2"})),
+        "tok-spec-global": SupportPrincipal(actor_id="spec-global", actor_type=PrincipalType.ADMIN, role=SupportRole.TECHNICAL_ADMIN, team_scopes=frozenset({"PARTICIPANT_SCOPED"})),
         "tok-p1": SupportPrincipal(actor_id="p1-user", actor_type=PrincipalType.PARTNER, role=SupportRole.PARTNER_ADMIN, partner_ids=frozenset({"partner-1"})),
         "tok-p2": SupportPrincipal(actor_id="p2-user", actor_type=PrincipalType.PARTNER, role=SupportRole.PARTNER_ADMIN, partner_ids=frozenset({"partner-2"})),
     }
@@ -384,24 +393,153 @@ def test_phase1b_api_end_to_end_flows_and_rbac():
         headers={"authorization": "tok-scoped-p2"},
         json={"partner_name": "Partner Two", "portal_mode": "PORTAL"},
     ).status_code == 200
-    # Immediate revocation via HTTP API for spec-p2 on ticket t_id
-    r_spec = client.post(
+    # Cross-partner participant conflict REJECTED (403); partner-other/partner-2 specialist cannot join partner-1 ticket!
+    assert client.post(
         f"/api/v1/support/admin/tickets/{t_id}/participants",
         headers={"authorization": "tok-ops"},
         json={"actor_id": "spec-p2", "participant_role": "INTERNAL_SPECIALIST", "can_view_internal_notes": False},
+    ).status_code == 403
+    assert client.get(f"/api/v1/support/admin/tickets/{t_id}", headers={"authorization": "tok-scoped-p2"}).status_code == 403
+
+    # Genuinely platform-wide ticket-scoped specialist (spec-global): blocked -> granted -> narrowed -> immediately revoked (403)
+    assert client.get(f"/api/v1/support/admin/tickets/{t_id}", headers={"authorization": "tok-spec-global"}).status_code == 403
+    assert client.get(f"/api/v1/support/tickets/{t_id}/messages", headers={"authorization": "tok-spec-global"}).status_code == 403
+    r_spec = client.post(
+        f"/api/v1/support/admin/tickets/{t_id}/participants",
+        headers={"authorization": "tok-ops"},
+        json={"actor_id": "spec-global", "participant_role": "INTERNAL_SPECIALIST", "can_view_internal_notes": False, "can_reply": True},
     )
     assert r_spec.status_code == 201
     spec_pid = r_spec.json()["id"]
-    assert client.get(f"/api/v1/support/admin/tickets/{t_id}", headers={"authorization": "tok-scoped-p2"}).status_code == 200
+    assert client.get(f"/api/v1/support/admin/tickets/{t_id}", headers={"authorization": "tok-spec-global"}).status_code == 200
+    spec_msgs = client.get(f"/api/v1/support/tickets/{t_id}/messages", headers={"authorization": "tok-spec-global"}).json()
+    assert all(m["visibility"] != "INTERNAL_ONLY" for m in spec_msgs)
+    assert client.post(
+        f"/api/v1/support/tickets/{t_id}/messages",
+        headers={"authorization": "tok-spec-global"},
+        json={"body": "Blocked internal post", "visibility": "INTERNAL_ONLY"},
+    ).status_code == 403
+    assert client.post(
+        f"/api/v1/support/tickets/{t_id}/messages",
+        headers={"authorization": "tok-spec-global"},
+        json={"body": "Global specialist public note", "visibility": "CUSTOMER_PUBLIC"},
+    ).status_code == 201
     assert client.delete(f"/api/v1/support/admin/tickets/{t_id}/participants/{spec_pid}", headers={"authorization": "tok-ops"}).status_code == 200
-    assert client.get(f"/api/v1/support/admin/tickets/{t_id}", headers={"authorization": "tok-scoped-p2"}).status_code == 403
-    # Attachment endpoints remain deferred to Phase 3B per roadmap (404/405 not mounted)
-    assert client.get(f"/api/v1/support/tickets/{t_id}/attachments/att-1/download-url", headers={"authorization": "tok-cust1"}).status_code == 404
+    assert client.get(f"/api/v1/support/admin/tickets/{t_id}", headers={"authorization": "tok-spec-global"}).status_code == 403
+    assert client.get(f"/api/v1/support/tickets/{t_id}/messages", headers={"authorization": "tok-spec-global"}).status_code == 403
 
-    # Extra fields rejected (privilege escalation / mass assignment guard)
+    # HTTP cross-customer relationship & canonical incident verification
+    t_c2 = client.post(
+        "/api/v1/support/customer/tickets",
+        headers={"authorization": "tok-cust2"},
+        json={"category_id": cat_id, "domain_category": "COMMERCE", "subject": "C2", "description": "Other customer", "idempotency_key": "ik-api-c2"},
+    )
+    assert t_c2.status_code == 201
+    t_c2_id = t_c2.json()["id"]
+    assert client.post(
+        f"/api/v1/support/admin/tickets/{t_id}/relationships",
+        headers={"authorization": "tok-ops"},
+        json={"related_ticket_id": t_c2_id, "relation_type": "PARENT"},
+    ).status_code == 403
+    assert client.post(
+        f"/api/v1/support/admin/tickets/{t_id}/relationships",
+        headers={"authorization": "tok-ops"},
+        json={"related_ticket_id": t_c2_id, "relation_type": "MASS_INCIDENT_ROOT", "incident_ref": "inc-missing"},
+    ).status_code == 404
+    assert client.post(
+        f"/api/v1/support/admin/tickets/{t_id}/relationships",
+        headers={"authorization": "tok-ops"},
+        json={"related_ticket_id": t_c2_id, "relation_type": "MASS_INCIDENT_ROOT", "incident_ref": "inc-api-1"},
+    ).status_code == 201
+    # Attachment endpoints now implemented in Phase 3B; fail closed (503) when EvidenceService is unconfigured
+    assert client.get(f"/api/v1/support/tickets/{t_id}/attachments/att-1/download-url", headers={"authorization": "tok-cust1"}).status_code == 503
+
+    # Extra fields rejected (privilege escalation / mass assignment guard & trusted claims only)
     r_extra = client.post(
         "/api/v1/support/admin/queues",
         headers={"authorization": "tok-ops"},
         json={"code": "Q_X", "name": "X", "scope": "OPS", "unexpected_role": "SUPER_ADMIN"},
     )
     assert r_extra.status_code == 422
+
+    # Client cannot inject or strip PARTICIPANT_SCOPED / team_scopes / partner_ids via HTTP body or headers
+    assert client.post(
+        "/api/v1/support/customer/tickets",
+        headers={"authorization": "tok-cust1", "x-team-scopes": "PARTICIPANT_SCOPED"},
+        json={
+            "category_id": cat_id,
+            "domain_category": "COMMERCE",
+            "subject": "Injected claim",
+            "description": "Must be rejected",
+            "idempotency_key": "ik-inject-1",
+            "team_scopes": ["ADMIN"],
+        },
+    ).status_code == 422
+    assert client.post(
+        f"/api/v1/support/admin/tickets/{t_id}/participants",
+        headers={"authorization": "tok-ops"},
+        json={
+            "actor_id": "spec-global",
+            "participant_role": "INTERNAL_SPECIALIST",
+            "team_scopes": [],
+        },
+    ).status_code == 422
+    # Sending fake bypass header on PARTICIPANT_SCOPED specialist still fails closed (403)
+    assert client.get(
+        f"/api/v1/support/admin/tickets/{t_id}",
+        headers={"authorization": "tok-spec-global", "x-team-scopes": ""},
+    ).status_code == 403
+    assert client.get(
+        f"/api/v1/support/admin/tickets/{t_id}/partner-cases",
+        headers={"authorization": "tok-spec-global"},
+    ).status_code == 403
+
+    # Multi-partner master ticket: partner-1 & partner-1-scoped admin must NEVER receive partner-2 info!
+    t_mp_resp = client.post(
+        "/api/v1/support/customer/tickets",
+        headers={"authorization": "tok-cust1"},
+        json={
+            "category_id": cat_id,
+            "domain_category": "COMMERCE",
+            "subject": "Multi-partner API ticket",
+            "description": "Two partner items",
+            "entity_links": [
+                {"entity_type": "ORDER", "entity_id": "ord-api-1", "partner_id": "partner-1", "line_id": "line-1"},
+                {"entity_type": "ORDER", "entity_id": "ord-api-2", "partner_id": "partner-2", "line_id": "line-2"},
+            ],
+            "idempotency_key": "ik-mp-api-1",
+        },
+    )
+    assert t_mp_resp.status_code == 201
+    t_mp_id = t_mp_resp.json()["id"]
+    pc_mp_1 = client.post(
+        "/api/v1/support/partners/partner-1/cases",
+        headers={"authorization": "tok-ops"},
+        json={"ticket_id": t_mp_id, "scope_key": "mp_s1", "issue_category_id": cat_id, "order_id": "ord-api-1"},
+    ).json()["id"]
+    pc_mp_2 = client.post(
+        "/api/v1/support/partners/partner-2/cases",
+        headers={"authorization": "tok-ops"},
+        json={"ticket_id": t_mp_id, "scope_key": "mp_s2", "issue_category_id": cat_id, "order_id": "ord-api-2"},
+    ).json()["id"]
+    assert client.post(
+        f"/api/v1/support/partners/partner-2/cases/{pc_mp_2}/messages",
+        headers={"authorization": "tok-p2"},
+        json={"body": "Secret Partner 2 subcase msg", "client_message_id": "mp-p2-1"},
+    ).status_code == 201
+    assert client.post(
+        f"/api/v1/support/partners/partner-1/cases/{pc_mp_1}/messages",
+        headers={"authorization": "tok-p1"},
+        json={"body": "Partner 1 subcase msg", "client_message_id": "mp-p1-1"},
+    ).status_code == 201
+
+    p1_ticket_view = client.get(f"/api/v1/support/admin/tickets/{t_mp_id}", headers={"authorization": "tok-scoped-p1"})
+    assert p1_ticket_view.status_code == 200
+    assert [l["partner_id"] for l in p1_ticket_view.json()["entity_links"]] == ["partner-1"]
+    p1_cases = client.get(f"/api/v1/support/admin/tickets/{t_mp_id}/partner-cases", headers={"authorization": "tok-scoped-p1"}).json()
+    assert [c["id"] for c in p1_cases] == [pc_mp_1]
+    p1_msgs = client.get(f"/api/v1/support/tickets/{t_mp_id}/messages", headers={"authorization": "tok-scoped-p1"}).json()
+    assert [m["body"] for m in p1_msgs] == ["Partner 1 subcase msg"]
+    assert client.get(f"/api/v1/support/partners/partner-1/cases/{pc_mp_1}", headers={"authorization": "tok-p1"}).json()["order_id"] == "ord-api-1"
+    assert client.get(f"/api/v1/support/partners/partner-1/cases/{pc_mp_2}", headers={"authorization": "tok-p1"}).status_code == 404
+    assert client.get(f"/api/v1/support/partners/partner-2/cases/{pc_mp_2}", headers={"authorization": "tok-p1"}).status_code == 403

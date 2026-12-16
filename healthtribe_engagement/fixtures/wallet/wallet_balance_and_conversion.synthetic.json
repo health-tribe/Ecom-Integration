@@ -1,0 +1,18 @@
+{
+  "_fixture_type": "SYNTHETIC_FROM_VERIFIED_MODEL",
+  "source_model": "lib/features/rewards/models/wallet_balance.dart & wallet_conversion.dart",
+  "balance": {
+    "denomination_balances_initialized": true,
+    "silver_balance": 2500,
+    "gold_balance": 3,
+    "silver_per_gold": 1000,
+    "lifetime_earned_value_inr": 550.0
+  },
+  "conversion_execute_request": {
+    "expected_account": "acct_synthetic",
+    "source_amount": 1000,
+    "expected_currency_config_version": 1,
+    "expected_conversion_policy_version": 1,
+    "idempotency_key": "conv_synthetic_001"
+  }
+}

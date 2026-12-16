@@ -1,0 +1,11 @@
+gap_id,capability,severity,impacted_phase,existing_workaround,required_canonical_implementation,recommended_ownership
+GAP-01,Granular Support RBAC & Partner Agent Roles,CRITICAL,Phase 1,Binary admin/moderator check in user_roles,Role-permission matrix for CUSTOMER_CARE/FINANCE_ADMIN/PARTNER_AGENT,Canonical Backend
+GAP-02,Shipment AWB/Courier/EDD/POD & 3PL Webhooks,HIGH,Phase 1,Seller marks PACKED/SHIPPED only,Extend commerce_shipments + 3PL webhook adapter,Canonical Backend
+GAP-03,Standalone Ad-Hoc Partial Refund & Maker-Checker,HIGH,Phase 2,Item-level returns only (commerce_order_returns),Canonical partial refund API + 2-person approval,Canonical Backend
+GAP-04,Diagnostics Booking & Report Module,HIGH,Phase 2/3,None (0% implemented),Build canonical Diagnostics domain + clinical RBAC,Canonical Backend
+GAP-05,Device Registration & Pairing Module,MEDIUM,Phase 2/3,Activity source enum only,Build canonical Device registry & sync diagnostics,Canonical Backend
+GAP-06,Shopify / Uniware / 3PL Integration Layer,HIGH,Phase 2,None (0% implemented),Provider-neutral integration middleware,Canonical Backend
+GAP-07,Transactional Domain Event Outbox (Orders/Refunds/Wallet),MEDIUM,Phase 2,Only moderation_outbox and media_erasure_outbox exist,Add generic outbox or domain event hooks,Canonical Backend
+GAP-08,Account Erasure Hold on Open Support Disputes,HIGH,Phase 1,RETAIN_IF_HOLD exists in account_erasure_service.py,Wire open support dispute check into erasure eligibility,Canonical + Support
+GAP-09,Support-Evidence Pre-Ticket Upload & Malware Scan,MEDIUM,Phase 1,Seller document scanner + S3 presigned URLs exist,Add support-evidence bucket + TTL cleanup job,Support + Storage
+GAP-10,Multi-Channel Notification Workers (Email/WhatsApp),LOW,Phase 2,In-app + OneSignal push + MSG91 OTP only,Add email/WhatsApp delivery workers,Canonical Backend

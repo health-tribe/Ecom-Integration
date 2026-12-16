@@ -1,0 +1,111 @@
+{
+  "version": "0.4.2-integration-review-frozen",
+  "target_branch": "feat/engagement-v042-integration",
+  "base_commit": "148e1ac4b074d85ccff586571fc0ec2b6a46d95f",
+  "discovery_commit_verified": "9aeb192139366793f27b0522c55996dbfd46330c",
+  "standalone_version": "0.4.2",
+  "feature_flag_enabled": false,
+  "live_backend_verified": false,
+  "native_device_delivery_verified": false,
+  "corrections_verified": [
+    "INT-01",
+    "INT-02",
+    "INT-03",
+    "INT-04",
+    "INT-05",
+    "INT-06",
+    "INT-07",
+    "INT-08"
+  ],
+  "test_counts": {
+    "standalone_core_passed": 80,
+    "standalone_flutter_bridge_passed": 4,
+    "standalone_example_passed": 1,
+    "host_integration_passed": 16,
+    "full_repo_post_int06": {
+      "passed": 578,
+      "skipped": 1,
+      "failed": 39,
+      "compile_error_files": 1,
+      "new_failures": 0
+    },
+    "full_repo_baseline_148e1ac": {
+      "passed": 548,
+      "skipped": 0,
+      "failed": 39,
+      "compile_error_files": 1
+    }
+  },
+  "review_documents": [
+    {
+      "path": "API_CONTRACT_VERIFICATION.md",
+      "sha256": "606c76bb4e935d59d30e183d8da3fe01fa880d785a87525022b68801fbdf7f2d",
+      "bytes": 2747
+    },
+    {
+      "path": "BACKEND_CONTRACT_RECONCILIATION.md",
+      "sha256": "45010c12c3d48def5eef5d2dffde8450b7507b7d3809739e945bbd24145e10f2",
+      "bytes": 8236
+    },
+    {
+      "path": "CANONICAL_IDENTITY_VERIFICATION.md",
+      "sha256": "ba334f5e9bafd09b2622b9df123c0167282e3d411d6e13e1bfadf9aec860d767",
+      "bytes": 2499
+    },
+    {
+      "path": "CONTEXT.md",
+      "sha256": "6acbecf461b5ecff7e208ba14ab424ab44ab422c00cb4712887d1bf7713f887c",
+      "bytes": 1830
+    },
+    {
+      "path": "FEATURE_FLAG_AND_ROLLBACK.md",
+      "sha256": "02d26d355fa000b554fd62ec9b6b2e1236a9727c2f2f5dcd4b94ae90ca3fbe57",
+      "bytes": 2220
+    },
+    {
+      "path": "INTEGRATION_POINTS.md",
+      "sha256": "43c7d3875f14f98a6f7dcc98dac049205b071756624c4d52c701109df8b4faab",
+      "bytes": 4184
+    },
+    {
+      "path": "INTEGRATION_REPORT.md",
+      "sha256": "de88886c135093f4f39f36d5c2035f73d0d8f2b8c3567240e896228861f163fc",
+      "bytes": 3468
+    },
+    {
+      "path": "KNOWN_LIMITATIONS.md",
+      "sha256": "4a5dcfbe9c163096c1673ee4de99139733dfb9038e4af2733609b1d4a87b9b05",
+      "bytes": 2121
+    },
+    {
+      "path": "MASTER_SUMMARY.md",
+      "sha256": "9edf0848e9036e1f59e1548cf163976cfcf13f425cebba8a8c8c309b38480e8e",
+      "bytes": 10158
+    },
+    {
+      "path": "NATIVE_NOTIFICATION_TEST_RESULTS.md",
+      "sha256": "52ea57c8bc2e0be060f5b215fce15cb15527c7dd8c6c5edd4f6e58c2bca231eb",
+      "bytes": 2678
+    },
+    {
+      "path": "PERFORMANCE_REPORT.md",
+      "sha256": "db08c228c522e2da0bb126f613881186803ceaa9e139ac66937c8f293fb2e536",
+      "bytes": 2166
+    },
+    {
+      "path": "TEST_RESULTS.md",
+      "sha256": "cee219fa4737cca9493caba7697fbd1de281675d2bec7fce04ec535982c84157",
+      "bytes": 2271
+    },
+    {
+      "path": "UI_PRESERVATION_REPORT.md",
+      "sha256": "c7c99f3ee7a2a26368f9f0632110100eee940efbe1846cb49bf1806ec6ce8960",
+      "bytes": 2322
+    },
+    {
+      "path": "git_diff_engagement.patch",
+      "sha256": "e0031fdeb4bd9e4e379a14c6d8f3e6f762db273b3bcc2ddb4637d0c1cfdd7828",
+      "bytes": 42525
+    }
+  ]
+}

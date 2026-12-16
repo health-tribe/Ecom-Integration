@@ -30,6 +30,8 @@ from customer_support.integrations.contracts import (
     CustomerIdentityProvider,
     FailClosedActorAuthorizationProvider,
     FailClosedIdentityProvider,
+    FailClosedTechnicalIncidentBridge,
+    TechnicalIncidentBridge,
 )
 from customer_support.middleware.audit import build_audit_entry, utc_now_iso
 from customer_support.middleware.authorization import (
@@ -82,9 +84,16 @@ class AssignmentService:
         is_automatic: bool = False,
         simulate_post_update_error: bool = False,
         correlation_id: Optional[str] = None,
+        allow_internal: bool = False,
+        lease_guard: Optional[Tuple[str, int]] = None,
     ) -> Tuple[TicketAssignment, int]:
         """Assign or reassign ticket to queue and/or eligible agent with OCC."""
-        verified = require_roles(principal, INTERNAL_AGENT_ROLES)
+        allowed = (
+            INTERNAL_AGENT_ROLES | frozenset({SupportRole.INTERNAL_SERVICE})
+            if allow_internal
+            else INTERNAL_AGENT_ROLES
+        )
+        verified = require_roles(principal, allowed, allow_system=allow_internal)
         if verified.role in PARTNER_ROLES:
             raise AuthorizationDeniedError("Partners cannot assign master customer tickets")
         if queue_id is None and agent_id is None:
@@ -152,6 +161,7 @@ class AssignmentService:
             partner_id=effective_partner,
             simulate_post_update_error=simulate_post_update_error,
             correlation_id=correlation_id,
+            lease_guard=lease_guard,
         )
 
     async def claim_ticket(
@@ -293,6 +303,7 @@ class AssignmentService:
         partner_id: Optional[str],
         simulate_post_update_error: bool,
         correlation_id: Optional[str],
+        lease_guard: Optional[Tuple[str, int]] = None,
     ) -> Tuple[TicketAssignment, int]:
         now = utc_now_iso()
         corr = correlation_id or uuid.uuid4().hex
@@ -343,6 +354,7 @@ class AssignmentService:
             audit_entry=audit,
             outbox_payload=outbox,
             simulate_post_update_error=simulate_post_update_error,
+            lease_guard=lease_guard,
         )
 
     @staticmethod
@@ -365,9 +377,11 @@ class RelationshipService:
         self,
         ticket_repository: TicketRepository,
         phase1b_repository: Phase1BRepository,
+        incident_bridge: Optional[TechnicalIncidentBridge] = None,
     ) -> None:
         self.ticket_repo = ticket_repository
         self.repo = phase1b_repository
+        self.incident_bridge = incident_bridge or FailClosedTechnicalIncidentBridge()
 
     async def create_relationship(
         self,
@@ -380,7 +394,7 @@ class RelationshipService:
         incident_ref: Optional[str] = None,
         correlation_id: Optional[str] = None,
     ) -> TicketRelationship:
-        """Internal-only linking; prevents self-links and directional cycles."""
+        """Internal-only linking; prevents self-links, cross-customer leaks, and cycles."""
         verified = require_roles(principal, INTERNAL_AGENT_ROLES)
         if ticket_id == related_ticket_id:
             raise ValidationError("Self-referencing ticket relationship rejected")
@@ -401,7 +415,23 @@ class RelationshipService:
                 raise ValidationError(
                     "Cross-customer MASS_INCIDENT_ROOT relationship requires incident_ref"
                 )
+
+        if relation_type == RelationshipType.MASS_INCIDENT_ROOT or incident_ref is not None:
+            if not incident_ref:
+                raise ValidationError("MASS_INCIDENT_ROOT relationship requires incident_ref")
             validate_safe_id(incident_ref, "incident_ref")
+            partners = {
+                l.partner_id
+                for t in (t1, t2)
+                for l in t.entity_links
+                if l.partner_id
+            }
+            inc_partner = next(iter(partners)) if len(partners) == 1 else "PLATFORM"
+            inc = await self.incident_bridge.get_incident(inc_partner, incident_ref)
+            if inc is None:
+                raise EntityNotFoundError(
+                    f"Canonical incident verification failed: '{incident_ref}' not found"
+                )
 
         cycle_types: Tuple[RelationshipType, ...] = ()
         if relation_type in _PARENT_CHILD_TYPES:
@@ -555,19 +585,23 @@ class ParticipantService:
                     "Supervisor, admin, or compliance role required to add this participant role"
                 )
 
+        linked_partners = {l.partner_id for l in ticket.entity_links if l.partner_id}
+        cases = await self.repo.list_partner_cases_for_ticket(ticket_id)
+        case_partners = {c.partner_id for c in cases}
+        ticket_partners = frozenset(linked_partners | case_partners)
+
         if participant_role == ParticipantRole.PARTNER_REPRESENTATIVE:
             if not partner_id:
                 raise ValidationError("Partner participant requires partner_id")
             if verified.partner_ids and partner_id not in verified.partner_ids:
                 raise AuthorizationDeniedError("Partner scope denied for participant partner_id")
-            linked_partners = {l.partner_id for l in ticket.entity_links if l.partner_id}
-            cases = await self.repo.list_partner_cases_for_ticket(ticket_id)
-            case_partners = {c.partner_id for c in cases}
-            if partner_id not in linked_partners and partner_id not in case_partners:
+            if partner_id not in ticket_partners:
                 raise AuthorizationDeniedError(
                     "Cannot add partner participant unrelated to ticket entities or partner subcases"
                 )
             can_view_internal_notes = False
+        elif partner_id is not None and partner_id not in ticket_partners:
+            raise AuthorizationDeniedError("Participant partner_id unrelated to ticket partners")
 
         if participant_role == ParticipantRole.CUSTOMER:
             if actor_id != ticket.customer_id:
@@ -581,10 +615,13 @@ class ParticipantService:
             can_view_internal_notes = False
         else:
             if not await self.actor_provider.validate_actor_role(
-                actor_id, participant_role.value, partner_id=partner_id
+                actor_id,
+                participant_role.value,
+                partner_id=partner_id,
+                ticket_partner_ids=ticket_partners,
             ):
                 raise AuthorizationDeniedError(
-                    f"Canonical identity or role verification failed for actor '{actor_id}' as {participant_role.value}"
+                    f"Canonical identity, role, or partner scope rejected for actor '{actor_id}' as {participant_role.value}"
                 )
 
         corr = correlation_id or uuid.uuid4().hex

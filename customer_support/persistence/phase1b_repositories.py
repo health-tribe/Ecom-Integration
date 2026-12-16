@@ -160,6 +160,7 @@ class Phase1BRepository(Protocol):
         audit_entry: AuditLogEntry,
         outbox_payload: Dict[str, Any],
         simulate_post_update_error: bool = False,
+        lease_guard: Optional[Tuple[str, int]] = None,
     ) -> Tuple[TicketAssignment, int]:
         ...
 
@@ -196,6 +197,7 @@ class Phase1BRepository(Protocol):
         *,
         audit_entry: AuditLogEntry,
         outbox_payload: Dict[str, Any],
+        lease_guard: Optional[Tuple[str, int]] = None,
     ) -> PartnerCase:
         ...
 
@@ -225,6 +227,7 @@ class Phase1BRepository(Protocol):
         history: PartnerCaseHistoryEntry,
         audit_entry: AuditLogEntry,
         outbox_payload: Dict[str, Any],
+        lease_guard: Optional[Tuple[str, int]] = None,
     ) -> PartnerCase:
         ...
 
@@ -240,6 +243,7 @@ class Phase1BRepository(Protocol):
         *,
         audit_entry: AuditLogEntry,
         check_cycle_types: Tuple[RelationshipType, ...] = (),
+        lease_guard: Optional[Tuple[str, int]] = None,
     ) -> TicketRelationship:
         ...
 

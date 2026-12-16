@@ -20,10 +20,12 @@ from customer_support.integrations.contracts import (
     FailClosedPartnerRegistryProvider,
     FailClosedPaymentFinancialBridge,
     FailClosedPolicyVersionProvider,
+    FailClosedTechnicalIncidentBridge,
     FailClosedRewardsWalletBridge,
 )
 from customer_support.integrations.reference_adapters import (
     InMemoryReferenceIdentityProvider,
+    InMemoryReferenceIncidentBridge,
     reject_test_reference_adapter,
 )
 from customer_support.persistence.sqlite_reference import SQLiteReferenceTicketRepository
@@ -52,6 +54,8 @@ def test_unavailable_external_dependencies_fail_closed():
         asyncio.run(FailClosedPolicyVersionProvider().get_active_policy("cat-1"))
     with pytest.raises(CanonicalContractUnavailableError):
         asyncio.run(FailClosedPartnerRegistryProvider().get_partner("partner-1"))
+    with pytest.raises(CanonicalContractUnavailableError):
+        asyncio.run(FailClosedTechnicalIncidentBridge().get_incident("PLATFORM", "inc-1"))
     assert asyncio.run(FailClosedActorAuthorizationProvider().validate_assignee("a", "q", None)) is False
     assert asyncio.run(FailClosedActorAuthorizationProvider().validate_actor_role("a", "WATCHER", None)) is False
 
@@ -59,6 +63,8 @@ def test_unavailable_external_dependencies_fail_closed():
 def test_reference_adapter_isolation_and_production_guards(monkeypatch):
     with pytest.raises(ReferenceAdapterMisuseError):
         InMemoryReferenceIdentityProvider()
+    with pytest.raises(ReferenceAdapterMisuseError):
+        InMemoryReferenceIncidentBridge()
 
     with pytest.raises(ReferenceAdapterMisuseError):
         SQLiteReferenceTicketRepository(":memory:")

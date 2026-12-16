@@ -1,14 +1,23 @@
 """Partner support profile and subcase management services."""
 from decimal import Decimal
+import os
 from typing import Any, Dict, FrozenSet, List, Optional, Tuple
 import uuid
 
-from customer_support.domain.enums import PartnerCaseStatus, PortalMode
+from customer_support.domain.enums import (
+    MessageVisibility,
+    PartnerCaseStatus,
+    PortalMode,
+    SenderType,
+    SupportRole,
+)
 from customer_support.domain.errors import (
     AuthorizationDeniedError,
+    CanonicalContractUnavailableError,
     EntityNotFoundError,
     InvalidTransitionError,
     PolicyViolationError,
+    ReferenceAdapterMisuseError,
     ValidationError,
 )
 from customer_support.domain.models import (
@@ -114,10 +123,40 @@ class PartnerSupportService:
         ticket_repository: TicketRepository,
         phase1b_repository: Phase1BRepository,
         partner_registry: Optional[PartnerRegistryProvider] = None,
+        *,
+        sla_engine: Any = None,
+        require_sla: Optional[bool] = None,
     ) -> None:
+        env = (os.environ.get("HT_ENV") or os.environ.get("ENVIRONMENT") or "").strip().lower()
+        in_prod = env in {"prod", "production", "staging"}
+        if in_prod and require_sla is False:
+            raise ReferenceAdapterMisuseError(
+                "Mandatory partner SLA enforcement cannot be disabled in staging/production"
+            )
+        enforce_sla = in_prod or bool(require_sla)
+        if enforce_sla and (
+            sla_engine is None
+            or getattr(sla_engine, "policies", None) is None
+            or getattr(sla_engine, "repo", None) is None
+        ):
+            raise CanonicalContractUnavailableError(
+                "PartnerSupportService requires complete sla_engine wiring in staging/production or when require_sla=True"
+            )
+        if in_prod:
+            for dep_name, dep in (
+                ("ticket_repository", ticket_repository),
+                ("phase1b_repository", phase1b_repository),
+                ("partner_registry", partner_registry),
+                ("sla_engine.repo", getattr(sla_engine, "repo", None)),
+            ):
+                if dep is not None and getattr(dep, "is_test_only", False) is True:
+                    raise ReferenceAdapterMisuseError(
+                        f"Test-only dependency '{dep_name}' is forbidden in staging/production"
+                    )
         self.ticket_repo = ticket_repository
         self.repo = phase1b_repository
         self.partner_registry = partner_registry or FailClosedPartnerRegistryProvider()
+        self.sla_engine = sla_engine
 
     async def upsert_partner_profile(
         self,
@@ -215,9 +254,16 @@ class PartnerSupportService:
         is_blocking: bool = True,
         sla_policy_ref: Optional[str] = None,
         correlation_id: Optional[str] = None,
+        allow_internal: bool = False,
+        lease_guard: Optional[Tuple[str, int]] = None,
     ) -> PartnerCase:
         """Create partner-scoped subcase preserving only partner-owned lines & historical attribution."""
-        verified = require_roles(principal, INTERNAL_AGENT_ROLES)
+        allowed = (
+            INTERNAL_AGENT_ROLES | frozenset({SupportRole.INTERNAL_SERVICE})
+            if allow_internal
+            else INTERNAL_AGENT_ROLES
+        )
+        verified = require_roles(principal, allowed, allow_system=allow_internal)
         if verified.partner_ids and partner_id not in verified.partner_ids:
             raise AuthorizationDeniedError("Partner scope denied")
 
@@ -306,11 +352,33 @@ class PartnerSupportService:
             "ticket_id": ticket_id,
             "partner_id": partner_id,
             "scope_key": scope_key,
+            "actor_id": verified.actor_id,
+            "actor_role": verified.role.value,
+            "occurred_at": now,
             "correlation_id": corr,
         }
-        return await self.repo.create_partner_case(
-            case, history, audit_entry=audit, outbox_payload=outbox
+        saved_case = await self.repo.create_partner_case(
+            case, history, audit_entry=audit, outbox_payload=outbox, lease_guard=lease_guard
         )
+        if self.sla_engine is not None:
+            try:
+                await self.sla_engine.start_partner_case_sla(
+                    saved_case, ticket, actor=verified, correlation_id=corr
+                )
+            except Exception as exc:
+                try:
+                    await self.sla_engine.record_sla_init_failure(
+                        ticket,
+                        reason=f"Partner SLA initialization failed: {type(exc).__name__}",
+                        actor=verified,
+                        correlation_id=corr,
+                        partner_case_id=saved_case.id,
+                        partner_id=saved_case.partner_id,
+                    )
+                except Exception:
+                    pass
+                raise
+        return saved_case
 
     async def get_partner_case(
         self,
@@ -343,6 +411,17 @@ class PartnerSupportService:
     ) -> List[PartnerCase]:
         """PAR-01 / PAR-08: Never expose foreign partner subcases on a master ticket."""
         verified = require_roles(principal, INTERNAL_AGENT_ROLES | PARTNER_ROLES)
+        if "PARTICIPANT_SCOPED" in verified.team_scopes:
+            ticket = await self.ticket_repo.get_ticket(ticket_id)
+            if ticket is None:
+                raise EntityNotFoundError("Ticket not found")
+            parts = await self.repo.list_participants(ticket_id, include_revoked=False)
+            if ticket.assigned_agent_id != verified.actor_id and not any(
+                p.actor_id == verified.actor_id for p in parts
+            ):
+                raise AuthorizationDeniedError(
+                    "Ticket-scoped specialist requires active participant or assignment"
+                )
         cases = await self.repo.list_partner_cases_for_ticket(ticket_id)
         if verified.role in PARTNER_ROLES:
             return [c for c in cases if c.partner_id in verified.partner_ids]
@@ -474,15 +553,33 @@ class PartnerSupportService:
             "partner_case_id": current.id,
             "ticket_id": current.ticket_id,
             "partner_id": current.partner_id,
+            "actor_id": verified.actor_id,
+            "actor_role": verified.role.value,
+            "occurred_at": now,
             "correlation_id": corr,
         }
-        return await self.repo.update_partner_case(
+        saved_case = await self.repo.update_partner_case(
             updated_model,
             expected_row_version=expected_row_version,
             history=history,
             audit_entry=audit,
             outbox_payload=outbox,
         )
+        if self.sla_engine is not None:
+            await self.sla_engine.on_partner_case_acknowledged(
+                saved_case, actor=verified, correlation_id=corr
+            )
+            ticket = await self.ticket_repo.get_ticket(saved_case.ticket_id)
+            if ticket is not None:
+                await self.sla_engine.on_public_message(
+                    ticket,
+                    sender_type=SenderType.PARTNER,
+                    visibility=MessageVisibility.PARTNER_SHARED,
+                    actor=verified,
+                    partner_case_id=saved_case.id,
+                    correlation_id=corr,
+                )
+        return saved_case
 
     async def transition_case(
         self,
@@ -573,15 +670,28 @@ class PartnerSupportService:
             "partner_id": current.partner_id,
             "from_status": current.status.value,
             "to_status": to_status.value,
+            "actor_id": verified.actor_id,
+            "actor_role": verified.role.value,
+            "occurred_at": now,
             "correlation_id": corr,
         }
-        return await self.repo.update_partner_case(
+        saved_case = await self.repo.update_partner_case(
             updated_model,
             expected_row_version=expected_row_version,
             history=history,
             audit_entry=audit,
             outbox_payload=outbox,
         )
+        if self.sla_engine is not None:
+            if to_status == PartnerCaseStatus.ACKNOWLEDGED:
+                await self.sla_engine.on_partner_case_acknowledged(
+                    saved_case, actor=verified, correlation_id=corr
+                )
+            elif to_status in {PartnerCaseStatus.RESOLVED, PartnerCaseStatus.CLOSED}:
+                await self.sla_engine.on_partner_case_resolved(
+                    saved_case, actor=verified, correlation_id=corr
+                )
+        return saved_case
 
     async def list_case_history(
         self,

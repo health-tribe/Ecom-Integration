@@ -1,0 +1,27 @@
+{
+  "_fixture_type": "SYNTHETIC_FROM_VERIFIED_MODEL",
+  "source_model": "lib/features/commerce/data/models/commerce_models.dart",
+  "checkout_session": {
+    "id": "chk_synthetic_001",
+    "status": "PENDING_PAYMENT",
+    "payment_status": "PAYMENT_PROCESSING",
+    "payable_paise": 89900,
+    "expires_at": "2026-12-16T07:30:00Z",
+    "remaining_seconds": 900,
+    "order_id": null
+  },
+  "verify_payment_response": {
+    "verified": true,
+    "payment_pending": false,
+    "checkout": {
+      "id": "chk_synthetic_001",
+      "status": "CONFIRMED",
+      "order_id": "ord_synthetic_001"
+    },
+    "order": {
+      "id": "ord_synthetic_001",
+      "status": "CONFIRMED",
+      "total_paise": 89900
+    }
+  }
+}

@@ -1,8 +1,8 @@
 # Customer Support & Resolution Module — Reconciled API Registry
 
-**Status:** Proposed API contract (Phase 0B). Zero routes implemented yet.  
+**Status:** Complete Initial-Release Standalone Backend Registry (`159` implemented HTTP operations across `134` OpenAPI paths spanning Phases `1A`–`4A`, `4C`, Stage 1 Alignment, Hardening & Group 16 Human Channels/Callbacks `CS19`–`CS23`; `0` duplicate routes). Phase `4B` (`POST /admin/tickets/{ticket_id}/ai/assist`) remains **DEFERRED POST-RELEASE**.  
 **Existing Connector APIs (Preserved Untouched):** `51` HTTP endpoints (`49` admin routes under `/api/v1/integration` + `2` webhook routes under `/health` & `/webhooks/shopify`).  
-**Proposed Support Base Prefix:** `/api/v1/support` (`102` planned endpoints matching the 13 groups in V4.0 Section 16).
+**Support Base Prefix:** `/api/v1/support` (**`159` implemented initial-release HTTP operations across `134` OpenAPI paths**, plus `1` deferred post-release Phase 4B AI endpoint [`POST /admin/tickets/{ticket_id}/ai/assist`] = `160` total catalogued endpoints; Group 16 Human Channels & Callbacks `/customer/callbacks*`, `/customer/human-channels`, `/customer/live-agent-chat/sessions`, `/admin/callbacks*`, `/admin/human-channels*` remain **strictly separate** from `/internal/notifications/callbacks`).
 
 ---
 
@@ -12,18 +12,21 @@
 |---|---|---|---|---|
 | 1 | Customer ticket APIs | 10 | `/api/v1/support/customer` | `CustomerPrincipal` (or `UNVERIFIED_INTAKE` for restricted intake) |
 | 2 | Communication and evidence | 5 | `/api/v1/support/tickets/{ticket_id}` & `/customer/tickets/{ticket_id}` | `CustomerPrincipal` / Agent / Partner (audience-scoped) |
-| 3 | Admin ticket operations | 12 | `/api/v1/support/admin/tickets` | Agent / Supervisor / Ops / Finance / Tech / Compliance / Super |
-| 4 | Queue and agent management | 8 | `/api/v1/support/admin/queues`, `/agents` | Supervisor / Ops / Super |
-| 5 | Partner support | 9 | `/api/v1/support/partners/{partner_id}/cases` | `PartnerPrincipal` (`partner_id` isolated) |
-| 6 | Category and routing configuration | 8 | `/api/v1/support/admin/categories`, `/routing-rules` | Ops / Tech / Super |
-| 7 | SLA and escalation configuration | 8 | `/api/v1/support/admin/sla`, `/calendars`, `/escalations` | Ops / Tech / Super |
+| 3 | Admin ticket operations | 18 (+1 deferred 4B AI) | `/api/v1/support/admin/tickets` | Agent / Supervisor / Ops / Finance / Tech / Compliance / Super (`17` impl in Group 3 + `bulk-assign` proposed; `ai/assist` deferred to Phase 4B; partner subcases view in Group 5) |
+| 4 | Queue and agent management | 9 | `/api/v1/support/admin/queues`, `/agents` | Supervisor / Ops / Super (`9` impl, `0` proposed) |
+| 5 | Partner support | 14 | `/api/v1/support/partners/{partner_id}/cases`, `/admin/tickets/{ticket_id}/partner-cases` | `PartnerPrincipal` (`13` impl incl. `/slas` & `/admin/tickets/{id}/partner-cases` + `1` proposed `/tracking`) |
+| 6 | Category and routing configuration | 10 | `/api/v1/support/admin/categories`, `/routing-rules` | Ops / Tech / Super (`10` impl, `0` proposed) |
+| 7 | SLA and escalation configuration | 12 | `/api/v1/support/admin/sla-policies`, `/calendars`, `/escalation-rules`, `/sla/instances`, `/tickets/{id}/slas` | Ops / Tech / Compliance / Super / Agent+ read (`12` impl, `0` proposed; `+1` partner `/slas` in Group 5 = `13` total Phase 2B routes) |
 | 8 | Resolution and approval | 10 | `/api/v1/support/admin/resolutions`, `/policies` | Agent / Supervisor / Ops / Finance / Compliance / Super |
-| 9 | Automation configuration | 8 | `/api/v1/support/admin/automation` | Ops / Tech / Compliance / Super |
-| 10 | Internal event integration | 5 | `/api/v1/support/internal/events`, `/jobs` | `INTERNAL_SERVICE` (mTLS / service auth) & Tech/Super (DLQ) |
+| 9 | Automation configuration | 8 | `/api/v1/support/admin/automation` | Ops / Tech / Compliance / Super (`8` impl in Phase 2C, `0` proposed; `kill-switch` supports per-rule ID and `global`) |
+| 10 | Internal event integration | 5 | `/api/v1/support/internal` | `INTERNAL_SERVICE` (mTLS / service auth) & Tech/Super (`5` impl in Phase 2C, `0` proposed; `/reconciliation/trigger` runs durable SLA lifecycle recovery while deferring financial action reconciliation to Phase 3A) |
 | 11 | Knowledge base | 6 | `/api/v1/support/kb`, `/admin/kb` | Customer / Agent / Partner (approved only) & Admin |
 | 12 | Reports and dashboard | 8 | `/api/v1/support/admin/reports`, `/dashboard` | Agent / Supervisor / Ops / Finance / Tech / Compliance / Super |
 | 13 | Audit and feedback | 5 | `/api/v1/support/admin/audit`, `/customer/tickets/{ticket_id}/feedback` | Customer (feedback) & Supervisor / Compliance / Super (audit) |
-| **Total** | **13 Groups** | **102** | `/api/v1/support/...` | **Zero overlap with `/api/v1/integration/*`** |
+| 16 | Human support channels & callbacks (`CS19`–`CS23`) | 12 | `/api/v1/support/customer/human-channels`, `/customer/callbacks`, `/customer/live-agent-chat/sessions`, `/admin/human-channels`, `/admin/callbacks` | `CustomerPrincipal` (verified `contact_ref` owner) & Supervisor / Ops / Super (`12` impl across `11` paths) |
+| **Initial Release (V4 + 1B..4C + Callbacks)** | **Groups 1–16 *(excl. 4B AI)*** | **159 impl (+ proposed aliases)** | `/api/v1/support/...` | **`159` implemented (`1A–4C` + Group 16 Callbacks across `134` OpenAPI paths); zero duplicate paths** |
+| **Deferred Post-Release (`4B`)** | `POST /admin/tickets/{ticket_id}/ai/assist` | **1** | `/api/v1/support/admin/tickets/{id}/ai/assist` | **Excluded from initial release (`Phase 4B`)** |
+| **Grand Total Catalogued** | **Implemented + Deferred `4B`** | **160** | `/api/v1/support/...` | **`159` implemented initial-release; `1` deferred post-release (`4B`)** |
 
 ---
 
@@ -95,6 +98,7 @@ Strict `partner_id in principal.partner_ids` and line-isolated `scope` on every 
 | `GET` | `/partners/{partner_id}/cases/{case_id}/history` | `PARTNER_*`, Internal Ops+ | View partner case action history |
 | `GET` | `/partners/{partner_id}/profile` | `PARTNER_ADMIN`, Internal Ops+ | View partner support config (`partner_profiles`) |
 | `PUT` | `/partners/{partner_id}/profile` | Internal Ops / Super | Configure partner portal mode, contact config, calendar |
+| `GET` | `/partners/{partner_id}/cases/{case_id}/slas` | `PARTNER_*`, Internal Ops+ | View partner-isolated `PARTNER_ACK` / `PARTNER_RESPONSE` SLA instances & `sla_events` (`IMPLEMENTED 2B`) |
 | `POST` | `/partners/{partner_id}/cases/{case_id}/messages` | `PARTNER_*` | Send `PARTNER_SHARED` message (`PARTNER_RESPONSE_RECEIVED` trigger) |
 
 ### Group 6: Category & Routing Configuration (8 Endpoints — `/api/v1/support/admin`)
@@ -109,17 +113,21 @@ Strict `partner_id in principal.partner_ids` and line-isolated `scope` on every 
 | `POST` | `/admin/routing-rules/{rule_id}/publish` | Ops / Super | Publish rule version immutably |
 | `POST` | `/admin/routing-rules/{rule_id}/retire` | Ops / Super | Retire rule version |
 
-### Group 7: SLA & Escalation Configuration (8 Endpoints — `/api/v1/support/admin`)
+### Group 7: SLA & Escalation Configuration (12 Admin Endpoints — `/api/v1/support/admin`, plus `1` Group 5 Partner Case SLA route = `13` Implemented in Phase 2B)
 | Method | Path | Roles | Purpose |
 |---|---|---|---|
-| `GET` | `/admin/calendars` | Supervisor+ | List business calendars (`timezone`, hours, holidays) |
-| `POST` | `/admin/calendars` | Ops / Super | Create versioned business calendar |
-| `GET` | `/admin/sla-policies` | Supervisor+ | List SLA policy versions |
-| `POST` | `/admin/sla-policies` | Ops / Super | Create draft SLA policy |
-| `POST` | `/admin/sla-policies/{policy_id}/publish` | Super / Ops | Publish immutable SLA policy version |
-| `GET` | `/admin/escalation-rules` | Supervisor+ | List escalation rules |
-| `POST` | `/admin/escalation-rules` | Ops / Super | Create/update escalation ladder (`level 1..3`, loop-checked) |
-| `GET` | `/admin/tickets/{ticket_id}/slas` | Agent+ | View all 4 SLA instances & immutable `sla_events` |
+| `GET` | `/admin/calendars` | Agent+ (read) | List business calendars (`timezone`, `working_hours`, `holidays`, `date_exceptions`, `continuous_clock`) |
+| `POST` | `/admin/calendars` | Ops / Tech / Super | Create versioned business calendar (`UNIQUE(code, version)`) |
+| `GET` | `/admin/sla-policies` | Agent+ (read) | List SLA policy versions (partner-scoped admins filtered safely) |
+| `POST` | `/admin/sla-policies` | Ops / Tech / Super | Create draft SLA policy (`P0` requires `continuous_clock=true`, zero pauses) |
+| `PUT` | `/admin/sla-policies/{policy_id}` | Ops / Tech / Super | Update draft SLA policy with `expected_row_version` CAS (`409` on published/retired/stale) |
+| `POST` | `/admin/sla-policies/{policy_id}/publish` | Ops / Super | Publish immutable SLA policy version (`expected_row_version` CAS) |
+| `POST` | `/admin/sla-policies/{policy_id}/retire` | Ops / Super | Retire SLA policy version without altering pinned open tickets (`expected_row_version` CAS) |
+| `POST` | `/admin/sla-policies/simulate` | Agent+ (read) | Side-effect-free SLA deadline & warning simulation against configured business calendar |
+| `GET` | `/admin/escalation-rules` | Agent+ (read) | List escalation rules (`level 1..3`, target queues, repeat intervals) |
+| `POST` | `/admin/escalation-rules` | Ops / Tech / Super | Create escalation rule bound to SLA policy & target queue |
+| `GET` | `/admin/tickets/{ticket_id}/slas` | Agent+ (scoped) | View master & partner-filtered SLA instances & immutable `sla_events` (`403` for customers) |
+| `GET` | `/admin/sla/instances` | Supervisor / Ops / Compliance / Super | Filter `AT_RISK` / `BREACHED` / `RUNNING` / `PAUSED` / `COMPLETED` SLA instances (partner-isolated) |
 
 ### Group 8: Resolution & Approval (10 Endpoints — `/api/v1/support/admin`)
 | Method | Path | Roles | Purpose |
@@ -135,26 +143,26 @@ Strict `partner_id in principal.partner_ids` and line-isolated `scope` on every 
 | `POST` | `/admin/actions/{action_id}/reconcile` | Ops / Finance / Tech / Super | Trigger read-only reconciliation for `UNCERTAIN`/`SUBMITTED` |
 | `POST` | `/admin/actions/{action_id}/partner-recovery` | Finance / Super | Create/update `partner_recovery_state` settlement adjustment intent |
 
-### Group 9: Automation Configuration (8 Endpoints — `/api/v1/support/admin/automation`)
-| Method | Path | Roles | Purpose |
-|---|---|---|---|
-| `GET` | `/admin/automation/rules` | Tech / Ops / Super | List versioned automation rules |
-| `POST` | `/admin/automation/rules` | Tech / Ops / Super | Create `DRAFT` automation rule (allowlisted actions only) |
-| `POST` | `/admin/automation/rules/{rule_id}/simulate` | Tech / Ops / Super | Dry-run against historical `event_inbox` (`SIMULATED` run) |
-| `POST` | `/admin/automation/rules/{rule_id}/publish` | Tech / Super | Publish rule version |
-| `POST` | `/admin/automation/rules/{rule_id}/kill-switch` | Ops / Tech / Compliance / Super | Immediately toggle `kill_switch` (`AUT-04`) |
-| `GET` | `/admin/automation/runs` | Tech / Ops / Super | View `automation_runs` execution history |
-| `GET` | `/admin/automation/dlq` | Tech / Super | List `dead_letter_jobs` |
-| `POST` | `/admin/automation/dlq/{dlq_id}/replay` | Tech / Super | Authorized replay preserving original `dedupe_key` |
+### Group 9: Automation Configuration (8 Endpoints — **IMPLEMENTED Phase 2C** — `/api/v1/support/admin/automation`)
+| Method | Path | Roles | Purpose | Status |
+|---|---|---|---|---|
+| `GET` | `/admin/automation/rules` | Tech / Ops / Super | List versioned automation rules | **IMPLEMENTED (2C)** |
+| `POST` | `/admin/automation/rules` | Tech / Ops / Super | Create `DRAFT` automation rule (allowlisted actions only; blocks financial/close/loop) | **IMPLEMENTED (2C)** |
+| `POST` | `/admin/automation/rules/{rule_id}/simulate` | Tech / Ops / Super | Dry-run against historical `event_inbox` or sample events (`SIMULATED` run, 0 side effects) | **IMPLEMENTED (2C)** |
+| `POST` | `/admin/automation/rules/{rule_id}/publish` | Tech / Super | Publish rule version (`DRAFT` -> `PUBLISHED`, OCC `row_version`) | **IMPLEMENTED (2C)** |
+| `POST` | `/admin/automation/rules/{rule_id}/kill-switch` | Ops / Tech / Compliance / Super | Immediately toggle `kill_switch` (`rule_id` or `"global"` global circuit breaker, `AUT-04`) | **IMPLEMENTED (2C)** |
+| `GET` | `/admin/automation/runs` | Tech / Ops / Super | View `automation_runs` execution history | **IMPLEMENTED (2C)** |
+| `GET` | `/admin/automation/dlq` | Tech / Super | List sanitized `dead_letter_jobs` | **IMPLEMENTED (2C)** |
+| `POST` | `/admin/automation/dlq/{dlq_id}/replay` | Tech / Super | Authorized replay preserving original `dedupe_key` (`409` on repeat) | **IMPLEMENTED (2C)** |
 
-### Group 10: Internal Event Integration (5 Endpoints — `/api/v1/support/internal`)
-| Method | Path | Auth | Purpose |
-|---|---|---|---|
-| `POST` | `/internal/events/ingest` | `INTERNAL_SERVICE` | Verify & persist normalized domain event into `event_inbox` (`AUT-01`) |
-| `GET` | `/internal/events/{event_id}` | `INTERNAL_SERVICE` / `TECHNICAL_ADMIN` | Inspect inbox event processing state |
-| `POST` | `/internal/workers/run-once` | `INTERNAL_SERVICE` / `TECHNICAL_ADMIN` | Bounded worker tick (test/diagnostic trigger; leased via `SKIP LOCKED`) |
-| `POST` | `/internal/reconciliation/trigger` | `INTERNAL_SERVICE` / `TECHNICAL_ADMIN` | Trigger reconciliation sweep on `UNCERTAIN` actions |
-| `GET` | `/internal/health` | Internal liveness | Report DB & worker readiness (no secrets) |
+### Group 10: Internal Event Integration (5 Endpoints — **IMPLEMENTED Phase 2C** — `/api/v1/support/internal`)
+| Method | Path | Auth | Purpose | Status |
+|---|---|---|---|---|
+| `POST` | `/internal/events/ingest` | `INTERNAL_SERVICE` | Verify & persist normalized domain event into `event_inbox` + enqueue job before ACK (`AUT-01`; `409` on conflict) | **IMPLEMENTED (2C)** |
+| `GET` | `/internal/events/{event_id}` | `INTERNAL_SERVICE` / `TECHNICAL_ADMIN` / `SUPER_ADMIN` | Inspect inbox event processing state | **IMPLEMENTED (2C)** |
+| `POST` | `/internal/workers/run-once` | `INTERNAL_SERVICE` / `TECHNICAL_ADMIN` / `SUPER_ADMIN` | Bounded worker tick (leased w/ `fencing_token` CAS + outbox SLA recovery sweep) | **IMPLEMENTED (2C)** |
+| `POST` | `/internal/reconciliation/trigger` | `INTERNAL_SERVICE` / `TECHNICAL_ADMIN` / `SUPER_ADMIN` | Trigger durable SLA lifecycle recovery sweep (`Phase 3A` action reconciliation deferred) | **IMPLEMENTED (2C)** |
+| `GET` | `/internal/health` | `INTERNAL_SERVICE` / `TECH` / `OPS` / `SUPER` | Report DB, SLA wiring, kill switch & inbox/job/outbox/DLQ readiness (no secrets) | **IMPLEMENTED (2C)** |
 
 ### Group 11: Knowledge Base (6 Endpoints)
 | Method | Path | Auth | Purpose |
@@ -189,9 +197,9 @@ Strict `partner_id in principal.partner_ids` and line-isolated `scope` on every 
 
 ---
 
-## 3. Cumulative Implemented Endpoints (Phase 1A + Phase 1B — 52 Total)
+## 3. Cumulative Implemented Endpoints (Phase 1A..3C + Phase 3ABC Hardening — 111 Operations across 91 OpenAPI Paths)
 
-Implemented in [router.py](file:///Users/nirmalapanchole/health-tribe-integrations/customer_support/api/router.py) and [phase1b_router.py](file:///Users/nirmalapanchole/health-tribe-integrations/customer_support/api/phase1b_router.py) under `/api/v1/support`:
+Implemented in [router.py](file:///Users/nirmalapanchole/health-tribe-integrations/customer_support/api/router.py), [phase1b_router.py](file:///Users/nirmalapanchole/health-tribe-integrations/customer_support/api/phase1b_router.py), [phase2a_router.py](file:///Users/nirmalapanchole/health-tribe-integrations/customer_support/api/phase2a_router.py), [phase2b_router.py](file:///Users/nirmalapanchole/health-tribe-integrations/customer_support/api/phase2b_router.py), [phase2c_router.py](file:///Users/nirmalapanchole/health-tribe-integrations/customer_support/api/phase2c_router.py), [phase3a_router.py](file:///Users/nirmalapanchole/health-tribe-integrations/customer_support/api/phase3a_router.py), [phase3b_router.py](file:///Users/nirmalapanchole/health-tribe-integrations/customer_support/api/phase3b_router.py), and [phase3c_router.py](file:///Users/nirmalapanchole/health-tribe-integrations/customer_support/api/phase3c_router.py) under `/api/v1/support`:
 
 - **Phase 1A Core (`10`):**
   - `POST /customer/tickets`, `GET /customer/tickets`, `GET /customer/tickets/{ticket_id}`
@@ -203,5 +211,63 @@ Implemented in [router.py](file:///Users/nirmalapanchole/health-tribe-integratio
   - *Routing Engine (`6`):* `GET /admin/routing-rules`, `POST /admin/routing-rules`, `POST /admin/routing-rules/simulate`, `POST /admin/routing-rules/{rule_id}/simulate`, `POST /admin/routing-rules/{rule_id}/publish`, `POST /admin/routing-rules/{rule_id}/retire`
   - *Ticket Route, Assign, Claim, Relationships & Participants (`10`):* `POST /admin/tickets/{ticket_id}/route`, `POST /admin/tickets/{ticket_id}/assign`, `POST /admin/tickets/{ticket_id}/claim`, `GET /admin/tickets/{ticket_id}/assignments`, `POST /admin/tickets/{ticket_id}/relationships`, `GET /admin/tickets/{ticket_id}/relationships`, `DELETE /admin/tickets/{ticket_id}/relationships/{relationship_id}`, `POST /admin/tickets/{ticket_id}/participants`, `GET /admin/tickets/{ticket_id}/participants`, `DELETE /admin/tickets/{ticket_id}/participants/{participant_id}`
   - *Partner Profiles, Partner Cases, Case Messages & Case History (`12`):* `GET /partners/{partner_id}/profile`, `PUT /partners/{partner_id}/profile`, `GET /partners/{partner_id}/cases`, `POST /partners/{partner_id}/cases`, `GET /partners/{partner_id}/cases/{case_id}`, `POST /partners/{partner_id}/cases/{case_id}/acknowledge`, `POST /partners/{partner_id}/cases/{case_id}/propose-resolution`, `POST /partners/{partner_id}/cases/{case_id}/transition`, `GET /partners/{partner_id}/cases/{case_id}/history`, `GET /partners/{partner_id}/cases/{case_id}/messages`, `POST /partners/{partner_id}/cases/{case_id}/messages`, `GET /admin/tickets/{ticket_id}/partner-cases`
+- **Phase 2A Additions (`6`):**
+  - *Customer Context & Self-Service (`3`):* `GET /customer/bootstrap`, `GET /customer/contexts`, `POST /customer/self-service/check`
+  - *Admin Connector Context, Entity Linking & Reclassification (`3`):* `GET /admin/tickets/{ticket_id}/connector-context`, `POST /admin/tickets/{ticket_id}/link-entity`, `POST /admin/tickets/{ticket_id}/reclassify`
+- **Phase 2B Additions (`13`):**
+  - *Calendars & SLA Policies (`8`):* `GET /admin/calendars`, `POST /admin/calendars`, `GET /admin/sla-policies`, `POST /admin/sla-policies`, `PUT /admin/sla-policies/{policy_id}`, `POST /admin/sla-policies/{policy_id}/publish`, `POST /admin/sla-policies/{policy_id}/retire`, `POST /admin/sla-policies/simulate`
+  - *Escalation Rules, SLA Views & Partner Case SLAs (`5`):* `GET /admin/escalation-rules`, `POST /admin/escalation-rules`, `GET /admin/tickets/{ticket_id}/slas`, `GET /admin/sla/instances`, `GET /partners/{partner_id}/cases/{case_id}/slas`
+- **Phase 2C Additions (`13`):**
+  - *Automation Rules, Kill Switch, Simulation & DLQ (`8`):* `GET /admin/automation/rules`, `POST /admin/automation/rules`, `POST /admin/automation/rules/{rule_id}/simulate`, `POST /admin/automation/rules/{rule_id}/publish`, `POST /admin/automation/rules/{rule_id}/kill-switch`, `GET /admin/automation/runs`, `GET /admin/automation/dlq`, `POST /admin/automation/dlq/{dlq_id}/replay`
+  - *Internal Event Ingestion, Worker & Recovery (`5`):* `POST /internal/events/ingest`, `GET /internal/events/{event_id}`, `POST /internal/workers/run-once`, `POST /internal/reconciliation/trigger`, `GET /internal/health`
+- **Phase 3A Additions (`12`):**
+  - *Customer Dispute & Cancel (`2`):* `POST /customer/tickets/{ticket_id}/dispute`, `POST /customer/tickets/{ticket_id}/cancel-request`
+  - *Resolution Policies, Proposals, Maker-Checker Approvals, Execution, Reconciliation & Partner Recovery (`10`):* `GET /admin/resolution-policies`, `POST /admin/resolution-policies`, `POST /admin/resolution-policies/{policy_id}/versions`, `GET /admin/tickets/{ticket_id}/actions`, `POST /admin/tickets/{ticket_id}/actions`, `GET /admin/approvals/pending`, `POST /admin/actions/{action_id}/approve`, `POST /admin/actions/{action_id}/execute`, `POST /admin/actions/{action_id}/reconcile`, `POST /admin/actions/{action_id}/partner-recovery`
+- **Phase 3B Additions (`8` — Hardened `DEF-3B-01..02`):**
+  - *Group 2 Ticket Attachments (`3`):* `POST /tickets/{ticket_id}/attachments/upload-url`, `POST /tickets/{ticket_id}/attachments/{attachment_id}/confirm`, `GET /tickets/{ticket_id}/attachments/{attachment_id}/download-url`
+  - *Customer Pre-Ticket Staging & Scanner/Compliance (`5`):* `POST /customer/attachments/staging/upload-url`, `POST /customer/attachments/staging/{staged_id}/confirm`, `POST /internal/attachments/{attachment_id}/scan-result` *(now requires bound `{object_key, object_version, sha256, size_bytes, scan_job_id, scan_attempt}`)*, `POST /admin/attachments/{attachment_id}/legal-hold`, `DELETE /admin/attachments/{attachment_id}`
+- **Phase 3C Additions & Hardening (`7` — Hardened `DEF-3C-01..03`):**
+  - *Deliveries, Templates, Dispatch, Callbacks & Deep Links (`7`):* `GET /admin/notifications/deliveries`, `GET /admin/notifications/templates`, `POST /admin/notifications/templates`, `POST /admin/notifications/deliveries/{delivery_id}/replay`, `POST /internal/notifications/dispatch`, `POST /internal/notifications/callbacks` *(added in Hardening `DEF-3C-02` for idempotent monotonic `SENT`/`DELIVERED`/`FAILED`/`BOUNCED` provider delivery callbacks)*, `GET /notifications/deep-link/{token}`
 
-All `52` endpoints enforce `Cache-Control: no-store`, strict Pydantic `extra="forbid"`, fail-closed authentication (`401` by default), and explicit ownership/partner isolation. Remaining Groups 1–2 gaps, Group 7 (SLA), Group 8 (Resolution execution), Group 9–10 (Automation/Inbox), and Group 11–13 (KB/Reports/Feedback) stay deferred to Phases 2A–5A.
+All `159` implemented endpoints (`134` OpenAPI paths, including `18` Phase 4A routes in [phase4a_router.py](file:///Users/nirmalapanchole/health-tribe-integrations/customer_support/api/phase4a_router.py), `18` Phase 4C routes in [phase4c_router.py](file:///Users/nirmalapanchole/health-tribe-integrations/customer_support/api/phase4c_router.py), and `12` Human Channels & Callback routes across `11` paths in [callback_router.py](file:///Users/nirmalapanchole/health-tribe-integrations/customer_support/api/callback_router.py)) enforce `Cache-Control: no-store`, strict Pydantic `ConfigDict(extra="forbid")` where applicable, fail-closed authentication (`401` by default; `PARTICIPANT_SCOPED` derived solely from trusted canonical `SupportPrincipal` claims with live `ActorAuthorizationProvider` re-verification), explicit ownership/partner isolation, `SEC-03` quarantine + storage identity sealing & `SEC-04` clinical restriction & read audit, `TECHNICAL_ADMIN`/`SUPER_ADMIN`-only correlation trail gating, maker-checker payload/context hash binding + payment cap/order validation (`ACT-02`, `DEF-3A-01..04`), dispatch-proved `POST /internal/notifications/callbacks` (`DEF-3C-04`), context-first chat confirmation nonces, masked canonical callback contact refs, and multi-partner ticket response filtering. Only Group 1 (`/customer/intake/unverified` deferred pending `DEC-05` OTP policy) and deferred post-release Phase 4B (`POST /admin/tickets/{id}/ai/assist`) remain unimplemented.
+
+- **Phase 4A Additions (`18` Operations Implemented — [phase4a_router.py](file:///Users/nirmalapanchole/health-tribe-integrations/customer_support/api/phase4a_router.py)):**
+  - *Group 11 Knowledge Base (`7`):* `GET /admin/kb/articles`, `POST /admin/kb/articles`, `PATCH /admin/kb/articles/{article_id}`, `POST /admin/kb/articles/{article_id}/publish`, `POST /admin/kb/articles/{article_id}/retire`, `GET /customer/kb/articles`, `GET /customer/kb/articles/{slug}`.
+  - *Group 13 Feedback & Ticket Audit (`3`):* `POST /customer/tickets/{ticket_id}/feedback`, `GET /customer/tickets/{ticket_id}/feedback`, `GET /admin/tickets/{ticket_id}/audit`.
+  - *Group 12 Operational, SLA, Partner, Financial, Automation & CSAT Reporting (`8`):* `GET /admin/dashboard/summary`, `GET /admin/reports/volume`, `GET /admin/reports/sla-compliance`, `GET /admin/reports/partners`, `GET /admin/reports/skus`, `GET /admin/reports/financial-exposure`, `GET /admin/reports/automation`, `GET /admin/reports/csat`.
+- **Phase 4C Additions (`18` Operations Implemented — [phase4c_router.py](file:///Users/nirmalapanchole/health-tribe-integrations/customer_support/api/phase4c_router.py)):**
+  - *Group 14 Customer Conversational Chat (`8`):* `POST /customer/chat/sessions`, `GET /customer/chat/sessions/{session_id}`, `POST /customer/chat/sessions/{session_id}/messages`, `POST /customer/chat/sessions/{session_id}/context`, `POST /customer/chat/sessions/{session_id}/confirm`, `GET /customer/chat/sessions/{session_id}/history`, `POST /customer/chat/sessions/{session_id}/escalate`, `POST /customer/chat/sessions/{session_id}/ticket`.
+  - *Group 15 Admin Chat Configuration, Simulation & Handoffs (`10`):* `GET /admin/chat/intent-rules`, `POST /admin/chat/intent-rules`, `POST /admin/chat/intent-rules/{rule_id}/publish`, `POST /admin/chat/intent-rules/{rule_id}/retire`, `GET /admin/chat/flows`, `POST /admin/chat/flows`, `PATCH /admin/chat/flows/{flow_id}/draft`, `POST /admin/chat/flows/{flow_id}/publish`, `POST /admin/chat/simulate`, `GET /admin/chat/handoffs`.
+- **Group 16 Human Support Channels & Customer Callback Lifecycle (`12` Operations across `11` New Paths — [callback_router.py](file:///Users/nirmalapanchole/health-tribe-integrations/customer_support/api/callback_router.py)):**
+  - *Customer Human Channels & Callbacks (`7`):* `GET /customer/human-channels` (launch availability, operating hours, holidays, callback fallback hints without fabricated agents/slots), `POST /customer/live-agent-chat/sessions` (fails cleanly when `LIVE_AGENT_CHAT` disabled, preserves context/transcript & offers callback request), `POST /customer/callbacks` (idempotent + payload-hash check, canonical verified `contact_ref` masked in response, explicit `consent_confirmed`, advisory preferred window + IANA tz, P0 unblocked by closed callback hours, optional ticket/chat linkage), `GET /customer/callbacks`, `GET /customer/callbacks/{callback_id}`, `POST /customer/callbacks/{callback_id}/reschedule`, `POST /customer/callbacks/{callback_id}/cancel`.
+  - *Admin Human Channel Configuration & Callback Management (`5`):* `GET /admin/human-channels`, `PUT /admin/human-channels/{channel_type}` (enable/disable `CALLBACK_REQUEST`/`LIVE_AGENT_CHAT`, operating hours, holidays, SLA policy target), `GET /admin/callbacks`, `POST /admin/callbacks/{callback_id}/assign` (`ASSIGNED`/`SCHEDULED`), `POST /admin/callbacks/{callback_id}/attempts` (`ATTEMPTED`/`COMPLETED`/`CANCELLED`/`SCHEDULED` lossless `callback_events` history; independent from ticket status).
+  - *Separation Note:* `POST /internal/notifications/callbacks` (Group 10/3C) handles **provider notification delivery webhooks** only (`INTERNAL_SERVICE`/`TECHNICAL_ADMIN`/`SUPER_ADMIN`), never customer voice callbacks (`/customer/callbacks*`).
+
+---
+
+## 4. Scope Addendum & Phase 2B §11 — Proposed Conversational Support APIs *(NOT IMPLEMENTED — Target: Phase 4C)*
+
+Deterministic, LLM-free, **context-first** conversational endpoints. Per the **Phase 2B Section 11 Context-First Customer Care Decision**, Phase 4C converges three interaction modes (guided categories/predefined options, contextual free text, optional ML Kit extraction) into the **same authorized backend workflows**, reuses Phase 2A `ContextResolver` / `/customer/bootstrap` / `/customer/contexts` / `/customer/self-service/check`, prioritizes verified context (`screen context -> active conversation context -> explicit entity refs -> recent activity`), renders dynamic quick actions driven by verified entity state and applicable policy, and resolves intents through an **allowlisted backend Intent-to-API Handler Registry** (never arbitrary configurable URLs). Read-only status/eligibility lookups execute automatically when context is clear; consequential actions always require explicit confirmation and RBAC/financial safeguards; ambiguous context prompts clarification or entity selection. Advanced AI remains optional/deferred and is never required for initial release. All endpoints enforce `Cache-Control: no-store`, `ConfigDict(extra="forbid")`, `session_epoch`/idempotency validation, and strict server-side verification of customer entity ownership.
+
+### Group 14: Customer Conversational Support (8 Proposed Endpoints — `/api/v1/support/customer/chat`)
+| Method | Path | Auth | Request / Key Fields | Response / Behaviour |
+|---|---|---|---|---|
+| `POST` | `/customer/chat/sessions` | `CustomerPrincipal` | `{locale?, entry_context?, initial_domain?, idempotency_key}` | Creates or resumes active session; returns `{session_id, session_epoch, status, current_step, messages, candidate_entities}` |
+| `GET` | `/customer/chat/sessions/{session_id}` | `CustomerPrincipal` (owner only) | — | Returns persisted session state, recovery cursor, validated context & flow step (`404` on non-owner) |
+| `GET` | `/customer/chat/sessions/{session_id}/messages` | `CustomerPrincipal` (owner only) | `?limit=&cursor=` | Paginated deterministic conversation history (preserves raw customer text + template replies) |
+| `POST` | `/customer/chat/sessions/{session_id}/messages` | `CustomerPrincipal` (owner only) | `{text, locale?, idempotency_key, row_version}` | Evaluates EN/HI/Hinglish deterministic intent rules; triggers safety escalation or clarifying prompt or self-service card; increments `row_version` (`409` on stale version) |
+| `POST` | `/customer/chat/sessions/{session_id}/context` | `CustomerPrincipal` (owner only) | `{candidates: [{entity_type, ref_id, source}], row_version}` | Records untrusted client/ML Kit candidates; runs backend ownership/existence checks and returns verification status without exposing foreign orders |
+| `POST` | `/customer/chat/sessions/{session_id}/confirm` | `CustomerPrincipal` (owner only) | `{confirmed_entities, selected_action?, confirmation_token, idempotency_key}` | Re-verifies backend ownership (`OrderService`/`Payments`/`Rewards`), runs self-service lookup or prepares evidence/ticket payload |
+| `POST` | `/customer/chat/sessions/{session_id}/escalate` | `CustomerPrincipal` (owner only) | `{reason?, attachment_ids?, idempotency_key}` | Marks session `ESCALATED`, creates linked ticket atomically with conversation transcript + verified context, routes to human queue (`SAFETY` prioritized on safety signals) |
+| `POST` | `/customer/chat/sessions/{session_id}/ticket` | `CustomerPrincipal` (owner only) | `{ticket_id?, category_code?, subject?, description?, idempotency_key}` | Creates a new ticket or links session transcript/context to an existing owner-verified `ticket_id` |
+
+### Group 15: Admin Conversational Configuration, Simulation & Handoff (7 Proposed Endpoints — `/api/v1/support/admin/chat`)
+| Method | Path | Roles | Request / Key Fields | Response / Behaviour |
+|---|---|---|---|---|
+| `GET` | `/admin/chat/intent-rules` | Ops / Tech / Compliance / Super | `?status=&locale=` | Lists EN/HI/Hinglish intent rules and pinned versions |
+| `POST` | `/admin/chat/intent-rules` | Ops / Tech / Compliance / Super | `{rule_code, locale_patterns, entity_hints, safety_flag, priority, target_flow_id}` | Validates deterministic patterns (rejects arbitrary code); saves `DRAFT` rule |
+| `GET` | `/admin/chat/flows` | Agent+ (read) / Ops+ | `?domain=&status=` | Lists conversation flows and immutable published versions |
+| `POST` | `/admin/chat/flows` | Ops / Tech / Compliance / Super | `{flow_code, name, domain, draft_graph_json, default_category_id}` | Validates acyclic step graph & template references; saves `DRAFT` |
+| `POST` | `/admin/chat/flows/{flow_id}/simulate` | Ops / Tech / Compliance / Super | `{sample_messages, locale?, mock_context?}` | Dry-run intent match + step walk with **zero DB ticket/notification/financial side effects** |
+| `POST` | `/admin/chat/flows/{flow_id}/publish` | Ops / Supervisor / Super | `{change_summary, row_version}` | Creates immutable `support.chat_flow_versions` snapshot and logs `support.audit_log` |
+| `GET` | `/admin/chat/sessions/handoffs` | Agent / Supervisor / Ops / Compliance / Super | `?status=&ticket_id=&limit=&cursor=` | Lists escalated/handed-off chat sessions with ticket traceability & self-service outcome metrics |

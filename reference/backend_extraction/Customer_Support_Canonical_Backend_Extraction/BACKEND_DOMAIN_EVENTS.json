@@ -1,0 +1,39 @@
+{
+  "summary": "No unified domain event bus exists. The backend uses domain-specific outbox/webhook tables.",
+  "outbox_tables": [
+    {
+      "table": "public.moderation_outbox",
+      "producer": "backend/services/moderation_transactions.py",
+      "event_types": ["CASE_DECIDED", "REPORT_RECEIVED", "APPEAL_DECIDED"],
+      "delivery_mechanism": "Transactional insert within psycopg2 transaction; polled/processed by moderation consumers",
+      "correlation_fields": ["aggregate_type", "aggregate_id", "idempotency_key"]
+    },
+    {
+      "table": "public.media_erasure_outbox",
+      "producer": "backend/services/account_erasure_service.py, backend/repositories/commerce_seller_documents.py, backend/repositories/commerce_seller_applications.py",
+      "event_types": ["MEDIA_ERASURE"],
+      "delivery_mechanism": "Transactional insert; processed by account_erasure_worker.py",
+      "correlation_fields": ["canonical_user_id", "object_path"]
+    }
+  ],
+  "webhook_event_tables": [
+    {
+      "table": "public.commerce_payment_webhook_events",
+      "producer": "backend/repositories/commerce_orders.py::process_razorpay_webhook",
+      "provider": "razorpay",
+      "deduplication": "ON CONFLICT (event_id) DO UPDATE WHERE processing_status = 'FAILED'",
+      "events_handled": ["payment.captured", "payment.failed", "refund.processed", "refund.failed"]
+    },
+    {
+      "table": "public.msg91_webhook_events",
+      "producer": "backend/routers/webhooks.py::receive_msg91_webhook",
+      "provider": "msg91",
+      "deduplication": "None observed; append-only insert"
+    }
+  ],
+  "missing_for_customer_support": [
+    "No order/shipment/refund/wallet/challenge domain event outbox",
+    "No generic event bus (SNS/SQS/EventBridge/Kafka)",
+    "No dead-letter queue infrastructure"
+  ]
+}

@@ -1,0 +1,8 @@
+# Large backup archive exceeding GitHub's 100 MiB file size limit
+backups/Health-Tribe-App_c9d403f_pre_integration_20261216_145758.tar.gz
+
+# Dart / Flutter build and tool caches
+healthtribe_engagement/.dart_tool/
+healthtribe_engagement/build/
+healthtribe_engagement/**/.dart_tool/
+healthtribe_engagement/**/build/

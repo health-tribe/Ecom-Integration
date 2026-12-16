@@ -1,5 +1,7 @@
 """Phase 1A core TicketService enforcing ownership, policy pinning, RBAC, and safety."""
+from dataclasses import replace
 from decimal import Decimal
+import os
 from typing import Any, Dict, List, Optional, Tuple
 import uuid
 
@@ -11,6 +13,7 @@ from customer_support.domain.enums import (
     FinancialState,
     MessageVisibility,
     PartnerRecoveryState,
+    Priority,
     SenderType,
     SupportRole,
     TicketStatus,
@@ -21,6 +24,7 @@ from customer_support.domain.errors import (
     EntityNotFoundError,
     FinancialSafetyError,
     OwnershipMismatchError,
+    ReferenceAdapterMisuseError,
     ValidationError,
 )
 from customer_support.domain.lifecycle import project_customer_status, validate_transition
@@ -59,6 +63,14 @@ from customer_support.middleware.authorization import (
 from customer_support.persistence.repositories import TicketRepository
 
 
+PARTICIPANT_SCOPED_TEAM = "PARTICIPANT_SCOPED"
+
+
+def _is_staging_or_prod_env() -> bool:
+    env = (os.environ.get("HT_ENV") or os.environ.get("ENVIRONMENT") or "").strip().lower()
+    return env in {"prod", "production", "staging"}
+
+
 class TicketService:
     """Provider-independent Phase 1A ticket workflow service."""
 
@@ -71,13 +83,49 @@ class TicketService:
         category_service: Any = None,
         partner_case_service: Any = None,
         participant_service: Any = None,
+        sla_engine: Any = None,
+        phase3a_repo: Any = None,
+        evidence_service: Any = None,
+        require_sla: Optional[bool] = None,
     ) -> None:
+        in_prod = _is_staging_or_prod_env()
+        if in_prod and require_sla is False:
+            raise ReferenceAdapterMisuseError(
+                "Mandatory SLA enforcement cannot be disabled in staging/production"
+            )
+        enforce_sla = in_prod or bool(require_sla)
+        if enforce_sla:
+            if (
+                sla_engine is None
+                or getattr(sla_engine, "policies", None) is None
+                or getattr(sla_engine, "repo", None) is None
+            ):
+                raise CanonicalContractUnavailableError(
+                    "TicketService requires complete SlaEngine + SlaPolicyService + repo wiring in staging/production or when require_sla=True"
+                )
+        if in_prod:
+            for dep_name, dep in (
+                ("repository", repository),
+                ("identity_provider", identity_provider),
+                ("policy_provider", policy_provider),
+                ("sla_engine", sla_engine),
+                ("sla_engine.repo", getattr(sla_engine, "repo", None)),
+                ("sla_engine.policies", getattr(sla_engine, "policies", None)),
+                ("sla_engine.policies.actor_auth", getattr(getattr(sla_engine, "policies", None), "actor_auth", None)),
+            ):
+                if dep is not None and getattr(dep, "is_test_only", False) is True:
+                    raise ReferenceAdapterMisuseError(
+                        f"Test-only dependency '{dep_name}' is forbidden in staging/production"
+                    )
         self.repository = repository
         self.identity = identity_provider or FailClosedIdentityProvider()
         self.policies = policy_provider or FailClosedPolicyVersionProvider()
         self.category_service = category_service
         self.partner_case_service = partner_case_service
         self.participant_service = participant_service
+        self.sla_engine = sla_engine
+        self.phase3a_repo = phase3a_repo
+        self.evidence_service = evidence_service
 
     async def create_ticket(
         self,
@@ -195,7 +243,16 @@ class TicketService:
                 "policy_version_id": policy_ref.policy_version_id,
             },
         }
-        return await self.repository.create_ticket(
+        raw_staged = effective_request.metadata.get("staged_attachment_ids")
+        staged_ids: Tuple[str, ...] = (
+            tuple(str(x) for x in raw_staged)
+            if isinstance(raw_staged, (list, tuple)) and raw_staged
+            else ()
+        )
+        if staged_ids and self.evidence_service is not None and verified.role == SupportRole.CUSTOMER:
+            await self.evidence_service.prevalidate_staged_ids(verified, staged_ids=staged_ids)
+
+        ticket, created = await self.repository.create_ticket(
             effective_request,
             policy_ref,
             ticket_id=ticket_id,
@@ -208,6 +265,77 @@ class TicketService:
             audit_entry=audit_entry,
             outbox_payload=outbox_payload,
         )
+        if staged_ids and self.evidence_service is not None and verified.role == SupportRole.CUSTOMER:
+            try:
+                await self.evidence_service.promote_staged_to_ticket(
+                    verified, ticket_id=ticket.id, staged_ids=staged_ids, correlation_id=corr
+                )
+            except Exception as exc:
+                # Ticket & durable intended_ticket_id reservation already committed atomically (DEF-3B-02):
+                # schedule retry/recovery on staged items so customer does NOT need to recreate ticket!
+                repo = getattr(self.evidence_service, "repo", None)
+                if repo is not None:
+                    from datetime import datetime, timedelta, timezone
+                    now_dt = datetime.now(timezone.utc)
+                    next_try = (now_dt + timedelta(seconds=15)).strftime("%Y-%m-%dT%H:%M:%SZ")
+                    for sid in staged_ids:
+                        try:
+                            cur_st = await repo.get_staged_attachment(sid)
+                            if cur_st is not None and cur_st.promoted_ticket_id is None and cur_st.intended_ticket_id == ticket.id:
+                                await repo.record_staged_promotion_failure(
+                                    sid,
+                                    now_utc=now_dt.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                                    next_attempt_at=next_try,
+                                    error_message=f"{type(exc).__name__}: {exc}",
+                                    audit_entry=build_audit_entry(
+                                        principal=verified,
+                                        action="STAGED_ATTACHMENT_DEFERRED_PROMOTION",
+                                        entity_type="STAGED_ATTACHMENT",
+                                        entity_id=sid,
+                                        ticket_id=ticket.id,
+                                        correlation_id=corr,
+                                        diff={"error": f"{type(exc).__name__}: {exc}"[:200]},
+                                    ),
+                                )
+                        except Exception:
+                            pass
+        if self.sla_engine is not None:
+            try:
+                if created:
+                    await self.sla_engine.start_ticket_slas(
+                        ticket, actor=verified, correlation_id=corr
+                    )
+                else:
+                    await self.sla_engine.ensure_ticket_slas(
+                        ticket, actor=verified, correlation_id=corr
+                    )
+            except Exception as exc:
+                try:
+                    await self.sla_engine.record_sla_init_failure(
+                        ticket,
+                        reason=f"SLA initialization failed after ticket commit: {type(exc).__name__}",
+                        actor=verified,
+                        correlation_id=corr,
+                    )
+                except Exception:
+                    pass
+                if ticket.priority != Priority.P0:
+                    raise
+        elif ticket.priority == Priority.P0 and created:
+            alert_entry = build_audit_entry(
+                principal=verified,
+                action="SAFETY_SLA_ENGINE_UNWIRED",
+                entity_type="TICKET",
+                entity_id=ticket.id,
+                correlation_id=corr,
+                diff={
+                    "priority": ticket.priority.value,
+                    "reason": "P0 safety ticket accepted without wired SLA engine; operator review required",
+                },
+                ticket_id=ticket.id,
+            )
+            await self.repository.record_audit_entry(alert_entry)
+        return ticket, created
 
     async def get_customer_ticket(
         self,
@@ -276,13 +404,9 @@ class TicketService:
         ticket = await self.repository.get_ticket(ticket_id)
         if ticket is None:
             raise EntityNotFoundError("Ticket not found")
-        if verified.partner_ids:
-            linked_partners = {link.partner_id for link in ticket.entity_links if link.partner_id}
-            if not linked_partners.intersection(verified.partner_ids):
-                part = await self._active_internal_participant(ticket.id, verified.actor_id)
-                if part is None:
-                    raise AuthorizationDeniedError("Partner scope denied")
-        return ticket
+        self._assert_agent_partner_scope(verified, ticket)
+        await self._assert_scoped_specialist_participant(verified, ticket)
+        return self._project_ticket_for_partner_scope(verified, ticket)
 
     async def list_admin_tickets(
         self,
@@ -304,16 +428,31 @@ class TicketService:
                 rows = await self.repository.list_admin_tickets(
                     status=status, partner_id=None, limit=limit, offset=offset
                 )
-                return [
+                rows = [
                     t
                     for t in rows
                     if {link.partner_id for link in t.entity_links if link.partner_id}.intersection(
                         verified.partner_ids
                     )
                 ]
-        return await self.repository.list_admin_tickets(
+                filtered = await self._filter_scoped_specialist_rows(verified, rows)
+                return [self._project_ticket_for_partner_scope(verified, t) for t in filtered]
+        rows = await self.repository.list_admin_tickets(
             status=status, partner_id=partner_id, limit=limit, offset=offset
         )
+        filtered = await self._filter_scoped_specialist_rows(verified, rows)
+        return [self._project_ticket_for_partner_scope(verified, t) for t in filtered]
+
+    @staticmethod
+    def _project_ticket_for_partner_scope(
+        verified: SupportPrincipal, ticket: Ticket
+    ) -> Ticket:
+        if not verified.partner_ids:
+            return ticket
+        scoped_links = tuple(
+            link for link in ticket.entity_links if link.partner_id in verified.partner_ids
+        )
+        return replace(ticket, entity_links=scoped_links)
 
     def _assert_agent_partner_scope(
         self, verified: SupportPrincipal, ticket: Ticket
@@ -341,6 +480,30 @@ class TicketService:
             return part
         return None
 
+    async def _assert_scoped_specialist_participant(
+        self, verified: SupportPrincipal, ticket: Ticket
+    ) -> Any:
+        active_part = await self._active_internal_participant(ticket.id, verified.actor_id)
+        if PARTICIPANT_SCOPED_TEAM in verified.team_scopes:
+            if ticket.assigned_agent_id != verified.actor_id and active_part is None:
+                raise AuthorizationDeniedError(
+                    "Ticket-scoped specialist requires active ticket participant or assignment"
+                )
+        return active_part
+
+    async def _filter_scoped_specialist_rows(
+        self, verified: SupportPrincipal, rows: List[Ticket]
+    ) -> List[Ticket]:
+        if PARTICIPANT_SCOPED_TEAM not in verified.team_scopes:
+            return rows
+        visible: List[Ticket] = []
+        for t in rows:
+            if t.assigned_agent_id == verified.actor_id:
+                visible.append(t)
+            elif await self._active_internal_participant(t.id, verified.actor_id) is not None:
+                visible.append(t)
+        return visible
+
     async def transition_ticket(
         self,
         principal: Optional[SupportPrincipal],
@@ -365,6 +528,7 @@ class TicketService:
         )
         if verified.role in INTERNAL_AGENT_ROLES:
             self._assert_agent_partner_scope(verified, ticket)
+            await self._assert_scoped_specialist_participant(verified, ticket)
         if verified.role == SupportRole.CUSTOMER and to_status not in {
             TicketStatus.IN_PROGRESS,
             TicketStatus.CLOSED,
@@ -387,14 +551,33 @@ class TicketService:
                 ticket_id
             )
 
+        unconfirmed_fin = has_unconfirmed_financial_actions
+        if (
+            to_status == TicketStatus.RESOLVED
+            and not unconfirmed_fin
+            and self.phase3a_repo is not None
+        ):
+            unconfirmed_fin = await self.phase3a_repo.has_unconfirmed_financial_actions(
+                ticket_id
+            )
+
+        safety_hold = has_unresolved_safety_hold
+        if (
+            to_status == TicketStatus.RESOLVED
+            and not safety_hold
+            and bool(ticket.metadata.get("safety_hold", False))
+            and verified.role not in {SupportRole.COMPLIANCE_OFFICER, SupportRole.SUPER_ADMIN}
+        ):
+            safety_hold = True
+
         validate_transition(
             ticket.status,
             to_status,
             expected_row_version=expected_row_version,
             actual_row_version=ticket.row_version,
             has_pending_mandatory_partner_cases=blocking_cases,
-            has_unconfirmed_financial_actions=has_unconfirmed_financial_actions,
-            has_unresolved_safety_hold=has_unresolved_safety_hold,
+            has_unconfirmed_financial_actions=unconfirmed_fin,
+            has_unresolved_safety_hold=safety_hold,
             reopen_permitted_by_policy=reopen_allowed,
         )
 
@@ -425,9 +608,13 @@ class TicketService:
                 "ticket_id": ticket.id,
                 "from_status": ticket.status.value,
                 "to_status": to_status.value,
+                "actor_id": verified.actor_id,
+                "actor_role": verified.role.value,
+                "reason": reason,
+                "occurred_at": now,
             },
         }
-        return await self.repository.transition_ticket(
+        updated = await self.repository.transition_ticket(
             ticket.id,
             to_status,
             expected_row_version=expected_row_version,
@@ -439,6 +626,16 @@ class TicketService:
             outbox_payload=outbox_payload,
             resolution_code=resolution_code,
         )
+        if self.sla_engine is not None:
+            await self.sla_engine.on_ticket_transition(
+                updated,
+                from_status=ticket.status,
+                to_status=to_status,
+                actor=verified,
+                reason=reason,
+                correlation_id=corr,
+            )
+        return updated
 
     async def post_message(
         self,
@@ -450,6 +647,7 @@ class TicketService:
         client_message_id: Optional[str] = None,
         partner_case: Optional[PartnerCaseContract] = None,
         channel: str = "APP",
+        qualifies_for_sla_response: bool = False,
         correlation_id: Optional[str] = None,
     ) -> Tuple[TicketMessage, bool]:
         ticket = await self.repository.get_ticket(ticket_id)
@@ -460,21 +658,8 @@ class TicketService:
             principal, ticket, visibility, partner_case=partner_case
         )
         if verified.role in INTERNAL_AGENT_ROLES:
-            active_part = (
-                await self.participant_service.get_active_participant_for_actor(ticket.id, verified.actor_id)
-                if self.participant_service is not None
-                else None
-            )
-            if verified.partner_ids:
-                linked_partners = {l.partner_id for l in ticket.entity_links if l.partner_id}
-                if not linked_partners.intersection(verified.partner_ids):
-                    if active_part is None or active_part.participant_role.value not in {
-                        "INTERNAL_SPECIALIST",
-                        "ASSIGNED_AGENT",
-                        "SUPERVISOR",
-                        "COMPLIANCE_OFFICER",
-                    }:
-                        raise AuthorizationDeniedError("Partner scope denied")
+            self._assert_agent_partner_scope(verified, ticket)
+            active_part = await self._assert_scoped_specialist_participant(verified, ticket)
             if active_part is not None and not active_part.can_reply:
                 raise AuthorizationDeniedError("Participant does not have reply permission")
             if active_part is not None and visibility == MessageVisibility.INTERNAL_ONLY and not active_part.can_view_internal_notes:
@@ -523,11 +708,28 @@ class TicketService:
                 "ticket_id": ticket.id,
                 "message_id": msg_id,
                 "visibility": visibility.value,
+                "sender_id": verified.actor_id,
+                "sender_type": sender_type.value,
+                "sender_role": verified.role.value,
+                "partner_case_id": partner_case.id if partner_case is not None else None,
+                "qualifies_for_sla_response": qualifies_for_sla_response,
+                "occurred_at": now,
             },
         }
-        return await self.repository.add_message(
+        saved_msg, msg_created = await self.repository.add_message(
             message, audit_entry=audit_entry, outbox_payload=outbox_payload
         )
+        if msg_created and self.sla_engine is not None:
+            await self.sla_engine.on_public_message(
+                ticket,
+                sender_type=sender_type,
+                visibility=visibility,
+                actor=verified,
+                partner_case_id=partner_case.id if partner_case is not None else None,
+                qualifies_for_sla_response=qualifies_for_sla_response,
+                correlation_id=corr,
+            )
+        return saved_msg, msg_created
 
     async def list_messages(
         self,
@@ -540,21 +742,33 @@ class TicketService:
         if ticket is None:
             raise EntityNotFoundError("Ticket not found")
         messages = await self.repository.list_messages(ticket_id)
-        allow_internal_via_participant = False
         participant_can_view_internal = True
         if principal is not None and principal.role in INTERNAL_AGENT_ROLES:
-            active_part = await self._active_internal_participant(ticket.id, principal.actor_id)
+            self._assert_agent_partner_scope(principal, ticket)
+            active_part = await self._assert_scoped_specialist_participant(principal, ticket)
             if active_part is not None:
-                allow_internal_via_participant = True
                 participant_can_view_internal = bool(active_part.can_view_internal_notes)
-        return filter_visible_messages(
+        visible = filter_visible_messages(
             principal,
             ticket,
             messages,
             partner_case=partner_case,
-            allow_internal_via_participant=allow_internal_via_participant,
             participant_can_view_internal=participant_can_view_internal,
         )
+        if (
+            principal is not None
+            and principal.role in INTERNAL_AGENT_ROLES
+            and principal.partner_ids
+            and self.partner_case_service is not None
+        ):
+            cases = await self.partner_case_service.repo.list_partner_cases_for_ticket(ticket.id)
+            allowed_case_ids = {c.id for c in cases if c.partner_id in principal.partner_ids}
+            visible = [
+                m
+                for m in visible
+                if m.partner_case_id is None or m.partner_case_id in allowed_case_ids
+            ]
+        return visible
 
     async def propose_resolution_intent(
         self,
@@ -574,6 +788,7 @@ class TicketService:
         if ticket is None:
             raise EntityNotFoundError("Ticket not found")
         self._assert_agent_partner_scope(verified, ticket)
+        await self._assert_scoped_specialist_participant(verified, ticket)
 
         policy_ref = await self.policies.get_policy_version(ticket.policy_version_id)
         if policy_ref is None:
@@ -691,4 +906,5 @@ class TicketService:
             raise EntityNotFoundError("Ticket not found")
         else:
             self._assert_agent_partner_scope(verified, ticket)
+            await self._assert_scoped_specialist_participant(verified, ticket)
         return await self.repository.list_status_history(ticket_id)

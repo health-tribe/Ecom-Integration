@@ -14,12 +14,14 @@
 | `FulfilmentUnitResolver` | Health Tribe Commerce Core | Partial (`p2_order_route` per partner) | Refuse multi-partner split if line-to-partner attribution missing. |
 | `HistoricalRoutingBridge` | `shopify/connector` | **Yes:** `OrderService.route`, `Phase2AService.snapshot` | Reject provider read/action if route is `IN_PROGRESS`/`UNCERTAIN` or connection missing. |
 | `ShipmentTrackingBridge` | `shopify/connector` + Logistics | **Yes:** `OrderService.read(..., "shipments")`, `LifecycleProjection.get` | Return cached projection with `stale=true` or `503` if live provider unavailable; never fabricate delivery status. |
-| `PaymentFinancialBridge` | Health Tribe Payments + `shopify/` | Partial (`OrderService.action`, `FinancialRecovery`) | Never execute financial action without canonical remaining-refundable check + payload-bound approval. |
-| `RewardsWalletBridge` | Health Tribe Rewards/Challenges | None | Read-only error (`503`), no direct balance mutations. |
+| `PaymentFinancialBridge` | Health Tribe Payments + `shopify/` | Partial (`OrderService.action`, `FinancialRecovery`) | **`IMPLEMENTED (3A)`**: `CommandGateway` routes `CUSTOMER_REFUND` / `SETTLEMENT_ADJUSTMENT` safely with `InMemoryPhase3APaymentFinancialBridge` in tests & fail-closed default when unwired. |
+| `SupportApprovalBridge` | Health Tribe Commerce / Finance | None | **`IMPLEMENTED (3A)`**: Records & verifies canonical approval integrity binding (`payload_hash`); fail-closed default when unwired. |
+| `CommerceActionBridge` | Health Tribe Commerce / Providers | Partial (`OrderService.action`) | **`IMPLEMENTED (3A)`**: Channel-agnostic `CANCEL`/`RETURN`/`REPLACEMENT`/`PROVIDER_REFUND_MIRROR` with `InMemoryPhase3ACommerceActionBridge` in tests & fail-closed default. |
+| `RewardsWalletBridge` | Health Tribe Rewards/Challenges | None | **`IMPLEMENTED (3A)`**: Read-only lookups + idempotent `apply_credit_adjustment` with `InMemoryPhase3ARewardsWalletBridge` in tests & fail-closed default. |
 | `DiagnosticsContextBridge` | Health Tribe Diagnostics | None | Block diagnostic ticket context (`503`), enforce `CLINICAL_RESTRICTED`. |
 | `DeviceContextBridge` | Health Tribe Smart Devices | None | Block device telemetry context (`503`). |
-| `EvidenceStorageProvider` | Object Storage (S3 in prod) | None | Reject attachment upload/download (`503`), never fall back to public URLs. |
-| `NotificationDeliveryProvider` | Messaging (Email/SMS/Push/WA) | None | Keep ticket/outbox durable (`PENDING`), retry via worker, surface failure to agent. |
+| `EvidenceStorageProvider` | Object Storage (S3 in prod) | None | **`IMPLEMENTED (3B)`**: `LocalSandboxEvidenceStorageProvider` in tests (`magic-byte` + `sha256` + `EICAR`); rejects upload/download (`503`) & forbids test sandbox in staging/prod. |
+| `NotificationDeliveryProvider` | Messaging (Email/SMS/Push/WA) | None | **`IMPLEMENTED (3C)`**: `NotificationDispatcher` keeps `notification_deliveries` retryable/`DEAD_LETTER` on failure without rolling back ticket/refund state (`InMemoryNotificationDeliveryProvider` in tests; fail-closed default). |
 | `TechnicalIncidentBridge` | `shopify/connector` | **Yes:** `IncidentManager`, `FinancialRecovery`, `MonitoringService` | Allow ticket creation without incident link if unwired; never auto-close unresolved incidents. |
 | `ActorAuthorizationProvider` | Health Tribe Admin/Partner Auth | Partial (`AdminPrincipal`, `assignee_validator`) | Default `deny_access` (`401`); reject `ASSIGN` if `assignee_validator` absent (`403`). |
 

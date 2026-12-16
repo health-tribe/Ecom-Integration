@@ -1,5 +1,5 @@
 """Provider-neutral domain integration Protocols and fail-closed defaults (Python 3.9)."""
-from typing import Any, Dict, List, Optional, Protocol, Tuple
+from typing import Any, Dict, FrozenSet, List, Optional, Protocol, Tuple
 
 from customer_support.domain.enums import EntityType
 from customer_support.domain.errors import CanonicalContractUnavailableError
@@ -120,6 +120,32 @@ class CommerceActionBridge(Protocol):
         ...
 
 
+class SupportApprovalBridge(Protocol):
+    async def record_canonical_approval(
+        self,
+        *,
+        command_key: str,
+        action_id: str,
+        action_type: str,
+        ticket_id: str,
+        order_id: Optional[str],
+        partner_id: Optional[str],
+        amount: Optional[str],
+        currency: Optional[str],
+        payload_hash: str,
+        reviewer_id: str,
+    ) -> Dict[str, Any]:
+        ...
+
+    async def verify_approval_integrity(
+        self,
+        *,
+        command_key: str,
+        payload_hash: str,
+    ) -> bool:
+        ...
+
+
 class RewardsWalletBridge(Protocol):
     async def get_wallet_summary(self, customer_id: str) -> Dict[str, Any]:
         ...
@@ -217,7 +243,11 @@ class ActorAuthorizationProvider(Protocol):
         ...
 
     async def validate_actor_role(
-        self, actor_id: str, participant_role: str, partner_id: Optional[str] = None
+        self,
+        actor_id: str,
+        participant_role: str,
+        partner_id: Optional[str] = None,
+        ticket_partner_ids: FrozenSet[str] = frozenset(),
     ) -> bool:
         ...
 
@@ -244,6 +274,33 @@ class PartnerRegistryProvider(Protocol):
     async def get_order_partner_attribution(
         self, order_id: str, partner_id: Optional[str] = None
     ) -> Optional[Dict[str, Any]]:
+        ...
+
+
+# ---------------------------------------------------------------------------
+# Phase 2B Deferred Interfaces (preserved for clean future SLA/Escalation wiring;
+# NO runtime SLA timers, calendars, or escalation engine implemented in Phase 2A).
+# ---------------------------------------------------------------------------
+
+
+class BusinessCalendarProvider(Protocol):
+    async def get_calendar(
+        self, calendar_code: str, version: Optional[int] = None
+    ) -> Optional[Dict[str, Any]]:
+        ...
+
+
+class SlaPolicyProvider(Protocol):
+    async def get_active_sla_policy(
+        self, priority: str, partner_id: Optional[str] = None
+    ) -> Optional[Dict[str, Any]]:
+        ...
+
+
+class EscalationPolicyProvider(Protocol):
+    async def get_escalation_rules(
+        self, sla_policy_id: str, timer_type: str
+    ) -> List[Dict[str, Any]]:
         ...
 
 
@@ -397,9 +454,36 @@ class FailClosedActorAuthorizationProvider:
         return False
 
     async def validate_actor_role(
-        self, actor_id: str, participant_role: str, partner_id: Optional[str] = None
+        self,
+        actor_id: str,
+        participant_role: str,
+        partner_id: Optional[str] = None,
+        ticket_partner_ids: FrozenSet[str] = frozenset(),
     ) -> bool:
         return False
+
+
+class FailClosedTechnicalIncidentBridge:
+    async def get_incident(
+        self, partner_id: str, incident_id: str
+    ) -> Optional[Dict[str, Any]]:
+        raise CanonicalContractUnavailableError(
+            "Canonical TechnicalIncidentBridge is unavailable"
+        )
+
+    async def get_operation_recovery(
+        self, partner_id: str, operation_id: str
+    ) -> Optional[Dict[str, Any]]:
+        raise CanonicalContractUnavailableError(
+            "Canonical TechnicalIncidentBridge recovery is unavailable"
+        )
+
+    async def find_correlated_transactions(
+        self, partner_id: str, correlation_id: str
+    ) -> List[Dict[str, Any]]:
+        raise CanonicalContractUnavailableError(
+            "Canonical TechnicalIncidentBridge correlation is unavailable"
+        )
 
 
 class FailClosedPolicyVersionProvider:
@@ -434,4 +518,100 @@ class FailClosedPartnerRegistryProvider:
     ) -> Optional[Dict[str, Any]]:
         raise CanonicalContractUnavailableError(
             "Canonical PartnerRegistryProvider attribution is unavailable"
+        )
+
+
+class FailClosedFulfilmentUnitResolver:
+    async def resolve_units(
+        self, order_id: str, line_ids: Optional[Tuple[str, ...]] = None
+    ) -> List[Dict[str, Any]]:
+        raise CanonicalContractUnavailableError(
+            "Canonical FulfilmentUnitResolver is unavailable"
+        )
+
+
+class FailClosedHistoricalRoutingBridge:
+    async def get_route(
+        self, partner_id: str, partner_order_id: str
+    ) -> Optional[Dict[str, Any]]:
+        raise CanonicalContractUnavailableError(
+            "Canonical HistoricalRoutingBridge is unavailable"
+        )
+
+    async def get_connection_state(
+        self, partner_id: str, connection_id: str
+    ) -> Optional[Dict[str, Any]]:
+        raise CanonicalContractUnavailableError(
+            "Canonical HistoricalRoutingBridge connection state is unavailable"
+        )
+
+    async def list_provider_actions(
+        self, partner_id: str, partner_order_id: str
+    ) -> List[Dict[str, Any]]:
+        raise CanonicalContractUnavailableError(
+            "Canonical HistoricalRoutingBridge actions are unavailable"
+        )
+
+
+class FailClosedShipmentTrackingBridge:
+    async def get_shipments(
+        self, partner_id: str, partner_order_id: str, refresh: bool = False
+    ) -> List[Dict[str, Any]]:
+        raise CanonicalContractUnavailableError(
+            "Canonical ShipmentTrackingBridge is unavailable"
+        )
+
+
+class FailClosedCommerceActionBridge:
+    async def request_canonical_approval(
+        self, *args: Any, **kwargs: Any
+    ) -> Dict[str, Any]:
+        raise CanonicalContractUnavailableError(
+            "Canonical CommerceActionBridge approval is unavailable"
+        )
+
+    async def execute_provider_action(
+        self, *args: Any, **kwargs: Any
+    ) -> Dict[str, Any]:
+        raise CanonicalContractUnavailableError(
+            "Canonical CommerceActionBridge execution is unavailable"
+        )
+
+
+class FailClosedSupportApprovalBridge:
+    async def record_canonical_approval(self, *args: Any, **kwargs: Any) -> Dict[str, Any]:
+        raise CanonicalContractUnavailableError(
+            "Canonical SupportApprovalBridge is unavailable"
+        )
+
+    async def verify_approval_integrity(self, *args: Any, **kwargs: Any) -> bool:
+        raise CanonicalContractUnavailableError(
+            "Canonical SupportApprovalBridge is unavailable"
+        )
+
+
+class FailClosedBusinessCalendarProvider:
+    async def get_calendar(
+        self, calendar_code: str, version: Optional[int] = None
+    ) -> Optional[Dict[str, Any]]:
+        raise CanonicalContractUnavailableError(
+            "BusinessCalendarProvider belongs to Phase 2B and is unavailable"
+        )
+
+
+class FailClosedSlaPolicyProvider:
+    async def get_active_sla_policy(
+        self, priority: str, partner_id: Optional[str] = None
+    ) -> Optional[Dict[str, Any]]:
+        raise CanonicalContractUnavailableError(
+            "SlaPolicyProvider belongs to Phase 2B and is unavailable"
+        )
+
+
+class FailClosedEscalationPolicyProvider:
+    async def get_escalation_rules(
+        self, sla_policy_id: str, timer_type: str
+    ) -> List[Dict[str, Any]]:
+        raise CanonicalContractUnavailableError(
+            "EscalationPolicyProvider belongs to Phase 2B and is unavailable"
         )

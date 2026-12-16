@@ -1,9 +1,19 @@
 """FastAPI router for Phase 1A Customer Support core endpoints (Python 3.9)."""
+import os
 from typing import Any, Callable, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
 from customer_support.api.phase1b_router import register_phase1b_routes
+from customer_support.api.phase2a_router import register_phase2a_routes
+from customer_support.api.phase2b_router import register_phase2b_routes
+from customer_support.api.phase2c_router import register_phase2c_routes
+from customer_support.api.phase3a_router import register_phase3a_routes
+from customer_support.api.phase3b_router import register_phase3b_routes
+from customer_support.api.phase3c_router import register_phase3c_routes
+from customer_support.api.callback_router import register_callback_routes
+from customer_support.api.phase4a_router import register_phase4a_routes
+from customer_support.api.phase4c_router import register_phase4c_routes
 from customer_support.api.schemas import (
     AdminTicketCreateBody,
     AdminTicketView,
@@ -16,7 +26,11 @@ from customer_support.api.schemas import (
     TransitionBody,
 )
 from customer_support.domain.enums import TicketStatus
-from customer_support.domain.errors import SupportError
+from customer_support.domain.errors import (
+    CanonicalContractUnavailableError,
+    ReferenceAdapterMisuseError,
+    SupportError,
+)
 from customer_support.domain.models import (
     SupportPrincipal,
     Ticket,
@@ -81,8 +95,87 @@ def create_support_router(
     partner_service: Any = None,
     relationship_service: Any = None,
     participant_service: Any = None,
+    context_resolver: Any = None,
+    sla_policy_service: Any = None,
+    sla_engine: Any = None,
+    event_ingestion_service: Any = None,
+    automation_rule_service: Any = None,
+    automation_worker: Any = None,
+    resolution_service: Any = None,
+    evidence_service: Any = None,
+    notification_template_service: Any = None,
+    notification_dispatcher: Any = None,
+    knowledge_service: Any = None,
+    feedback_service: Any = None,
+    reporting_service: Any = None,
+    chat_service: Any = None,
+    human_support_service: Any = None,
+    require_sla: Optional[bool] = None,
 ) -> APIRouter:
     """Mount Customer Support endpoints under /api/v1/support with fail-closed auth."""
+    env = (os.environ.get("HT_ENV") or os.environ.get("ENVIRONMENT") or "").strip().lower()
+    in_prod = env in {"prod", "production", "staging"}
+    if in_prod and require_sla is False:
+        raise ReferenceAdapterMisuseError(
+            "Mandatory SLA enforcement cannot be disabled in staging/production"
+        )
+    enforce_sla = in_prod or bool(require_sla)
+    if enforce_sla:
+        if (
+            sla_policy_service is None
+            or sla_engine is None
+            or getattr(ticket_service, "sla_engine", None) is None
+            or getattr(sla_engine, "repo", None) is None
+            or getattr(sla_policy_service, "repo", None) is None
+        ):
+            raise CanonicalContractUnavailableError(
+                "Production/staging support router requires complete ticket_service, sla_policy_service, and sla_engine wiring"
+            )
+        if partner_service is not None and getattr(partner_service, "sla_engine", None) is None:
+            raise CanonicalContractUnavailableError(
+                "Partner endpoints enabled without mandatory PartnerSupportService sla_engine wiring"
+            )
+    elif partner_service is not None and sla_engine is not None and getattr(partner_service, "sla_engine", None) is None:
+        raise CanonicalContractUnavailableError(
+            "Partner endpoints require partner_service.sla_engine when SLA engine is configured"
+        )
+    if in_prod:
+        if principal_dependency is deny_access:
+            raise CanonicalContractUnavailableError("Production router requires canonical principal_dependency")
+        for dep_name, dep in (
+            ("ticket_service.repository", getattr(ticket_service, "repository", None)),
+            ("ticket_service.identity", getattr(ticket_service, "identity", None)),
+            ("ticket_service.policies", getattr(ticket_service, "policies", None)),
+            ("sla_engine.repo", getattr(sla_engine, "repo", None)),
+            ("sla_policy_service.repo", getattr(sla_policy_service, "repo", None)),
+            ("partner_service.repo", getattr(partner_service, "repo", None)),
+            ("partner_service.partner_registry", getattr(partner_service, "partner_registry", None)),
+            ("event_ingestion_service.repository", getattr(event_ingestion_service, "repository", None)),
+            ("automation_rule_service.repository", getattr(automation_rule_service, "repository", None)),
+            ("automation_worker.phase2c_repo", getattr(automation_worker, "phase2c_repo", None)),
+            ("resolution_service.repo", getattr(resolution_service, "repo", None)),
+            ("resolution_service.identity", getattr(resolution_service, "identity", None)),
+            ("resolution_service.orders", getattr(resolution_service, "orders", None)),
+            ("resolution_service.partner_registry", getattr(resolution_service, "partner_registry", None)),
+            ("resolution_service.actor_provider", getattr(resolution_service, "actor_provider", None)),
+            ("resolution_service.approval_bridge", getattr(resolution_service, "approval_bridge", None)),
+            ("resolution_service.gateway.payments", getattr(getattr(resolution_service, "gateway", None), "payments", None)),
+            ("resolution_service.gateway.commerce", getattr(getattr(resolution_service, "gateway", None), "commerce", None)),
+            ("resolution_service.gateway.rewards", getattr(getattr(resolution_service, "gateway", None), "rewards", None)),
+            ("evidence_service.repo", getattr(evidence_service, "repo", None)),
+            ("evidence_service.storage", getattr(evidence_service, "storage", None)),
+            ("notification_dispatcher.repo", getattr(notification_dispatcher, "repo", None)),
+            ("notification_dispatcher.provider", getattr(notification_dispatcher, "provider", None)),
+            ("knowledge_service.repo", getattr(knowledge_service, "repo", None)),
+            ("feedback_service.repo", getattr(feedback_service, "repo", None)),
+            ("reporting_service.repo", getattr(reporting_service, "repo", None)),
+            ("chat_service.repo", getattr(chat_service, "repo", None)),
+            ("human_support_service.repo", getattr(human_support_service, "repo", None)),
+        ):
+            if dep is not None and getattr(dep, "is_test_only", False) is True:
+                raise ReferenceAdapterMisuseError(
+                    f"Test-only dependency '{dep_name}' is forbidden on production/staging router"
+                )
     router = APIRouter(prefix="/api/v1/support", tags=["Customer Support"])
 
     @router.post(
@@ -384,4 +477,127 @@ def create_support_router(
         participant_service=participant_service,
     )
 
+    register_phase2a_routes(
+        router,
+        principal_dependency=principal_dependency,
+        admin_ticket_serializer=_admin_view,
+        context_resolver=context_resolver,
+    )
+
+    register_phase2b_routes(
+        router,
+        principal_dependency=principal_dependency,
+        sla_policy_service=sla_policy_service,
+        sla_engine=sla_engine,
+    )
+
+    register_phase2c_routes(
+        router,
+        principal_dependency=principal_dependency,
+        event_ingestion_service=event_ingestion_service,
+        automation_rule_service=automation_rule_service,
+        automation_worker=automation_worker,
+    )
+
+    register_phase3a_routes(
+        router,
+        principal_dependency=principal_dependency,
+        ticket_service=ticket_service,
+        resolution_service=resolution_service,
+    )
+
+    register_phase3b_routes(
+        router,
+        principal_dependency=principal_dependency,
+        evidence_service=evidence_service,
+    )
+
+    register_phase3c_routes(
+        router,
+        principal_dependency=principal_dependency,
+        template_service=notification_template_service,
+        notification_dispatcher=notification_dispatcher,
+        phase2c_repo=getattr(automation_worker, "phase2c_repo", None)
+        or getattr(event_ingestion_service, "repository", None),
+    )
+
+    register_phase4a_routes(
+        router,
+        principal_dependency=principal_dependency,
+        knowledge_service=knowledge_service,
+        feedback_service=feedback_service,
+        reporting_service=reporting_service,
+    )
+
+    register_phase4c_routes(
+        router,
+        principal_dependency=principal_dependency,
+        chat_service=chat_service,
+    )
+
+    register_callback_routes(
+        router,
+        principal_dependency=principal_dependency,
+        human_support_service=human_support_service,
+    )
+
     return router
+
+
+def create_production_support_router(
+    ticket_service: TicketService,
+    *,
+    principal_dependency: Callable[..., Any],
+    sla_policy_service: Any,
+    sla_engine: Any,
+    category_service: Any = None,
+    queue_service: Any = None,
+    routing_engine: Any = None,
+    assignment_service: Any = None,
+    partner_service: Any = None,
+    relationship_service: Any = None,
+    participant_service: Any = None,
+    context_resolver: Any = None,
+    event_ingestion_service: Any = None,
+    automation_rule_service: Any = None,
+    automation_worker: Any = None,
+    resolution_service: Any = None,
+    evidence_service: Any = None,
+    notification_template_service: Any = None,
+    notification_dispatcher: Any = None,
+    knowledge_service: Any = None,
+    feedback_service: Any = None,
+    reporting_service: Any = None,
+    chat_service: Any = None,
+    human_support_service: Any = None,
+) -> APIRouter:
+    """Strict production composition entrypoint enforcing fail-closed auth & mandatory SLA wiring."""
+    if principal_dependency is deny_access:
+        raise CanonicalContractUnavailableError("Production router requires canonical principal_dependency")
+    return create_support_router(
+        ticket_service,
+        principal_dependency=principal_dependency,
+        category_service=category_service,
+        queue_service=queue_service,
+        routing_engine=routing_engine,
+        assignment_service=assignment_service,
+        partner_service=partner_service,
+        relationship_service=relationship_service,
+        participant_service=participant_service,
+        context_resolver=context_resolver,
+        sla_policy_service=sla_policy_service,
+        sla_engine=sla_engine,
+        event_ingestion_service=event_ingestion_service,
+        automation_rule_service=automation_rule_service,
+        automation_worker=automation_worker,
+        resolution_service=resolution_service,
+        evidence_service=evidence_service,
+        notification_template_service=notification_template_service,
+        notification_dispatcher=notification_dispatcher,
+        knowledge_service=knowledge_service,
+        feedback_service=feedback_service,
+        reporting_service=reporting_service,
+        chat_service=chat_service,
+        human_support_service=human_support_service,
+        require_sla=True,
+    )

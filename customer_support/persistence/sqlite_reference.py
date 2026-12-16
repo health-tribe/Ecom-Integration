@@ -23,6 +23,7 @@ from customer_support.domain.enums import (
     TicketStatus,
 )
 from customer_support.domain.errors import (
+    AuthorizationDeniedError,
     ConcurrencyConflictError,
     EntityNotFoundError,
     IdempotencyConflictError,
@@ -204,6 +205,24 @@ CREATE TABLE IF NOT EXISTS event_outbox (
 """
 
 
+def assert_lease_fence_tx(
+    conn: sqlite3.Connection, lease_guard: Optional[Tuple[str, int]]
+) -> None:
+    """Enforce DEF-2C-01 transactional fencing inside BEGIN IMMEDIATE mutations."""
+    if lease_guard is None:
+        return
+    job_id, fencing_token = lease_guard
+    row = conn.execute(
+        "SELECT 1 FROM jobs WHERE id = ? AND state = 'LEASED' AND fencing_token = ?",
+        (job_id, fencing_token),
+    ).fetchone()
+    if row is None:
+        conn.rollback()
+        raise ConcurrencyConflictError(
+            f"Stale or expired worker lease rejected inside transaction (job={job_id}, token={fencing_token})"
+        )
+
+
 def _utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="microseconds")
 
@@ -367,10 +386,12 @@ class SQLiteReferenceTicketRepository:
         actor_role: str,
         audit_entry: AuditLogEntry,
         outbox_payload: Dict[str, Any],
+        lease_guard: Optional[Tuple[str, int]] = None,
     ) -> Tuple[Ticket, bool]:
         conn = self._connect()
         try:
             conn.execute("BEGIN IMMEDIATE")
+            assert_lease_fence_tx(conn, lease_guard)
             existing = conn.execute(
                 "SELECT id, request_payload_hash FROM tickets WHERE customer_id = ? AND idempotency_key = ?",
                 (request.customer_id, request.idempotency_key),
@@ -455,6 +476,43 @@ class SQLiteReferenceTicketRepository:
                         now,
                     ),
                 )
+            raw_staged = request.metadata.get("staged_attachment_ids")
+            if isinstance(raw_staged, (list, tuple)) and raw_staged:
+                has_staged_tbl = conn.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'staged_attachments'"
+                ).fetchone()
+                if has_staged_tbl is not None:
+                    for raw_sid in raw_staged:
+                        sid = str(raw_sid)
+                        sr = conn.execute(
+                            "SELECT * FROM staged_attachments WHERE id = ?", (sid,)
+                        ).fetchone()
+                        if sr is None:
+                            conn.rollback()
+                            raise EntityNotFoundError(f"Staged attachment '{sid}' not found")
+                        if sr["customer_id"] != request.customer_id:
+                            conn.rollback()
+                            raise AuthorizationDeniedError("Staged attachment belongs to another customer")
+                        if sr["promoted_ticket_id"] is not None and sr["promoted_ticket_id"] != ticket_id:
+                            conn.rollback()
+                            raise ConcurrencyConflictError("Staged attachment already promoted to another ticket")
+                        if sr["intended_ticket_id"] is not None and sr["intended_ticket_id"] != ticket_id:
+                            conn.rollback()
+                            raise ConcurrencyConflictError("Staged attachment already reserved for another ticket")
+                        if sr["expires_at"] < now and sr["promoted_ticket_id"] is None:
+                            conn.rollback()
+                            raise ConcurrencyConflictError(f"Staged attachment '{sid}' expired before ticket creation")
+                        conn.execute(
+                            """
+                            UPDATE staged_attachments
+                               SET intended_ticket_id = ?,
+                                   intended_session_epoch = COALESCE(intended_session_epoch, session_epoch),
+                                   promotion_state = CASE WHEN promoted_ticket_id IS NOT NULL THEN 'PROMOTED' ELSE 'PENDING' END,
+                                   next_promotion_attempt_at = COALESCE(next_promotion_attempt_at, ?)
+                             WHERE id = ?
+                            """,
+                            (ticket_id, now, sid),
+                        )
             conn.execute(
                 """
                 INSERT INTO ticket_status_history (
@@ -557,10 +615,12 @@ class SQLiteReferenceTicketRepository:
         audit_entry: AuditLogEntry,
         outbox_payload: Dict[str, Any],
         resolution_code: Optional[str] = None,
+        lease_guard: Optional[Tuple[str, int]] = None,
     ) -> Ticket:
         conn = self._connect()
         try:
             conn.execute("BEGIN IMMEDIATE")
+            assert_lease_fence_tx(conn, lease_guard)
             row = conn.execute(
                 "SELECT status, row_version FROM tickets WHERE id = ?",
                 (ticket_id,),
@@ -632,10 +692,12 @@ class SQLiteReferenceTicketRepository:
         *,
         audit_entry: AuditLogEntry,
         outbox_payload: Dict[str, Any],
+        lease_guard: Optional[Tuple[str, int]] = None,
     ) -> Tuple[TicketMessage, bool]:
         conn = self._connect()
         try:
             conn.execute("BEGIN IMMEDIATE")
+            assert_lease_fence_tx(conn, lease_guard)
             if message.client_message_id is not None:
                 existing = conn.execute(
                     """
@@ -796,5 +858,285 @@ class SQLiteReferenceTicketRepository:
                     (aggregate_id,),
                 ).fetchone()[0]
             )
+        finally:
+            self._close_if_needed(conn)
+
+    async def link_entity(
+        self,
+        ticket_id: str,
+        link: TicketEntityLink,
+        *,
+        expected_row_version: int,
+        correlation_id: str,
+        audit_entry: AuditLogEntry,
+        outbox_payload: Dict[str, Any],
+        lease_guard: Optional[Tuple[str, int]] = None,
+    ) -> Ticket:
+        conn = self._connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            assert_lease_fence_tx(conn, lease_guard)
+            row = conn.execute(
+                "SELECT row_version FROM tickets WHERE id = ?",
+                (ticket_id,),
+            ).fetchone()
+            if row is None:
+                conn.rollback()
+                raise EntityNotFoundError("Ticket not found: " + ticket_id)
+            if int(row["row_version"]) != expected_row_version:
+                conn.rollback()
+                raise ConcurrencyConflictError("Ticket row_version mismatch")
+
+            now = _utc_now()
+            existing_link = conn.execute(
+                """
+                SELECT id FROM ticket_entity_links
+                WHERE ticket_id = ?
+                  AND entity_type = ?
+                  AND entity_id = ?
+                  AND COALESCE(line_id, '') = COALESCE(?, '')
+                """,
+                (ticket_id, link.entity_type.value, link.entity_id, link.line_id),
+            ).fetchone()
+            if existing_link is not None:
+                conn.execute(
+                    """
+                    UPDATE ticket_entity_links
+                    SET partner_id = COALESCE(partner_id, ?),
+                        external_ref = COALESCE(?, external_ref),
+                        snapshot_json = ?
+                    WHERE id = ?
+                    """,
+                    (
+                        link.partner_id,
+                        link.external_ref,
+                        json.dumps(link.snapshot, sort_keys=True),
+                        existing_link["id"],
+                    ),
+                )
+            else:
+                conn.execute(
+                    """
+                    INSERT INTO ticket_entity_links (
+                        id, ticket_id, entity_type, entity_id,
+                        partner_id, line_id, external_ref, snapshot_json, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        str(uuid.uuid4()),
+                        ticket_id,
+                        link.entity_type.value,
+                        link.entity_id,
+                        link.partner_id,
+                        link.line_id,
+                        link.external_ref,
+                        json.dumps(link.snapshot, sort_keys=True),
+                        now,
+                    ),
+                )
+            cur = conn.execute(
+                """
+                UPDATE tickets
+                SET row_version = row_version + 1, updated_at = ?
+                WHERE id = ? AND row_version = ?
+                """,
+                (now, ticket_id, expected_row_version),
+            )
+            if cur.rowcount != 1:
+                conn.rollback()
+                raise ConcurrencyConflictError("Concurrent ticket link_entity conflict")
+            outbox = dict(outbox_payload)
+            outbox.setdefault("id", str(uuid.uuid4()))
+            outbox.setdefault("aggregate_type", "TICKET")
+            outbox.setdefault("aggregate_id", ticket_id)
+            outbox.setdefault("event_type", "TICKET_ENTITY_LINKED")
+            outbox.setdefault(
+                "dedupe_key",
+                f"link:{ticket_id}:{link.entity_type.value}:{link.entity_id}:{expected_row_version}",
+            )
+            outbox.setdefault("correlation_id", correlation_id)
+            outbox.setdefault("created_at", now)
+            outbox.setdefault("payload", dict(outbox_payload))
+            self._insert_audit_and_outbox(conn, audit_entry, outbox)
+            ticket = self._load_ticket(conn, ticket_id)
+            conn.commit()
+            assert ticket is not None
+            return ticket
+        except Exception:
+            if conn.in_transaction:
+                conn.rollback()
+            raise
+        finally:
+            self._close_if_needed(conn)
+
+    async def reclassify_ticket(
+        self,
+        ticket_id: str,
+        *,
+        category_id: str,
+        subcategory_id: Optional[str],
+        domain_category: str,
+        priority: Priority,
+        expected_row_version: int,
+        correlation_id: str,
+        audit_entry: AuditLogEntry,
+        outbox_payload: Dict[str, Any],
+        classification: Optional[Dict[str, Any]] = None,
+    ) -> Ticket:
+        conn = self._connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute(
+                "SELECT row_version, assigned_queue_id FROM tickets WHERE id = ?",
+                (ticket_id,),
+            ).fetchone()
+            if row is None:
+                conn.rollback()
+                raise EntityNotFoundError("Ticket not found: " + ticket_id)
+            if int(row["row_version"]) != expected_row_version:
+                conn.rollback()
+                raise ConcurrencyConflictError("Ticket row_version mismatch")
+
+            now = _utc_now()
+            cur = conn.execute(
+                """
+                UPDATE tickets
+                SET category_id = ?, subcategory_id = ?, domain_category = ?,
+                    priority = ?, row_version = row_version + 1, updated_at = ?
+                WHERE id = ? AND row_version = ?
+                """,
+                (
+                    category_id,
+                    subcategory_id,
+                    domain_category,
+                    priority.value,
+                    now,
+                    ticket_id,
+                    expected_row_version,
+                ),
+            )
+            if cur.rowcount != 1:
+                conn.rollback()
+                raise ConcurrencyConflictError("Concurrent ticket reclassify conflict")
+
+            queue_id = row["assigned_queue_id"]
+            if classification is not None and queue_id:
+                tbl = conn.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table' AND name='classification_results'"
+                ).fetchone()
+                if tbl is not None:
+                    conn.execute(
+                        """
+                        INSERT INTO classification_results (
+                            id, ticket_id, rule_id, rule_code, rule_version,
+                            selected_queue_id, used_fallback, safety_override_applied,
+                            reason, simulated, created_at
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            str(classification.get("id") or uuid.uuid4()),
+                            ticket_id,
+                            None,
+                            str(classification.get("engine") or "MANUAL_OVERRIDE"),
+                            1,
+                            str(queue_id),
+                            0,
+                            1 if priority == Priority.P0 else 0,
+                            str(audit_entry.diff.get("reason") or "Manual reclassification"),
+                            0,
+                            now,
+                        ),
+                    )
+
+            outbox = dict(outbox_payload)
+            outbox.setdefault("id", str(uuid.uuid4()))
+            outbox.setdefault("aggregate_type", "TICKET")
+            outbox.setdefault("aggregate_id", ticket_id)
+            outbox.setdefault("event_type", "TICKET_RECLASSIFIED")
+            outbox.setdefault(
+                "dedupe_key",
+                f"reclassify:{ticket_id}:{expected_row_version}",
+            )
+            outbox.setdefault("correlation_id", correlation_id)
+            outbox.setdefault("created_at", now)
+            outbox.setdefault("payload", dict(outbox_payload))
+            self._insert_audit_and_outbox(conn, audit_entry, outbox)
+            ticket = self._load_ticket(conn, ticket_id)
+            conn.commit()
+            assert ticket is not None
+            return ticket
+        except Exception:
+            if conn.in_transaction:
+                conn.rollback()
+            raise
+        finally:
+            self._close_if_needed(conn)
+
+    async def find_active_tickets_for_customer(
+        self,
+        customer_id: str,
+        *,
+        entity_refs: Optional[List[Tuple[str, str]]] = None,
+        category_id: Optional[str] = None,
+    ) -> List[Ticket]:
+        conn = self._connect()
+        try:
+            rows = conn.execute(
+                """
+                SELECT id FROM tickets
+                WHERE customer_id = ? AND status NOT IN ('RESOLVED', 'CLOSED')
+                ORDER BY created_at DESC, rowid DESC
+                """,
+                (customer_id,),
+            ).fetchall()
+            wanted_entities = set(entity_refs or [])
+            matches: List[Ticket] = []
+            for r in rows:
+                t = self._load_ticket(conn, r["id"])
+                if t is None:
+                    continue
+                if wanted_entities:
+                    t_pairs = {(lnk.entity_type.value, lnk.entity_id) for lnk in t.entity_links}
+                    if t_pairs & wanted_entities:
+                        matches.append(t)
+                        continue
+                if category_id is not None and t.category_id == category_id:
+                    matches.append(t)
+            return matches
+        finally:
+            self._close_if_needed(conn)
+
+    async def record_audit_entry(self, audit_entry: AuditLogEntry) -> None:
+        conn = self._connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            conn.execute(
+                """
+                INSERT INTO audit_log (
+                    id, actor_id, actor_type, actor_role, action,
+                    entity_type, entity_id, ticket_id, partner_id,
+                    correlation_id, diff_json, occurred_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    audit_entry.id,
+                    audit_entry.actor_id,
+                    audit_entry.actor_type,
+                    audit_entry.actor_role,
+                    audit_entry.action,
+                    audit_entry.entity_type,
+                    audit_entry.entity_id,
+                    audit_entry.ticket_id,
+                    audit_entry.partner_id,
+                    audit_entry.correlation_id,
+                    json.dumps(audit_entry.diff, sort_keys=True),
+                    audit_entry.occurred_at,
+                ),
+            )
+            conn.commit()
+        except Exception:
+            if conn.in_transaction:
+                conn.rollback()
+            raise
         finally:
             self._close_if_needed(conn)

@@ -1,0 +1,14 @@
+{
+  "customer_id": "cust-demo-1",
+  "delivery_ticket_id": "7881e57a-3d74-4af9-ae73-e8e227708c78",
+  "damaged_ticket_id": "b3588b71-0736-4d32-8ddc-7531eaf2308b",
+  "staged_evidence_id": "stg_862bd477752a44",
+  "payment_ticket_id": "ba08f29d-348c-493e-9b28-1526c68c33b3",
+  "reward_ticket_id": "79cbef52-6c57-4ce4-be2f-d74a470bd3ef",
+  "safety_ticket_id": "0f91be73-5467-4e3f-a132-10e77fb72bfa",
+  "conversational_escalated_ticket_id": "ba13d73a-c399-45cc-a478-4ad6f21b7f54",
+  "resolved_feedback_ticket_id": "22b12e82-ed84-42ab-81d5-5d2c91211abc",
+  "callback_id": "cb_62bf5ca26ad347",
+  "callback_number": "CB-20261216-A82966",
+  "chat_session_id": "7fa89d2d-7150-448c-8e3c-b2682da62b16"
+}

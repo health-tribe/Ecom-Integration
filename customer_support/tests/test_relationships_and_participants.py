@@ -21,6 +21,7 @@ from customer_support.domain.enums import (
 from customer_support.domain.errors import (
     AuthorizationDeniedError,
     CanonicalContractUnavailableError,
+    EntityNotFoundError,
     FinancialSafetyError,
     IdempotencyConflictError,
     OwnershipMismatchError,
@@ -37,9 +38,13 @@ from customer_support.domain.tickets.assignments import (
     RelationshipService,
 )
 from customer_support.domain.tickets.service import TicketService
+from customer_support.integrations.contracts import (
+    FailClosedTechnicalIncidentBridge,
+)
 from customer_support.integrations.reference_adapters import (
     InMemoryReferenceActorProvider,
     InMemoryReferenceIdentityProvider,
+    InMemoryReferenceIncidentBridge,
     InMemoryReferencePolicyProvider,
 )
 from customer_support.middleware.authorization import (
@@ -75,8 +80,11 @@ def test_relationship_cycles_cross_customer_and_duplicates():
     pol = InMemoryReferencePolicyProvider(allow_test_reference=True)
     pol.register_policy(policy_id="pol-1", policy_version_id="pv-1", version=1, rules={}, category_id="cat1")
 
+    inc_bridge = InMemoryReferenceIncidentBridge(allow_test_reference=True)
+    inc_bridge.register_incident("PLATFORM", "inc-99", status="OPEN")
     t_svc = TicketService(repo, identity_provider=ident, policy_provider=pol)
-    rel_svc = RelationshipService(repo, repo1b)
+    rel_svc_fail_closed = RelationshipService(repo, repo1b)
+    rel_svc = RelationshipService(repo, repo1b, incident_bridge=inc_bridge)
     sup = _sup()
 
     async def _run():
@@ -161,10 +169,20 @@ def test_relationship_cycles_cross_customer_and_duplicates():
         with pytest.raises(AuthorizationDeniedError):
             await rel_svc.list_relationships(_cust("cust-1"), t1.id)
 
-        # Cross-customer MASS_INCIDENT_ROOT requires incident_ref
+        # Cross-customer MASS_INCIDENT_ROOT requires incident_ref and canonical incident verification
         with pytest.raises(ValidationError):
             await rel_svc.create_relationship(
                 sup, t1.id, related_ticket_id=t3_other.id, relation_type=RelationshipType.MASS_INCIDENT_ROOT
+            )
+        # Missing canonical incident contract fails closed (503)
+        with pytest.raises(CanonicalContractUnavailableError):
+            await rel_svc_fail_closed.create_relationship(
+                sup, t1.id, related_ticket_id=t3_other.id, relation_type=RelationshipType.MASS_INCIDENT_ROOT, incident_ref="inc-99"
+            )
+        # Unknown incident_ref rejected (404)
+        with pytest.raises(EntityNotFoundError):
+            await rel_svc.create_relationship(
+                sup, t1.id, related_ticket_id=t3_other.id, relation_type=RelationshipType.MASS_INCIDENT_ROOT, incident_ref="inc-unknown"
             )
         await rel_svc.create_relationship(
             sup, t1.id, related_ticket_id=t3_other.id, relation_type=RelationshipType.MASS_INCIDENT_ROOT, incident_ref="inc-99"
@@ -190,7 +208,8 @@ def test_participants_canonical_validation_immediate_revocation_and_inr_safety()
     actor_prov.register_actor("partner-2-rep", SupportRole.PARTNER_AGENT, partner_ids=frozenset({"partner-2"}))
     actor_prov.register_actor("comp-1", SupportRole.COMPLIANCE_OFFICER)
     actor_prov.register_actor("agent-1", SupportRole.CUSTOMER_CARE)
-    actor_prov.register_actor("spec-1", SupportRole.TECHNICAL_ADMIN, partner_ids=frozenset({"partner-other"}))
+    actor_prov.register_actor("spec-other", SupportRole.TECHNICAL_ADMIN, partner_ids=frozenset({"partner-other"}))
+    actor_prov.register_actor("spec-global", SupportRole.TECHNICAL_ADMIN)
 
     part_svc_fail_closed = ParticipantService(repo, repo1b)
     part_svc = ParticipantService(repo, repo1b, actor_provider=actor_prov, identity_provider=ident)
@@ -219,11 +238,32 @@ def test_participants_canonical_validation_immediate_revocation_and_inr_safety()
         # Default fail-closed actor/identity providers reject adding participants when backend missing
         with pytest.raises(AuthorizationDeniedError):
             await part_svc_fail_closed.add_participant(
-                sup, t.id, actor_id="spec-1", participant_role=ParticipantRole.INTERNAL_SPECIALIST
+                sup, t.id, actor_id="spec-global", participant_role=ParticipantRole.INTERNAL_SPECIALIST
             )
         with pytest.raises(CanonicalContractUnavailableError):
             await part_svc_fail_closed.add_participant(
                 sup, t.id, actor_id="cust-1", participant_role=ParticipantRole.CUSTOMER
+            )
+
+        # Conflict with canonical partner scope REJECTED: partner-other specialist cannot join partner-1 ticket!
+        with pytest.raises(AuthorizationDeniedError):
+            await part_svc.add_participant(
+                sup, t.id, actor_id="spec-other", participant_role=ParticipantRole.INTERNAL_SPECIALIST
+            )
+
+        spec_other_principal = SupportPrincipal(
+            actor_id="spec-other",
+            actor_type=PrincipalType.ADMIN,
+            role=SupportRole.TECHNICAL_ADMIN,
+            partner_ids=frozenset({"partner-other"}),
+        )
+        with pytest.raises(AuthorizationDeniedError):
+            await t_svc.get_admin_ticket(spec_other_principal, t.id)
+        with pytest.raises(AuthorizationDeniedError):
+            await t_svc.list_messages(spec_other_principal, t.id)
+        with pytest.raises(AuthorizationDeniedError):
+            require_attachment_access(
+                spec_other_principal, t, AttachmentVisibility.PARTNER_SHARED, ScanStatus.CLEAN, partner_id="partner-1"
             )
 
         # Canonical role & identity validation rejects ghost actor, mismatched role, or mismatched partner
@@ -278,55 +318,63 @@ def test_participants_canonical_validation_immediate_revocation_and_inr_safety()
         all_msgs = await t_svc.list_messages(sup, t.id)
         assert [m.body for m in filter_visible_messages(_cust("cust-1"), t, all_msgs)] == ["Public customer update"]
 
-        # Immediate revocation test for scoped specialist participant
-        spec_principal = SupportPrincipal(
-            actor_id="spec-1",
+        # Immediate revocation & strict intersection for genuinely platform-wide ticket-scoped specialist
+        spec_global = SupportPrincipal(
+            actor_id="spec-global",
             actor_type=PrincipalType.ADMIN,
             role=SupportRole.TECHNICAL_ADMIN,
-            partner_ids=frozenset({"partner-other"}),
+            partner_ids=frozenset(),
+            team_scopes=frozenset({"PARTICIPANT_SCOPED"}),
         )
-        # Initially denied cross-partner ticket
+        # Before active participant: denied ticket access and filtered out of ticket list
+        assert await t_svc.list_admin_tickets(spec_global) == []
         with pytest.raises(AuthorizationDeniedError):
-            await t_svc.get_admin_ticket(spec_principal, t.id)
+            await t_svc.get_admin_ticket(spec_global, t.id)
         with pytest.raises(AuthorizationDeniedError):
-            await t_svc.list_messages(spec_principal, t.id)
-        with pytest.raises(AuthorizationDeniedError):
-            require_attachment_access(
-                spec_principal, t, AttachmentVisibility.PARTNER_SHARED, ScanStatus.CLEAN, partner_id="partner-1"
-            )
+            await t_svc.list_messages(spec_global, t.id)
 
         # Grant active INTERNAL_SPECIALIST participant (can_view_internal_notes=False, can_reply=True)
         p_spec = await part_svc.add_participant(
             sup,
             t.id,
-            actor_id="spec-1",
+            actor_id="spec-global",
             participant_role=ParticipantRole.INTERNAL_SPECIALIST,
             can_view_internal_notes=False,
             can_reply=True,
         )
-        loaded = await t_svc.get_admin_ticket(spec_principal, t.id)
-        assert loaded.id == t.id
-        # Sees public update, strips INTERNAL_ONLY
-        spec_msgs = await t_svc.list_messages(spec_principal, t.id)
+        assert [row.id for row in await t_svc.list_admin_tickets(spec_global)] == [t.id]
+        assert (await t_svc.get_admin_ticket(spec_global, t.id)).id == t.id
+        # Effective permissions = canonical ∩ participant flags: INTERNAL_ONLY stripped, internal post blocked!
+        spec_msgs = await t_svc.list_messages(spec_global, t.id)
         assert [m.body for m in spec_msgs] == ["Public customer update"]
         with pytest.raises(AuthorizationDeniedError):
-            await t_svc.post_message(spec_principal, t.id, "Should not post internal", visibility=MessageVisibility.INTERNAL_ONLY)
-        await t_svc.post_message(spec_principal, t.id, "Specialist reply", visibility=MessageVisibility.CUSTOMER_PUBLIC)
+            await t_svc.post_message(spec_global, t.id, "Should not post internal", visibility=MessageVisibility.INTERNAL_ONLY)
+        await t_svc.post_message(spec_global, t.id, "Specialist reply", visibility=MessageVisibility.CUSTOMER_PUBLIC)
 
-        # Still cannot view CLINICAL_RESTRICTED or approve refunds
+        # Participant membership still NEVER grants CLINICAL_RESTRICTED or financial approval
         with pytest.raises(AuthorizationDeniedError):
             require_attachment_access(
-                spec_principal, t, AttachmentVisibility.CLINICAL_RESTRICTED, ScanStatus.CLEAN, allow_internal_via_participant=True
+                spec_global, t, AttachmentVisibility.CLINICAL_RESTRICTED, ScanStatus.CLEAN
             )
 
-        # Revoke spec-1 -> immediate revocation of all participant-derived read/write access!
+        # Revoke spec-global -> immediate revocation of all ticket-specific read/reply access!
         await part_svc.revoke_participant(sup, t.id, p_spec.id)
+        assert await t_svc.list_admin_tickets(spec_global) == []
         with pytest.raises(AuthorizationDeniedError):
-            await t_svc.get_admin_ticket(spec_principal, t.id)
+            await t_svc.get_admin_ticket(spec_global, t.id)
         with pytest.raises(AuthorizationDeniedError):
-            await t_svc.list_messages(spec_principal, t.id)
+            await t_svc.list_messages(spec_global, t.id)
         with pytest.raises(AuthorizationDeniedError):
-            await t_svc.post_message(spec_principal, t.id, "After revoke", visibility=MessageVisibility.CUSTOMER_PUBLIC)
+            await t_svc.post_message(spec_global, t.id, "After revoke", visibility=MessageVisibility.CUSTOMER_PUBLIC)
+
+        # Read-only participant narrowing (can_reply=False blocks reply even for Customer Care agent)
+        p_watch = await part_svc.add_participant(
+            sup, t.id, actor_id="agent-1", participant_role=ParticipantRole.WATCHER,
+            can_view_internal_notes=False, can_reply=False,
+        )
+        with pytest.raises(AuthorizationDeniedError):
+            await t_svc.post_message(agent, t.id, "Read-only watcher cannot reply", visibility=MessageVisibility.CUSTOMER_PUBLIC)
+        await part_svc.revoke_participant(sup, t.id, p_watch.id)
 
         # INR financial intent validation & unauthorized approval rejection
         for bad_amt, bad_cur in [("-50.00", "INR"), ("0.00", "INR"), ("10.123", "INR"), ("50.00", "inr")]:
@@ -349,6 +397,7 @@ def test_participants_canonical_validation_immediate_revocation_and_inr_safety()
         unauthorized_approvers = [
             _cust("cust-1"),
             agent,
+            spec_global,
             SupportPrincipal(actor_id="ops-1", actor_type=PrincipalType.ADMIN, role=SupportRole.OPERATIONS_ADMIN),
             SupportPrincipal(actor_id="tech-1", actor_type=PrincipalType.ADMIN, role=SupportRole.TECHNICAL_ADMIN),
             SupportPrincipal(actor_id="comp-1", actor_type=PrincipalType.ADMIN, role=SupportRole.COMPLIANCE_OFFICER),
@@ -373,7 +422,7 @@ def test_participants_canonical_validation_immediate_revocation_and_inr_safety()
         revoked_p = await part_svc.revoke_participant(sup, t.id, p_partner.id)
         assert revoked_p.revoked_at is not None and revoked_p.revoked_by == sup.actor_id
         assert await part_svc.list_participants(sup, t.id, include_revoked=False) == [cust_part]
-        assert len(await part_svc.list_participants(sup, t.id, include_revoked=True)) == 3
+        assert len(await part_svc.list_participants(sup, t.id, include_revoked=True)) == 4
         audits = await t_svc.list_audit_log(sup, ticket_id=t.id)
         actions = {a.action for a in audits}
         assert "TICKET_PARTICIPANT_ADDED" in actions

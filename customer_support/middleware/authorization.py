@@ -202,7 +202,6 @@ def filter_visible_messages(
     messages: List[TicketMessage],
     *,
     partner_case: Optional[PartnerCaseContract] = None,
-    allow_internal_via_participant: bool = False,
     participant_can_view_internal: bool = True,
 ) -> List[TicketMessage]:
     """Enforce SEC-01 and SEC-02 message audience filtering."""
@@ -231,7 +230,7 @@ def filter_visible_messages(
             )
         ]
     if verified.role in INTERNAL_AGENT_ROLES:
-        if verified.partner_ids and not allow_internal_via_participant:
+        if verified.partner_ids:
             linked_partners = {link.partner_id for link in ticket.entity_links if link.partner_id}
             if not linked_partners.intersection(verified.partner_ids):
                 raise AuthorizationDeniedError("Partner scope denied")
@@ -248,7 +247,6 @@ def require_attachment_access(
     scan_status: ScanStatus,
     *,
     partner_id: Optional[str] = None,
-    allow_internal_via_participant: bool = False,
 ) -> SupportPrincipal:
     """Enforce SEC-03 quarantine and SEC-04 clinical restriction."""
     verified = require_human_principal(principal)
@@ -274,7 +272,7 @@ def require_attachment_access(
             raise AuthorizationDeniedError("Clinical evidence access restricted")
         return verified
     if verified.role in INTERNAL_AGENT_ROLES:
-        if verified.partner_ids and not allow_internal_via_participant:
+        if verified.partner_ids:
             linked_partners = {l.partner_id for l in ticket.entity_links if l.partner_id}
             effective_partners = {partner_id} if partner_id else linked_partners
             if not effective_partners.intersection(verified.partner_ids):

@@ -46,7 +46,10 @@ from customer_support.domain.phase1b_models import (
     TicketParticipant,
     TicketRelationship,
 )
-from customer_support.persistence.sqlite_reference import SQLiteReferenceTicketRepository
+from customer_support.persistence.sqlite_reference import (
+    SQLiteReferenceTicketRepository,
+    assert_lease_fence_tx,
+)
 
 
 PHASE1B_SQLITE_SCHEMA = """
@@ -372,6 +375,8 @@ def _write_outbox_tx(
 
 class SQLitePhase1BRepository:
     """SQLite reference persistence for Phase 1B tables sharing DB with Phase 1A repo."""
+
+    is_test_only = True
 
     def __init__(self, ticket_repo: SQLiteReferenceTicketRepository) -> None:
         self.ticket_repo = ticket_repo
@@ -1316,10 +1321,12 @@ class SQLitePhase1BRepository:
         audit_entry: AuditLogEntry,
         outbox_payload: Dict[str, Any],
         simulate_post_update_error: bool = False,
+        lease_guard: Optional[Tuple[str, int]] = None,
     ) -> Tuple[TicketAssignment, int]:
         conn = self._connect()
         try:
             conn.execute("BEGIN IMMEDIATE")
+            assert_lease_fence_tx(conn, lease_guard)
             trow = conn.execute(
                 "SELECT id, assigned_agent_id, row_version FROM tickets WHERE id = ?",
                 (ticket_id,),
@@ -1577,10 +1584,12 @@ class SQLitePhase1BRepository:
         *,
         audit_entry: AuditLogEntry,
         outbox_payload: Dict[str, Any],
+        lease_guard: Optional[Tuple[str, int]] = None,
     ) -> PartnerCase:
         conn = self._connect()
         try:
             conn.execute("BEGIN IMMEDIATE")
+            assert_lease_fence_tx(conn, lease_guard)
             try:
                 conn.execute(
                     """
@@ -1729,10 +1738,12 @@ class SQLitePhase1BRepository:
         history: PartnerCaseHistoryEntry,
         audit_entry: AuditLogEntry,
         outbox_payload: Dict[str, Any],
+        lease_guard: Optional[Tuple[str, int]] = None,
     ) -> PartnerCase:
         conn = self._connect()
         try:
             conn.execute("BEGIN IMMEDIATE")
+            assert_lease_fence_tx(conn, lease_guard)
             new_ver = expected_row_version + 1
             cur = conn.execute(
                 """
@@ -1821,10 +1832,12 @@ class SQLitePhase1BRepository:
         *,
         audit_entry: AuditLogEntry,
         check_cycle_types: Tuple[RelationshipType, ...] = (),
+        lease_guard: Optional[Tuple[str, int]] = None,
     ) -> TicketRelationship:
         conn = self._connect()
         try:
             conn.execute("BEGIN IMMEDIATE")
+            assert_lease_fence_tx(conn, lease_guard)
             if check_cycle_types:
                 placeholders = ",".join("?" for _ in check_cycle_types)
                 rows = conn.execute(

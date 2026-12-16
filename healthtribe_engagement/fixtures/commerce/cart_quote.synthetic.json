@@ -1,0 +1,28 @@
+{
+  "_fixture_type": "SYNTHETIC_FROM_VERIFIED_MODEL",
+  "source_model": "lib/features/commerce/data/models/cart_quote.dart",
+  "quote": {
+    "quote_hash": "qh_synthetic_abc",
+    "expires_at": "2026-12-16T08:00:00Z",
+    "available_gc": 3,
+    "gc_in_cart": 1,
+    "payable_paise": 89900,
+    "gross_savings_paise": 20000,
+    "can_checkout": true,
+    "can_enter_coupon": true,
+    "wallet_coin_eligible": true,
+    "paise_per_gold": 100,
+    "silver_per_gold": 1000,
+    "lines": [
+      {
+        "id": "line_1",
+        "listing_id": "lst_1",
+        "title": "Whey Protein",
+        "quantity": 1,
+        "price_paise": 99900,
+        "redeemed_gc": 1,
+        "gc_applied_paise": 100
+      }
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+Analyzing Health-Tribe-App-integration...                       
+
+   info • Invalid use of a private type in a public API. Try making the private type public, or making the API that uses the private type also be private • lib/features/challenges/presentation/widgets/run_route_preview.dart:215:3 • library_private_types_in_public_api
+  error • Const variables must be initialized with a constant value. Try changing the initializer to be a constant expression • test/api_environment_test.dart:187:22 • const_initialized_with_non_constant_value
+  error • The constructor being called isn't a const constructor. Try removing 'const' from the constructor invocation • test/api_environment_test.dart:187:22 • const_with_non_const
+  error • Const variables must be initialized with a constant value. Try changing the initializer to be a constant expression • test/api_environment_test.dart:188:21 • const_initialized_with_non_constant_value
+  error • The constructor being called isn't a const constructor. Try removing 'const' from the constructor invocation • test/api_environment_test.dart:188:21 • const_with_non_const
+
+5 issues found. (ran in 7.0s)
