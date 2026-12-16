@@ -1,0 +1,363 @@
+"""FastAPI router for Phase 1A Customer Support core endpoints (Python 3.9)."""
+from typing import Any, Callable, Dict, List, Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+
+from customer_support.api.schemas import (
+    AdminTicketCreateBody,
+    AdminTicketView,
+    AuditEntryView,
+    CustomerTicketCreateBody,
+    CustomerTicketDetailView,
+    CustomerTicketSummaryView,
+    MessagePostBody,
+    MessageView,
+    TransitionBody,
+)
+from customer_support.domain.enums import TicketStatus
+from customer_support.domain.errors import SupportError
+from customer_support.domain.models import (
+    SupportPrincipal,
+    Ticket,
+    TicketCreateRequest,
+    TicketEntityLink,
+    validate_safe_id,
+)
+from customer_support.domain.tickets.service import TicketService
+
+
+async def deny_access() -> SupportPrincipal:
+    raise HTTPException(status_code=401, detail="Authentication required")
+
+
+def _to_http_exception(exc: SupportError) -> HTTPException:
+    return HTTPException(status_code=exc.http_status, detail=exc.message)
+
+
+def _admin_view(ticket: Ticket) -> Dict[str, Any]:
+    return {
+        "id": ticket.id,
+        "ticket_number": ticket.ticket_number,
+        "customer_id": ticket.customer_id,
+        "intake_verified": ticket.intake_verified,
+        "category_id": ticket.category_id,
+        "subcategory_id": ticket.subcategory_id,
+        "domain_category": ticket.domain_category.value,
+        "subject": ticket.subject,
+        "description": ticket.description,
+        "source_channel": ticket.source_channel.value,
+        "status": ticket.status.value,
+        "priority": ticket.priority.value,
+        "severity": ticket.severity.value,
+        "policy_version_id": ticket.policy_version_id,
+        "row_version": ticket.row_version,
+        "created_at": ticket.created_at,
+        "updated_at": ticket.updated_at,
+        "resolved_at": ticket.resolved_at,
+        "closed_at": ticket.closed_at,
+        "entity_links": [
+            {
+                "entity_type": link.entity_type.value,
+                "entity_id": link.entity_id,
+                "partner_id": link.partner_id,
+                "line_id": link.line_id,
+            }
+            for link in ticket.entity_links
+        ],
+    }
+
+
+def create_support_router(
+    ticket_service: TicketService,
+    principal_dependency: Callable[..., Any] = deny_access,
+) -> APIRouter:
+    """Mount Phase 1A core endpoints under /api/v1/support with fail-closed auth."""
+    router = APIRouter(prefix="/api/v1/support", tags=["Customer Support"])
+
+    @router.post(
+        "/customer/tickets",
+        status_code=201,
+        response_model=CustomerTicketDetailView,
+    )
+    async def create_customer_ticket(
+        body: CustomerTicketCreateBody,
+        response: Response,
+        principal: SupportPrincipal = Depends(principal_dependency),
+    ) -> Dict[str, Any]:
+        response.headers["Cache-Control"] = "no-store"
+        try:
+            links = tuple(
+                TicketEntityLink(
+                    entity_type=link.entity_type,
+                    entity_id=link.entity_id,
+                    partner_id=link.partner_id,
+                    line_id=link.line_id,
+                    external_ref=link.external_ref,
+                )
+                for link in body.entity_links
+            )
+            req = TicketCreateRequest(
+                customer_id=getattr(principal, "actor_id", ""),
+                category_id=body.category_id,
+                subcategory_id=body.subcategory_id,
+                domain_category=body.domain_category,
+                subject=body.subject,
+                description=body.description,
+                source_channel=body.source_channel,
+                priority=body.priority,
+                severity=body.severity,
+                idempotency_key=body.idempotency_key,
+                intake_verified=True,
+                entity_links=links,
+                metadata=body.metadata,
+            )
+            ticket, _created = await ticket_service.create_ticket(principal, req)
+            return await ticket_service.get_customer_ticket(principal, ticket.id)
+        except SupportError as exc:
+            raise _to_http_exception(exc) from None
+
+    @router.get(
+        "/customer/tickets",
+        response_model=List[CustomerTicketSummaryView],
+    )
+    async def list_customer_tickets(
+        response: Response,
+        limit: int = Query(50, ge=1, le=100),
+        offset: int = Query(0, ge=0, le=10000),
+        principal: SupportPrincipal = Depends(principal_dependency),
+    ) -> List[Dict[str, Any]]:
+        response.headers["Cache-Control"] = "no-store"
+        try:
+            return await ticket_service.list_customer_tickets(
+                principal, limit=limit, offset=offset
+            )
+        except SupportError as exc:
+            raise _to_http_exception(exc) from None
+
+    @router.get(
+        "/customer/tickets/{ticket_id}",
+        response_model=CustomerTicketDetailView,
+    )
+    async def get_customer_ticket(
+        ticket_id: str,
+        response: Response,
+        principal: SupportPrincipal = Depends(principal_dependency),
+    ) -> Dict[str, Any]:
+        response.headers["Cache-Control"] = "no-store"
+        try:
+            validate_safe_id(ticket_id, "ticket_id")
+            return await ticket_service.get_customer_ticket(principal, ticket_id)
+        except SupportError as exc:
+            raise _to_http_exception(exc) from None
+
+    @router.post(
+        "/admin/tickets",
+        status_code=201,
+        response_model=AdminTicketView,
+    )
+    async def create_admin_ticket(
+        body: AdminTicketCreateBody,
+        response: Response,
+        principal: SupportPrincipal = Depends(principal_dependency),
+    ) -> Dict[str, Any]:
+        response.headers["Cache-Control"] = "no-store"
+        try:
+            links = tuple(
+                TicketEntityLink(
+                    entity_type=link.entity_type,
+                    entity_id=link.entity_id,
+                    partner_id=link.partner_id,
+                    line_id=link.line_id,
+                    external_ref=link.external_ref,
+                )
+                for link in body.entity_links
+            )
+            req = TicketCreateRequest(
+                customer_id=body.customer_id,
+                category_id=body.category_id,
+                subcategory_id=body.subcategory_id,
+                domain_category=body.domain_category,
+                subject=body.subject,
+                description=body.description,
+                source_channel=body.source_channel,
+                priority=body.priority,
+                severity=body.severity,
+                idempotency_key=body.idempotency_key,
+                intake_verified=True,
+                entity_links=links,
+                metadata=body.metadata,
+            )
+            ticket, _created = await ticket_service.create_ticket(principal, req)
+            return _admin_view(ticket)
+        except SupportError as exc:
+            raise _to_http_exception(exc) from None
+
+    @router.get(
+        "/admin/tickets",
+        response_model=List[AdminTicketView],
+    )
+    async def list_admin_tickets(
+        response: Response,
+        status: Optional[TicketStatus] = None,
+        partner_id: Optional[str] = None,
+        limit: int = Query(50, ge=1, le=100),
+        offset: int = Query(0, ge=0, le=10000),
+        principal: SupportPrincipal = Depends(principal_dependency),
+    ) -> List[Dict[str, Any]]:
+        response.headers["Cache-Control"] = "no-store"
+        try:
+            if partner_id is not None:
+                validate_safe_id(partner_id, "partner_id")
+            rows = await ticket_service.list_admin_tickets(
+                principal, status=status, partner_id=partner_id, limit=limit, offset=offset
+            )
+            return [_admin_view(row) for row in rows]
+        except SupportError as exc:
+            raise _to_http_exception(exc) from None
+
+    @router.get(
+        "/admin/tickets/{ticket_id}",
+        response_model=AdminTicketView,
+    )
+    async def get_admin_ticket(
+        ticket_id: str,
+        response: Response,
+        principal: SupportPrincipal = Depends(principal_dependency),
+    ) -> Dict[str, Any]:
+        response.headers["Cache-Control"] = "no-store"
+        try:
+            validate_safe_id(ticket_id, "ticket_id")
+            return _admin_view(await ticket_service.get_admin_ticket(principal, ticket_id))
+        except SupportError as exc:
+            raise _to_http_exception(exc) from None
+
+    @router.post(
+        "/admin/tickets/{ticket_id}/transition",
+        response_model=AdminTicketView,
+    )
+    async def transition_admin_ticket(
+        ticket_id: str,
+        body: TransitionBody,
+        response: Response,
+        principal: SupportPrincipal = Depends(principal_dependency),
+    ) -> Dict[str, Any]:
+        response.headers["Cache-Control"] = "no-store"
+        try:
+            validate_safe_id(ticket_id, "ticket_id")
+            updated = await ticket_service.transition_ticket(
+                principal,
+                ticket_id,
+                body.to_status,
+                expected_row_version=body.expected_row_version,
+                reason=body.reason,
+                resolution_code=body.resolution_code,
+            )
+            return _admin_view(updated)
+        except SupportError as exc:
+            raise _to_http_exception(exc) from None
+
+    @router.get(
+        "/tickets/{ticket_id}/messages",
+        response_model=List[MessageView],
+    )
+    async def list_messages(
+        ticket_id: str,
+        response: Response,
+        principal: SupportPrincipal = Depends(principal_dependency),
+    ) -> List[Dict[str, Any]]:
+        response.headers["Cache-Control"] = "no-store"
+        try:
+            validate_safe_id(ticket_id, "ticket_id")
+            rows = await ticket_service.list_messages(principal, ticket_id)
+            return [
+                {
+                    "id": m.id,
+                    "ticket_id": m.ticket_id,
+                    "sender_id": m.sender_id,
+                    "sender_type": m.sender_type.value,
+                    "visibility": m.visibility.value,
+                    "body": m.body,
+                    "channel": m.channel,
+                    "created_at": m.created_at,
+                }
+                for m in rows
+            ]
+        except SupportError as exc:
+            raise _to_http_exception(exc) from None
+
+    @router.post(
+        "/tickets/{ticket_id}/messages",
+        status_code=201,
+        response_model=MessageView,
+    )
+    async def post_message(
+        ticket_id: str,
+        body: MessagePostBody,
+        response: Response,
+        principal: SupportPrincipal = Depends(principal_dependency),
+    ) -> Dict[str, Any]:
+        response.headers["Cache-Control"] = "no-store"
+        try:
+            validate_safe_id(ticket_id, "ticket_id")
+            msg, _created = await ticket_service.post_message(
+                principal,
+                ticket_id,
+                body.body,
+                visibility=body.visibility,
+                client_message_id=body.client_message_id,
+                channel=body.channel,
+            )
+            return {
+                "id": msg.id,
+                "ticket_id": msg.ticket_id,
+                "sender_id": msg.sender_id,
+                "sender_type": msg.sender_type.value,
+                "visibility": msg.visibility.value,
+                "body": msg.body,
+                "channel": msg.channel,
+                "created_at": msg.created_at,
+            }
+        except SupportError as exc:
+            raise _to_http_exception(exc) from None
+
+    @router.get(
+        "/admin/audit",
+        response_model=List[AuditEntryView],
+    )
+    async def list_audit(
+        response: Response,
+        ticket_id: Optional[str] = None,
+        partner_id: Optional[str] = None,
+        limit: int = Query(100, ge=1, le=500),
+        principal: SupportPrincipal = Depends(principal_dependency),
+    ) -> List[Dict[str, Any]]:
+        response.headers["Cache-Control"] = "no-store"
+        try:
+            if ticket_id is not None:
+                validate_safe_id(ticket_id, "ticket_id")
+            if partner_id is not None:
+                validate_safe_id(partner_id, "partner_id")
+            rows = await ticket_service.list_audit_log(
+                principal, ticket_id=ticket_id, partner_id=partner_id, limit=limit
+            )
+            return [
+                {
+                    "id": entry.id,
+                    "actor_id": entry.actor_id,
+                    "actor_type": entry.actor_type,
+                    "actor_role": entry.actor_role,
+                    "action": entry.action,
+                    "entity_type": entry.entity_type,
+                    "entity_id": entry.entity_id,
+                    "ticket_id": entry.ticket_id,
+                    "partner_id": entry.partner_id,
+                    "correlation_id": entry.correlation_id,
+                    "diff": entry.diff,
+                    "occurred_at": entry.occurred_at,
+                }
+                for entry in rows
+            ]
+        except SupportError as exc:
+            raise _to_http_exception(exc) from None
+
+    return router

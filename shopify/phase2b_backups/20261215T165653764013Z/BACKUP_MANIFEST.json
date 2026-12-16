@@ -1,0 +1,29 @@
+{
+  "original": {
+    "connector/admin_api.py": "863f27164996613bd439add60004fbc9485f818f7e28975ec726d0e5ef8e0058",
+    "connector/api_trail.py": "8a33a5b1e3df18330939f54cd9aec7423747a17f0f3db252a87ce9736650cdd5",
+    "connector/phase2a_shopify.py": "905cf9ee0d72fb4fa80a8c6837319ab3f80d64842346fa3c3c504ee0d4e86a5a",
+    "connector/shopify_adapter.py": "e274db193bf16a997445fb1fa1977dd5758bad2d2d80439b7f314c2fb3f8cb02",
+    "run_regression.py": "1a81bfecd8617492a53e1b33b47ae9ca7466aa9145fd4233a60d32d362d988c7"
+  },
+  "added": [
+    "connector/phase2b_api.py",
+    "connector/phase2b_inventory.py",
+    "connector/phase2b_local.py",
+    "connector/phase2b_orders.py",
+    "connector/phase2b_shopify.py",
+    "phase2b_docs/API_REGISTRY.md",
+    "phase2b_docs/CHANGELOG.md",
+    "phase2b_docs/DATABASE_CONTRACTS.md",
+    "phase2b_docs/FUNCTIONAL_RULES.md",
+    "phase2b_docs/IMPLEMENTATION_STATUS.md",
+    "phase2b_docs/KNOWN_LIMITATIONS.md",
+    "phase2b_docs/LOCAL_REGRESSION_OUTPUT.txt",
+    "phase2b_docs/LOCAL_SANITISED_HTTP_FIXTURES.json",
+    "phase2b_docs/OPENAPI_ADMIN.json",
+    "phase2b_docs/PROJECT_MEMORY.md",
+    "phase2b_docs/TEST_REPORT.md",
+    "test_phase2b_inventory.py",
+    "test_phase2b_orders.py"
+  ]
+}

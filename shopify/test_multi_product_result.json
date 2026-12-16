@@ -1,0 +1,14 @@
+{
+  "id": "gid://shopify/Order/19125215264802",
+  "name": "#1004",
+  "test": true,
+  "sourceIdentifier": "HT-TEST-004",
+  "displayFinancialStatus": "PAID",
+  "displayFulfillmentStatus": "UNFULFILLED",
+  "totalPriceSet": {
+    "shopMoney": {
+      "amount": "2183.0",
+      "currencyCode": "INR"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+python-interpreter-path = "/Users/nirmalapanchole/health-tribe-integrations/shopify/.venv/bin/python"
+python-version = "3.9.6"
+search-path = [".", "shopify"]
+project-includes = [
+    "customer_support/**/*.py",
+    "shopify/**/*.py",
+]
+project-excludes = [
+    "**/.venv/**",
+    "**/__pycache__/**",
+    "**/.pytest_cache/**",
+    "backups/**",
+    "shopify/*backups*/**",
+    "shopify/api_trail_backup*/**",
+    "shopify/.hardening_backup*/**",
+]

@@ -1,0 +1,229 @@
+[
+  {
+    "id": "a1eba0a3a2ed4c24812ebb3cba0580f9",
+    "direction": "OUTBOUND",
+    "provider": "SHOPIFY",
+    "endpoint": "AUTH_OR_OTHER_ENDPOINT",
+    "method": "POST",
+    "context": {
+      "correlation_id": "a683119c6c5b4de086485d2007bcad89",
+      "partner_id": "P1",
+      "connection_id": "66511f2ebf6842fcbe8072a0b846dd58"
+    },
+    "http_status": 200,
+    "outcome": "SUCCESS",
+    "request": {
+      "capture": "METADATA_ONLY",
+      "bytes": 88
+    },
+    "response": {
+      "capture": "METADATA_ONLY",
+      "bytes": 159
+    }
+  },
+  {
+    "id": "3277933249b347f5b74c3f0334aa70af",
+    "direction": "OUTBOUND",
+    "provider": "SHOPIFY",
+    "endpoint": "https://test.myshopify.com/admin/api/2026-10/graphql.json",
+    "method": "POST",
+    "context": {
+      "correlation_id": "9fcdd9bba7cb4135860b1b6e2cf18ac4",
+      "partner_id": "P1",
+      "connection_id": "66511f2ebf6842fcbe8072a0b846dd58"
+    },
+    "operation_name": "VerifyMerchant",
+    "http_status": 200,
+    "outcome": "SUCCESS",
+    "request": {
+      "capture": "FULL_REDACTED",
+      "bytes": 137,
+      "body": {
+        "query": "[REDACTED]",
+        "variables": {}
+      }
+    },
+    "response": {
+      "capture": "FULL_REDACTED",
+      "bytes": 156,
+      "body": {
+        "data": {
+          "shop": {
+            "id": "gid://shopify/Shop/1",
+            "myshopifyDomain": "test.myshopify.com"
+          },
+          "currentAppInstallation": {
+            "accessScopes": [
+              {
+                "_unapproved_fields_omitted": 1
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "382dd6b79b584104a16475347e2427e2",
+    "direction": "OUTBOUND",
+    "provider": "SHOPIFY",
+    "endpoint": "https://test.myshopify.com/admin/api/2026-10/graphql.json",
+    "method": "POST",
+    "context": {
+      "correlation_id": "5de8414839bf41eca53145f750d4263f",
+      "partner_id": "P1",
+      "connection_id": "66511f2ebf6842fcbe8072a0b846dd58"
+    },
+    "operation_name": "VerifyMerchant",
+    "http_status": 200,
+    "outcome": "SUCCESS",
+    "request": {
+      "capture": "FULL_REDACTED",
+      "bytes": 137,
+      "body": {
+        "query": "[REDACTED]",
+        "variables": {}
+      }
+    },
+    "response": {
+      "capture": "FULL_REDACTED",
+      "bytes": 156,
+      "body": {
+        "data": {
+          "shop": {
+            "id": "gid://shopify/Shop/1",
+            "myshopifyDomain": "test.myshopify.com"
+          },
+          "currentAppInstallation": {
+            "accessScopes": [
+              {
+                "_unapproved_fields_omitted": 1
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "15b8607471cd46ac8aea6863faa768f6",
+    "direction": "OUTBOUND",
+    "provider": "SHOPIFY",
+    "endpoint": "https://test.myshopify.com/admin/api/2026-10/graphql.json",
+    "method": "POST",
+    "context": {
+      "correlation_id": "2bf39be8706745f99ffed6f64819573c",
+      "partner_id": "P1",
+      "connection_id": "66511f2ebf6842fcbe8072a0b846dd58"
+    },
+    "operation_name": "Catalogue",
+    "http_status": 200,
+    "outcome": "SUCCESS",
+    "request": {
+      "capture": "FULL_REDACTED",
+      "bytes": 641,
+      "body": {
+        "query": "[REDACTED]",
+        "variables": {
+          "_unapproved_fields_omitted": 2
+        }
+      }
+    },
+    "response": {
+      "capture": "FULL_REDACTED",
+      "bytes": 369,
+      "body": {
+        "data": {
+          "productVariants": {
+            "nodes": [
+              {
+                "id": "gid://shopify/ProductVariant/1",
+                "title": "[REDACTED]",
+                "sku": "PARTNER-001",
+                "price": "649.00",
+                "inventoryQuantity": 12,
+                "inventoryItem": {
+                  "id": "gid://shopify/InventoryItem/1",
+                  "tracked": true
+                },
+                "_unapproved_fields_omitted": 1
+              }
+            ],
+            "pageInfo": {
+              "hasNextPage": false,
+              "endCursor": "[REDACTED]"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "39480900db9d49538c5029b2ab414b21",
+    "direction": "OUTBOUND",
+    "provider": "SHOPIFY",
+    "endpoint": "https://test.myshopify.com/admin/api/2026-10/graphql.json",
+    "method": "POST",
+    "context": {
+      "correlation_id": "e9d674d0ed1b4d5b9ff8f14a2733f1e0",
+      "partner_id": "P1",
+      "connection_id": "66511f2ebf6842fcbe8072a0b846dd58"
+    },
+    "operation_name": "Inventory",
+    "http_status": 200,
+    "outcome": "SUCCESS",
+    "request": {
+      "capture": "FULL_REDACTED",
+      "bytes": 786,
+      "body": {
+        "query": "[REDACTED]",
+        "variables": {
+          "id": "gid://shopify/ProductVariant/1"
+        }
+      }
+    },
+    "response": {
+      "capture": "FULL_REDACTED",
+      "bytes": 442,
+      "body": {
+        "data": {
+          "_unapproved_fields_omitted": 1
+        }
+      }
+    }
+  },
+  {
+    "id": "9ea0ca1708a542b1a1f52e6eba39c6d8",
+    "direction": "OUTBOUND",
+    "provider": "SHOPIFY",
+    "endpoint": "https://test.myshopify.com/admin/api/2026-10/graphql.json",
+    "method": "POST",
+    "context": {
+      "correlation_id": "06cf7c42152a42a5bb61f3c04cb73f26",
+      "partner_id": "P1",
+      "connection_id": "66511f2ebf6842fcbe8072a0b846dd58"
+    },
+    "operation_name": "Inventory",
+    "http_status": 200,
+    "outcome": "SUCCESS",
+    "request": {
+      "capture": "FULL_REDACTED",
+      "bytes": 786,
+      "body": {
+        "query": "[REDACTED]",
+        "variables": {
+          "id": "gid://shopify/ProductVariant/1"
+        }
+      }
+    },
+    "response": {
+      "capture": "FULL_REDACTED",
+      "bytes": 441,
+      "body": {
+        "data": {
+          "_unapproved_fields_omitted": 1
+        }
+      }
+    }
+  }
+]

@@ -1,0 +1,2 @@
+# Test report
+User-reported baseline: 339/339 (Mac Python 3.9). Available working source: 184 original tests from 12 allowlisted files. New Phase 4: 16 tests. Combined available suite: 200 passed. The other 13 baseline modules were not exported (155 tests); installer preserves their source hashes and the full runner allowlist. Expected Mac total: 355. Python 3.9 AST grammar checks; actual Python 3.9 runtime acceptance pending. Mock provider transports only for new tests. No unrestricted discovery. See LOCAL_REGRESSION_OUTPUT.txt for actual combined command output.

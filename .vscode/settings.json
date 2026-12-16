@@ -1,0 +1,5 @@
+{
+  "python.defaultInterpreterPath": "/Users/nirmalapanchole/health-tribe-integrations/shopify/.venv/bin/python",
+  "python.venvPath": "/Users/nirmalapanchole/health-tribe-integrations/shopify",
+  "python.terminal.activateEnvironment": true
+}

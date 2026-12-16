@@ -1,0 +1,26 @@
+{
+  "original": {
+    "connector/admin_api.py": "a9565e0700744109fde2b0cf1a4dfb0d10c79483506e23bdeb59f8cb86cbac5c",
+    "connector/api_trail.py": "7027a0c45ee86d4c43f0b746b69f169934707400e6aa686262c7041f81d13e42",
+    "connector/integration_contracts.py": "c7d9c3cd9c63b6b238d5b080a2a090d8e35d971c6ad25cc63bc8d1f8e5f01ec0",
+    "connector/merchant_auth.py": "7d6512817938078ee63d78eeb8f262a88bb691aab461d86eb94f94362aacb029",
+    "run_regression.py": "f132ac98657bf1710a5ddb998a0ca1e89d3cb0a0250708ee9615679941c60764"
+  },
+  "added": [
+    "connector/phase2a.py",
+    "connector/phase2a_api.py",
+    "connector/phase2a_local.py",
+    "connector/phase2a_shopify.py",
+    "phase2a_docs/API_REGISTRY.md",
+    "phase2a_docs/CHANGELOG.md",
+    "phase2a_docs/DATABASE_CONTRACTS.md",
+    "phase2a_docs/FUNCTIONAL_RULES.md",
+    "phase2a_docs/IMPLEMENTATION_STATUS.md",
+    "phase2a_docs/KNOWN_LIMITATIONS.md",
+    "phase2a_docs/LOCAL_SANITISED_HTTP_FIXTURES.json",
+    "phase2a_docs/OPENAPI_ADMIN.json",
+    "phase2a_docs/PROJECT_MEMORY.md",
+    "phase2a_docs/TEST_REPORT.md",
+    "test_phase2a.py"
+  ]
+}

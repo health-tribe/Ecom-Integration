@@ -1,0 +1,7 @@
+digraph G {
+graph [bgcolor="white",rankdir=TB,pad=0.12,nodesep=0.32,ranksep=0.38,fontname="DejaVu Sans"];
+node [shape=box,style="rounded,filled",fontname="DejaVu Sans",fontsize=12,color="#A6C7C3",fillcolor="#F2F7F6",fontcolor="#173447",margin="0.16,0.10"];
+edge [color="#68858F",arrowsize=0.7,fontname="DejaVu Sans",fontsize=10,fontcolor="#425B66"];
+graph [rankdir=LR]; a [label="Canonical\napproved order"]; b [label="OrderService\nValidate price, SKU, stock"]; c [label="Repository\nPin route + claim"]; d [label="Protected adapter\nLedger before write"]; e [label="Shopify\nTest gateway only"];
+a->b [label="1"]; b->c [label="2"]; c->d [label="3"]; d->e [label="4"]; e->d [label="5 result",constraint=false]; d->c [label="6 persist",constraint=false]; c->b [label="7 state",constraint=false];
+}

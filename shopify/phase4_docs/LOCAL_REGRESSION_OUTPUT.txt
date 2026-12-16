@@ -1,0 +1,5 @@
+['test_phase4.py', 'test_phase3a.py', 'test_phase2c.py', 'test_phase2b_orders.py', 'test_phase2b_inventory.py', 'test_phase2a.py', 'test_api_trail.py', 'test_final_hardening.py', 'test_shopify_adapter.py', 'test_merchant_admin.py', 'test_integration_contracts.py', 'test_inventory_processor.py', 'test_webhook_receiver.py']
+........................................................................ [ 36%]
+........................................................................ [ 72%]
+........................................................                 [100%]
+200 passed in 13.64s
