@@ -100,6 +100,7 @@ class CareIntelligenceCoordinator {
     TempArtifactManager? tempArtifactManager,
     DateTime Function()? clock,
   }) : _ownsSharedService = sharedMlService == null,
+       _config = config,
        _sharedMl =
            sharedMlService ??
            SharedMlService(
@@ -118,11 +119,12 @@ class CareIntelligenceCoordinator {
        _contextValidationAdapter = contextValidationAdapter,
        _permissionAdapter = permissionAdapter,
        _clock = clock ?? DateTime.now {
-    _imageQualityAnalyzer = ImageQualityAnalyzer(config: _sharedMl.config);
+    _imageQualityAnalyzer = ImageQualityAnalyzer(config: _config);
     _intentEngine = DeterministicIntentEngine(safetyDetector: _safetyDetector);
   }
 
   final bool _ownsSharedService;
+  final CareIntelligenceConfig _config;
   final SharedMlService _sharedMl;
   final CareContextValidationAdapter? _contextValidationAdapter;
   final CarePermissionAdapter? _permissionAdapter;
@@ -139,7 +141,7 @@ class CareIntelligenceCoordinator {
   final Map<String, CareCancellationToken> _activeTokens = {};
   final Map<String, CareSessionScope> _activeScopes = {};
 
-  CareIntelligenceConfig get config => _sharedMl.config;
+  CareIntelligenceConfig get config => _config;
   SharedMlService get sharedMlService => _sharedMl;
   int get activeJobCount => _activeTokens.length;
   int get inFlightNativeOperationCount =>

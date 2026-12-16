@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Generates deterministic CSV registries for HealthTribe_Care_Intelligence_V1.1 handover:
+Generates deterministic CSV registries for HealthTribe_Care_Intelligence_V1.2 handover:
 - MLKIT_CAPABILITY_MATRIX.csv
 - INTENT_AND_ENTITY_REGISTRY.csv
 - SCENARIO_TRACEABILITY.csv
@@ -12,7 +12,7 @@ import pathlib
 import re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-HANDOVER = ROOT.parent / "Handover" / "HealthTribe_Care_Intelligence_V1.1"
+HANDOVER = ROOT.parent / "Handover" / "HealthTribe_Care_Intelligence_V1.2"
 HANDOVER.mkdir(parents=True, exist_ok=True)
 
 
@@ -130,6 +130,31 @@ def write_scenario_traceability():
             "test/multilingual/v1_1_detailed_accuracy_test.dart",
         ])
 
+    for item in json.loads((ROOT / "fixtures" / "text" / "v1_2_heldout_challenge_set.json").read_text()):
+        rows.append([
+            item["scenario_id"],
+            "fixtures/text/v1_2_heldout_challenge_set.json",
+            item["expected_language_category"],
+            item["expected_candidate_intent"],
+            "SAFETY_P0" if item["safety"] else "NORMAL",
+            f"category={item['category']}",
+            "OWNED_OR_ORDERLESS",
+            "test/multilingual/v1_2_heldout_and_entity_eval_test.dart",
+        ])
+
+    for item in json.loads((ROOT / "fixtures" / "expected_results" / "v1_2_entity_eval_fixtures.json").read_text()):
+        types = ";".join(e["type"] for e in item["expected"]) or "NONE_TRAP"
+        rows.append([
+            item["id"],
+            "fixtures/expected_results/v1_2_entity_eval_fixtures.json",
+            "en",
+            types,
+            "NORMAL",
+            "ENTITY_EVAL_V12",
+            "CANDIDATE_ONLY",
+            "test/multilingual/v1_2_heldout_and_entity_eval_test.dart",
+        ])
+
     for item in json.loads((ROOT / "fixtures" / "expected_results" / "ocr_fixtures.json").read_text()):
         rows.append([
             item["scenario_id"],
@@ -195,4 +220,4 @@ if __name__ == "__main__":
     write_intent_and_entity_registry()
     write_scenario_traceability()
     write_dependency_closure_matrix()
-    print("V1.1 CSV registries generated in", HANDOVER)
+    print("V1.2 CSV registries generated in", HANDOVER)

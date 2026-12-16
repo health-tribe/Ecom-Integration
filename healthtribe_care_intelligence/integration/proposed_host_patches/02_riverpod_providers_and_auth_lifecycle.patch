@@ -10,19 +10,19 @@
    (ref) => HealthSyncService.instance,
  );
  
-+/// Production-safe master feature flags for shared ML infrastructure.
++/// Production-safe master feature flags for Customer Care Intelligence ONLY.
 +/// Defaults to disabled (`masterEnabled: false`) until host rollout approval.
++/// Shared ML recognition consumers (Nutrition, Voice, Health Docs) are governed
++/// independently by `SharedRuntimeFlags` so disabling Care never blocks them.
 +final careIntelligenceFeatureFlagsProvider =
 +    Provider<CareIntelligenceFeatureFlags>(
 +      (ref) => CareIntelligenceFeatureFlags.productionDisabled,
 +    );
 +
-+/// Shared on-device ML runtime owned at app root for Nutrition, Klik,
-+/// Workouts, Health Documents, and Customer Care.
++/// Single app-root shared on-device ML runtime consumed across features.
 +final sharedMlServiceProvider = Provider<SharedMlService>((ref) {
-+  final flags = ref.watch(careIntelligenceFeatureFlagsProvider);
 +  final service = SharedMlService(
-+    config: CareIntelligenceConfig(flags: flags),
++    sharedFlags: SharedRuntimeFlags.allEnabled,
 +    languageAdapter: MlKitLanguageIdAdapter(),
 +    ocrAdapter: MlKitTextRecognitionAdapter(),
 +    barcodeAdapter: MlKitBarcodeScannerAdapter(),
@@ -44,7 +44,7 @@
  import 'package:health_tribe_app/core/network/api_client.dart';
  import 'package:health_tribe_app/core/network/dio_client.dart';
  import 'package:health_tribe_app/core/providers/app_providers.dart';
-@@ -110,3 +112,55 @@
+@@ -110,3 +112,57 @@
  }
  
  TextTheme customerCareDmSansTextTheme() => GoogleFonts.dmSansTextTheme();
@@ -54,6 +54,7 @@
 +final careIntelligenceCoordinatorProvider =
 +    Provider<CareIntelligenceCoordinator>((ref) {
 +      final sharedMl = ref.watch(sharedMlServiceProvider);
++      final flags = ref.watch(careIntelligenceFeatureFlagsProvider);
 +      final scope = ref.watch(customerCareScopeProvider);
 +      final repo = ref.watch(customerCareRepositoryProvider);
 +
@@ -71,6 +72,7 @@
 +      }
 +
 +      final coordinator = CareIntelligenceCoordinator(
++        config: CareIntelligenceConfig(flags: flags),
 +        sharedMlService: sharedMl,
 +        contextValidationAdapter: repo == null
 +            ? null

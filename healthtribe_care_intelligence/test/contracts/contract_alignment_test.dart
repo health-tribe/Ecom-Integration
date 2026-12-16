@@ -64,12 +64,41 @@ void main() {
           ),
         );
 
-        final payload = result.toBackendCandidatePayload(
+        // Default call without explicit confirmation must transmit ZERO entities
+        final unconfirmedPayload = result.toBackendCandidatePayload(
           customerConfirmed: false,
+        );
+        expect(unconfirmedPayload['schema_version'], '1.0');
+        expect(unconfirmedPayload['session_epoch'], 2);
+        expect(unconfirmedPayload['customer_confirmed'], isFalse);
+        expect(
+          ((unconfirmedPayload['entities'] as Map<String, dynamic>)['entities']
+              as List),
+          isEmpty,
+        );
+        expect(unconfirmedPayload['candidate_tokens'], isEmpty);
+
+        // Selecting context/category without confirming entities must still transmit ZERO entities
+        final catOnlyPayload = result.toBackendCandidatePayload(
+          customerConfirmed: true,
+          selectedCategory: result.categoryResult!.suggestions.first,
+        );
+        expect(
+          ((catOnlyPayload['entities'] as Map<String, dynamic>)['entities']
+              as List),
+          isEmpty,
+        );
+
+        // Explicit confirmation serializes redacted confirmed entities & safe tokens
+        final payload = result.toBackendCandidatePayload(
+          customerConfirmed: true,
+          onlyConfirmedEntities: result.entityResult!.entities,
         );
         expect(payload['schema_version'], '1.0');
         expect(payload['session_epoch'], 2);
-        expect(payload['customer_confirmed'], isFalse);
+        expect(payload['customer_confirmed'], isTrue);
+        expect(payload['detected_language'], isNotEmpty);
+        expect(payload['candidate_tokens'], isNotEmpty);
 
         // Verify deterministic candidates keep native_model_confidence == null
         final topIntentJson =

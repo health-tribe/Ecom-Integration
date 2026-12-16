@@ -171,43 +171,80 @@ class CareIntelligenceResult {
   final String? errorMessage;
 
   /// Serializes into a privacy-safe, minimal payload aligned with
-  /// `ChatMessageSubmitBody.ml_kit_candidates`. Never emits raw OCR text.
+  /// `ChatMessageSubmitBody.ml_kit_candidates` and `_sanitize_ml_kit_candidates`
+  /// on the Customer Support backend.
+  ///
+  /// Strictly emits ONLY explicitly confirmed entities (`onlyConfirmedEntities`).
+  /// Passing `onlyConfirmedEntities = const []` (default) guarantees zero
+  /// unconfirmed entities are transmitted — even when [selectedCategory] or
+  /// [selectedContext] is present. Never emits raw OCR transcripts or secrets.
   Map<String, dynamic> toBackendCandidatePayload({
     required bool customerConfirmed,
-    List<CandidateEntity>? onlyConfirmedEntities,
+    List<CandidateEntity> onlyConfirmedEntities = const [],
     AuthorizedContextRecord? selectedContext,
     CategorySuggestion? selectedCategory,
+    int? messageRevision,
+    String? attachmentInstanceId,
   }) {
-    final entitiesToSend = onlyConfirmedEntities ?? entityResult?.entities;
+    final entitiesToSend = customerConfirmed
+        ? onlyConfirmedEntities
+        : const <CandidateEntity>[];
+
+    final candidateTokens = <String>[];
+    void addSafeToken(String raw) {
+      final clean = raw.trim();
+      if (clean.isEmpty || candidateTokens.length >= 12) return;
+      final bounded = clean.length > 80 ? clean.substring(0, 80) : clean;
+      if (!candidateTokens.contains(bounded)) {
+        candidateTokens.add(bounded);
+      }
+    }
+
+    for (final entity in entitiesToSend) {
+      final safeJson = entity.toJson(redactSensitive: true);
+      final safeVal = (safeJson['normalized_value'] ?? '').toString();
+      if (safeVal.isNotEmpty) addSafeToken(safeVal);
+    }
+    if (customerConfirmed && selectedCategory != null) {
+      addSafeToken(selectedCategory.categoryCode);
+    }
+    if (customerConfirmed && selectedContext != null) {
+      addSafeToken('${selectedContext.entityType}:${selectedContext.entityId}');
+    }
+
+    final detectedLang = languageResult?.primaryCategory.bcp47Hint;
+
     return {
       'schema_version': '1.0',
       'job_id': jobId,
       'status': status.wireValue,
       'session_epoch': scope.sessionEpoch,
       'customer_confirmed': customerConfirmed,
+      if (messageRevision != null) 'message_revision': messageRevision,
+      if (attachmentInstanceId != null)
+        'attachment_instance_id': attachmentInstanceId,
+      if (detectedLang != null && detectedLang.isNotEmpty)
+        'detected_language': detectedLang.length > 16
+            ? detectedLang.substring(0, 16)
+            : detectedLang,
+      'candidate_tokens': candidateTokens,
       if (languageResult != null) 'language': languageResult!.toJson(),
       if (intentResult != null) 'intents': intentResult!.toJson(),
       if (selectedCategory != null)
-        'selected_category': selectedCategory.toJson()
-      else if (categoryResult != null)
-        'categories': categoryResult!.toJson(),
-      if (entitiesToSend != null)
-        'entities': {
-          'status': entityResult?.status.wireValue ?? status.wireValue,
-          'entity_count': entitiesToSend.length,
-          'suppressed_sensitive_count':
-              entityResult?.suppressedSensitiveCount ?? 0,
-          'entities': entitiesToSend
-              .map((e) => e.toJson(redactSensitive: true))
-              .toList(growable: false),
-        },
+        'selected_category': selectedCategory.toJson(),
+      'entities': {
+        'status': entityResult?.status.wireValue ?? status.wireValue,
+        'entity_count': entitiesToSend.length,
+        'suppressed_sensitive_count':
+            entityResult?.suppressedSensitiveCount ?? 0,
+        'entities': entitiesToSend
+            .map((e) => e.toJson(redactSensitive: true))
+            .toList(growable: false),
+      },
       if (ocrResult != null) 'ocr_summary': ocrResult!.toSafeSummaryJson(),
       if (barcodeResult != null) 'barcodes': barcodeResult!.toJson(),
       if (imageQuality != null) 'image_quality': imageQuality!.toJson(),
-      if (selectedContext != null)
-        'selected_context': selectedContext.toJson()
-      else if (contextValidation != null)
-        'context_validation': contextValidation!.toJson(),
+      if (selectedContext != null) 'selected_context': selectedContext.toJson(),
       'safety_hint': safetyHint.toJson(),
       'degraded_capabilities': degradedCapabilities,
     };

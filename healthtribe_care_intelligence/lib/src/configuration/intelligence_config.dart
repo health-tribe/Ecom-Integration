@@ -54,6 +54,39 @@ class CareIntelligenceFeatureFlags {
       masterEnabled && presentationSuggestionsEnabled;
 }
 
+/// Independent enablement flags for app-root [SharedMlService] consumers
+/// (Nutrition, Klik, Workouts, Health Documents, Speech-to-Text, and Care).
+///
+/// Kept intentionally decoupled from [CareIntelligenceFeatureFlags.masterEnabled]
+/// so disabling Customer Care AI never blocks other shared ML consumers.
+class SharedRuntimeFlags {
+  const SharedRuntimeFlags({
+    this.sharedServicesEnabled = true,
+    this.languageIdEnabled = true,
+    this.ocrEnabled = true,
+    this.barcodeRecognitionEnabled = true,
+    this.speechToTextEnabled = true,
+  });
+
+  static const SharedRuntimeFlags allEnabled = SharedRuntimeFlags();
+  static const SharedRuntimeFlags disabled = SharedRuntimeFlags(
+    sharedServicesEnabled: false,
+  );
+
+  final bool sharedServicesEnabled;
+  final bool languageIdEnabled;
+  final bool ocrEnabled;
+  final bool barcodeRecognitionEnabled;
+  final bool speechToTextEnabled;
+
+  bool get effectiveLanguageId => sharedServicesEnabled && languageIdEnabled;
+  bool get effectiveOcr => sharedServicesEnabled && ocrEnabled;
+  bool get effectiveBarcodeRecognition =>
+      sharedServicesEnabled && barcodeRecognitionEnabled;
+  bool get effectiveSpeechToText =>
+      sharedServicesEnabled && speechToTextEnabled;
+}
+
 class CareIntelligenceLimits {
   const CareIntelligenceLimits({
     this.maxTextLength = 4000,

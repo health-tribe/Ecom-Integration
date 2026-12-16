@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-Packages HealthTribe_Care_Intelligence_V1.1_Developer_Source.zip and
-HealthTribe_Care_Intelligence_V1.1_Technical_Resources.zip under
-Handover/HealthTribe_Care_Intelligence_V1.1/, writes HANDOVER_MANIFEST.json
+Packages HealthTribe_Care_Intelligence_V1.2_Developer_Source.zip and
+HealthTribe_Care_Intelligence_V1.2_Technical_Resources.zip under
+Handover/HealthTribe_Care_Intelligence_V1.2/, writes HANDOVER_MANIFEST.json
 with SHA-256 hashes, and verifies archive integrity.
-Preserves Handover/HealthTribe_Care_Intelligence_V1.0/ untouched.
+Preserves V1.0 and V1.1 handover folders untouched.
 """
 import hashlib
 import json
@@ -14,7 +14,7 @@ import zipfile
 
 PKG_ROOT = pathlib.Path(__file__).resolve().parent.parent
 WORKSPACE = PKG_ROOT.parent
-HANDOVER = WORKSPACE / "Handover" / "HealthTribe_Care_Intelligence_V1.1"
+HANDOVER = WORKSPACE / "Handover" / "HealthTribe_Care_Intelligence_V1.2"
 HANDOVER.mkdir(parents=True, exist_ok=True)
 
 EXCLUDE_PARTS = {
@@ -48,7 +48,7 @@ def current_git_head() -> str:
 
 
 def build_developer_source_zip() -> pathlib.Path:
-    out_zip = HANDOVER / "HealthTribe_Care_Intelligence_V1.1_Developer_Source.zip"
+    out_zip = HANDOVER / "HealthTribe_Care_Intelligence_V1.2_Developer_Source.zip"
     with zipfile.ZipFile(out_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         for path in sorted(PKG_ROOT.rglob("*")):
             if not path.is_file():
@@ -61,7 +61,7 @@ def build_developer_source_zip() -> pathlib.Path:
 
 
 def build_technical_resources_zip() -> pathlib.Path:
-    out_zip = HANDOVER / "HealthTribe_Care_Intelligence_V1.1_Technical_Resources.zip"
+    out_zip = HANDOVER / "HealthTribe_Care_Intelligence_V1.2_Technical_Resources.zip"
     with zipfile.ZipFile(out_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         for folder in ("docs", "contracts", "integration"):
             base = PKG_ROOT / folder
@@ -101,8 +101,9 @@ def main():
 
     manifest = {
         "package": "healthtribe_care_intelligence",
-        "version": "1.1.0",
+        "version": "1.2.0",
         "v1_0_baseline_tag": "v1.0",
+        "v1_1_baseline_tag": "v1.1",
         "package_git_commit": current_git_head(),
         "parent_baseline_git_commit": "9078266ab73b069905aba0c6d9acecf8f24f0ef2",
         "archives": {

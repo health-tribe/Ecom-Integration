@@ -61,12 +61,15 @@
  
    static const _uuid = Uuid();
    bool _disposed = false;
-@@ -168,6 +172,17 @@
-     if (!replace) _back.add(screen);
-     screen = next;
-     error = null;
+@@ -162,12 +166,29 @@
+     }
+   }
+ 
++  void _syncIntelligenceFence() {
 +    intelligenceController?.updateContextFence(
-+      screenTag: next.name,
++      screenTag: screen.name,
++      chatSessionId: chat?.id,
++      clearScreenContext: selectedContext == null,
 +      updatedScope: selectedContext == null
 +          ? null
 +          : CareSessionScope(
@@ -76,14 +79,48 @@
 +              screenEntityId: selectedContext!.entityId,
 +            ),
 +    );
++  }
++
+   void _go(CareScreen next, {bool replace = false}) {
+     _check();
+     if (screen == next) return;
+     if (!replace) _back.add(screen);
+     screen = next;
+     error = null;
++    _syncIntelligenceFence();
      _notify();
    }
  
-@@ -635,11 +650,13 @@
+@@ -179,6 +200,7 @@
+     if (canGoBack && valid) {
+       screen = _back.removeLast();
+       error = null;
++      _syncIntelligenceFence();
+       _notify();
+     }
+   }
+@@ -188,6 +210,7 @@
+       _back.clear();
+       screen = CareScreen.home;
+       error = null;
++      _syncIntelligenceFence();
+       _notify();
+     }
+   }
+@@ -293,6 +316,7 @@
+       dynamicFormValues.clear();
+     }
+     selectedCategory = c;
++    intelligenceController?.updateContextFence(hostCategoryCode: c.code);
+     _go(c.safety ? CareScreen.safety : CareScreen.details);
+   }
+ 
+@@ -635,11 +659,14 @@
        _pendingChatText = body;
        _pendingChatAction = actionId;
        _pendingChatKey ??= _uuid.v4();
 +      final mlPayload = intelligenceController?.buildMinimalBackendCandidatePayload();
++      intelligenceController?.onChatMessageSubmitted();
        chat = await repository.sendChat(
          s,
          body,
@@ -93,18 +130,22 @@
        );
        _check();
        selectedContext = chat?.context ?? selectedContext;
-@@ -704,6 +721,18 @@
+@@ -704,6 +731,22 @@
        if (file == null) return;
        file.validate();
        selectedFile = file;
 +      final intel = intelligenceController;
 +      if (intel != null && intel.isMasterEnabled) {
++        final attId = intel.createAttachmentInstanceId(
++          filename: file.name,
++          bytes: file.bytes,
++        );
 +        unawaited(
 +          intel.analyzeDocument(
 +            bytes: file.bytes,
 +            mimeType: file.mimeType,
 +            filename: file.name,
-+            attachmentId: '${file.name}:${file.bytes.length}',
++            attachmentId: attId,
 +            screenTag: CareScreen.evidencePreview.name,
 +          ),
 +        );
@@ -112,7 +153,7 @@
        _go(CareScreen.evidencePreview);
      });
    }
-@@ -897,6 +926,7 @@
+@@ -897,6 +940,7 @@
      _disposed = true;
      selectedFile = null;
      evidence = [];
@@ -163,7 +204,7 @@
      c = CareController(
        repository: widget.repository,
        scope: widget.scope,
-@@ -59,6 +74,7 @@
+@@ -59,9 +74,11 @@
        picker: widget.pickEvidence,
        draftPersistence: widget.draftPersistence,
        context: widget.entryContext,
@@ -171,7 +212,24 @@
      );
      c.addListener(_changed);
      widget.currentScope.addListener(_scopeChanged);
-@@ -89,6 +105,14 @@
++    _chatInput.addListener(_chatDraftChanged);
+     WidgetsBinding.instance.addPostFrameCallback((_) async {
+       if (!mounted) return;
+       await c.initialize();
+@@ -85,16 +102,34 @@
+     if (mounted) setState(() {});
+   }
+ 
++  void _chatDraftChanged() {
++    if (c.valid && c.screen == CareScreen.chat) {
++      c.intelligenceController?.onChatDraftChanged(
++        _chatInput.text,
++        screenTag: CareScreen.chat.name,
++      );
++    }
++  }
++
+   void _scopeChanged() {
      if (widget.currentScope.value != widget.scope) {
        _chatInput.clear();
        _ticketInput.clear();
@@ -186,7 +244,14 @@
      }
      if (mounted) setState(() {});
    }
-@@ -480,6 +504,11 @@
+ 
+   @override
+   void dispose() {
++    _chatInput.removeListener(_chatDraftChanged);
+     widget.currentScope.removeListener(_scopeChanged);
+     c.removeListener(_changed);
+     c.dispose();
+@@ -480,6 +515,11 @@
                ),
            for (final e in c.evidence)
              _card(e.name, 'Staged evidence · ${e.scanStatus}'),
@@ -198,7 +263,7 @@
            if (c.chatMessagePending)
              _option('Retry previous message', () {
                c.retryChat();
-@@ -644,6 +673,15 @@
+@@ -644,6 +684,15 @@
                  ? 'Required for ${cat?.label}'
                  : 'Attach relevant evidence only',
            ),
@@ -214,19 +279,19 @@
            _note('Do not include passwords or payment credentials.'),
            _button('Review request', c.review),
          ];
-@@ -972,6 +1010,12 @@
-                 fit: BoxFit.contain,
+@@ -973,6 +1022,12 @@
                  errorBuilder: (_, _, _) => const Text('Preview unavailable'),
                ),
-+            ),
+             ),
 +          if (c.intelligenceController != null)
 +            CareIntelligenceAssistantCard(
 +              controller: c.intelligenceController!,
 +              onSafetyEscalationTap: c.openSafety,
 +              onRetakeRequested: () => c.openEvidence(forTicket: c.activeTicket != null),
-             ),
++            ),
            _note(
              'Files are verified by the backend. Upload success does not mean the file has passed security scanning.',
+           ),
 --- a/Health-Tribe-App-integration/lib/features/customer_support/presentation/support_navigation.dart
 +++ b/Health-Tribe-App-integration/lib/features/customer_support/presentation/support_navigation.dart
 @@ -220,6 +220,7 @@

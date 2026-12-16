@@ -74,6 +74,7 @@ class _RecognitionCacheEntry {
 class SharedMlService {
   SharedMlService({
     CareIntelligenceConfig config = const CareIntelligenceConfig(),
+    SharedRuntimeFlags sharedFlags = const SharedRuntimeFlags(),
     AuthoritativeSessionManager? sessionManager,
     LanguageIdentifierAdapter? languageAdapter,
     OcrAdapter? ocrAdapter,
@@ -87,6 +88,7 @@ class SharedMlService {
     TempArtifactManager? tempArtifactManager,
     DateTime Function()? clock,
   }) : _config = config,
+       _sharedFlags = sharedFlags,
        _sessionManager = sessionManager ?? AuthoritativeSessionManager(),
        _languageAdapter =
            languageAdapter ?? const UnavailableLanguageIdentifierAdapter(),
@@ -110,6 +112,7 @@ class SharedMlService {
   }
 
   final CareIntelligenceConfig _config;
+  final SharedRuntimeFlags _sharedFlags;
   final AuthoritativeSessionManager _sessionManager;
   final LanguageIdentifierAdapter _languageAdapter;
   final OcrAdapter _ocrAdapter;
@@ -135,6 +138,7 @@ class SharedMlService {
   final Set<Future<void>> _pendingTempCleanups = {};
 
   CareIntelligenceConfig get config => _config;
+  SharedRuntimeFlags get sharedFlags => _sharedFlags;
   AuthoritativeSessionManager get sessionManager => _sessionManager;
   GenericEntityExtractor get genericEntityExtractor => _genericEntityExtractor;
   SpeechToTextAdapter? get speechToTextAdapter => _speechToTextAdapter;
@@ -180,7 +184,7 @@ class SharedMlService {
   }
 
   Future<SharedMlCapabilities> detectCapabilities() async {
-    if (_disposed || !_config.flags.masterEnabled) {
+    if (_disposed || !_sharedFlags.sharedServicesEnabled) {
       return const SharedMlCapabilities(
         languageIdAvailable: false,
         latinOcrAvailable: false,
@@ -190,13 +194,20 @@ class SharedMlService {
       );
     }
     return SharedMlCapabilities(
-      languageIdAvailable: await _languageAdapter.isAvailable(),
-      latinOcrAvailable: await _ocrAdapter.isScriptAvailable(OcrScript.latin),
-      devanagariOcrAvailable: await _ocrAdapter.isScriptAvailable(
-        OcrScript.devanagari,
-      ),
-      barcodeAvailable: await _barcodeAdapter.isAvailable(),
+      languageIdAvailable:
+          _sharedFlags.effectiveLanguageId &&
+          await _languageAdapter.isAvailable(),
+      latinOcrAvailable:
+          _sharedFlags.effectiveOcr &&
+          await _ocrAdapter.isScriptAvailable(OcrScript.latin),
+      devanagariOcrAvailable:
+          _sharedFlags.effectiveOcr &&
+          await _ocrAdapter.isScriptAvailable(OcrScript.devanagari),
+      barcodeAvailable:
+          _sharedFlags.effectiveBarcodeRecognition &&
+          await _barcodeAdapter.isAvailable(),
       speechToTextAvailable:
+          _sharedFlags.effectiveSpeechToText &&
           _speechToTextAdapter != null &&
           await _speechToTextAdapter.isAvailable(),
     );
@@ -215,7 +226,7 @@ class SharedMlService {
     if (!_sessionManager.isScopeAuthorized(scope)) {
       return _rejectedScopeLanguage(text, scope);
     }
-    if (!_config.flags.effectiveLanguageId) {
+    if (!_sharedFlags.effectiveLanguageId) {
       return LanguageIdentificationResult(
         status: AnalysisStatus.modelUnavailable,
         originalText: text,
@@ -393,7 +404,7 @@ class SharedMlService {
 
     try {
       OcrRecognitionResult? ocrRes;
-      if (runOcr && _config.flags.effectiveOcr) {
+      if (runOcr && _sharedFlags.effectiveOcr) {
         ocrRes = await _runOcrWithSlot(
           scope: scope,
           imagePath: effectivePath,
@@ -412,7 +423,7 @@ class SharedMlService {
       }
 
       BarcodeAnalysisResult? barRes;
-      if (runBarcode && _config.flags.effectiveBarcodeRecognition) {
+      if (runBarcode && _sharedFlags.effectiveBarcodeRecognition) {
         barRes = await _runBarcodeWithSlot(
           scope: scope,
           imagePath: effectivePath,
@@ -782,7 +793,7 @@ class SharedMlService {
         List<Future<void>>.from(
           _pendingTempCleanups,
         ).map((f) => f.catchError((Object _) {})),
-      );
+      ).timeout(const Duration(milliseconds: 200), onTimeout: () => const []);
     }
     await _tempArtifactManager.purgeAll();
     await _languageAdapter.dispose();
