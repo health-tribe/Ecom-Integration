@@ -1,11 +1,11 @@
-# Coding Agent Start Prompt (Post-Admin Host Integration — V1.1)
+# Coding Agent Start Prompt (Post-Admin Host Integration — V1.2)
 
-You are integrating `healthtribe_care_intelligence` **V1.1** into `Health-Tribe-App-integration/` after the Admin development agent has completed its work and Care Intelligence V1.1 has been accepted.
+You are integrating `healthtribe_care_intelligence` **V1.2** into `Health-Tribe-App-integration/` after the Admin development agent has completed its work and physical-device native verification gates pass.
 
 Strict constraints:
-1. Do NOT upgrade `google_mlkit_pose_detection` (`0.12.1`), `google_mlkit_object_detection` (`0.13.1`), or `google_mlkit_image_labeling` (`0.12.1`), which lock `google_mlkit_commons: 0.8.1` and `GoogleMLKit ~> 6.0.0`.
-2. Mount `sharedMlServiceProvider` once at app root (`lib/core/providers/app_providers.dart`) and consume it from `careIntelligenceCoordinatorProvider` rather than spawning per-feature ML runtimes.
-3. Ensure ONLY the host auth lifecycle (`customerCareScopeProvider` and `AuthController.logout` / `forceLogout`) invokes `SharedMlService.setAuthenticatedSession` / `clearAuthenticatedSession`. Never call session-binding methods from UI widgets or analysis helpers.
-4. Apply the three verified unified diffs in `healthtribe_care_intelligence/integration/proposed_host_patches/` while keeping `CareIntelligenceFeatureFlags.masterEnabled = false` (`productionDisabled`) by default.
-5. Run `NATIVE_DEVICE_TEST_RUNBOOK.md` and `./tools/measure_native_sizes.sh` on physical Android and iOS CI/test devices (verifying offline Hindi/Latin OCR, release APK/IPA size delta, and concurrent pose/object/OCR stability) before enabling `masterEnabled`.
-6. Keep `pickEvidence` non-blocking, preserve manual P0 safety reporting paths, never auto-submit messages or execute UPI/external QR URLs, and never leak raw OCR or prohibited secrets.
+1. Do NOT upgrade `google_mlkit_pose_detection` (`0.12.1`), `google_mlkit_object_detection` (`0.13.1`), `google_mlkit_image_labeling` (`0.12.1`), `google_mlkit_commons` (`0.8.1`), or `GoogleMLKit ~> 6.0.0`.
+2. Mount `sharedMlServiceProvider` once at app root (`SharedRuntimeFlags.allEnabled`) and keep Customer Care behind `careIntelligenceFeatureFlagsProvider` (`CareIntelligenceFeatureFlags.productionDisabled`, `masterEnabled: false`) until rollout sign-off.
+3. Never add session-binding logic to Flutter UI controllers; ONLY host auth lifecycle (`customerCareScopeProvider`, `AuthController.logout` / `forceLogout`) controls `setAuthenticatedSession` / `clearAuthenticatedSession`.
+4. Apply the three verified host patches in `healthtribe_care_intelligence/integration/proposed_host_patches/` and coordinate with backend owners to apply `integration/proposed_backend_patches/01_backend_safety_taxonomy.patch` so server-side `_SAFETY_TERMS` matches client P0 safety coverage.
+5. Execute `NATIVE_DEVICE_TEST_RUNBOOK.md` and `tools/measure_native_sizes.sh` on physical Android and iOS devices (measuring APK/IPA delta, offline Latin+Devanagari OCR accuracy, latency, peak RSS, and pose/object coexistence) before enabling `masterEnabled = true`.
+6. Never auto-submit chat messages or tickets, never transmit unconfirmed entities (`onlyConfirmedEntities = const []`), never execute UPI/external QR URLs, and never gate manual P0 safety reporting on ML availability or image quality.

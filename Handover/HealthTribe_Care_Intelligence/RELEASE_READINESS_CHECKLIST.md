@@ -1,17 +1,16 @@
-# Release Readiness Checklist — Health Tribe Care Intelligence V1.1
+# Release Readiness Checklist — Health Tribe Care Intelligence V1.2
 
-- [x] V1.0 deliverables & git tag `v1.0` preserved (`Handover/HealthTribe_Care_Intelligence_V1.0/`, `backups/healthtribe_care_intelligence_v1.0_backup.zip`).
-- [x] Shared ML runtime extracted (`SharedMlService`, `AuthoritativeSessionManager`, `SharedImagePreprocessor`, `StandardGenericEntityExtractor`, `SpeechToTextAdapter` contract) for cross-feature reuse without package fragmentation.
-- [x] Host locked dependencies reconfirmed unchanged (`google_mlkit_commons: 0.8.1`, `pose_detection: 0.12.1`, `object_detection: 0.13.1`, `image_labeling: 0.12.1`, `GoogleMLKit 6.0.0`).
-- [x] Authorization-sensitive cache fixed: caches only recognition outputs (`retainOcrTextInCache = false` default); never caches `contextValidation`, customer-record ownership, safety triage, or UI prompts.
-- [x] Authoritative session ownership fixed: analysis requests cannot bind/replace active session; host lifecycle controls `setAuthenticatedSession` / `clearAuthenticatedSession` with atomic mutex & epoch fencing.
-- [x] Timeout & concurrency fixed: native slot & temp file lease held until underlying native `Future` settles via `.then(_, onError: _)`.
-- [x] Image memory protection strengthened: pre-decode JPEG/PNG/WebP/BMP/GIF header check (`<= 8192 px`, `<= 24 MP`), single isolate decode, original user evidence untouched.
-- [x] Composite result status truthful (`PARTIAL_RESULT` / `TIMEOUT` / `MODEL_UNAVAILABLE` never masked as `SUCCESS`).
-- [x] Non-blocking Flutter UX (`CareController.pickEvidence` renders `evidencePreview` immediately; `CareIntelligenceAssistantCard` renders `SizedBox.shrink()` when `masterEnabled == false`).
-- [x] All 3 host integration patches verified cleanly in an isolated disposable host copy (`flutter analyze` 0 issues, `customer_support_care_test.dart` 9/9 passed); shared host repo untouched.
-- [x] All 46 root package tests (`v1_1_cache_session_concurrency_test.dart` 13/13, `v1_1_detailed_accuracy_test.dart`, etc.), `flutter analyze`, `dart format`, and `example` tests pass.
+- [x] V1.0 and V1.1 deliverables, git tags (`v1.0`, `v1.1`), and backup ZIPs preserved untouched.
+- [x] Safety escalation covers plural/singular symptoms, pediatric/caregiver forms, post-consumption reactions, chemical/tamper phrases, Hinglish/Hindi, category-scoped negations, and non-medical escalation wording (`0` missed safety cases in V1.2 challenge & safety suites).
+- [x] Proposed backend safety alignment patch & regression spec created (`integration/proposed_backend_patches/`) without mutating shared `customer_support/`.
+- [x] Noisy Hinglish & SMS contractions improved cleanly while preserving negation (`0` negation violations) and keeping fuzzy matching off destructive actions; evaluated on untouched 60-case V1.2 held-out challenge set after freeze.
+- [x] `toBackendCandidatePayload()` and `buildMinimalBackendCandidatePayload()` require explicit confirmation (`onlyConfirmedEntities = const []` default => 0 unconfirmed entities transmitted, even when category/context is selected); verified against live `ApiCareRepository` HTTP POST bodies.
+- [x] All stale analysis & confirmation states reset across message edits (`onChatDraftChanged`), submission (`onChatMessageSubmitted`), SHA-256 attachment replacement (`createAttachmentInstanceId`), category change without nav, context removal, back/home nav, chat switching, and mid-flight disable transitions.
+- [x] UI `updateSessionScope()` removed; UI controllers observe sessions passively (`onHostSessionChanged`) and cannot bind or clear newer sessions.
+- [x] `SharedMlService` uses independent `SharedRuntimeFlags` decoupled from Customer Care `masterEnabled`; Care disposal leaves shared runtime intact; bounded queue & 200ms `dispose()` timeout prevent stalled-call deadlocks.
+- [x] Expanded 20-fixture entity evaluation verified (`100%` precision, `97.96%` recall, `0` FPs on phone/OTP/PIN/Aadhaar/bank traps).
+- [x] All 3 host integration patches verified cleanly in an isolated disposable host copy (`11/11` tests passing including enabled-ML chat/evidence/logout/safety/parity tests); shared host untouched.
 - [x] `CareIntelligenceFeatureFlags.masterEnabled` defaults to `false` (`productionDisabled`).
-- [ ] Run `integration_test/native_mlkit_integration_test.dart` on physical Android device & measure split-ABI release APK delta (`./tools/measure_native_sizes.sh`).
-- [ ] Run `integration_test/native_mlkit_integration_test.dart` on physical iOS device & measure thinned IPA delta (`./tools/measure_native_sizes.sh`).
-- [ ] Expand deterministic pediatric symptom aliases in V1.2 (address `CHL-010` residual safety gap) prior to host rollout approval.
+- [ ] Run `integration_test/native_mlkit_integration_test.dart` on physical Android device & measure combined host split-ABI APK delta via `./tools/measure_native_sizes.sh`.
+- [ ] Run `integration_test/native_mlkit_integration_test.dart` on physical iOS device & measure combined host thinned IPA delta via `../tools/measure_native_sizes.sh .` + Xcode archive.
+- [ ] Review & apply `01_backend_safety_taxonomy.patch` on Customer Support backend prior to host ML rollout.

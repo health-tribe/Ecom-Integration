@@ -1,35 +1,38 @@
-# Health Tribe Care Intelligence V1.1 — Master Handover
+# Health Tribe Care Intelligence V1.2 — Master Handover
 
-**Package:** `healthtribe_care_intelligence` (`1.1.0`)
+**Package:** `healthtribe_care_intelligence` (`1.2.0`)
 **Workspace:** `/Users/nirmalapanchole/health-tribe-integrations/healthtribe_care_intelligence/`
-**V1.0 Baseline:** Git tag `v1.0` + `/Users/nirmalapanchole/health-tribe-integrations/backups/healthtribe_care_intelligence_v1.0_backup.zip` (`416K`); V1.0 deliverables preserved untouched in `Handover/HealthTribe_Care_Intelligence_V1.0/`.
+**Prior Baselines Preserved:** Git tags `v1.0` and `v1.1`, backups [healthtribe_care_intelligence_v1.0_backup.zip](file:///Users/nirmalapanchole/health-tribe-integrations/backups/healthtribe_care_intelligence_v1.0_backup.zip) and [healthtribe_care_intelligence_v1.1_backup.zip](file:///Users/nirmalapanchole/health-tribe-integrations/backups/healthtribe_care_intelligence_v1.1_backup.zip), plus unmodified V1.0 and V1.1 handover folders.
 **Host Activation Default:** `CareIntelligenceFeatureFlags.productionDisabled` (`masterEnabled = false`)
 
-## 1. Executive Summary
+## 1. Executive Summary (V1.2 Final Safety & Host Interaction Hardening)
 
-V1.1 hardens the V1.0 standalone engineering package against production security, authorization, concurrency, and memory-safety audit findings while restructuring the package around a **single shared Health Tribe ML runtime (`SharedMlService`)** reusable across Customer Care, Nutrition, Klik, Workouts, Health Documents, and future voice workflows.
+V1.2 resolves all remaining safety, noisy-multilingual, explicit-confirmation, stale-state, UI-session, and host-wiring findings without expanding product scope into unrelated features and without modifying any shared Health Tribe repository.
 
-Key V1.1 engineering upgrades:
-- **Shared ML Runtime & Feature Separation:** Extracted `SharedMlService`, `AuthoritativeSessionManager`, `SharedImagePreprocessor`, `StandardGenericEntityExtractor`, and the `SpeechToTextAdapter` interface contract (`lib/src/shared/` + `lib/src/contracts/speech_contract.dart`).
-- **Authorization-Safe Caching:** Replaced full-result caching with a recognition-only TTL cache (`RecognitionCache`) storing only OCR/barcode/image-quality/language signals (with `retainOcrTextInCache: false` default). `contextValidation`, customer-record ownership, safety alerts, and UI suggestions are never cached and always re-evaluated live.
-- **Authoritative Session Ownership:** Removed request-triggered session binding. Only the host auth lifecycle (`setAuthenticatedSession` / `clearAuthenticatedSession`) binds or clears the active `(accountId, sessionEpoch)` atomically with mutex synchronization.
-- **True Concurrency & Timeout Leasing:** Native recognizer concurrency slots and leased temporary image files remain held until the underlying native `Future` settles, preventing premature slot release, `ENOENT` native crashes, or late-result cache pollution after timeout/logout.
-- **Decompression Bomb & Single-Decode Guard:** Added pre-decode header dimension checks (JPEG/PNG/WebP/BMP/GIF) enforcing `maxRawImageDimensionPx: 8192` and `maxDecodedPixels: 24,000,000` pixels before full frame allocation, plus single-isolate preprocessing (`SharedImagePreprocessor`).
-- **Truthful Composite Status & Non-Blocking Flutter UX:** Partial failures (`MODEL_UNAVAILABLE`, `TIMEOUT`, `PERMISSION_DENIED`) are never masked as `SUCCESS`; `CareController.pickEvidence` renders `evidencePreview` immediately without blocking on optional analysis; `CareIntelligenceAssistantCard` renders zero pixels (`SizedBox.shrink()`) when `masterEnabled == false`.
-- **Isolated Host Patch Validation:** Validated all 3 unified host patches against an isolated disposable copy of `Health-Tribe-App-integration` (`patch -l -p1`, `flutter pub get`, `flutter analyze`, and `flutter test test/customer_support_care_test.dart` — 9/9 passed). Zero files were modified in the shared `Health-Tribe-App-integration/` worktree.
+Key V1.2 hardenings:
+1. **Deterministic Safety Escalation Hardening ([SafetyEscalationDetector](file:///Users/nirmalapanchole/health-tribe-integrations/healthtribe_care_intelligence/lib/src/safety/safety_escalation_detector.dart)):**
+   - Supports singular and plural symptom forms (`rash`/`rashes`, `hive`/`hives`, `blister`/`blisters`, `vomit`/`vomiting`, `diarrhea`/`diarrhoea`, `cramps`), pediatric/caregiver phrasing (`baby`/`toddler`/`child`/`bacha` + illness/post-consumption), delayed post-consumption onset, chemical smell/tampered seal (`chemical smell`, `seal cut`, `dubara chipkaya`), and EN/HI/Hinglish safety expressions with **0** missed safety cases on the untouched V1.2 60-case held-out set and expanded safety regression suite.
+   - Replaces coarse global negation suppression with **category-scoped negation** (`not expired` no longer blankets co-occurring rashes or broken seals).
+   - Preserves clear separation between P0 product safety escalation and medical diagnosis/treatment advice.
+   - Delivers an unapplied proposed backend patch ([01_backend_safety_taxonomy.patch](file:///Users/nirmalapanchole/health-tribe-integrations/healthtribe_care_intelligence/integration/proposed_backend_patches/../proposed_backend_patches/01_backend_safety_taxonomy.patch)) + regression spec targeting read-only `customer_support/domain/phase4c_models.py` (`_SAFETY_TERMS`).
+2. **Explicit Entity Confirmation & Strict Outbound Payload ([intelligence_result.dart](file:///Users/nirmalapanchole/health-tribe-integrations/healthtribe_care_intelligence/lib/src/models/intelligence_result.dart), [care_intelligence_controller.dart](file:///Users/nirmalapanchole/health-tribe-integrations/healthtribe_care_intelligence/lib/src/presentation/care_intelligence_controller.dart)):**
+   - Eliminated nullable `onlyConfirmedEntities` fallback in `toBackendCandidatePayload`: zero confirmed entities always serializes zero entity candidates (`entities: []`, `entity_count: 0`), even when category or context is selected.
+   - Added `detected_language` and bounded `candidate_tokens` (exclusively from confirmed values, zero raw OCR transcripts or secrets) aligned with backend `_sanitize_ml_kit_candidates`.
+3. **Complete State Reset, Debounced Chat Analysis & Content-Hashed Attachment IDs:**
+   - Added `onChatDraftChanged` (250ms bounded debounce, message-revision fencing, immediate cancellation & confirmation wipe on edit) and `onChatMessageSubmitted` (non-blocking submit reset).
+   - Generated SHA-256 + monotonic sequence attachment IDs (`createAttachmentInstanceId`).
+   - Added reset fencing across category switches without navigation, context removal, back/home navigation, chat session switches, attachment replacement, and mid-flight disablement.
+4. **UI Auth Restriction & Shared Runtime Decoupling:**
+   - Removed legacy `CareIntelligenceController.updateSessionScope()`; UI controllers observe sessions only.
+   - Introduced `SharedRuntimeFlags` on [SharedMlService](file:///Users/nirmalapanchole/health-tribe-integrations/healthtribe_care_intelligence/lib/src/shared/shared_ml_service.dart) so `CareIntelligenceFeatureFlags.productionDisabled` never disables future Nutrition, Klik, Workout, Document, or Voice shared consumers; bounded `dispose()` wait (200ms timeout) prevents deadlocks on permanently stalled native calls.
+5. **Isolated Host Integration & End-to-End HTTP Verification:**
+   - Revalidated all 3 unified host diffs cleanly against a disposable copy of `Health-Tribe-App-integration/` (`patch -l -p1`, `flutter pub get`, `flutter analyze` 0 issues, plus **11/11** host tests passing including enabled-ML chat analysis, explicit confirmation HTTP body capture, non-blocking preview, attachment replacement, manual fallback, disabled parity, logout isolation, and Engagement coexistence).
 
-## 2. Verification Status Classification
+## 2. Verification Classification
 
 | Area | Classification | Evidence |
 |---|---|---|
-| Shared ML Runtime (`SharedMlService`), Auth Session Manager, Preprocessor, Privacy Redaction | **Implemented and Tested** | `flutter analyze` (0 issues); 46/46 tests in root package pass |
-| Authorization-Safe Caching, Session Races, Concurrency/Timeout Leasing, Bomb Guard, Non-Blocking UI | **Implemented and Tested** | 13/13 dedicated V1.1 tests pass in `test/security/v1_1_cache_session_concurrency_test.dart` |
-| Multilingual Accuracy, Per-Entity Precision/Recall, Uniqueness Audit & Untuned Challenge Set | **Implemented and Measured** | `test/multilingual/dataset_accuracy_evaluation_test.dart`, `v1_1_detailed_accuracy_test.dart`, `tools/audit_dataset_uniqueness.py` |
-| Proposed Host Integration Patches (`01`, `02`, `03`) | **Verified on Isolated Copy; Applied = No** | Clean `patch -l -p1`, `flutter pub get`, `flutter analyze`, and 9/9 `customer_support_care_test.dart` on disposable copy; zero changes in shared host |
-| Dependency Compatibility (`google_mlkit_commons: 0.8.1`, `GoogleMLKit 6.0.0`) | **Implemented and Tested** | Reconfirmed against `Health-Tribe-App-integration/pubspec.lock` & `ios/Podfile.lock`; isolated `flutter pub get` resolved cleanly |
-| Native Android/iOS Physical Device Execution & Release APK / Thinned IPA Size Deltas | **Implemented; Native Verification Pending** | Workstation lacks Android SDK & Xcode `iOS 26.5` platform runtime; reproducible `tools/measure_native_sizes.sh` & `NATIVE_DEVICE_TEST_RUNBOOK.md` ready for CI/devices |
-| Speech Engine, `google_mlkit_entity_extraction`, Smart Reply, Translation | **Contract Only / Deferred** | `SpeechToTextAdapter` interface defined; others excluded/deferred |
-
-## 3. Shared Architecture Diagram
-
-See [CACHE_SAFETY_AND_V1_1_ARCHITECTURE.md](file:///Users/nirmalapanchole/health-tribe-integrations/Handover/HealthTribe_Care_Intelligence_V1.1/CACHE_SAFETY_AND_V1_1_ARCHITECTURE.md) and [ML_REUSE_AND_HOST_INTEGRATION_MATRIX.md](file:///Users/nirmalapanchole/health-tribe-integrations/Handover/HealthTribe_Care_Intelligence_V1.1/ML_REUSE_AND_HOST_INTEGRATION_MATRIX.md).
+| Deterministic Safety, Multilingual NLP, Explicit Confirmation, State Resets, SharedRuntime | **Implemented and Tested** | `flutter analyze` (0 issues); `57/57` root tests passing |
+| Host Integration Patches (`01`..`03`) & Enabled-ML Host Tests | **Verified in Isolated Host Copy; Shared Host Unmodified** | `11/11` host tests (`customer_support_care_test.dart` 9/9 + `customer_support_care_intelligence_integration_test.dart` 2/2) |
+| Backend Safety Alignment Patch (`proposed_backend_patches/`) | **Prepared & Diff-Verified; Shared Backend Unmodified** | `patch -p1 --dry-run` clean against `phase4c_models.py` |
+| Native Physical Device OCR / Barcode / LanguageID & APK/IPA Size Deltas | **Pending Physical Device & CI Build** | Workstation lacks Android SDK & Xcode iOS 26.5 platform runtime; run `NATIVE_DEVICE_TEST_RUNBOOK.md` |

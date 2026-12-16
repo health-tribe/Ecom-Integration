@@ -1,27 +1,22 @@
-# Security and Privacy Review — Health Tribe Care Intelligence V1.1
+# Security and Privacy Review — Health Tribe Care Intelligence V1.2
 
-## 1. Privacy & Data Minimization Controls
-- **100% On-Device Inference:** Zero cloud LLM dependencies, zero Firebase ML downloads, and zero transmission of raw images, payment screenshots, or complete OCR transcripts to external analytics.
-- **Strict Secret Exclusion (`SensitiveDataGuard`):** Blocks extraction and retention of CVVs, OTPs, UPI PINs, passwords, Luhn-valid payment card PANs, and bank account identifiers.
-- **Masking & Log Redaction (`SensitiveDataGuard.redactForLogging`):** Masks `UPI_TRANSACTION_ID`, `UTR_REFERENCE`, and `RRN_REFERENCE` (`redactedDisplay`), plus strips device temp/document file paths (`[PATH_REDACTED]`) and payment references (`[PAYMENT_REF_REDACTED]`) from exception strings (`errorMessage`), native adapter errors, and telemetry payloads before exposure or logging.
-- **Default No OCR Cache Retention:** `CareIntelligenceConfig.retainOcrTextInCache` defaults to `false`; long-lived recognition cache holds zero raw full OCR text, zero customer names/addresses, and zero `CareTelemetryEvent` sensitive strings.
+## 1. Explicit Candidate Confirmation & Serialization Hardening
+- **`toBackendCandidatePayload()` (`lib/src/models/intelligence_result.dart`):** Defaults `onlyConfirmedEntities` strictly to `const []` with **no** fallback to unconfirmed `entityResult?.entities`. If `customerConfirmed == false` or zero entity chips were confirmed (even if category/context was selected), serialized `entities.entities` is guaranteed empty (`entity_count: 0`).
+- **Backend Schema Alignment:** Emits `detected_language` and `candidate_tokens` built exclusively from customer-confirmed normalized/redacted entity values, confirmed category code, and confirmed context entity ID — strictly bounded to backend `_sanitize_ml_kit_candidates` limits (12 tokens, 80 chars max). Never serializes raw OCR text, prohibited secrets, or unconfirmed suggestions as confirmed fields.
+- **Verified Over Mocked HTTP Transport:** `customer_support_care_intelligence_integration_test.dart` inspects live `POST /api/v1/support/customer/chat/sessions/{id}/messages` request bodies produced by `ApiCareRepository`.
 
-## 2. Authorization-Safe Caching & Context Isolation
-- **Recognition-Only Cache:** `SharedMlService` caches only recognition/extraction outputs (OCR boxes/status without full-text retention, barcode check-digit/payload status, image quality metrics, language result) keyed by `op :: accountId :: sessionEpoch :: inputSha256 :: configDigest`, with explicit TTL (`5m`) and bounded capacity (`16`).
-- **Live Re-Validation Always Enforced:** `ContextValidationResult`, `SafetyAssessment`, and `UiSuggestionPrompt` lists are NEVER cached. Even on identical image/text bytes, switching selected orders, verified screen contexts, or backend ownership re-evaluates `CareContextValidationAdapter` live.
-- **Authorized Record Ownership (`AuthorizedRecordContextValidator`):** Host integration fetches `/customer/contexts` only when the live `customerCareScopeProvider` matches the request's `(accountId, sessionEpoch)` and strictly checks `record.accountId == scope.accountId`.
+## 2. State Isolation, Attachment Content Hashing & Stale Confirmation Prevention
+- **`CareIntelligenceController`:**
+  - Every `analyzeText`, `analyzeImage`, `analyzeDocument`, `onChatDraftChanged`, `onChatMessageSubmitted`, and `updateContextFence` transition immediately cancels pending debounced timers/native jobs and wipes `_latestResult`, `_confirmedEntityKeys`, `_confirmedContextRecord`, and `_confirmedCategory`.
+  - Message-A confirmations never leak into Message B even when identical order/payment IDs appear.
+  - Attachments receive collision-resistant SHA-256 + monotonic sequence IDs (`createAttachmentInstanceId`), preventing collisions from matching filename + byte size.
+  - Category changes without navigation, context removal, back/home navigation, chat session switches, and mid-flight disable transitions all reset stale confirmations atomically.
 
-## 3. Authoritative Session Lifecycle & Concurrency Fencing
-- **No Request-Driven Session Hijack:** `analyzeText`, `analyzeImage`, `analyzeDocument`, and `validateCandidateContext` cannot establish or overwrite active account sessions. Only the host auth lifecycle (`AuthController`, `customerCareScopeProvider`) calls `SharedMlService.setAuthenticatedSession` or `clearAuthenticatedSession`.
-- **Atomic Rotation & Late-Result Rejection:** Session changes atomically increment epoch fencing, cancel all registered `CareCancellationToken`s, and synchronously purge caches inside `_sessionMutex`. Late-returning native recognizer or network futures re-verify `(accountId, sessionEpoch)` before emitting results or writing cache entries.
-- **Flutter UI Fences:** `CareIntelligenceController` gates acceptance via `(seq, scope, activeAttachmentId, activeScreenTag)`, discarding results if the user switches tabs, replaces an image, navigates away, or logs out.
+## 3. Authoritative Session Ownership & Shared Runtime Isolation
+- **UI Session Binding Eliminated:** Legacy `CareIntelligenceController.updateSessionScope()` has been removed. UI controllers observe sessions passively (`onHostSessionChanged`) and cannot establish or overwrite coordinator/shared-runtime sessions; a stale UI controller signaling logout (`null`) cannot clear a newer authenticated account.
+- **SharedRuntime Decoupling (`SharedRuntimeFlags`):** Customer Care's `CareIntelligenceFeatureFlags.productionDisabled` never disables `SharedMlService` for independent consumers (Nutrition, Voice, Health Docs); disposing `CareIntelligenceCoordinator` never disposes injected app-root `SharedMlService`; host logout/epoch rotation purges account-bound recognition cache & temp files across all consumers cleanly.
+- **Bounded Queue & Dispose Timeout:** Permanently stalled native operations remain counted against `maxConcurrentJobs` (`2`), waitlists cap cleanly at `maxQueuedJobs` (`8`), excess requests reject cleanly, and `SharedMlService.dispose()` bounds cleanup waits (`200 ms`) so shutdown never hangs.
 
-## 4. Temporary Artifact Handling & Flash Storage Limitations
-- **Deferred Safe Cleanup:** Resized temporary PNG/JPEG files remain tracked in `_activeTempFiles` until the active native recognizer `Future` actually settles (`.then(_, onError: _)`), preventing use-after-delete races on timeout.
-- **Best-Effort Overwrite Before Unlink:** `TempArtifactManager` overwrites temporary files (`<= 4 MiB`) with zeroes and flushes before unlinking, and never modifies or deletes the user's original selected evidence file.
-- **Honest Storage Limitation:** On modern iOS (APFS) and Android (f2fs / ext4) flash storage with wear-leveling and journaling, application-level file zeroing + `unlink()` provides defense-in-depth over plain deletion but **does not constitute a cryptographic flash-block wipe guarantee**. Device-level full-disk encryption (Android File-Based Encryption / iOS Data Protection) provides the underlying hardware confidentiality guarantee.
-
-## 5. Consequential Actions & P0 Safety Fail-Safe
-- Package contains zero mutation methods for refunds, order cancellations, returns, wallet credits, ticket ownership changes, or automatic message sends.
-- Barcode/QR parser neutralizes `upi://` QR instructions and arbitrary `http(s)://` URLs.
-- P0 safety keywords (`FOOD_SAFETY_ALERT` / `safety.immediate_escalate`) always surface immediately even when OCR is blurred, ML models are unavailable, or attachment quality fails.
+## 4. Safety Escalation & Flash Cleanup Truthfulness
+- **P0 Safety Routing (`SafetyEscalationDetector` & Proposed Backend Patch):** Handles plural symptoms, caregiver/pediatric phrasing, post-consumption adverse onset, chemical/tamper phrases, and category-scoped negations without medical diagnosis or treatment recommendations, while always preserving manual safety escalation when ML is disabled or failed.
+- **Temporary File Lifecycle:** Leased temp files wait for active native futures to settle before best-effort zeroing + unlinking. Application-level zeroing + `unlink()` on iOS APFS / Android F2FS flash does not claim hardware block erasure; device encryption protects at-rest confidentiality.

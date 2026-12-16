@@ -1,4 +1,4 @@
-# Developer Quick Start — V1.1
+# Developer Quick Start — V1.2
 
 ## Prerequisites
 - Flutter `3.44.6` / Dart `3.12.2` (minimum SDK constraint `>=3.9.2 <4.0.0`)
@@ -20,9 +20,10 @@ cd /Users/nirmalapanchole/health-tribe-integrations/healthtribe_care_intelligenc
 flutter pub get
 flutter analyze
 flutter test
+../tools/measure_native_sizes.sh .
 ```
 
-## Run Native Size Inspection & Benchmarks
+## Run Benchmarks & Dataset Audits
 ```bash
 cd /Users/nirmalapanchole/health-tribe-integrations/healthtribe_care_intelligence
 ./tools/run_benchmarks.sh
