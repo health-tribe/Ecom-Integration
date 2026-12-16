@@ -70,10 +70,14 @@ void main() {
       expect(challenge.completionMode, 'STREAK');
     });
 
-    test('formatUcgeReward converts 100 Silver = 1 Gold and keeps XP separate', () {
-      expect(formatUcgeReward(totalSilver: 100, xp: 50), '1 Gold • 50 XP');
-      expect(formatUcgeReward(totalSilver: 150, xp: 0), '1 Gold 50 Silver');
+    test('formatUcgeReward defaults to 1000 Silver = 1 Gold, preserves explicit historical ratios, and keeps XP separate', () {
+      expect(formatUcgeReward(totalSilver: 1000, xp: 50), '1 Gold • 50 XP');
+      expect(formatUcgeReward(totalSilver: 1500, xp: 0), '1 Gold 500 Silver');
+      expect(formatUcgeReward(totalSilver: 100, xp: 50), '100 Silver • 50 XP');
       expect(formatUcgeReward(totalSilver: 40, xp: 20), '40 Silver • 20 XP');
+      // Historical ledger/rule records carrying explicit silver_per_gold keep their original ratio:
+      expect(formatUcgeReward(totalSilver: 100, xp: 50, silverPerGold: 100), '1 Gold • 50 XP');
+      expect(formatUcgeReward(totalSilver: 150, xp: 0, silverPerGold: 100), '1 Gold 50 Silver');
     });
 
     testWidgets('DiscoverChallengeCard displays Mindful Meal Tracking dynamically without Klik overrides', (tester) async {

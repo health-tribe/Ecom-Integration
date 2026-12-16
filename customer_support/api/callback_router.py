@@ -112,6 +112,18 @@ def register_callback_routes(
 ) -> None:
     """Attach Group 16 Human Support Channels & Customer Callback Requests (12 endpoints)."""
 
+    @router.get("/customer/contact-references")
+    async def get_customer_verified_contacts(
+        response: Response,
+        principal: Optional[SupportPrincipal] = Depends(principal_dependency),
+    ) -> Dict[str, Any]:
+        response.headers["Cache-Control"] = "no-store"
+        svc = _require_hs(human_support_service)
+        try:
+            return await svc.list_customer_verified_contacts(principal)
+        except SupportError as exc:
+            raise _to_http_exception(exc)
+
     @router.get("/customer/human-channels")
     async def get_customer_human_channels(
         response: Response,

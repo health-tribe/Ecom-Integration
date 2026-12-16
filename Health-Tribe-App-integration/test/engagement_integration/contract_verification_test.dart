@@ -541,6 +541,20 @@ void main() {
       });
       expect(splitOnly.formattedReward, '1 Gold • 10 XP');
       expect(formatUcgeReward(totalSilver: 1000, xp: 0, silverPerGold: 1000), '1 Gold');
+      // Omitted silver_per_gold fallback now also uses canonical 1,000 Silver = 1 Gold while preserving historical 100:1!
+      expect(formatUcgeReward(totalSilver: 1000, xp: 0), '1 Gold');
+      expect(formatUcgeReward(totalSilver: 100, xp: 0), '100 Silver');
+      final legacyHistorical = OfficialChallengeRewardRule.fromJson({
+        'id': 'rew-hist-100',
+        'reward_code': 'LEGACY_100',
+        'reward_name': 'Legacy Reward',
+        'trigger_type': 'MILESTONE',
+        'coins_silver': 100,
+        'silver_per_gold': 100,
+        'xp_amount': 10,
+      });
+      expect(legacyHistorical.goldAmount, 1);
+      expect(legacyHistorical.formattedReward, '1 Gold • 10 XP');
     });
 
     test('HostExternalNotificationInventory explicitly reserves Customer Support [700000..799999] ID range', () {
@@ -550,6 +564,55 @@ void main() {
             r.end == CustomerSupportNavigator.notificationIdRangeEnd,
       );
       expect(hasSupportRange, isTrue);
+    });
+
+    test('HostSupportSuppressionAdapter.parseSummaryPayload binds sanitized backend suppression contract (ENG-07)', () {
+      final now = DateTime.utc(2026, 12, 16, 12, 0);
+      final parsed = HostSupportSuppressionAdapter.parseSummaryPayload(
+        {
+          'customer_id': canonicalUser,
+          'suppression_status': 'UNRESOLVED_COMPLAINT',
+          'has_unresolved_complaint': true,
+          'has_safety_escalation': true,
+          'has_pending_payment_dispute': false,
+          'has_pending_refund': false,
+          'active_ticket_count': 1,
+          'items': [
+            {
+              'id': 't-safe-1',
+              'status': 'OPEN',
+              'domain': 'FOOD_SAFETY',
+              'priority': 'P0',
+              'financial_status': null,
+              'entity_ids': ['ord-1'],
+              'updated_at': '2026-12-16T11:55:00Z',
+            },
+          ],
+          'generated_at': '2026-12-16T12:00:00Z',
+          'expires_at': '2026-12-16T12:15:00Z',
+        },
+        expectedAccountId: canonicalUser,
+        now: now,
+      );
+      expect(parsed.length, 1);
+      expect(parsed.single.domain, 'FOOD_SAFETY');
+      expect(parsed.single.priority, 'P0');
+      expect(parsed.single.entityIds, contains('ord-1'));
+
+      // Expired or foreign-owned payload must throw so adapter maps to lookupFailed/unknown
+      expect(
+        () => HostSupportSuppressionAdapter.parseSummaryPayload(
+          {
+            'customer_id': otherUser,
+            'has_unresolved_complaint': false,
+            'items': const [],
+            'expires_at': '2026-12-16T12:15:00Z',
+          },
+          expectedAccountId: canonicalUser,
+          now: now,
+        ),
+        throwsStateError,
+      );
     });
   });
 }

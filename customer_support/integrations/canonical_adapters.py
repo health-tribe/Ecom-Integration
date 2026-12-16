@@ -62,6 +62,8 @@ class CanonicalCustomerIdentityAdapter:
         get_account_lifecycle_fn: Optional[Callable[[str], Optional[Dict[str, Any]]]] = None,
         get_session_epoch_fn: Optional[Callable[[str, str], Optional[str]]] = None,
         check_ownership_fn: Optional[Callable[[str, str, str], bool]] = None,
+        verify_contact_ref_fn: Optional[Callable[[str, str], Tuple[bool, Optional[str]]]] = None,
+        list_verified_contacts_fn: Optional[Callable[[str], List[Dict[str, Any]]]] = None,
         require_session_epoch_support: bool = False,
     ) -> None:
         self._authenticate_bearer = authenticate_bearer_fn
@@ -69,6 +71,8 @@ class CanonicalCustomerIdentityAdapter:
         self._get_lifecycle = get_account_lifecycle_fn
         self._get_session_epoch = get_session_epoch_fn
         self._check_ownership = check_ownership_fn
+        self._verify_contact_ref = verify_contact_ref_fn
+        self._list_verified_contacts = list_verified_contacts_fn
         self._require_session_epoch = require_session_epoch_support
 
     def authenticate_customer_principal(
@@ -134,6 +138,18 @@ class CanonicalCustomerIdentityAdapter:
         cid = _validate_uuid_str(customer_id, "customer_id")
         et = entity_type.value if isinstance(entity_type, EntityType) else str(entity_type)
         return bool(fn(cid, et, entity_id))
+
+    async def verify_contact_ref(
+        self, customer_id: str, contact_ref: str
+    ) -> Tuple[bool, Optional[str]]:
+        fn = _require_callable(self._verify_contact_ref, "CustomerIdentityProvider.verify_contact_ref")
+        cid = _validate_uuid_str(customer_id, "customer_id")
+        return fn(cid, contact_ref)
+
+    async def list_verified_contacts(self, customer_id: str) -> List[Dict[str, Any]]:
+        fn = _require_callable(self._list_verified_contacts, "CustomerIdentityProvider.list_verified_contacts")
+        cid = _validate_uuid_str(customer_id, "customer_id")
+        return list(fn(cid))
 
 
 class CanonicalActorAuthorizationAdapter:
@@ -838,6 +854,39 @@ class CanonicalNotificationDeliveryAdapter:
             "status": "ACCEPTED",
             "provider_message_id": nid,
             "dedupe_key": dedupe_key,
+        }
+
+
+class CanonicalCatalogAttributionAdapter:
+    """Implements CatalogAttributionProvider against canonical product/brand/batch catalog lookups."""
+
+    is_test_only = False
+
+    def __init__(self, *, get_attribution_fn: Optional[Callable[..., Optional[Dict[str, Any]]]] = None) -> None:
+        self._get_attr = get_attribution_fn
+
+    async def get_entity_attribution(
+        self,
+        entity_type: EntityType,
+        entity_id: str,
+        *,
+        partner_id: Optional[str] = None,
+        line_id: Optional[str] = None,
+    ) -> Optional[Dict[str, Any]]:
+        fn = _require_callable(self._get_attr, "CatalogAttributionProvider.get_entity_attribution")
+        res = fn(entity_type.value, entity_id, partner_id=partner_id, line_id=line_id)
+        if res is None:
+            return None
+        return {
+            "brand_id": res.get("brand_id"),
+            "brand_name": res.get("brand_name"),
+            "product_id": res.get("product_id"),
+            "product_name": res.get("product_name"),
+            "sku_id": res.get("sku_id"),
+            "batch_number": res.get("batch_number"),
+            "partner_id": res.get("partner_id") or partner_id,
+            "fulfilment_provider": res.get("fulfilment_provider"),
+            "shipment_id": res.get("shipment_id"),
         }
 
 

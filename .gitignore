@@ -10,3 +10,9 @@ Health-Tribe-App-integration/.dart_tool/
 Health-Tribe-App-integration/build/
 Health-Tribe-App-integration/**/.dart_tool/
 Health-Tribe-App-integration/**/build/
+Handover/**/.dart_tool/
+
+# Node / Web build artifacts and dependencies
+web_admin_customer_support/node_modules/
+web_admin_customer_support/dist/
+web_admin_customer_support/tsconfig.tsbuildinfo

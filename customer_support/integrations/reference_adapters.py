@@ -47,6 +47,27 @@ class InMemoryReferenceIdentityProvider:
             return False, None
         return True, masked
 
+    async def list_verified_contacts(self, customer_id: str) -> List[Dict[str, Any]]:
+        out: List[Dict[str, Any]] = []
+        for (cid, cref), raw_or_masked in sorted(self._contacts.items()):
+            if cid != customer_id:
+                continue
+            digits = "".join(ch for ch in raw_or_masked if ch.isdigit())
+            masked = (
+                ("*" * max(len(digits) - 4, 4)) + digits[-4:]
+                if len(digits) >= 4
+                else "***verified"
+            )
+            out.append(
+                {
+                    "contact_ref": cref,
+                    "contact_masked": masked,
+                    "channel": "VOICE_CALLBACK",
+                    "verified": True,
+                }
+            )
+        return out
+
     def register_token(self, token: str, principal: SupportPrincipal) -> None:
         self._tokens[token] = principal
 
@@ -770,3 +791,62 @@ class InMemoryReferenceDeviceContextBridge:
     ) -> Optional[Dict[str, Any]]:
         rec = self._devices.get((customer_id, device_id))
         return dict(rec) if rec is not None else None
+
+
+class InMemoryReferenceCatalogAttributionProvider:
+    """Test-only authoritative historical Brand/Product/SKU/Batch catalog attribution oracle."""
+
+    is_test_only = True
+
+    def __init__(self, *, allow_test_reference: bool = False) -> None:
+        _assert_test_only(allow_test_reference)
+        self._records: Dict[Tuple[str, str, Optional[str]], Dict[str, Any]] = {}
+
+    def register_attribution(
+        self,
+        entity_type: EntityType,
+        entity_id: str,
+        *,
+        brand_id: Optional[str] = None,
+        brand_name: Optional[str] = None,
+        product_id: Optional[str] = None,
+        product_name: Optional[str] = None,
+        sku_id: Optional[str] = None,
+        batch_number: Optional[str] = None,
+        partner_id: Optional[str] = None,
+        fulfilment_provider: Optional[str] = None,
+        shipment_id: Optional[str] = None,
+        line_id: Optional[str] = None,
+    ) -> None:
+        rec = {
+            "brand_id": brand_id,
+            "brand_name": brand_name,
+            "product_id": product_id,
+            "product_name": product_name,
+            "sku_id": sku_id,
+            "batch_number": batch_number,
+            "partner_id": partner_id,
+            "fulfilment_provider": fulfilment_provider,
+            "shipment_id": shipment_id,
+        }
+        self._records[(entity_type.value, entity_id, line_id)] = rec
+        if line_id is not None and (entity_type.value, entity_id, None) not in self._records:
+            self._records[(entity_type.value, entity_id, None)] = rec
+
+    async def get_entity_attribution(
+        self,
+        entity_type: EntityType,
+        entity_id: str,
+        *,
+        partner_id: Optional[str] = None,
+        line_id: Optional[str] = None,
+    ) -> Optional[Dict[str, Any]]:
+        found = self._records.get((entity_type.value, entity_id, line_id)) or self._records.get(
+            (entity_type.value, entity_id, None)
+        )
+        if found is None:
+            return None
+        out = dict(found)
+        if partner_id and not out.get("partner_id"):
+            out["partner_id"] = partner_id
+        return out

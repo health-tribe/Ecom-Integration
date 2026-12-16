@@ -23,6 +23,8 @@ class HostCareTransport implements CareTransport {
 
   static final List<RegExp> _allowedGetRoutes = [
     RegExp(r'^/api/v1/support/customer/human-channels$'),
+    RegExp(r'^/api/v1/support/customer/contact-references$'),
+    RegExp(r'^/api/v1/support/customer/suppression-summary$'),
     RegExp(r'^/api/v1/support/customer/callbacks$'),
     RegExp('^/api/v1/support/customer/callbacks/$_idPattern\$'),
     RegExp(r'^/api/v1/support/customer/bootstrap$'),

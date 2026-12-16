@@ -272,21 +272,18 @@ class HumanSupportService:
         validate_safe_id(idempotency_key, "idempotency_key")
         norm_contact_ref = validate_canonical_contact_ref(contact_ref)
 
-        # Verify contact ownership & canonical account state
+        # Verify contact ownership & canonical account state strictly fail-closed
         account_ok = await self._identity.verify_entity_ownership(
             verified.actor_id, EntityType.ACCOUNT, verified.actor_id
         )
         if not account_ok:
             raise OwnershipMismatchError("Customer account verification failed")
-        if hasattr(self._identity, "verify_contact_ref"):
-            ok_ref, resolved_mask = await getattr(self._identity, "verify_contact_ref")(
-                verified.actor_id, norm_contact_ref
-            )
-            if not ok_ref:
-                raise EntityNotFoundError("Verified contact reference unavailable")
-            contact_masked = mask_contact_display(resolved_mask or contact_masked_hint or norm_contact_ref)
-        else:
-            contact_masked = mask_contact_display(contact_masked_hint or norm_contact_ref)
+        ok_ref, resolved_mask = await self._identity.verify_contact_ref(
+            verified.actor_id, norm_contact_ref
+        )
+        if not ok_ref:
+            raise EntityNotFoundError("Verified contact reference unavailable")
+        contact_masked = mask_contact_display(resolved_mask or contact_masked_hint or norm_contact_ref)
 
         cb_cfg = await self.repo.get_channel_config(HumanChannelType.CALLBACK_REQUEST.value)
         if cb_cfg is None or not cb_cfg.enabled:
@@ -460,6 +457,16 @@ class HumanSupportService:
         assert cb is not None
         hist = await self.repo.list_callback_history(callback_id)
         return cb, hist
+
+    async def list_customer_verified_contacts(
+        self,
+        principal: Optional[SupportPrincipal],
+        *,
+        expected_session_epoch: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        verified = require_customer(principal, expected_session_epoch=expected_session_epoch)
+        contacts = await self._identity.list_verified_contacts(verified.actor_id)
+        return {"items": contacts, "canonical_verified": True}
 
     async def list_customer_callbacks(
         self, principal: Optional[SupportPrincipal], *, status: Optional[str] = None, limit: int = 50

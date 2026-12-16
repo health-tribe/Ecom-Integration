@@ -112,6 +112,14 @@ CREATE TABLE IF NOT EXISTS ticket_entity_links (
     partner_id TEXT,
     line_id TEXT,
     external_ref TEXT,
+    brand_id TEXT,
+    brand_name TEXT,
+    product_id TEXT,
+    product_name TEXT,
+    sku_id TEXT,
+    batch_number TEXT,
+    fulfilment_provider TEXT,
+    shipment_id TEXT,
     snapshot_json TEXT NOT NULL,
     created_at TEXT NOT NULL
 );
@@ -122,6 +130,12 @@ CREATE INDEX IF NOT EXISTS idx_ticket_entity_links_entity
     ON ticket_entity_links (entity_type, entity_id);
 CREATE INDEX IF NOT EXISTS idx_ticket_entity_links_partner
     ON ticket_entity_links (partner_id, entity_type);
+CREATE INDEX IF NOT EXISTS idx_tel_brand
+    ON ticket_entity_links (brand_id, ticket_id);
+CREATE INDEX IF NOT EXISTS idx_tel_sku
+    ON ticket_entity_links (sku_id, ticket_id);
+CREATE INDEX IF NOT EXISTS idx_tel_product
+    ON ticket_entity_links (product_id, ticket_id);
 
 CREATE TABLE IF NOT EXISTS ticket_messages (
     id TEXT PRIMARY KEY,
@@ -256,12 +270,41 @@ class SQLiteReferenceTicketRepository:
             self._memory_conn.row_factory = sqlite3.Row
             self._memory_conn.execute("PRAGMA foreign_keys = ON")
             self._memory_conn.executescript(PHASE1A_SQLITE_SCHEMA)
+            self._ensure_entity_link_attribution_columns(self._memory_conn)
             self._memory_conn.commit()
         else:
             with closing(self._connect()) as conn:
                 conn.executescript(PHASE1A_SQLITE_SCHEMA)
+                self._ensure_entity_link_attribution_columns(conn)
                 conn.commit()
             os.chmod(self.db_path, 0o600)
+
+    @staticmethod
+    def _ensure_entity_link_attribution_columns(conn: sqlite3.Connection) -> None:
+        existing = {
+            r[1] for r in conn.execute("PRAGMA table_info(ticket_entity_links)").fetchall()
+        }
+        for col in (
+            "brand_id",
+            "brand_name",
+            "product_id",
+            "product_name",
+            "sku_id",
+            "batch_number",
+            "fulfilment_provider",
+            "shipment_id",
+        ):
+            if col not in existing:
+                conn.execute(f"ALTER TABLE ticket_entity_links ADD COLUMN {col} TEXT")
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_tel_brand ON ticket_entity_links (brand_id, ticket_id)"
+        )
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_tel_sku ON ticket_entity_links (sku_id, ticket_id)"
+        )
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_tel_product ON ticket_entity_links (product_id, ticket_id)"
+        )
 
     def _connect(self) -> sqlite3.Connection:
         if self._memory_conn is not None:
@@ -387,6 +430,7 @@ class SQLiteReferenceTicketRepository:
         audit_entry: AuditLogEntry,
         outbox_payload: Dict[str, Any],
         lease_guard: Optional[Tuple[str, int]] = None,
+        staged_now_utc: Optional[str] = None,
     ) -> Tuple[Ticket, bool]:
         conn = self._connect()
         try:
@@ -457,12 +501,16 @@ class SQLiteReferenceTicketRepository:
                 ),
             )
             for link in request.entity_links:
+                snap = dict(link.snapshot or {})
                 conn.execute(
                     """
                     INSERT INTO ticket_entity_links (
                         id, ticket_id, entity_type, entity_id,
-                        partner_id, line_id, external_ref, snapshot_json, created_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        partner_id, line_id, external_ref,
+                        brand_id, brand_name, product_id, product_name,
+                        sku_id, batch_number, fulfilment_provider, shipment_id,
+                        snapshot_json, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         str(uuid.uuid4()),
@@ -472,7 +520,15 @@ class SQLiteReferenceTicketRepository:
                         link.partner_id,
                         link.line_id,
                         link.external_ref,
-                        json.dumps(link.snapshot, sort_keys=True, allow_nan=False),
+                        snap.get("brand_id"),
+                        snap.get("brand_name"),
+                        snap.get("product_id"),
+                        snap.get("product_name"),
+                        snap.get("sku_id"),
+                        snap.get("batch_number"),
+                        snap.get("fulfilment_provider"),
+                        snap.get("shipment_id"),
+                        json.dumps(snap, sort_keys=True, allow_nan=False),
                         now,
                     ),
                 )
@@ -499,7 +555,8 @@ class SQLiteReferenceTicketRepository:
                         if sr["intended_ticket_id"] is not None and sr["intended_ticket_id"] != ticket_id:
                             conn.rollback()
                             raise ConcurrencyConflictError("Staged attachment already reserved for another ticket")
-                        if sr["expires_at"] < now and sr["promoted_ticket_id"] is None:
+                        staged_now = staged_now_utc or now
+                        if sr["expires_at"] < staged_now and sr["promoted_ticket_id"] is None:
                             conn.rollback()
                             raise ConcurrencyConflictError(f"Staged attachment '{sid}' expired before ticket creation")
                         conn.execute(
@@ -511,7 +568,7 @@ class SQLiteReferenceTicketRepository:
                                    next_promotion_attempt_at = COALESCE(next_promotion_attempt_at, ?)
                              WHERE id = ?
                             """,
-                            (ticket_id, now, sid),
+                            (ticket_id, staged_now, sid),
                         )
             conn.execute(
                 """
@@ -899,28 +956,49 @@ class SQLiteReferenceTicketRepository:
                 (ticket_id, link.entity_type.value, link.entity_id, link.line_id),
             ).fetchone()
             if existing_link is not None:
+                snap = dict(link.snapshot or {})
                 conn.execute(
                     """
                     UPDATE ticket_entity_links
                     SET partner_id = COALESCE(partner_id, ?),
                         external_ref = COALESCE(?, external_ref),
+                        brand_id = COALESCE(brand_id, ?),
+                        brand_name = COALESCE(brand_name, ?),
+                        product_id = COALESCE(product_id, ?),
+                        product_name = COALESCE(product_name, ?),
+                        sku_id = COALESCE(sku_id, ?),
+                        batch_number = COALESCE(batch_number, ?),
+                        fulfilment_provider = COALESCE(fulfilment_provider, ?),
+                        shipment_id = COALESCE(shipment_id, ?),
                         snapshot_json = ?
                     WHERE id = ?
                     """,
                     (
                         link.partner_id,
                         link.external_ref,
-                        json.dumps(link.snapshot, sort_keys=True),
+                        snap.get("brand_id"),
+                        snap.get("brand_name"),
+                        snap.get("product_id"),
+                        snap.get("product_name"),
+                        snap.get("sku_id"),
+                        snap.get("batch_number"),
+                        snap.get("fulfilment_provider"),
+                        snap.get("shipment_id"),
+                        json.dumps(snap, sort_keys=True),
                         existing_link["id"],
                     ),
                 )
             else:
+                snap = dict(link.snapshot or {})
                 conn.execute(
                     """
                     INSERT INTO ticket_entity_links (
                         id, ticket_id, entity_type, entity_id,
-                        partner_id, line_id, external_ref, snapshot_json, created_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        partner_id, line_id, external_ref,
+                        brand_id, brand_name, product_id, product_name,
+                        sku_id, batch_number, fulfilment_provider, shipment_id,
+                        snapshot_json, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         str(uuid.uuid4()),
@@ -930,7 +1008,15 @@ class SQLiteReferenceTicketRepository:
                         link.partner_id,
                         link.line_id,
                         link.external_ref,
-                        json.dumps(link.snapshot, sort_keys=True),
+                        snap.get("brand_id"),
+                        snap.get("brand_name"),
+                        snap.get("product_id"),
+                        snap.get("product_name"),
+                        snap.get("sku_id"),
+                        snap.get("batch_number"),
+                        snap.get("fulfilment_provider"),
+                        snap.get("shipment_id"),
+                        json.dumps(snap, sort_keys=True),
                         now,
                     ),
                 )

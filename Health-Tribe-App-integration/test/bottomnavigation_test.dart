@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
+import 'package:health_tribe_app/core/network/dio_client.dart';
 import 'package:health_tribe_app/features/nutrition/presentation/screens/full_camera_screen.dart';
 import 'package:health_tribe_app/features/health_vitals/presentation/screens/klik_insight_page.dart';
 import 'package:health_tribe_app/app/scaffold/bottomnavigation.dart';
@@ -20,6 +21,7 @@ void main() {
   setUpAll(() async {
     tempDir = await Directory.systemTemp.createTemp('hive_bottom_nav_test_');
     Hive.init(tempDir.path);
+    DioClient.instance.init();
   });
 
   tearDownAll(() async {

@@ -5,6 +5,7 @@ from typing import Any, Callable, Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
 from customer_support.api.phase1b_router import register_phase1b_routes
+from customer_support.api.admin_ops_router import register_admin_ops_routes
 from customer_support.api.phase2a_router import register_phase2a_routes
 from customer_support.api.phase2b_router import register_phase2b_routes
 from customer_support.api.phase2c_router import register_phase2c_routes
@@ -78,6 +79,14 @@ def _admin_view(ticket: Ticket) -> Dict[str, Any]:
                 "entity_id": link.entity_id,
                 "partner_id": link.partner_id,
                 "line_id": link.line_id,
+                "brand_id": (link.snapshot or {}).get("brand_id"),
+                "brand_name": (link.snapshot or {}).get("brand_name"),
+                "product_id": (link.snapshot or {}).get("product_id"),
+                "product_name": (link.snapshot or {}).get("product_name"),
+                "sku_id": (link.snapshot or {}).get("sku_id"),
+                "batch_number": (link.snapshot or {}).get("batch_number"),
+                "fulfilment_provider": (link.snapshot or {}).get("fulfilment_provider"),
+                "shipment_id": (link.snapshot or {}).get("shipment_id"),
             }
             for link in ticket.entity_links
         ],
@@ -110,6 +119,7 @@ def create_support_router(
     reporting_service: Any = None,
     chat_service: Any = None,
     human_support_service: Any = None,
+    admin_ops_service: Any = None,
     require_sla: Optional[bool] = None,
 ) -> APIRouter:
     """Mount Customer Support endpoints under /api/v1/support with fail-closed auth."""
@@ -171,6 +181,8 @@ def create_support_router(
             ("reporting_service.repo", getattr(reporting_service, "repo", None)),
             ("chat_service.repo", getattr(chat_service, "repo", None)),
             ("human_support_service.repo", getattr(human_support_service, "repo", None)),
+            ("admin_ops_service.repo", getattr(admin_ops_service, "repo", None)),
+            ("ticket_service.catalog_attribution", getattr(ticket_service, "catalog_attribution", None)),
         ):
             if dep is not None and getattr(dep, "is_test_only", False) is True:
                 raise ReferenceAdapterMisuseError(
@@ -217,6 +229,44 @@ def create_support_router(
             )
             ticket, _created = await ticket_service.create_ticket(principal, req)
             return await ticket_service.get_customer_ticket(principal, ticket.id)
+        except SupportError as exc:
+            raise _to_http_exception(exc) from None
+
+    @router.get("/customer/suppression-summary")
+    async def get_customer_suppression_summary(
+        response: Response,
+        entity_id: Optional[str] = Query(None),
+        freshness_ttl_seconds: int = Query(900, ge=60, le=3600),
+        principal: SupportPrincipal = Depends(principal_dependency),
+    ) -> Dict[str, Any]:
+        response.headers["Cache-Control"] = "no-store"
+        try:
+            if entity_id is not None:
+                validate_safe_id(entity_id, "entity_id")
+            return await ticket_service.get_customer_suppression_summary(
+                principal,
+                entity_id=entity_id,
+                freshness_ttl_seconds=freshness_ttl_seconds,
+                resolution_repository=getattr(resolution_service, "repo", None),
+            )
+        except SupportError as exc:
+            raise _to_http_exception(exc) from None
+
+    @router.get("/admin/customers/{customer_id}/erasure-hold")
+    async def get_admin_customer_erasure_hold(
+        customer_id: str,
+        response: Response,
+        principal: SupportPrincipal = Depends(principal_dependency),
+    ) -> Dict[str, Any]:
+        response.headers["Cache-Control"] = "no-store"
+        try:
+            validate_safe_id(customer_id, "customer_id")
+            return await ticket_service.get_customer_erasure_hold_status(
+                principal,
+                customer_id=customer_id,
+                evidence_repository=getattr(evidence_service, "repo", None),
+                resolution_repository=getattr(resolution_service, "repo", None),
+            )
         except SupportError as exc:
             raise _to_http_exception(exc) from None
 
@@ -541,6 +591,13 @@ def create_support_router(
         human_support_service=human_support_service,
     )
 
+    if admin_ops_service is not None:
+        register_admin_ops_routes(
+            router,
+            principal_dependency=principal_dependency,
+            admin_ops_service=admin_ops_service,
+        )
+
     return router
 
 
@@ -570,6 +627,7 @@ def create_production_support_router(
     reporting_service: Any = None,
     chat_service: Any = None,
     human_support_service: Any = None,
+    admin_ops_service: Any = None,
 ) -> APIRouter:
     """Strict production composition entrypoint enforcing fail-closed auth & mandatory SLA wiring."""
     if principal_dependency is deny_access:
@@ -599,5 +657,6 @@ def create_production_support_router(
         reporting_service=reporting_service,
         chat_service=chat_service,
         human_support_service=human_support_service,
+        admin_ops_service=admin_ops_service,
         require_sla=True,
     )

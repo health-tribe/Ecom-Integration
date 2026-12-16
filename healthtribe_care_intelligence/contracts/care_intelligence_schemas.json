@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Health Tribe Care Intelligence V1.0 Candidate Output & Backend Mapping Contract",
+  "schema_version": "1.0",
+  "backend_alignment": {
+    "chat_message_submit_field": "ChatMessageSubmitBody.ml_kit_candidates",
+    "ticket_create_metadata_field": "CustomerTicketCreateBody.metadata.care_intelligence_hints",
+    "allowlisted_handlers": [
+      "order.status",
+      "shipment.status",
+      "order.cancel_eligibility",
+      "order.cancel_request",
+      "order.partial_cancel_review",
+      "order.return_or_replacement_review",
+      "refund.status",
+      "payment.status",
+      "wallet.status",
+      "wallet.credit_review",
+      "challenge.progress",
+      "activity.sync_status",
+      "diagnostics.status",
+      "device.status",
+      "ticket.status",
+      "complaint.create_confirmed",
+      "safety.immediate_escalate"
+    ],
+    "domain_categories": [
+      "COMMERCE",
+      "DELIVERY",
+      "PRODUCT",
+      "FOOD_SAFETY",
+      "CANCELLATION",
+      "REFUNDS",
+      "PAYMENTS",
+      "REWARDS",
+      "WALLET",
+      "CHALLENGES",
+      "DIAGNOSTICS",
+      "DEVICES",
+      "ACCOUNT",
+      "TECHNICAL",
+      "GENERAL"
+    ]
+  },
+  "analysis_statuses": [
+    "SUCCESS",
+    "PARTIAL_RESULT",
+    "LOW_CONFIDENCE",
+    "AMBIGUOUS",
+    "UNSUPPORTED_INPUT",
+    "MODEL_UNAVAILABLE",
+    "PERMISSION_DENIED",
+    "CANCELLED",
+    "TIMEOUT",
+    "ERROR"
+  ],
+  "required_candidate_fields": [
+    "schema_version",
+    "job_id",
+    "status",
+    "session_epoch",
+    "customer_confirmed",
+    "safety_hint",
+    "degraded_capabilities"
+  ]
+}

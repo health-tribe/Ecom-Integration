@@ -478,7 +478,7 @@ class OfficialChallengeRewardRule {
         : ((defaultSilverPerGold != null && defaultSilverPerGold > 0)
               ? defaultSilverPerGold
               : null);
-    final ratio = effectiveSpg ?? 100;
+    final ratio = effectiveSpg ?? 1000;
     final hasExplicit =
         json.containsKey('gold_amount') || json.containsKey('silver_amount');
     final gold = _parseInt(json['gold_amount'], fallback: coinsSilver ~/ ratio);
@@ -596,7 +596,8 @@ class OfficialChallengeRewards {
       isRewardEnabled && (upcomingRewards.isNotEmpty || earnedClaims.isNotEmpty);
 
   /// Single concise backend-authoritative reward summary line using backend
-  /// `silver_per_gold` when present (fallback 100 only for legacy unannotated payloads).
+  /// `silver_per_gold` when present (defaults to canonical 1000:1 when omitted;
+  /// explicit historical ratios like 100:1 on stored records remain preserved).
   String? get summaryLine {
     if (!isRewardEnabled) return null;
     if (totalEarnedSilver > 0 || totalEarnedXp > 0) {
@@ -683,13 +684,14 @@ String _formatExplicitParts({
 }
 
 /// Formats backend Silver & XP using the authoritative backend [silverPerGold] ratio
-/// when available (preserving legacy 100:1 fallback when omitted). XP is non-spendable.
+/// when available (defaults to canonical 1000:1 when omitted; historical annotated ratios
+/// remain preserved). XP is non-spendable.
 String formatUcgeReward({
   required int totalSilver,
   required int xp,
   int? silverPerGold,
 }) {
-  final ratio = (silverPerGold != null && silverPerGold > 0) ? silverPerGold : 100;
+  final ratio = (silverPerGold != null && silverPerGold > 0) ? silverPerGold : 1000;
   final gold = totalSilver > 0 ? (totalSilver ~/ ratio) : 0;
   final silver = totalSilver > 0 ? (totalSilver % ratio) : 0;
   return _formatExplicitParts(gold: gold, silver: silver, xp: xp);

@@ -4,6 +4,8 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:healthtribe_engagement/healthtribe_engagement.dart';
+import 'package:health_tribe_app/core/services/engagement/host_support_suppression_adapter.dart';
 import 'package:health_tribe_app/features/customer_support/data/api_care_repository.dart';
 import 'package:health_tribe_app/features/customer_support/data/care_repository.dart';
 import 'package:health_tribe_app/features/customer_support/data/host_care_adapters.dart';
@@ -369,6 +371,38 @@ void main() {
           }),
         );
       }
+    },
+  );
+
+  test(
+    'CARE-E2E-10: verified contact references & live engagement suppression summary binding',
+    () async {
+      final scope1 = CareScope('cust-demo-1', 1);
+      final transport1 = ScopedCareTransport(
+        HostCareTransport(makeAuthDio('cust-token-1')),
+        scope1,
+        () => scope1,
+      );
+      final contacts =
+          (await transport1.get('/api/v1/support/customer/contact-references'))!
+              as Map<String, dynamic>;
+      expect(contacts['canonical_verified'], isTrue);
+      final items = contacts['items'] as List;
+      expect(items, isNotEmpty);
+
+      final supAdapter1 = HostSupportSuppressionAdapter.fromSupportDio(
+        makeAuthDio('cust-token-1'),
+        currentAccountProvider: () => 'cust-demo-1',
+      );
+      final snap1 = await supAdapter1.evaluate('cust-demo-1');
+      expect(snap1.status, SupportStatus.unresolvedComplaint);
+
+      final supAdapter2 = HostSupportSuppressionAdapter.fromSupportDio(
+        makeAuthDio('cust-token-2'),
+        currentAccountProvider: () => 'cust-demo-2',
+      );
+      final snap2 = await supAdapter2.evaluate('cust-demo-2');
+      expect(snap2.status, SupportStatus.clear);
     },
   );
 }

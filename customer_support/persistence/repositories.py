@@ -29,6 +29,7 @@ class TicketRepository(Protocol):
         audit_entry: AuditLogEntry,
         outbox_payload: Dict[str, Any],
         lease_guard: Optional[Tuple[str, int]] = None,
+        staged_now_utc: Optional[str] = None,
     ) -> Tuple[Ticket, bool]:
         ...
 

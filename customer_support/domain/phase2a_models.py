@@ -16,6 +16,12 @@ class OrderLineContext:
     refundable_quantity: int
     returnable_quantity: int
     fulfilment_status: str
+    brand_id: Optional[str] = None
+    brand_name: Optional[str] = None
+    product_id: Optional[str] = None
+    product_name: Optional[str] = None
+    batch_number: Optional[str] = None
+    fulfilment_provider: Optional[str] = None
 
 
 @dataclass(frozen=True)

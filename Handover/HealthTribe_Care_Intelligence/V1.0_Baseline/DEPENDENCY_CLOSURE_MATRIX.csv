@@ -1,0 +1,12 @@
+Package,Resolved Version (Package & Example),Host Version (Health-Tribe-App-integration),License / Source,iOS Pod Resolved (example/ios/Podfile.lock),Compatibility Status
+flutter,3.44.6 (sdk),3.44.6 (sdk),BSD-3-Clause,Flutter.xcframework,MATCH
+google_mlkit_commons,0.8.1,0.8.1,MIT (pub.dev),google_mlkit_commons (0.8.1),EXACT_MATCH
+google_mlkit_language_id,0.11.1,New (proposed),MIT (pub.dev),GoogleMLKit/LanguageID (6.0.0) / MLKitLanguageID (6.0.0),COMPATIBLE
+google_mlkit_text_recognition,0.13.1,New (proposed),MIT (pub.dev),GoogleMLKit/TextRecognition (6.0.0) + TextRecognitionDevanagari (6.0.0),COMPATIBLE
+google_mlkit_barcode_scanning,0.12.1,New (proposed),MIT (pub.dev),GoogleMLKit/BarcodeScanning (6.0.0) / MLKitBarcodeScanning (5.0.0),COMPATIBLE
+google_mlkit_pose_detection,0.12.1 (example co-test),0.12.1,MIT (pub.dev),GoogleMLKit/PoseDetection (6.0.0),EXACT_MATCH
+google_mlkit_object_detection,0.13.1 (example co-test),0.13.1,MIT (pub.dev),GoogleMLKit/ObjectDetection (6.0.0),EXACT_MATCH
+google_mlkit_image_labeling,0.12.1 (example co-test),0.12.1,MIT (pub.dev),GoogleMLKit/ImageLabeling (6.0.0),EXACT_MATCH
+image,4.13.1 (^4.3.0),4.8.0 (^4.3.0),Apache-2.0 (pub.dev),Pure Dart,COMPATIBLE
+crypto,3.0.8 (^3.0.3),3.0.7 (^3.0.3),BSD-3-Clause (pub.dev),Pure Dart,COMPATIBLE
+path,1.9.1,1.9.1,BSD-3-Clause (pub.dev),Pure Dart,EXACT_MATCH

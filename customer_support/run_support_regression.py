@@ -37,6 +37,9 @@ SAFE_SUPPORT_TESTS = [
     "customer_support/tests/test_human_channels_and_callbacks.py",
     "customer_support/tests/test_stage5_end_to_end_matrix.py",
     "customer_support/tests/test_stage5_individual_scenarios.py",
+    "customer_support/tests/test_final_engineering_closures.py",
+    "customer_support/tests/test_admin_extensions_acceptance.py",
+    "customer_support/tests/test_admin_export_security_hardening.py",
 ]
 
 if __name__ == "__main__":

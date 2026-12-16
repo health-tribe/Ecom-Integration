@@ -1,5 +1,6 @@
 """Phase 1A core TicketService enforcing ownership, policy pinning, RBAC, and safety."""
 from dataclasses import replace
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 import os
 from typing import Any, Dict, List, Optional, Tuple
@@ -36,15 +37,18 @@ from customer_support.domain.models import (
     SupportPrincipal,
     Ticket,
     TicketCreateRequest,
+    TicketEntityLink,
     TicketMessage,
     TicketStatusHistoryEntry,
     canonical_json_hash,
     validate_money_string,
 )
 from customer_support.integrations.contracts import (
+    CatalogAttributionProvider,
     CustomerIdentityProvider,
     FailClosedIdentityProvider,
     FailClosedPolicyVersionProvider,
+    OrderContextProvider,
     PolicyVersionProvider,
 )
 from customer_support.middleware.audit import build_audit_entry, utc_now_iso
@@ -86,6 +90,8 @@ class TicketService:
         sla_engine: Any = None,
         phase3a_repo: Any = None,
         evidence_service: Any = None,
+        catalog_attribution_provider: Optional[CatalogAttributionProvider] = None,
+        order_provider: Optional[OrderContextProvider] = None,
         require_sla: Optional[bool] = None,
     ) -> None:
         in_prod = _is_staging_or_prod_env()
@@ -126,6 +132,8 @@ class TicketService:
         self.sla_engine = sla_engine
         self.phase3a_repo = phase3a_repo
         self.evidence_service = evidence_service
+        self.catalog_attribution = catalog_attribution_provider
+        self.order_provider = order_provider
 
     async def create_ticket(
         self,
@@ -209,6 +217,84 @@ class TicketService:
         payload_hash = effective_request.payload_hash()
         now = utc_now_iso()
 
+        # Enrich links with authoritative historical Brand / Product / SKU / Batch attribution
+        # strictly via trusted catalog/order providers (never inferred from complaint descriptions).
+        if self.catalog_attribution is not None or self.order_provider is not None:
+            enriched: List[TicketEntityLink] = []
+            for lnk in effective_request.entity_links:
+                snap = dict(lnk.snapshot or {})
+                resolved_partner = lnk.partner_id
+                if self.catalog_attribution is not None:
+                    try:
+                        cat_attr = await self.catalog_attribution.get_entity_attribution(
+                            lnk.entity_type,
+                            lnk.entity_id,
+                            partner_id=resolved_partner,
+                            line_id=lnk.line_id,
+                        )
+                        if cat_attr:
+                            for k in (
+                                "brand_id",
+                                "brand_name",
+                                "product_id",
+                                "product_name",
+                                "sku_id",
+                                "batch_number",
+                                "fulfilment_provider",
+                                "shipment_id",
+                            ):
+                                if cat_attr.get(k) and not snap.get(k):
+                                    snap[k] = cat_attr[k]
+                            if not resolved_partner and cat_attr.get("partner_id"):
+                                resolved_partner = str(cat_attr["partner_id"])
+                    except Exception:
+                        pass
+                if self.order_provider is not None and lnk.entity_type == EntityType.ORDER:
+                    try:
+                        order_data = await self.order_provider.get_customer_order(
+                            effective_request.customer_id, lnk.entity_id
+                        )
+                        if order_data:
+                            lines = list(order_data.get("lines") or [])
+                            chosen = None
+                            if lnk.line_id:
+                                chosen = next(
+                                    (li for li in lines if str(li.get("line_id")) == lnk.line_id),
+                                    None,
+                                )
+                            elif len(lines) == 1:
+                                chosen = lines[0]
+                            if chosen:
+                                for k in (
+                                    "brand_id",
+                                    "brand_name",
+                                    "product_id",
+                                    "product_name",
+                                    "sku_id",
+                                    "batch_number",
+                                    "fulfilment_provider",
+                                ):
+                                    val = chosen.get(k) or (chosen.get("sku") if k == "sku_id" else None)
+                                    if val and not snap.get(k):
+                                        snap[k] = val
+                                if not resolved_partner and chosen.get("partner_id"):
+                                    resolved_partner = str(chosen["partner_id"])
+                            if not resolved_partner and order_data.get("partner_id"):
+                                resolved_partner = str(order_data["partner_id"])
+                    except Exception:
+                        pass
+                enriched.append(
+                    TicketEntityLink(
+                        entity_type=lnk.entity_type,
+                        entity_id=lnk.entity_id,
+                        partner_id=resolved_partner,
+                        line_id=lnk.line_id,
+                        external_ref=lnk.external_ref,
+                        snapshot=snap,
+                    )
+                )
+            effective_request = replace(effective_request, entity_links=tuple(enriched))
+
         audit_entry = build_audit_entry(
             principal=verified,
             action="TICKET_CREATED",
@@ -252,6 +338,11 @@ class TicketService:
         if staged_ids and self.evidence_service is not None and verified.role == SupportRole.CUSTOMER:
             await self.evidence_service.prevalidate_staged_ids(verified, staged_ids=staged_ids)
 
+        staged_now_utc = (
+            self.evidence_service.clock().strftime("%Y-%m-%dT%H:%M:%SZ")
+            if self.evidence_service is not None and getattr(self.evidence_service, "clock", None) is not None
+            else None
+        )
         ticket, created = await self.repository.create_ticket(
             effective_request,
             policy_ref,
@@ -264,6 +355,7 @@ class TicketService:
             actor_role=verified.role.value,
             audit_entry=audit_entry,
             outbox_payload=outbox_payload,
+            staged_now_utc=staged_now_utc,
         )
         if staged_ids and self.evidence_service is not None and verified.role == SupportRole.CUSTOMER:
             try:
@@ -276,7 +368,8 @@ class TicketService:
                 repo = getattr(self.evidence_service, "repo", None)
                 if repo is not None:
                     from datetime import datetime, timedelta, timezone
-                    now_dt = datetime.now(timezone.utc)
+                    clk = getattr(self.evidence_service, "clock", None)
+                    now_dt = clk() if callable(clk) else datetime.now(timezone.utc)
                     next_try = (now_dt + timedelta(seconds=15)).strftime("%Y-%m-%dT%H:%M:%SZ")
                     for sid in staged_ids:
                         try:
@@ -394,6 +487,159 @@ class TicketService:
             }
             for t in rows
         ]
+
+    async def get_customer_suppression_summary(
+        self,
+        principal: Optional[SupportPrincipal],
+        *,
+        entity_id: Optional[str] = None,
+        freshness_ttl_seconds: int = 900,
+        resolution_repository: Any = None,
+        expected_session_epoch: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Minimal privacy-safe suppression summary for Engagement (zero raw text, clinical, or amount data)."""
+        customer = require_customer(principal, expected_session_epoch=expected_session_epoch)
+        tickets = await self.repository.list_customer_tickets(
+            customer.actor_id, limit=200, offset=0
+        )
+        terminal = {
+            TicketStatus.CLOSED.value,
+            TicketStatus.RESOLVED.value,
+        }
+        pending_fin = {
+            ExecutionState.PROPOSED.value,
+            ExecutionState.DISPATCHING.value,
+            ExecutionState.SUBMITTED.value,
+            ExecutionState.UNCERTAIN.value,
+            FinancialState.PENDING.value,
+            FinancialState.RECONCILE_REQUIRED.value,
+        }
+        has_safety = False
+        has_payment_dispute = False
+        has_pending_refund = False
+        items: List[Dict[str, Any]] = []
+        target_entity = entity_id.strip() if entity_id else None
+
+        for t in tickets:
+            linked_ids = [lnk.entity_id for lnk in t.entity_links if lnk.entity_id]
+            if target_entity and target_entity not in linked_ids:
+                continue
+            status_val = t.status.value
+            fin_status: Optional[str] = None
+            is_open = status_val not in terminal
+            if resolution_repository is not None and hasattr(resolution_repository, "list_ticket_actions"):
+                action_pairs = await resolution_repository.list_ticket_actions(t.id)
+                for act, _approvals in action_pairs:
+                    ex_val = getattr(getattr(act, "execution_state", None), "value", str(getattr(act, "execution_state", "")))
+                    ap_val = getattr(getattr(act, "approval_state", None), "value", str(getattr(act, "approval_state", "")))
+                    act_type = getattr(getattr(act, "action_type", None), "value", str(getattr(act, "action_type", "")))
+                    if ex_val in pending_fin or ap_val in {ApprovalState.PENDING.value, ApprovalState.APPROVED.value}:
+                        fin_status = ex_val or ap_val
+                        if "REFUND" in act_type:
+                            has_pending_refund = True
+                        else:
+                            has_payment_dispute = True
+            if not is_open and fin_status is None:
+                continue
+            dom_val = t.domain_category.value
+            prio_val = t.priority.value
+            if dom_val == "FOOD_SAFETY" or prio_val == Priority.P0.value:
+                has_safety = True
+            if dom_val in {"PAYMENTS", "PAYMENT", "REFUND"}:
+                has_payment_dispute = True
+            items.append(
+                {
+                    "id": t.id,
+                    "status": status_val,
+                    "domain": dom_val,
+                    "priority": prio_val,
+                    "financial_status": fin_status,
+                    "entity_ids": linked_ids,
+                    "updated_at": t.updated_at,
+                }
+            )
+
+        now_dt = datetime.now(timezone.utc)
+        expires_dt = now_dt + timedelta(seconds=max(60, min(freshness_ttl_seconds, 3600)))
+        unresolved = len(items) > 0
+        return {
+            "customer_id": customer.actor_id,
+            "suppression_status": "UNRESOLVED_COMPLAINT" if unresolved else "CLEAR",
+            "has_unresolved_complaint": unresolved,
+            "has_safety_escalation": has_safety,
+            "has_pending_payment_dispute": has_payment_dispute,
+            "has_pending_refund": has_pending_refund,
+            "active_ticket_count": len(items),
+            "items": items,
+            "generated_at": now_dt.isoformat(),
+            "expires_at": expires_dt.isoformat(),
+            "freshness_ttl_seconds": max(60, min(freshness_ttl_seconds, 3600)),
+        }
+
+    async def get_customer_erasure_hold_status(
+        self,
+        principal: Optional[SupportPrincipal],
+        customer_id: str,
+        *,
+        evidence_repository: Any = None,
+        resolution_repository: Any = None,
+    ) -> Dict[str, Any]:
+        """DPDP GAP-08 erasure hold check separating active legal/safety/dispute records from deletion."""
+        if principal is None or principal.role not in {
+            SupportRole.COMPLIANCE_OFFICER,
+            SupportRole.OPERATIONS_ADMIN,
+            SupportRole.FINANCE_ADMIN,
+            SupportRole.SUPER_ADMIN,
+        }:
+            raise AuthorizationDeniedError(
+                "Compliance, Finance, Operations, or SuperAdmin role is required for erasure hold inspection"
+            )
+        tickets = await self.repository.list_customer_tickets(customer_id, limit=500, offset=0)
+        terminal = {
+            TicketStatus.CLOSED.value,
+            TicketStatus.RESOLVED.value,
+        }
+        hold_reasons: List[str] = []
+        held_ticket_ids: List[str] = []
+        held_attachment_ids: List[str] = []
+        for t in tickets:
+            is_safety = t.domain_category.value == "FOOD_SAFETY" or t.priority == Priority.P0
+            is_open = t.status.value not in terminal
+            if is_open:
+                held_ticket_ids.append(t.id)
+                hold_reasons.append("OPEN_SAFETY_ESCALATION" if is_safety else "OPEN_SUPPORT_DISPUTE")
+            elif is_safety:
+                held_ticket_ids.append(t.id)
+                hold_reasons.append("SAFETY_COMPLIANCE_RETENTION")
+            if evidence_repository is not None and hasattr(evidence_repository, "list_ticket_attachments"):
+                atts = await evidence_repository.list_ticket_attachments(t.id)
+                for att in atts:
+                    if getattr(att, "legal_hold", False):
+                        held_attachment_ids.append(att.id)
+                        hold_reasons.append("EVIDENCE_LEGAL_HOLD")
+            if resolution_repository is not None and hasattr(resolution_repository, "list_ticket_actions"):
+                action_pairs = await resolution_repository.list_ticket_actions(t.id)
+                for act, _approvals in action_pairs:
+                    ex_val = getattr(getattr(act, "execution_state", None), "value", "")
+                    if ex_val in {
+                        ExecutionState.DISPATCHING.value,
+                        ExecutionState.SUBMITTED.value,
+                        ExecutionState.UNCERTAIN.value,
+                    }:
+                        held_ticket_ids.append(t.id)
+                        hold_reasons.append("PENDING_FINANCIAL_RECONCILIATION")
+
+        unique_reasons = sorted(set(hold_reasons))
+        hold_active = bool(unique_reasons)
+        return {
+            "customer_id": customer_id,
+            "erasure_decision": "RETAIN_IF_HOLD" if hold_active else "ELIGIBLE",
+            "legal_hold_active": hold_active,
+            "hold_reasons": unique_reasons,
+            "held_ticket_ids": sorted(set(held_ticket_ids)),
+            "held_attachment_ids": sorted(set(held_attachment_ids)),
+            "checked_at": utc_now_iso(),
+        }
 
     async def get_admin_ticket(
         self,

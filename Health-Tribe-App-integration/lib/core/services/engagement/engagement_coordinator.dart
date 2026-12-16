@@ -786,6 +786,81 @@ class EngagementCoordinator {
     }
   }
 
+  /// Revalidates Customer Support suppression state and immediately cancels active
+  /// promotional interventions when an unresolved complaint becomes active (ENG-07).
+  Future<SupportSuppressionSnapshot?> refreshSupportSuppression({
+    String? entityId,
+    String? expectedAccountId,
+  }) async {
+    try {
+      if (!_initialized) await initializeAsync();
+      final account = EngagementIdentity.normalizeCanonicalProfileId(
+        expectedAccountId ?? _activeAccountId,
+      );
+      if (account == null ||
+          account != _activeAccountId ||
+          !isEnabledForAccount(account) ||
+          _supportSuppression == null) {
+        return null;
+      }
+      final epoch = _sessionEpoch;
+      return await _enqueue(() async {
+        if (_sessionEpoch != epoch ||
+            _activeAccountId != account ||
+            !isEnabledForAccount(account)) {
+          return null;
+        }
+        await _ensureActivatedLocked(account);
+        final snap = await _supportSuppression!.evaluate(
+          account,
+          entityId: entityId,
+          allowCached: false,
+        );
+        if (_sessionEpoch != epoch || _activeAccountId != account) return null;
+        final now = _clock().toUtc();
+        if (snap.status == SupportStatus.unresolvedComplaint) {
+          // Immediately push suppressed commerce & wallet snapshots and tick to cancel active promo nudges.
+          await _service.refresh(
+            DomainSnapshots(
+              commerce: Snapshot<CommerceSnapshot>(
+                account,
+                now,
+                const CommerceSnapshot(
+                  unresolvedSupport: true,
+                  supportStatus: SupportStatus.unresolvedComplaint,
+                ),
+              ),
+              wallet: Snapshot<WalletSnapshot>(
+                account,
+                now,
+                const WalletSnapshot(redeemable: false),
+              ),
+            ),
+          );
+          await _service.tick();
+        } else if (snap.status == SupportStatus.clear) {
+          await _service.refresh(
+            DomainSnapshots(
+              commerce: Snapshot<CommerceSnapshot>(
+                account,
+                now,
+                const CommerceSnapshot(
+                  unresolvedSupport: false,
+                  supportStatus: SupportStatus.clear,
+                ),
+              ),
+            ),
+          );
+          await _service.tick();
+        }
+        return snap;
+      });
+    } catch (error, stack) {
+      _recordError('refreshSupportSuppression', error, stack);
+      return null;
+    }
+  }
+
   /// Handles notification taps queued by `NotificationActionCoordinator`.
   ///
   /// Enforces:

@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:healthtribe_engagement/healthtribe_engagement.dart';
 import 'package:health_tribe_app/core/network/dio_client.dart';
 
@@ -75,6 +76,99 @@ class HostSupportSuppressionAdapter {
         _currentAccountProvider = currentAccountProvider ??
             (() => DioClient.instance.activeAccountId),
         _clock = clock ?? (() => DateTime.now().toUtc());
+
+  /// Builds an adapter bound directly to the standalone/canonical
+  /// `GET /api/v1/support/customer/suppression-summary` projection endpoint.
+  factory HostSupportSuppressionAdapter.fromSupportDio(
+    Dio dio, {
+    String? Function()? currentAccountProvider,
+    DateTime Function()? clock,
+    Duration freshnessWindow = const Duration(minutes: 15),
+    bool supportIntegrationAvailable = true,
+  }) {
+    final accountProvider =
+        currentAccountProvider ?? (() => DioClient.instance.activeAccountId);
+    final nowFn = clock ?? (() => DateTime.now().toUtc());
+    return HostSupportSuppressionAdapter(
+      currentAccountProvider: accountProvider,
+      clock: nowFn,
+      freshnessWindow: freshnessWindow,
+      supportIntegrationAvailable: supportIntegrationAvailable,
+      signalFetcher: (accountId) async {
+        final resp = await dio.get<Map<String, dynamic>>(
+          '/api/v1/support/customer/suppression-summary',
+          options: Options(
+            extra: const {
+              'sensitive': true,
+              'cachePolicy': 'never',
+              'requiresAuth': true,
+            },
+            headers: const {'Cache-Control': 'no-store'},
+          ),
+        );
+        final data = resp.data;
+        if (data == null) {
+          throw StateError('Empty suppression summary response');
+        }
+        return parseSummaryPayload(data, expectedAccountId: accountId, now: nowFn());
+      },
+    );
+  }
+
+  /// Parses & validates the sanitized backend suppression summary envelope.
+  static List<SupportSignalSummary> parseSummaryPayload(
+    Map<String, dynamic> data, {
+    required String expectedAccountId,
+    required DateTime now,
+  }) {
+    final owner = data['customer_id']?.toString().trim();
+    if (owner == null || owner != expectedAccountId) {
+      throw StateError('Suppression summary owner mismatch');
+    }
+    final expiresRaw = data['expires_at']?.toString();
+    final expiresAt = expiresRaw == null ? null : DateTime.tryParse(expiresRaw)?.toUtc();
+    if (expiresAt != null && !expiresAt.isAfter(now.toUtc().subtract(const Duration(seconds: 1)))) {
+      throw StateError('Suppression summary already expired');
+    }
+    final rawItems = (data['items'] as List?) ?? const [];
+    final out = <SupportSignalSummary>[];
+    for (final raw in rawItems) {
+      if (raw is! Map) continue;
+      final entities = <String>{
+        for (final e in ((raw['entity_ids'] as List?) ?? const []))
+          if (e != null && e.toString().isNotEmpty) e.toString(),
+      };
+      out.add(
+        SupportSignalSummary(
+          id: raw['id']?.toString() ?? '',
+          status: raw['status']?.toString() ?? 'OPEN',
+          domain: raw['domain']?.toString() ?? 'GENERAL',
+          priority: raw['priority']?.toString(),
+          financialStatus: raw['financial_status']?.toString(),
+          entityIds: entities,
+          updatedAt: raw['updated_at'] == null
+              ? null
+              : DateTime.tryParse(raw['updated_at'].toString())?.toUtc(),
+        ),
+      );
+    }
+    if (out.isEmpty && data['has_unresolved_complaint'] == true) {
+      out.add(
+        SupportSignalSummary(
+          id: 'summary-flag',
+          status: 'OPEN',
+          domain: data['has_safety_escalation'] == true
+              ? 'FOOD_SAFETY'
+              : (data['has_pending_payment_dispute'] == true ||
+                      data['has_pending_refund'] == true
+                  ? 'PAYMENTS'
+                  : 'GENERAL'),
+          priority: data['has_safety_escalation'] == true ? 'P0' : null,
+        ),
+      );
+    }
+    return out;
+  }
 
   final Future<List<SupportSignalSummary>> Function(String accountId)?
       _signalFetcher;

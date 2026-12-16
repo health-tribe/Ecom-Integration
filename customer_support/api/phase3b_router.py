@@ -87,6 +87,21 @@ def register_phase3b_routes(
 ) -> None:
     """Mount Phase 3B Group 2 attachment endpoints + F06 staging + legal hold/scan callbacks."""
 
+    @router.get("/tickets/{ticket_id}/attachments")
+    async def list_ticket_attachments(
+        ticket_id: str,
+        response: Response,
+        principal: SupportPrincipal = Depends(principal_dependency),
+    ) -> Dict[str, Any]:
+        response.headers["Cache-Control"] = "no-store"
+        svc = _require_svc(evidence_service, "EvidenceService")
+        try:
+            validate_safe_id(ticket_id, "ticket_id")
+            rows = await svc.list_ticket_attachments(principal, ticket_id)
+            return {"items": [_att_view(a) for a in rows]}
+        except SupportError as exc:
+            raise _to_http_exception(exc) from None
+
     @router.post(
         "/tickets/{ticket_id}/attachments/upload-url",
         response_model=AttachmentUploadResponse,

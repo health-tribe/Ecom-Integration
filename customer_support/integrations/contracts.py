@@ -1,4 +1,5 @@
 """Provider-neutral domain integration Protocols and fail-closed defaults (Python 3.9)."""
+from dataclasses import dataclass
 from typing import Any, Dict, FrozenSet, List, Optional, Protocol, Tuple
 
 from customer_support.domain.enums import EntityType
@@ -13,6 +14,16 @@ class CustomerIdentityProvider(Protocol):
     async def verify_entity_ownership(
         self, customer_id: str, entity_type: EntityType, entity_id: str
     ) -> bool:
+        ...
+
+    async def verify_contact_ref(
+        self, customer_id: str, contact_ref: str
+    ) -> Tuple[bool, Optional[str]]:
+        ...
+
+    async def list_verified_contacts(
+        self, customer_id: str
+    ) -> List[Dict[str, Any]]:
         ...
 
 
@@ -319,6 +330,20 @@ class FailClosedIdentityProvider:
             "Canonical entity ownership verification is unavailable"
         )
 
+    async def verify_contact_ref(
+        self, customer_id: str, contact_ref: str
+    ) -> Tuple[bool, Optional[str]]:
+        raise CanonicalContractUnavailableError(
+            "Canonical contact reference verification is unavailable"
+        )
+
+    async def list_verified_contacts(
+        self, customer_id: str
+    ) -> List[Dict[str, Any]]:
+        raise CanonicalContractUnavailableError(
+            "Canonical verified contact listing is unavailable"
+        )
+
 
 class FailClosedOrderContextProvider:
     async def get_customer_order(
@@ -615,3 +640,84 @@ class FailClosedEscalationPolicyProvider:
         raise CanonicalContractUnavailableError(
             "EscalationPolicyProvider belongs to Phase 2B and is unavailable"
         )
+
+
+class CatalogAttributionProvider(Protocol):
+    async def get_entity_attribution(
+        self,
+        entity_type: EntityType,
+        entity_id: str,
+        *,
+        partner_id: Optional[str] = None,
+        line_id: Optional[str] = None,
+    ) -> Optional[Dict[str, Any]]: ...
+
+
+class FailClosedCatalogAttributionProvider:
+    async def get_entity_attribution(
+        self,
+        entity_type: EntityType,
+        entity_id: str,
+        *,
+        partner_id: Optional[str] = None,
+        line_id: Optional[str] = None,
+    ) -> Optional[Dict[str, Any]]:
+        raise CanonicalContractUnavailableError(
+            "Canonical CatalogAttributionProvider is unavailable"
+        )
+
+
+@dataclass(frozen=True)
+class S3EvidenceStorageConfig:
+    """Production private S3 + malware scanner config separated from test sandboxes."""
+
+    bucket_name: str
+    region: str
+    key_prefix: str = "support-evidence/"
+    kms_key_arn: Optional[str] = None
+    scanner_webhook_secret_ref: Optional[str] = None
+    max_upload_bytes: int = 10 * 1024 * 1024
+    presign_ttl_seconds: int = 300
+    is_test_only: bool = False
+
+    def validate_for_production(self) -> None:
+        if not self.bucket_name.strip() or not self.region.strip():
+            raise CanonicalContractUnavailableError("S3 bucket_name and region are required")
+        if not self.kms_key_arn or not self.kms_key_arn.strip():
+            raise CanonicalContractUnavailableError("KMS key reference is required for private evidence storage")
+        if not self.scanner_webhook_secret_ref or not self.scanner_webhook_secret_ref.strip():
+            raise CanonicalContractUnavailableError("Scanner webhook secret reference is required")
+
+
+@dataclass(frozen=True)
+class NotificationDeliveryConfig:
+    """Production outbound gateway config (distinct from InMemoryNotificationDeliveryProvider)."""
+
+    provider_name: str
+    endpoint_url: str
+    webhook_signing_secret_ref: str
+    is_test_only: bool = False
+
+    def validate_for_production(self) -> None:
+        if not self.provider_name.strip():
+            raise CanonicalContractUnavailableError("Notification provider_name is required")
+        if not self.endpoint_url.startswith("https://"):
+            raise CanonicalContractUnavailableError("Production notification gateway must use https://")
+        if not self.webhook_signing_secret_ref.strip():
+            raise CanonicalContractUnavailableError("Webhook signing secret reference is required")
+
+
+@dataclass(frozen=True)
+class DeepLinkSigningConfig:
+    """Production KMS / HMAC secret configuration for customer deep-link tokens."""
+
+    key_id: str
+    base_url: str
+    ttl_seconds: int = 900
+    is_test_only: bool = False
+
+    def validate_for_production(self) -> None:
+        if not self.key_id.strip():
+            raise CanonicalContractUnavailableError("Deep-link HMAC/KMS key_id is required")
+        if not self.base_url.startswith("https://"):
+            raise CanonicalContractUnavailableError("Production deep-link base_url must use https://")

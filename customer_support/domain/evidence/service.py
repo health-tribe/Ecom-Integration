@@ -497,6 +497,31 @@ class EvidenceService:
             return
         raise AuthorizationDeniedError("Attachment access denied")
 
+    async def list_ticket_attachments(
+        self,
+        principal: Optional[SupportPrincipal],
+        ticket_id: str,
+    ) -> List[TicketAttachment]:
+        """List attachments on a ticket filtered strictly by customer, partner, participant & clinical RBAC."""
+        verified = require_human_principal(principal)
+        ticket = await self.ticket_repo.get_ticket(ticket_id)
+        if ticket is None:
+            raise EntityNotFoundError("Ticket not found")
+        if verified.role == SupportRole.CUSTOMER:
+            require_customer(verified)
+            if ticket.customer_id != verified.actor_id:
+                raise EntityNotFoundError("Ticket not found")
+        await self._assert_participant_scope_if_scoped(verified, ticket)
+        rows = await self.repo.list_ticket_attachments(ticket.id)
+        visible: List[TicketAttachment] = []
+        for att in rows:
+            try:
+                self._assert_reader_authorized_before_scan(verified, ticket, att)
+                visible.append(att)
+            except AuthorizationDeniedError:
+                continue
+        return visible
+
     async def get_download_url(
         self,
         principal: Optional[SupportPrincipal],

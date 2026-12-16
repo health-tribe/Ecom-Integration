@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
 import 'package:dio/dio.dart';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -60,6 +62,20 @@ class _StubAuthProvider extends AuthProvider {
 }
 
 void main() {
+  late Directory hiveTempDir;
+
+  setUpAll(() async {
+    hiveTempDir = await Directory.systemTemp.createTemp('hive_phase7_test_');
+    Hive.init(hiveTempDir.path);
+  });
+
+  tearDownAll(() async {
+    await Hive.close();
+    if (hiveTempDir.existsSync()) {
+      await hiveTempDir.delete(recursive: true);
+    }
+  });
+
   setUp(() {
     TestWidgetsFlutterBinding.ensureInitialized();
     SharedPreferences.setMockInitialValues(<String, Object>{});

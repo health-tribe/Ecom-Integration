@@ -1,0 +1,12 @@
+Role,PrincipalType,Scope,TicketsRead,TicketsWrite,InternalNotes,ClinicalEvidence,FinanceApprove,FinanceExecute,PartnerPortal,Callbacks,ChatConfig,DLQReplay,ReportsFinancial
+CUSTOMER,CUSTOMER,customer_id == owner,Own Only,Create/Reply/Dispute/Cancel,NO (403/Stripped),NO,NO,NO,NO,Own Verified Only,Customer Chat Only,NO,NO
+CUSTOMER_CARE,ADMIN,Assigned/Team Queue,Yes (Team),Yes (Triage/Reply),Yes (Team),NO,NO (403),NO,Read/Coordinate,Manage Queue,NO,NO,NO
+SUPPORT_SUPERVISOR,ADMIN,Platform Operations,Yes,Yes,Yes,NO,Level-1 Only,NO,Manage/View,Manage/Config,Publish Flows/Rules,NO,NO
+OPERATIONS_ADMIN,ADMIN,Platform Operations,Yes,Yes,Yes,NO,NO,Execute Approved,Manage Profiles/Cases,Manage/Config Channels,NO (403),NO (403),NO (403)
+FINANCE_ADMIN,ADMIN,Financial Governance,Yes (Read),NO,Yes,NO,Yes (Maker != Checker),Execute & Reconcile,Settlement View,NO,NO,NO,Yes
+COMPLIANCE_OFFICER,ADMIN,Compliance/Safety/DPDP,Yes,Yes (Legal Hold),Yes,Yes (SEC-04 Audited),NO,NO,NO,P0 Override,NO,NO,NO (SKU only)
+TECHNICAL_ADMIN,ADMIN,Automation/Connectors,Yes (Read),NO,Yes,NO,NO,NO,NO,NO,Edit Drafts & Simulate,Yes,NO
+SUPER_ADMIN,ADMIN,Full Platform Admin,Yes,Yes,Yes,Yes (Audited),Yes (Maker != Checker),Yes,Manage/View,Manage/Config,Full,Yes,Yes
+PARTNER_AGENT,PARTNER,partner_id in claims,Subcase Only,Subcase Reply/Propose,NO (403/Stripped),NO (403),NO (403),NO (403),Own Partner Cases,NO,NO,NO,NO
+PARTNER_ADMIN,PARTNER,partner_id in claims,Subcase Only,Subcase Manage/Propose,NO (403/Stripped),NO (403),NO (403),NO (403),Own Partner Cases,NO,NO,NO,Own Scorecard
+INTERNAL_SERVICE,SERVICE,mTLS / Service Claim,Ingest/Worker,Worker Lease Only,NO,NO,NO,NO,NO,NO,NO,Callback Webhook,NO
