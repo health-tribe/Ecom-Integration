@@ -36,6 +36,7 @@ class Listing {
     this.stock,
     this.gold, {
     this.skuId,
+    this.skuCode,
     this.stockDisplayStatus,
     this.skuDetails = const {},
     this.coinBenefitPaise,
@@ -50,6 +51,7 @@ class Listing {
     row['max_quantity'] as int,
     row['redeemable_gc_per_unit'] as int? ?? 0,
     skuId: row['sku_id'] as String?,
+    skuCode: row['sku_code'] as String?,
     stockDisplayStatus: row['stock_display_status'] as String?,
     coinBenefitPaise: (row['coin_benefit_paise'] as num?)?.toInt(),
     effectivePricePaise: (row['effective_price_paise'] as num?)?.toInt(),
@@ -61,7 +63,7 @@ class Listing {
   );
   final String id, variant;
   final int price, mrp, stock, gold;
-  final String? skuId;
+  final String? skuId, skuCode;
   final String? stockDisplayStatus;
   final Map<String, String> skuDetails;
   final int? coinBenefitPaise, effectivePricePaise;
@@ -110,6 +112,17 @@ class Product {
     this.ratingCount,
     this.memberBadge,
     this.lowStockThreshold = 5,
+    this.productCode,
+    this.subtitle,
+    this.brandId,
+    this.categoryCode,
+    this.categoryName,
+    this.subcategory,
+    this.tags = const [],
+    this.collections = const [],
+    this.isFeatured = false,
+    this.isPopular = false,
+    this.sortPriority = 0,
   });
   factory Product.fromJson(CartJson row) => Product(
     id: row['id'] as String,
@@ -124,7 +137,114 @@ class Product {
     ratingCount: row['rating_count'] as int?,
     memberBadge: row['member_badge'] as String?,
     lowStockThreshold: (row['low_stock_threshold'] as num?)?.toInt() ?? 5,
+    productCode: row['product_code'] as String?,
+    subtitle: row['subtitle'] as String?,
+    brandId: row['brand_id'] as String?,
+    categoryCode: row['category_code'] as String?,
+    categoryName: row['category_name'] as String?,
+    subcategory: row['subcategory'] as String?,
+    tags: List<String>.from(row['tags'] as List? ?? const []),
+    collections: List<String>.from(row['collections'] as List? ?? const []),
+    isFeatured: row['is_featured'] as bool? ?? false,
+    isPopular: row['is_popular'] as bool? ?? false,
+    sortPriority: (row['sort_priority'] as num?)?.toInt() ?? 0,
   );
+
+  /// Parses an authoritative `/api/commerce/products` list item into [Product].
+  factory Product.fromBackendCatalogJson(
+    CartJson m, {
+    required String Function(String raw) resolveMediaUrl,
+  }) {
+    final id = (m['id'] ?? '').toString();
+    final rawGallery = (m['gallery_images'] as List?) ?? const [];
+    final imgs = rawGallery
+        .map((e) => resolveMediaUrl(e.toString()))
+        .where((s) => s.isNotEmpty)
+        .toList();
+    final primary = (m['primary_media_url'] ?? '').toString().trim();
+    if (imgs.isEmpty && primary.isNotEmpty) {
+      final resolved = resolveMediaUrl(primary);
+      if (resolved.isNotEmpty) imgs.add(resolved);
+    }
+    final price = (m['min_selling_price_paise'] as num?)?.toInt() ?? 0;
+    final mrp = (m['min_mrp_paise'] as num?)?.toInt() ?? price;
+    final stock = (m['total_available_stock'] as num?)?.toInt() ?? 0;
+    final subtitle = (m['subtitle'] ?? '').toString().trim();
+    final rawTags = (m['tags'] as List?) ?? const [];
+    final rawCollections = (m['collections'] as List?) ?? const [];
+    final collections = rawCollections
+        .map((e) => e.toString().trim().toLowerCase())
+        .where((e) => e.isNotEmpty)
+        .toList(growable: false);
+    final rawSkus = (m['skus'] as List?) ?? const [];
+    final parsedListings = <Listing>[];
+    for (final sRaw in rawSkus) {
+      if (sRaw is! Map) continue;
+      final s = Map<String, dynamic>.from(sRaw);
+      final listingId = (s['listing_id'] ?? s['sku_id'] ?? id).toString();
+      if (listingId.isEmpty) continue;
+      parsedListings.add(
+        Listing(
+          listingId,
+          (s['variant_name'] ?? (subtitle.isNotEmpty ? subtitle : 'Standard')).toString(),
+          (s['selling_price_paise'] as num?)?.toInt() ?? price,
+          (s['mrp_paise'] as num?)?.toInt() ?? mrp,
+          (s['available_stock'] as num?)?.toInt() ?? stock,
+          (s['max_redeemable_gold_coins'] as num?)?.toInt() ?? 0,
+          skuId: s['sku_id']?.toString(),
+          skuCode: s['sku_code']?.toString(),
+          stockDisplayStatus: s['stock_display_status']?.toString(),
+          coinBenefitPaise: (s['coin_benefit_paise'] as num?)?.toInt(),
+          effectivePricePaise: (s['effective_price_paise'] as num?)?.toInt(),
+          purchaseReward: s['purchase_reward'] is Map
+              ? PurchaseRewardInfo.fromJson(
+                  Map<String, dynamic>.from(s['purchase_reward'] as Map),
+                )
+              : null,
+        ),
+      );
+    }
+
+    return Product(
+      id: id,
+      brand: (m['brand_name'] ?? 'HealthTribe').toString(),
+      title: (m['name'] ?? 'Product').toString(),
+      images: imgs,
+      listings: parsedListings.isNotEmpty
+          ? parsedListings
+          : [
+              Listing(
+                (m['default_listing_id'] ?? id).toString(),
+                subtitle.isNotEmpty ? subtitle : 'Default',
+                price,
+                mrp,
+                stock,
+                (m['max_redeemable_gold_coins'] as num?)?.toInt() ?? 0,
+                skuId: (m['default_sku_id'] ?? m['sku_id'])?.toString(),
+                skuCode: (m['sku_code'] ?? m['product_code'])?.toString(),
+              ),
+            ],
+      sections: const {},
+      lowStockThreshold: (m['low_stock_threshold'] as num?)?.toInt() ?? 5,
+      productCode: m['product_code']?.toString(),
+      subtitle: subtitle.isNotEmpty ? subtitle : null,
+      brandId: m['brand_id']?.toString(),
+      categoryCode: m['category_code']?.toString(),
+      categoryName: m['category_name']?.toString(),
+      subcategory: m['subcategory']?.toString(),
+      tags: rawTags
+          .map((e) => e.toString().trim())
+          .where((e) => e.isNotEmpty)
+          .toList(growable: false),
+      collections: collections,
+      isFeatured: m['is_featured'] as bool? ??
+          collections.contains('featured'),
+      isPopular: m['is_popular'] as bool? ??
+          collections.contains('popular') || collections.contains('popular_picks'),
+      sortPriority: (m['sort_priority'] as num?)?.toInt() ?? 0,
+    );
+  }
+
   final String id, title, brand;
   final List<String> images;
   final List<Listing> listings;
@@ -135,6 +255,188 @@ class Product {
   final int? ratingCount;
   final String? memberBadge;
   final int lowStockThreshold;
+  final String? productCode;
+  final String? subtitle;
+  final String? brandId;
+  final String? categoryCode;
+  final String? categoryName;
+  final String? subcategory;
+  final List<String> tags;
+  final List<String> collections;
+  final bool isFeatured;
+  final bool isPopular;
+  final int sortPriority;
+
+  String get displayCategory {
+    if ((categoryName ?? '').trim().isNotEmpty) return categoryName!.trim();
+    if ((subcategory ?? '').trim().isNotEmpty) return subcategory!.trim();
+    return 'Wellness';
+  }
+
+  String get displaySubtitle {
+    if ((subtitle ?? '').trim().isNotEmpty) return subtitle!.trim();
+    if (listings.isNotEmpty) {
+      final v = listings.first.variant.trim();
+      if (v.isNotEmpty && v != 'Default') return v;
+    }
+    return brand;
+  }
+
+  Listing? get primaryListing => listings.isNotEmpty ? listings.first : null;
+
+  int get minPricePaise {
+    if (listings.isEmpty) return 0;
+    return listings.map((l) => l.price).reduce((a, b) => a < b ? a : b);
+  }
+
+  int get minMrpPaise {
+    if (listings.isEmpty) return 0;
+    return listings.map((l) => l.mrp).reduce((a, b) => a < b ? a : b);
+  }
+
+  int get totalStock {
+    if (listings.isEmpty) return 0;
+    return listings.fold<int>(0, (sum, l) => sum + (l.stock > 0 ? l.stock : 0));
+  }
+
+  bool get isInStock => totalStock > 0;
+
+  int get maxDiscountPercent {
+    var best = 0;
+    for (final l in listings) {
+      if (l.mrp > l.price && l.mrp > 0) {
+        final pct = (((l.mrp - l.price) * 100) / l.mrp).round();
+        if (pct > best) best = pct;
+      }
+    }
+    return best;
+  }
+}
+
+enum ProductSortOption {
+  recommended('Recommended'),
+  priceLowToHigh('Price: Low to High'),
+  priceHighToLow('Price: High to Low'),
+  discountHighToLow('Biggest Discount'),
+  nameAZ('Name: A to Z');
+
+  const ProductSortOption(this.label);
+  final String label;
+}
+
+class CatalogCategory {
+  const CatalogCategory({
+    required this.id,
+    required this.name,
+    this.code,
+    this.imageUrl,
+    this.itemCount = 0,
+  });
+
+  final String id;
+  final String name;
+  final String? code;
+  final String? imageUrl;
+  final int itemCount;
+}
+
+class CatalogBrand {
+  const CatalogBrand({
+    required this.id,
+    required this.name,
+    this.itemCount = 0,
+    this.previewImageUrl,
+  });
+
+  final String id;
+  final String name;
+  final int itemCount;
+  final String? previewImageUrl;
+}
+
+class CatalogFacetHelper {
+  CatalogFacetHelper._();
+
+  static List<CatalogCategory> deriveCategories(List<Product> products) {
+    final grouped = <String, _CatAcc>{};
+    for (final p in products) {
+      final rawName = (p.categoryName ?? '').trim().isNotEmpty
+          ? p.categoryName!.trim()
+          : ((p.subcategory ?? '').trim().isNotEmpty ? p.subcategory!.trim() : '');
+      if (rawName.isEmpty) continue;
+      final id = (p.categoryCode ?? rawName).trim();
+      final key = id.toLowerCase();
+      final acc = grouped.putIfAbsent(
+        key,
+        () => _CatAcc(
+          id: id,
+          code: p.categoryCode,
+          name: rawName,
+          imageUrl: p.images.isNotEmpty ? p.images.first : null,
+        ),
+      );
+      acc.count++;
+    }
+    return grouped.values
+        .map(
+          (a) => CatalogCategory(
+            id: a.id,
+            code: a.code,
+            name: a.name,
+            imageUrl: a.imageUrl,
+            itemCount: a.count,
+          ),
+        )
+        .toList(growable: false);
+  }
+
+  static List<CatalogBrand> deriveBrands(List<Product> products) {
+    final grouped = <String, _BrandAcc>{};
+    for (final p in products) {
+      final name = p.brand.trim();
+      if (name.isEmpty) continue;
+      final id = (p.brandId ?? name).trim();
+      final key = name.toLowerCase();
+      final acc = grouped.putIfAbsent(
+        key,
+        () => _BrandAcc(
+          id: id,
+          name: name,
+          previewImageUrl: p.images.isNotEmpty ? p.images.first : null,
+        ),
+      );
+      acc.count++;
+    }
+    final brands = grouped.values
+        .map(
+          (a) => CatalogBrand(
+            id: a.id,
+            name: a.name,
+            itemCount: a.count,
+            previewImageUrl: a.previewImageUrl,
+          ),
+        )
+        .toList();
+    brands.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    return List<CatalogBrand>.unmodifiable(brands);
+  }
+}
+
+class _CatAcc {
+  _CatAcc({required this.id, required this.name, this.code, this.imageUrl});
+  final String id;
+  final String name;
+  final String? code;
+  final String? imageUrl;
+  int count = 0;
+}
+
+class _BrandAcc {
+  _BrandAcc({required this.id, required this.name, this.previewImageUrl});
+  final String id;
+  final String name;
+  final String? previewImageUrl;
+  int count = 0;
 }
 
 class ChallengeLink {

@@ -36,12 +36,16 @@ const demoChallenge = ChallengeLink(
 );
 
 class DemoCommerceRepository implements CommerceRepository {
-  DemoCommerceRepository({bool seedFullCart = false, bool extrasEnabled = true})
-    : _book = DemoQuoteBook(
-        seed750: seedFullCart,
-        extrasEnabled: extrasEnabled,
-      );
+  DemoCommerceRepository({
+    bool seedFullCart = false,
+    bool extrasEnabled = true,
+    this.qaCatalogFixtures,
+  }) : _book = DemoQuoteBook(
+         seed750: seedFullCart,
+         extrasEnabled: extrasEnabled,
+       );
   final DemoQuoteBook _book;
+  final List<Product>? qaCatalogFixtures;
   final _sessions = <String, CheckoutSession>{};
   final _checkoutQuotes = <String, CartQuote>{};
   final _checkoutAddresses = <String, String>{};
@@ -156,9 +160,23 @@ class DemoCommerceRepository implements CommerceRepository {
   }
 
   @override
-  Future<List<Product>> catalog() async {
+  Future<List<Product>> catalog({
+    String? query,
+    String? brandId,
+    String? categoryId,
+  }) async {
     try {
-      final response = await DioClient.instance.dio.get<dynamic>('/api/commerce/products');
+      final qp = <String, String>{
+        if (query != null && query.trim().isNotEmpty) 'q': query.trim(),
+        if (brandId != null && brandId.trim().isNotEmpty)
+          'brand_id': brandId.trim(),
+        if (categoryId != null && categoryId.trim().isNotEmpty)
+          'category_id': categoryId.trim(),
+      };
+      final response = await DioClient.instance.dio.get<dynamic>(
+        '/api/commerce/products',
+        queryParameters: qp.isEmpty ? null : qp,
+      );
       final data = response.data;
       if (data is Map && data['items'] is List) {
         final live = <Product>[];
@@ -167,39 +185,56 @@ class DemoCommerceRepository implements CommerceRepository {
           final m = Map<String, dynamic>.from(raw);
           final id = (m['id'] ?? '').toString();
           if (id.isEmpty) continue;
-          final rawGallery = (m['gallery_images'] as List?) ?? const [];
-          final imgs = rawGallery
-              .map((e) => _resolveCatalogMediaUrl(e.toString()))
-              .where((s) => s.isNotEmpty)
-              .toList();
-          final primary = (m['primary_media_url'] ?? '').toString().trim();
-          if (imgs.isEmpty && primary.isNotEmpty) {
-            imgs.add(_resolveCatalogMediaUrl(primary));
-          }
-          final price = (m['min_selling_price_paise'] as num?)?.toInt() ?? 0;
-          final mrp = (m['min_mrp_paise'] as num?)?.toInt() ?? price;
-          final stock = (m['total_available_stock'] as num?)?.toInt() ?? 0;
           live.add(
-            Product(
-              id: id,
-              brand: (m['brand_name'] ?? 'HealthTribe').toString(),
-              title: (m['name'] ?? 'Product').toString(),
-              images: imgs,
-              listings: [Listing(id, (m['subtitle'] ?? 'Default').toString(), price, mrp, stock, 0)],
-              sections: const {},
+            Product.fromBackendCatalogJson(
+              m,
+              resolveMediaUrl: _resolveCatalogMediaUrl,
             ),
           );
         }
-        if (live.isNotEmpty) return live;
+        return live;
       }
     } catch (e) {
       debugPrint('[DemoCommerceRepository] Live catalog fallback: $e');
     }
-    return [sipper];
+    final pool = qaCatalogFixtures ?? [sipper];
+    return pool.where((p) {
+      if (categoryId != null && categoryId.trim().isNotEmpty) {
+        final target = categoryId.trim().toLowerCase();
+        final matchCat =
+            (p.categoryCode ?? '').toLowerCase() == target ||
+            (p.categoryName ?? '').toLowerCase() == target;
+        if (!matchCat) return false;
+      }
+      if (brandId != null && brandId.trim().isNotEmpty) {
+        final target = brandId.trim().toLowerCase();
+        final matchBrand =
+            (p.brandId ?? '').toLowerCase() == target ||
+            p.brand.toLowerCase() == target;
+        if (!matchBrand) return false;
+      }
+      if (query != null && query.trim().isNotEmpty) {
+        final q = query.trim().toLowerCase();
+        final hay = [
+          p.title,
+          p.brand,
+          p.subtitle ?? '',
+          p.categoryName ?? '',
+          p.subcategory ?? '',
+          p.productCode ?? '',
+          ...p.tags,
+        ].join(' ').toLowerCase();
+        if (!hay.contains(q)) return false;
+      }
+      return true;
+    }).toList(growable: false);
   }
 
   @override
   Future<Product> product(String id) async {
+    for (final fixture in qaCatalogFixtures ?? const <Product>[]) {
+      if (fixture.id == id) return fixture;
+    }
     if (id == sipper.id) return sipper;
     try {
       final response = await DioClient.instance.dio.get<dynamic>(
@@ -352,6 +387,13 @@ class DemoCommerceRepository implements CommerceRepository {
         listings: listings,
         sections: sections,
         lowStockThreshold: lowStockThreshold,
+        productCode: prod['product_code']?.toString(),
+        subtitle: prod['subtitle']?.toString(),
+        brandId: prod['brand_id']?.toString(),
+        categoryCode: prod['category_code']?.toString(),
+        categoryName: prod['category_name']?.toString(),
+        subcategory: prod['subcategory']?.toString(),
+        tags: List<String>.from(prod['tags'] as List? ?? const []),
       );
     } catch (e) {
       debugPrint('[DemoCommerceRepository] Failed to load product $id: $e');

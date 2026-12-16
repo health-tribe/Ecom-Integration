@@ -4,7 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/models/commerce_models.dart';
 import '../providers/commerce_provider.dart';
 import 'screens/cart_screen.dart';
+import 'screens/curated_picks_screen.dart';
 import 'screens/order_screens.dart';
+import 'screens/product_catalogue_hub_screen.dart';
+import 'screens/product_category_listing_screen.dart';
 import 'screens/product_screen.dart';
 import 'screens/shop_screen.dart';
 import 'widgets/commerce_ui.dart';
@@ -48,15 +51,27 @@ void openCommerceCart(BuildContext context, WidgetRef ref) {
   );
 }
 
-/// Opens the Health Tribe Shop catalog screen (optionally scoped to a multi-product offer collection).
-void openCommerceShop(
-  BuildContext context, {
+/// Opens the approved Figma Discover Product Catalogue Hub (`12257:5433`).
+void openProductCatalogueHub(
+  BuildContext context,
+  WidgetRef ref, {
   bool replace = false,
   String? title,
   List<String>? productIds,
+  String? initialQuery,
+  String? initialBrand,
+  String? initialCategory,
+  VoidCallback? onReturnToSupport,
 }) {
   final route = MaterialPageRoute<void>(
-    builder: (_) => CommerceShopScreen(title: title, productIds: productIds),
+    builder: (_) => ProductCatalogueHubScreen(
+      title: title,
+      productIds: productIds,
+      initialQuery: initialQuery,
+      initialBrand: initialBrand,
+      initialCategory: initialCategory,
+      onReturnToSupport: onReturnToSupport,
+    ),
   );
   if (replace) {
     Navigator.of(context).pushReplacement(route);
@@ -65,14 +80,104 @@ void openCommerceShop(
   }
 }
 
-/// Opens the existing Health Tribe Product detail screen directly for a LIVE catalog product.
-void openCommerceProduct(BuildContext context, WidgetRef ref, String productId) {
+/// Opens the approved Figma Curated Picks listing (`12180:4294`).
+void openCuratedPicks(
+  BuildContext context,
+  WidgetRef ref, {
+  String? initialCategory,
+  bool initialFavoritesOnly = false,
+  VoidCallback? onReturnToSupport,
+}) {
+  shopPush(
+    context,
+    CuratedPicksScreen(
+      initialCategory: initialCategory,
+      initialFavoritesOnly: initialFavoritesOnly,
+      onReturnToSupport: onReturnToSupport,
+    ),
+  );
+}
+
+/// Opens the approved Figma Category / Collection listing (`12190:4294`, `12186:*`, `12216:*`).
+void openProductCategory(
+  BuildContext context,
+  WidgetRef ref, {
+  String? initialCategory,
+  String? initialBrand,
+  String? initialQuery,
+  String? collectionKey,
+  List<String>? productIds,
+  String? title,
+  VoidCallback? onReturnToSupport,
+}) {
+  shopPush(
+    context,
+    ProductCategoryListingScreen(
+      initialCategory: initialCategory,
+      initialBrand: initialBrand,
+      initialQuery: initialQuery,
+      collectionKey: collectionKey,
+      productIds: productIds,
+      title: title,
+      onReturnToSupport: onReturnToSupport,
+    ),
+  );
+}
+
+/// Opens the Health Tribe Product Discovery journey with full Customer Care and
+/// campaign routing parameters (`initialQuery`, `initialBrand`, `initialCategory`,
+/// `initialProductId`, `initialSkuId`, `onReturnToSupport`).
+void openCommerceShop(
+  BuildContext context, {
+  bool replace = false,
+  String? title,
+  List<String>? productIds,
+  String? initialQuery,
+  String? initialBrand,
+  String? initialCategory,
+  String? initialProductId,
+  String? initialSkuId,
+  VoidCallback? onReturnToSupport,
+}) {
+  final route = MaterialPageRoute<void>(
+    builder: (_) => CommerceShopScreen(
+      title: title,
+      productIds: productIds,
+      initialQuery: initialQuery,
+      initialBrand: initialBrand,
+      initialCategory: initialCategory,
+      initialProductId: initialProductId,
+      initialSkuId: initialSkuId,
+      onReturnToSupport: onReturnToSupport,
+    ),
+  );
+  if (replace) {
+    Navigator.of(context).pushReplacement(route);
+  } else {
+    Navigator.of(context).push(route);
+  }
+}
+
+/// Opens the Health Tribe Product detail screen directly for a catalogue product,
+/// optionally preselecting [initialSkuId] and preserving [onReturnToSupport].
+void openCommerceProduct(
+  BuildContext context,
+  WidgetRef ref,
+  String productId, {
+  String? initialSkuId,
+  VoidCallback? onReturnToSupport,
+}) {
   shopPush(
     context,
     ProductScreen(
       id: productId,
+      initialSkuId: initialSkuId,
+      onReturnToSupport: onReturnToSupport,
       openCart: () => openCommerceCart(context, ref),
-      openShop: () => openCommerceShop(context),
+      openShop: () => openCommerceShop(
+        context,
+        onReturnToSupport: onReturnToSupport,
+      ),
       openChallenge: (challenge) {
         showDialog<void>(
           context: context,

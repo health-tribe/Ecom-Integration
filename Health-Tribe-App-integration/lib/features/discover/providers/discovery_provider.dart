@@ -45,6 +45,8 @@ class DiscoveryTabContentState {
         return stories.isEmpty;
       case DiscoveryContentType.challenge:
         return challenges.isEmpty;
+      case DiscoveryContentType.product:
+        return false;
       case DiscoveryContentType.unknown:
         return true;
     }

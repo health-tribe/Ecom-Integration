@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../data/models/commerce_models.dart';
+import '../theme/product_discover_theme.dart';
 import 'commerce_format.dart';
 
 const ink = Color(0xff182620);
@@ -93,12 +94,20 @@ class ShopPage extends StatelessWidget {
                     Expanded(
                       child: Text(
                         title,
-                        style: GoogleFonts.dmSans(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 23,
-                          letterSpacing: -.35,
-                          color: ink,
-                        ),
+                        style: ProductDiscoverTheme.useSystemFallback
+                            ? const TextStyle(
+                                fontFamily: 'Roboto',
+                                fontWeight: FontWeight.w800,
+                                fontSize: 23,
+                                letterSpacing: -.35,
+                                color: ink,
+                              )
+                            : GoogleFonts.dmSans(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 23,
+                                letterSpacing: -.35,
+                                color: ink,
+                              ),
                       ),
                     ),
                     ...actions,
@@ -181,12 +190,20 @@ class Label extends StatelessWidget {
   Widget build(BuildContext context) => Text(
     value,
     textAlign: align,
-    style: GoogleFonts.dmSans(
-      fontSize: size,
-      color: color,
-      fontWeight: weight,
-      height: 1.35,
-    ),
+    style: ProductDiscoverTheme.useSystemFallback
+        ? TextStyle(
+            fontFamily: 'Roboto',
+            fontSize: size,
+            color: color,
+            fontWeight: weight,
+            height: 1.35,
+          )
+        : GoogleFonts.dmSans(
+            fontSize: size,
+            color: color,
+            fontWeight: weight,
+            height: 1.35,
+          ),
   );
 }
 
@@ -214,11 +231,13 @@ class StatusPill extends StatelessWidget {
           leading!,
           const SizedBox(width: 6),
         ],
-        Label(
-          label,
-          size: 11,
-          color: warning ? gold : green,
-          weight: FontWeight.w800,
+        Flexible(
+          child: Label(
+            label,
+            size: 11,
+            color: warning ? gold : green,
+            weight: FontWeight.w800,
+          ),
         ),
       ],
     ),

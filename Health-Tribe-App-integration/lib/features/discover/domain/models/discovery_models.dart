@@ -7,6 +7,7 @@ enum DiscoveryContentType {
   profile,
   story,
   challenge,
+  product,
   unknown;
 
   static DiscoveryContentType fromApi(dynamic raw) {
@@ -17,6 +18,9 @@ enum DiscoveryContentType {
         return DiscoveryContentType.story;
       case 'CHALLENGE':
         return DiscoveryContentType.challenge;
+      case 'PRODUCT':
+      case 'PRODUCTS':
+        return DiscoveryContentType.product;
       default:
         return DiscoveryContentType.unknown;
     }
@@ -154,6 +158,7 @@ class DiscoveryContentPage {
             .where((c) => c.id.isNotEmpty)
             .toList(growable: false);
         break;
+      case DiscoveryContentType.product:
       case DiscoveryContentType.unknown:
         break;
     }
