@@ -93,7 +93,7 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _sessionSnapshot = KlikSessionGuard.capture();
-    _statusText = 'Tap mic to talk';
+    _statusText = 'Tap mic to YAP';
     _isListening = false;
     _focusNode.addListener(_handleFocusChange);
 
@@ -537,7 +537,7 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
             setState(() {
               _isListening = false;
               if (!hasText) {
-                _statusText = 'Tap mic to talk';
+                _statusText = 'Tap mic to YAP';
               } else {
                 _statusText = 'Speech recognized!';
               }
@@ -1737,7 +1737,38 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
                           ),
                           onPressed: _safeClose,
                         ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF1CB162).withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: const Color(0xFF1CB162).withValues(alpha: 0.4),
+                            ),
+                          ),
+                          child: const Text(
+                            'YAP',
+                            style: TextStyle(
+                              color: Color(0xFF1CB162),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.6,
+                            ),
+                          ),
+                        ),
                         const Spacer(),
+                        const Text(
+                          'KliK it. YAP it. Track it.',
+                          style: TextStyle(
+                            color: Colors.white54,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -2018,8 +2049,8 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
               decoration: InputDecoration(
                 border: InputBorder.none,
                 hintText: widget.captureMode == CaptureMode.nutrition
-                    ? 'Log a meal'
-                    : 'Log your vitals',
+                    ? 'YAP to log a meal'
+                    : 'YAP to log your vitals',
                 hintStyle: const TextStyle(color: Colors.white38, fontSize: 15),
                 isDense: true,
                 contentPadding: const EdgeInsets.symmetric(vertical: 10),
@@ -2092,6 +2123,29 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
                         size: 28,
                       ),
                       onPressed: _safeClose,
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1CB162).withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: const Color(0xFF1CB162).withValues(alpha: 0.4),
+                        ),
+                      ),
+                      child: const Text(
+                        'YAP',
+                        style: TextStyle(
+                          color: Color(0xFF1CB162),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.6,
+                        ),
+                      ),
                     ),
                     const Spacer(),
                     if (widget.captureMode == CaptureMode.nutrition) ...[

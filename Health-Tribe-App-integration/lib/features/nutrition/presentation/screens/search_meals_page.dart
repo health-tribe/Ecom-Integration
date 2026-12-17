@@ -995,7 +995,7 @@ class _SearchMealsPageState extends State<SearchMealsPage> {
                               ),
                               const SizedBox(height: 12),
                               const Text(
-                                'Voice Log',
+                                'YAP · Voice Log',
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.bold,
