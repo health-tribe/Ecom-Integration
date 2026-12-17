@@ -1,0 +1,10 @@
+flag_or_policy,default_value,locked_invariant,approval_status
+official_running_rewards_enabled,false,MUST remain false unless founder activates,PENDING_FOUNDER_POLICY
+advanced_widgets_enabled,false,MUST remain false pending visual sign-off & physical UAT,PENDING_FOUNDER_POLICY
+live_activities_enabled,false,MUST remain false pending physical Dynamic Island / Live Updates UAT,PENDING_FOUNDER_POLICY
+order_delivery_live_activity_enabled,false,Requires remote APNs webhook + push token endpoints,PENDING_WINDOWS_BACKEND_SYNC
+live_push_enabled,false,No unapproved live remote push campaigns,PENDING_FOUNDER_POLICY
+live_sms_enabled,false,No unapproved live SMS delivery,PENDING_FOUNDER_POLICY
+silver_per_gold_policy,1000,1 Gold = 1000 Silver = INR 1 (historical ledgers preserved),LOCKED_APPROVED
+gemini_model,gemini-flash-latest,Server-proxied AWS secret only (no client keys),LOCKED_APPROVED
+callback_schedule_ist,09:00-12:00 / 12:00-15:00 / 15:00-18:00 Asia/Kolkata,Approved operating windows,LOCKED_APPROVED

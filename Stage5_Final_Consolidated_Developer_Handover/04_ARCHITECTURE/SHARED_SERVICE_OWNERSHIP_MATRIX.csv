@@ -1,0 +1,9 @@
+domain,authoritative_owner_client,authoritative_owner_backend,forbidden_duplicates,status
+Authentication & Session Lifecycle,AuthController + AuthSessionCleanupCoordinator + DioClient,core/auth_deps.py + Cognito + user_identity_links,Legacy Supabase client / spoofed X-User-ID,CONSOLIDATED_AND_VERIFIED
+Push Registration & Single-Device Logout,PushNotificationService (register client_event_ts + unregister?token=),routers/notifications.py (pg_advisory_xact_lock + uq_stage3_ap_push_tokens_token),Untokened bulk unregister on normal logout,CONSOLIDATED_AND_VERIFIED
+Time & Midnight/DST Rollover,TimeStateService,services/stage3_config_service.py (ZoneInfo + local_day_end_utc),Fixed Duration(hours:24) arithmetic,CONSOLIDATED_AND_VERIFIED
+Shared Widget Storage & Live Activities,AdvancedWidgetOrchestrator + LiveActivityBridge + Stage4RuntimeBindingCoordinator,routers/stage3_config.py (/api/config/widgets & shared-context),Legacy NutritionWidgetView reading challenge snapshots,CONSOLIDATED_AND_VERIFIED
+Wallet / Currency / XP / Membership,WalletProvider + WalletConversionService + TribeRewardsService + WalletMembershipWidgetSummary,services/wallet_service.py (SILVER_PER_GOLD=1000) + ucge + silver_club,100:1 fallback or client-side coin/Gold minting,CONSOLIDATED_AND_VERIFIED
+Running / GPS & Challenges,RunTracker + RunChallengeStore + HealthSyncService GPS window + UCGE Providers,routers/running.py + UCGE backend,Auto-creating challenge_id for casual runs,CONSOLIDATED_AND_VERIFIED
+KliK / YAP & Shared ML,SharedMlService + NutritionService + SavedMealsService + MealPatternEngine,routers/stage3_config.py (/api/nutrition/*) + Gemini server proxy,Hardcoded client Gemini keys or auto-logging meals,CONSOLIDATED_AND_VERIFIED
+Customer Support & Engagement,CustomerSupportNavigator + CareIntelligence + EngagementCoordinator,customer_support/* (pending Windows PG mount),Ticket creation on generic product search,CONSOLIDATED_AND_VERIFIED

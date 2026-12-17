@@ -1,0 +1,11 @@
+screen_or_panel,route_or_tab,required_capability_or_role,maker_checker_or_guard,status
+Support Master Dashboard,/support-admin/dashboard,SUPPORT_OPERATIONS / OPERATIONS_ADMIN / PARTNER_ADMIN (scoped),P0 safety SLA alignment + partner row isolation,CONSOLIDATED_AND_VERIFIED
+Tickets Workspace & Escalations,/support-admin/tickets,OPERATIONS_ADMIN / CUSTOMER_CARE / PARTNER_ADMIN,19-dim filters + optimistic row_version 409 conflict banner,CONSOLIDATED_AND_VERIFIED
+Partner Cases,/support-admin/partners,PARTNER_ADMIN / OPERATIONS_ADMIN,Strict partner_id server claim scoping,CONSOLIDATED_AND_VERIFIED
+Financial Resolution,/support-admin/finance,FINANCE_ADMIN / OPERATIONS_ADMIN,Maker-Checker self-approval blocked + payload hash lock,CONSOLIDATED_AND_VERIFIED
+Callback Operations,/support-admin/callbacks,OPERATIONS_ADMIN / CUSTOMER_CARE / READ_ONLY_AUDITOR,Manual tel reveal audit + 3 IST windows + 13 outcomes,CONSOLIDATED_AND_VERIFIED
+Support Configuration & Sim,/support-admin/config,TECHNICAL_ADMIN / OPERATIONS_ADMIN,LIVE_AGENT_CHAT disabled gate + dry-run sim,CONSOLIDATED_AND_VERIFIED
+Reports & Downloads,/support-admin/reports & /downloads,COMPLIANCE_OFFICER / OPERATIONS_ADMIN,Export authorization & revocation + AbortController download cancel,CONSOLIDATED_AND_VERIFIED
+Stage 3 Dynamic Policies,PlatformSettings -> Stage 3 Dynamic Config,STAGE3_SUPER_ADMIN / domain admin roles,Fail-closed RBAC + Maker-Checker + locked invariants,CONSOLIDATED_AND_VERIFIED
+Stage 3 Notification Engine,NotificationsManager -> Stage 3 Engine,STAGE3_NOTIF_ADMIN,Trusted trigger allowlist + dry-run sim + live push OFF,CONSOLIDATED_AND_VERIFIED
+Stage 3 Widget & KliK AI & Running Ops,PlatformSettings / ChallengesManager Stage 3 tabs,STAGE3_WIDGET_ADMIN / KLIK_ADMIN / RUNNING_ADMIN,Gemini flash locked + LiveActivities OFF + Run rewards OFF,CONSOLIDATED_AND_VERIFIED

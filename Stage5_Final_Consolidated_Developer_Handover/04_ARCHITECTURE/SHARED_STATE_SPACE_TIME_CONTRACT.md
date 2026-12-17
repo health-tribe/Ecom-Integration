@@ -1,0 +1,6 @@
+# SHARED STATE, SHARED SPACE & TIME STATE CONTRACT
+
+1. **Identity & Epoch Fencing:** Every async producer (`Stage4RuntimeBindingCoordinator`, `AdvancedWidgetOrchestrator`, `LiveActivityBridge`, `TribeRewardsService`, `NutritionService`, `AuthController`) captures `(accountId, sessionEpoch)` prior to awaiting async storage/network work and revalidates before mutating caches or emitting snapshots.
+2. **Account Scope Privacy Digest:** Both backend (`/api/config/shared-context` -> `shared_state.account_scope`) and Flutter (`WidgetSharedSnapshotV3.computeAccountScopeDigest`) hash `accountId` via SHA-256 first 16 hex chars before persisting into App Group `group.com.healthtribe.app` or Android `HomeWidgetPreferences`.
+3. **Explicit User Consent Independence:** `Stage3RuntimeConfigAdapter` separates admin `personalizationFeatureEnabled` from opt-in `userPersonalizationConsent` (`personalization_consent == true`).
+4. **Native Fail-Closed Guards:** `HealthTribeSharedWidgetModels.swift`, `Stage4WidgetSnapshotReader.kt`, `LiveActivityPlatformChannel.swift`, and `LiveActivityNotificationManager.kt` reject mismatched `accountScope`, stale `sessionGeneration`, older `configVersion`, mismatched `timezoneOffsetMinutes` / `localDateKey`, or `nowMs >= expiresAtEpochMs`.

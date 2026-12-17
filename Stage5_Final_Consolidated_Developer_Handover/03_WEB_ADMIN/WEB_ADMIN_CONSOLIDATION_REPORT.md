@@ -1,0 +1,7 @@
+# WEB ADMIN CONSOLIDATION REPORT
+
+- **Branch / Commit:** `integrate/stage5-final-admin` @ `4644516b43c99921f8167951c7b0d19ba218e88a` (base `local_testing` @ `3b9c131`).
+- **Consolidated Scope:**
+  1. **Stage 1 Support Admin Host Mount & Session Hardening (`6e75ea3`):** `@healthtribe/customer-support-web-admin` mounted under `/support-admin/*` via `SupportAdmin.tsx` & `support-admin-adapter.ts` across all 8 operational modules (Master Dashboard, Tickets & Escalations, Partner Cases, Financial Resolution Maker-Checker, Callback Queue [09:00–12:00 / 12:00–15:00 / 15:00–18:00 IST], Config & Chat Simulation, Reports, Downloads). Enforces `authGeneration` vs `tokenGeneration` split, single-flight 401 refresh, `AbortController` cancellation on `request`/`downloadBlob`/`stream`, safe mutation retry rules, cross-tab `StorageEvent` sync, and `VITE_SUPPORT_API_BASE_URL` origin allowlist.
+  2. **Stage 3 Dynamic Configuration Portal (`e71598c`):** `Stage3DynamicConfigPanel`, `Stage3NotificationEnginePanel`, `Stage3WidgetConfigPanel`, `Stage3KlikYapAiPanel`, `Stage3RunningUcgeOpsPanel` wired into `PlatformSettings.tsx`, `NotificationsManager.tsx`, and `ChallengesManager.tsx` via `src/services/stage3-config.ts`, reusing the hardened `src/lib/api-client.ts`.
+- **Verification Results:** `npx tsc --noEmit` -> `0 errors`; `npm test -- --run` -> `12 files / 84 passed`; `npm run build` -> `vite build` succeeded; standalone plugin `web_admin_customer_support` -> `tsc` OK, `10/10` Vitest pass.
