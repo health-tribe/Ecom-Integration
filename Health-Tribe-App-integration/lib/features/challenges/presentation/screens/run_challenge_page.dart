@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:geocoding/geocoding.dart';
@@ -19,14 +20,14 @@ import 'package:health_tribe_app/core/network/authenticated_cached_image.dart';
 import 'package:health_tribe_app/features/customer_support/presentation/support_navigation.dart';
 
 import '../../domain/models/discover_challenge_model.dart';
+import '../../domain/models/official_challenge_overview.dart';
 import '../../providers/running_sync_coordinator.dart';
 import '../../services/run_challenge_store.dart';
 import '../../services/run_tracker.dart';
 import '../../services/run_your_way_widget.dart';
-import '../widgets/challenge_hold_to_join.dart';
-import '../widgets/challenge_offer_summary_card.dart';
 import '../widgets/challenge_shared_widgets.dart';
 import '../widgets/run_challenge_ui.dart';
+import '../widgets/run_history_section.dart';
 import '../widgets/run_post_flow.dart';
 import '../widgets/run_r01_widgets.dart';
 import '../widgets/run_route_preview.dart';
@@ -34,43 +35,58 @@ import '../widgets/run_sync_status_card.dart';
 import 'run_tracking_page.dart';
 import 'widget_setup_screen.dart';
 
-const _runGoalLabel = '$runChallengeGoalMeters m';
-
 const localRunChallengeCard = DiscoverChallenge(
   localPromotion: LocalChallengePromotion.running,
   id: 'local_run_your_way',
   title: 'Run your way',
-  description: 'Run $_runGoalLabel daily for 10 days.',
-  category: 'Challenge',
+  description: 'Track outdoor runs with GPS and save your routes privately.',
+  category: 'Activity',
   tags: ['Running', 'Fitness'],
   participantCount: 0,
   assetPath: runArtwork,
-  duration: '10 days',
-  goalPrefix: 'run',
-  goalValue: '$runChallengeGoalMeters',
-  goalUnit: 'm',
-  goalSuffix: 'daily goal',
+  duration: 'Anytime',
+  goalPrefix: null,
+  goalValue: null,
+  goalUnit: null,
+  goalSuffix: 'GPS activity',
   cardImageBgColor: '#FFFBDE',
 );
 
 const _runHeroColor = Color(0xFFFFFBDE);
 
 class RunChallengePage extends ConsumerStatefulWidget {
-  const RunChallengePage({super.key, required this.accountId});
+  const RunChallengePage({
+    super.key,
+    required this.accountId,
+    this.officialConfig,
+    this.store,
+    this.embeddedInKlik = false,
+    this.cameraPicker,
+    this.bottomPadding = 18.0,
+    this.now,
+  });
   final String accountId;
+  final OfficialRunConfig? officialConfig;
+  final RunChallengeStore? store;
+  final bool embeddedInKlik;
+  final Future<XFile?> Function()? cameraPicker;
+  final double bottomPadding;
+  final DateTime Function()? now;
 
   @override
   ConsumerState<RunChallengePage> createState() => _RunChallengePageState();
 }
 
 class _RunChallengePageState extends ConsumerState<RunChallengePage> {
-  late final _store = RunChallengeStore(widget.accountId);
+  late final _store = widget.store ?? RunChallengeStore(widget.accountId);
   DateTime? _joined;
   RunPlace? _destination;
   List<RunPrivacyZone> _zones = [];
   List<RecordedRun> _runs = [];
+  Map<String, Map<String, dynamic>> _hiveHeaders = const {};
   RecordedRun? _draft;
   bool _hideMap = false;
+  bool _autoPauseEnabled = false;
   bool _loaded = false;
   bool _failed = false;
   bool _expanded = true;
@@ -78,11 +94,25 @@ class _RunChallengePageState extends ConsumerState<RunChallengePage> {
 
   bool get _active =>
       mounted && ref.read(walletAccountProvider) == widget.accountId;
-  RunDailyProgress get _progress => RunDailyProgress(_joined, _runs);
+  double? get _goalMeters {
+    final cfg = widget.officialConfig;
+    if (cfg == null || !cfg.target.isFinite || cfg.target <= 0) return null;
+    return cfg.unit.toLowerCase() == 'km' ? cfg.target * 1000.0 : cfg.target;
+  }
+
+  int get _challengeDays =>
+      widget.officialConfig?.durationDays ?? runChallengeDays;
+
+  RunDailyProgress get _progress => RunDailyProgress(
+    _joined,
+    _runs,
+    goalMeters: _goalMeters,
+    challengeDays: _challengeDays,
+  );
   Timer? _midnight;
   int get _day => _joined == null
       ? 1
-      : runDayIndex(_joined!, DateTime.now()).clamp(1, 10).toInt();
+      : runDayIndex(_joined!, DateTime.now()).clamp(1, _challengeDays).toInt();
 
   @override
   void initState() {
@@ -107,10 +137,27 @@ class _RunChallengePageState extends ConsumerState<RunChallengePage> {
     super.dispose();
   }
 
+  Future<Map<String, Map<String, dynamic>>> _loadHiveHeaders() async {
+    final rows = await _store.sessions({
+      RunState.completed,
+      RunState.pendingSync,
+      RunState.syncFailed,
+      RunState.synced,
+      RunState.rejected,
+      RunState.unverifiedLegacy,
+    });
+    return {
+      for (final row in rows)
+        if (row['id'] is String)
+          row['id'] as String: Map<String, dynamic>.from(row),
+    };
+  }
+
   Future<void> _load() async {
     try {
       final data = await _store.recoverHistory();
       final draft = await _store.loadDraft();
+      final headers = await _loadHiveHeaders();
       if (!_active) return;
       setState(() {
         _joined = DateTime.tryParse(data['joined'] as String? ?? '');
@@ -125,7 +172,9 @@ class _RunChallengePageState extends ConsumerState<RunChallengePage> {
             .cast<Map<String, dynamic>>()
             .map(RecordedRun.fromJson)
             .toList();
+        _hiveHeaders = headers;
         _hideMap = data['hideMap'] == true;
+        _autoPauseEnabled = data['autoPauseEnabled'] == true;
         _draft = _runs.any((run) => run.id == draft?.id) ? null : draft;
         _loaded = true;
         _failed = false;
@@ -152,6 +201,7 @@ class _RunChallengePageState extends ConsumerState<RunChallengePage> {
   Future<void> _refreshHistory() async {
     try {
       final data = await _store.recoverHistory();
+      final headers = await _loadHiveHeaders();
       if (!_active) return;
       unawaited(RunYourWayWidget.refresh(widget.accountId));
       setState(() {
@@ -162,6 +212,7 @@ class _RunChallengePageState extends ConsumerState<RunChallengePage> {
           latest[run.id] = current == null ? run : current.withValidation(run);
         }
         _runs = latest.values.toList();
+        _hiveHeaders = headers;
       });
     } catch (_) {
       // Keep local run history intact; pending/failed runs retry on next trigger.
@@ -185,6 +236,7 @@ class _RunChallengePageState extends ConsumerState<RunChallengePage> {
     List<RunPrivacyZone>? zones,
     List<RecordedRun>? runs,
     bool? hideMap,
+    bool? autoPauseEnabled,
   }) async {
     if (!_active) throw StateError('Your account changed.');
     final nextJoined = joined ?? _joined;
@@ -192,13 +244,16 @@ class _RunChallengePageState extends ConsumerState<RunChallengePage> {
     final nextZones = zones ?? _zones;
     final nextRuns = runs ?? _runs;
     final nextHideMap = hideMap ?? _hideMap;
+    final nextAutoPause = autoPauseEnabled ?? _autoPauseEnabled;
     await _store.save({
       'joined': nextJoined?.toIso8601String(),
       'destination': nextDestination?.toJson(),
       'zones': nextZones.map((zone) => zone.toJson()).toList(),
       'runs': nextRuns.map((run) => run.toJson()).toList(),
       'hideMap': nextHideMap,
+      'autoPauseEnabled': nextAutoPause,
     });
+    final headers = await _loadHiveHeaders();
     unawaited(RunYourWayWidget.refresh(widget.accountId));
     if (_active)
       setState(() {
@@ -207,6 +262,8 @@ class _RunChallengePageState extends ConsumerState<RunChallengePage> {
         _zones = nextZones;
         _runs = nextRuns;
         _hideMap = nextHideMap;
+        _autoPauseEnabled = nextAutoPause;
+        _hiveHeaders = headers;
       });
   }
 
@@ -220,7 +277,10 @@ class _RunChallengePageState extends ConsumerState<RunChallengePage> {
       final current = next[index];
       next[index] = run.withValidation(current);
     }
-    return _save(joined: _joined ?? run.started, runs: next);
+    return _save(
+      joined: widget.officialConfig != null ? (_joined ?? run.started) : _joined,
+      runs: next,
+    );
   }
 
   void _notice(String message) {
@@ -230,78 +290,26 @@ class _RunChallengePageState extends ConsumerState<RunChallengePage> {
       ).showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _joinWithSealedFlow() async {
-    if (_busy || !_active || _joined != null) return;
-    setState(() => _busy = true);
-    try {
-      await showChallengeSealedFlow(
-        context: context,
-        onJoin: () async {
-          await _save(joined: DateTime.now());
-          return _active && _joined != null;
-        },
-        onComplete: () async {
-          if (_active) await _offerWidget();
-        },
-      );
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
   Future<void> _start() async {
     if (_busy || !_active) return;
     setState(() => _busy = true);
     try {
-      if (_joined == null) {
-        final accepted = await showModalBottomSheet<bool>(
-          context: context,
-          useSafeArea: true,
-          isScrollControlled: true,
-          showDragHandle: true,
-          backgroundColor: Colors.white,
-          builder: (sheet) => SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _runOffer(compact: true),
-                  const SizedBox(height: 20),
-                  const RunHeading('Start your first run', size: 25),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Run $_runGoalLabel daily for 10 days. GPS data syncs privately. Sharing a route or photo is optional.',
-                  ),
-                  const SizedBox(height: 24),
-                  RunButton(
-                    'Start your first run',
-                    () => Navigator.pop(sheet, true),
-                  ),
-                  TextButton(
-                    onPressed: () => Navigator.pop(sheet),
-                    child: const Text('Not now'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-        if (accepted != true || !_active) return;
-      }
       if (!_active) return;
+      final hasChallenge = widget.officialConfig != null && _goalMeters != null;
       final ready = await Navigator.of(context).push<bool>(
         MaterialPageRoute(
           builder: (_) => _ReadyPage(
             day: _day,
+            totalDays: _challengeDays,
+            hasChallenge: hasChallenge,
             recover: _draft != null,
             draft: _draft,
-            startsChallenge: _joined == null,
+            startsChallenge: hasChallenge && _joined == null,
             hideMap: () => _hideMap,
             destination: () => _destination,
             zones: () => _zones,
+            autoPause: () => _autoPauseEnabled,
+            onToggleAutoPause: (value) => _save(autoPauseEnabled: value),
             onDestination: _editDestination,
             onPrivacy: _openPrivacy,
           ),
@@ -311,12 +319,18 @@ class _RunChallengePageState extends ConsumerState<RunChallengePage> {
       final recordingDay = _draft == null || _joined == null
           ? _day
           : runDayIndex(_joined!, _draft!.started);
+      final effectiveAutoPause =
+          _draft?.autoPauseUsed == true ? true : _autoPauseEnabled;
       final saved = await Navigator.of(context).push<RecordedRun>(
         MaterialPageRoute(
           builder: (_) => RunTrackingPage(
             store: _store,
             day: recordingDay,
-            metersBeforeRun: _progress.metersOn(recordingDay),
+            metersBeforeRun: hasChallenge ? _progress.metersOn(recordingDay) : 0,
+            subtitleOverride: hasChallenge
+                ? 'Day $recordingDay of $_challengeDays · Run your way'
+                : 'General activity · Run your way',
+            autoPauseEnabled: effectiveAutoPause,
             destination: _destination,
             zones: List.of(_zones),
             draft: _draft,
@@ -334,16 +348,15 @@ class _RunChallengePageState extends ConsumerState<RunChallengePage> {
       unawaited(_syncPendingRuns(trigger: RunningSyncTrigger.runCompleted));
       if (!_active) return;
       setState(() => _draft = null);
-      await _offerWidget();
       if (_active) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Run saved! Tap Day $recordingDay in your timeline to review or post.',
-            ),
-          ),
-        );
+        // Post-run summary + optional selfie journey applies identically to
+        // KliK general runs, Discover general runs, official challenges,
+        // online runs, offline runs, and recovered sessions.
+        final shouldPromptSelfie =
+            !saved.selfiePromptHandled && saved.photoPath == null;
+        await _review(saved, promptSelfie: shouldPromptSelfie);
       }
+      if (_active && _joined != null) await _offerWidget();
     } catch (_) {
       if (!_active) return;
       _notice(
@@ -394,24 +407,70 @@ class _RunChallengePageState extends ConsumerState<RunChallengePage> {
 
   Future<String> _copyPhoto(XFile photo, String runId) async {
     if (!_active) throw StateError('Your account changed.');
+    final srcFile = File(photo.path);
+    if (!await srcFile.exists()) {
+      throw const FileSystemException('Captured selfie file does not exist.');
+    }
+    final size = await srcFile.length();
+    if (size <= 0) {
+      throw const FileSystemException('Captured selfie file is empty.');
+    }
     final root = await getApplicationSupportDirectory();
+    if (!_active) throw StateError('Your account changed.');
+    final accountSeg = Uri.encodeComponent(widget.accountId);
     final directory = await Directory(
-      '${root.path}/run_photos/${Uri.encodeComponent(widget.accountId)}',
+      '${root.path}/run_photos/$accountSeg',
     ).create(recursive: true);
-    final file = await File(photo.path).copy('${directory.path}/$runId');
-    return file.path;
+    final safeRunId = Uri.encodeComponent(runId);
+    final destPath =
+        '${directory.path}/${safeRunId}_${DateTime.now().millisecondsSinceEpoch}.jpg';
+    final copied = await srcFile.copy(destPath);
+    if (!_active) {
+      if (await copied.exists()) await copied.delete();
+      throw StateError('Your account changed.');
+    }
+    return copied.path;
+  }
+
+  Future<void> _deletePreviousSelfieIfOwned(
+    String? oldPath,
+    String newPath,
+  ) async {
+    if (oldPath == null || oldPath == newPath) return;
+    try {
+      final root = await getApplicationSupportDirectory();
+      final accountDirPrefix =
+          '${root.path}/run_photos/${Uri.encodeComponent(widget.accountId)}/';
+      if (!oldPath.startsWith(accountDirPrefix)) return;
+      final oldFile = File(oldPath);
+      if (await oldFile.exists()) await oldFile.delete();
+    } catch (_) {
+      // Best-effort cleanup of replaced selfie.
+    }
   }
 
   Future<void> _review(RecordedRun run, {bool promptSelfie = false}) async {
     if (!_active) return;
+    final hydrated = await _store.hydrateRun(run);
+    if (!_active) return;
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => _RunSharePage(
-          run: run,
+          run: hydrated,
           completedDays: _progress.completedDays.length,
           zones: List.of(_zones),
           hideByDefault: _hideMap,
-          promptSelfie: promptSelfie,
+          promptSelfie: promptSelfie && !hydrated.selfiePromptHandled,
+          onSelfiePromptSettled: (current) async {
+            if (!_active) return current;
+            final latest = _runs.firstWhere(
+              (entry) => entry.id == current.id,
+              orElse: () => current,
+            );
+            final marked = latest.withSelfiePromptHandled(true);
+            await _saveRun(marked);
+            return marked;
+          },
           onPhoto: _chooseRunPhoto,
           onPost: _publish,
         ),
@@ -421,12 +480,24 @@ class _RunChallengePageState extends ConsumerState<RunChallengePage> {
 
   Future<RecordedRun?> _chooseRunPhoto(RecordedRun run) async {
     if (!_active) return null;
-    final photo = await Navigator.of(
-      context,
-    ).push<XFile>(MaterialPageRoute(builder: (_) => _RunPhotoReview(run: run)));
+    final photo = await Navigator.of(context).push<XFile>(
+      MaterialPageRoute(
+        builder: (_) => _RunPhotoReview(
+          run: run,
+          cameraPicker: widget.cameraPicker,
+        ),
+      ),
+    );
     if (photo == null || !_active) return null;
-    final updated = run.withPhoto(await _copyPhoto(photo, run.id));
+    final previousPath = run.photoPath;
+    final newPath = await _copyPhoto(photo, run.id);
+    if (!_active) {
+      await _deletePreviousSelfieIfOwned(newPath, previousPath ?? '');
+      return null;
+    }
+    final updated = run.withPhoto(newPath).withSelfiePromptHandled(true);
     await _saveRun(updated);
+    await _deletePreviousSelfieIfOwned(previousPath, newPath);
     return updated;
   }
 
@@ -580,17 +651,24 @@ class _RunChallengePageState extends ConsumerState<RunChallengePage> {
     }
   }
 
-  Future<void> _openHistory(int day) {
-    final dayRuns = _runs
-        .where(
-          (run) => _joined != null && runDayIndex(_joined!, run.started) == day,
-        )
-        .toList();
-    return Navigator.of(context).push<void>(
+  Future<void> _openHistory(int day, {List<RecordedRun>? overrideRuns}) async {
+    final sourceRuns = overrideRuns ??
+        _runs
+            .where(
+              (run) =>
+                  _joined != null && runDayIndex(_joined!, run.started) == day,
+            )
+            .toList();
+    final dayRuns = await Future.wait(sourceRuns.map(_store.hydrateRun));
+    final latestHeaders = await _loadHiveHeaders();
+    if (!mounted) return;
+    await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => RunPage(
-          title: 'Previous runs',
-          subtitle: 'Day $day · Run your way · Your run collage',
+          title: overrideRuns != null ? 'Activity history' : 'Previous runs',
+          subtitle: overrideRuns != null
+              ? 'Run your way · Recorded runs'
+              : 'Day $day · Run your way · Your run collage',
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
@@ -599,63 +677,100 @@ class _RunChallengePageState extends ConsumerState<RunChallengePage> {
                   child: Text('No activities recorded on this day yet.'),
                 ),
               for (final run in dayRuns) ...[
-                RunPanel(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
+                Builder(
+                  builder: (_) {
+                    final syncBadge = resolveRunSyncBadge(
+                      run,
+                      hiveHeader: latestHeaders[run.id],
+                    );
+                    final isRejected =
+                        syncBadge.category ==
+                        RunSyncVisualCategory.rejectedOrInvalidated;
+                    return RunPanel(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Expanded(
-                            child: RunHeading('Day $day · ${_runName(run)}'),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: RunHeading(
+                                  overrideRuns != null
+                                      ? _runName(run)
+                                      : 'Day $day · ${_runName(run)}',
+                                ),
+                              ),
+                              RunStatusChip(
+                                label: syncBadge.label,
+                                icon: syncBadge.icon,
+                                background: syncBadge.background,
+                                foreground: syncBadge.foreground,
+                              ),
+                            ],
                           ),
-                          RunStatusChip(
-                            label: run.storyId != null
-                                ? 'Posted to Discover'
-                                : run.visibility == RunVisibility.privateOnly
-                                ? 'Private'
-                                : 'Pending publication',
-                            background: run.storyId != null
-                                ? runMapColor
-                                : run.visibility == RunVisibility.privateOnly
-                                ? runSurface
-                                : runWarningSurface,
-                            foreground: run.storyId != null
-                                ? runForest
-                                : run.visibility == RunVisibility.privateOnly
-                                ? runMuted
-                                : runWarningInk,
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              RunStatusChip(
+                                label: run.storyId != null
+                                    ? 'Posted to Discover'
+                                    : run.visibility ==
+                                          RunVisibility.privateOnly
+                                    ? 'Private on device'
+                                    : 'Pending publication',
+                                background: run.storyId != null
+                                    ? runMapColor
+                                    : run.visibility ==
+                                          RunVisibility.privateOnly
+                                    ? runSurface
+                                    : runWarningSurface,
+                                foreground: run.storyId != null
+                                    ? runForest
+                                    : run.visibility ==
+                                          RunVisibility.privateOnly
+                                    ? runMuted
+                                    : runWarningInk,
+                              ),
+                            ],
                           ),
+                          const SizedBox(height: 8),
+                          Text(
+                            isRejected
+                                ? '${_stats(run)} · Excluded from challenge & period totals'
+                                : _stats(run),
+                            style: TextStyle(
+                              color: isRejected ? runErrorInk : runMuted,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          if (run.photoPath case final photo?) ...[
+                            _RunPhoto(photo, height: 170, openOnTap: true),
+                            const SizedBox(height: 8),
+                          ],
+                          if (run.route.any((segment) => segment.length > 1))
+                            RunRoutePreview(
+                              route: run.publicRoute.isNotEmpty
+                                  ? run.publicRoute
+                                  : run.route,
+                              allowStreetMap: false,
+                            ),
+                          if (run.storyId == null) ...[
+                            const SizedBox(height: 12),
+                            RunButton(
+                              run.uploadedMedia.isNotEmpty
+                                  ? 'Retry failed publication'
+                                  : run.photoPath == null
+                                  ? 'Add selfie / Share'
+                                  : 'Review sharing',
+                              () => _review(run),
+                              secondary: run.uploadedMedia.isEmpty,
+                            ),
+                          ],
                         ],
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        run.rejected ? '${_stats(run)} · Not counted' : _stats(run),
-                        style: const TextStyle(color: runMuted),
-                      ),
-                      const SizedBox(height: 8),
-                      if (run.photoPath case final photo?) ...[
-                        _RunPhoto(photo, height: 170, openOnTap: true),
-                        const SizedBox(height: 8),
-                      ],
-                      if (run.route.any((segment) => segment.length > 1))
-                        RunRoutePreview(
-                          route: run.publicRoute.isNotEmpty
-                              ? run.publicRoute
-                              : run.route,
-                          allowStreetMap: false,
-                        ),
-                      if (run.storyId == null) ...[
-                        const SizedBox(height: 12),
-                        RunButton(
-                          run.uploadedMedia.isNotEmpty
-                              ? 'Retry failed publication'
-                              : 'Review sharing',
-                          () => _review(run),
-                          secondary: run.uploadedMedia.isEmpty,
-                        ),
-                      ],
-                    ],
-                  ),
+                    );
+                  },
                 ),
                 const SizedBox(height: 14),
               ],
@@ -673,63 +788,6 @@ class _RunChallengePageState extends ConsumerState<RunChallengePage> {
     ),
   );
 
-  Widget _runOffer({bool compact = false}) => RunPanel(
-    color: const Color(0xFF0EAC57),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          compact ? 'RUN CLUB' : 'RUNNING CHALLENGE',
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          compact ? 'Run your way' : 'Run $_runGoalLabel daily for 10 days',
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 22,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        if (!compact) ...[
-          const SizedBox(height: 6),
-          TextButton(
-            style: TextButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: runForest,
-            ),
-            onPressed: () => showModalBottomSheet<void>(
-              context: context,
-              showDragHandle: true,
-              useSafeArea: true,
-              builder: (_) => const Padding(
-                padding: EdgeInsets.fromLTRB(20, 0, 20, 30),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    RunHeading('Running challenge'),
-                    SizedBox(height: 10),
-                    Text(
-                      'Run $_runGoalLabel each day for 10 days. Your runs and sharing choices appear in your timeline.',
-                    ),
-                    SizedBox(height: 10),
-                    Text('There is no active brand offer for this challenge.'),
-                  ],
-                ),
-              ),
-            ),
-            child: const Text('View Offer'),
-          ),
-        ],
-      ],
-    ),
-  );
-
   Widget _dayCell(int day, Map<int, RecordedRun> timeline) {
     final run = timeline[day];
     final canStartToday =
@@ -737,24 +795,14 @@ class _RunChallengePageState extends ConsumerState<RunChallengePage> {
         day == _day &&
         !_busy &&
         !_progress.complete &&
-        _day <= runChallengeDays;
+        day <= _challengeDays;
     return Expanded(
       child: InkWell(
         key: ValueKey('run_challenge_day_$day'),
         onTap: run != null
             ? () => _openHistory(day)
             : canStartToday
-            ? () {
-                if (_joined == null) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Hold the button below to join first.'),
-                    ),
-                  );
-                } else {
-                  _start();
-                }
-              }
+            ? _start
             : null,
         borderRadius: BorderRadius.circular(10),
         child: Padding(
@@ -833,8 +881,13 @@ class _RunChallengePageState extends ConsumerState<RunChallengePage> {
       unawaited(_syncPendingRuns(trigger: RunningSyncTrigger.runCompleted));
       if (!_active) return;
       setState(() => _draft = null);
-      await _offerWidget();
-      if (_active) await _review(draft);
+      if (_joined != null) await _offerWidget();
+      if (_active) {
+        await _review(
+          draft,
+          promptSelfie: !draft.selfiePromptHandled && draft.photoPath == null,
+        );
+      }
     } catch (_) {
       if (_active) {
         _notice('Could not save your draft run. Please try again.');
@@ -933,134 +986,131 @@ class _RunChallengePageState extends ConsumerState<RunChallengePage> {
         ),
       );
     }
+    final hasChallenge = widget.officialConfig != null && _goalMeters != null;
+    final goalMeters = _goalMeters;
     final elapsedDay = _joined == null
         ? 1
         : runDayIndex(_joined!, DateTime.now());
-    final expired = elapsedDay > 10;
+    final expired = hasChallenge && elapsedDay > _challengeDays;
     final progress = _progress;
     final completed = progress.complete;
     final daysDone = progress.completedDays.length;
-    final todayDone = progress.completedDays.contains(elapsedDay);
+    final todayDone = hasChallenge && progress.completedDays.contains(elapsedDay);
     final timeline = <int, RecordedRun>{};
     if (_joined != null) {
       for (final run in _runs) {
         final day = runDayIndex(_joined!, run.started);
-        if (day >= 1 && day <= runChallengeDays) timeline[day] = run;
+        if (day >= 1 && day <= _challengeDays) timeline[day] = run;
       }
     }
     final start = _expanded || _day <= 5 ? 1 : 6;
     final rows = _expanded ? 2 : 1;
     final totalChallengeMeters = progress.creditedMeters;
-    final totalTargetMeters = (runChallengeGoalMeters * runChallengeDays)
-        .toDouble();
+    final totalTargetMeters = goalMeters != null
+        ? goalMeters * _challengeDays
+        : 0.0;
     final remainingMeters = (totalTargetMeters - totalChallengeMeters)
         .clamp(0, totalTargetMeters)
         .toDouble();
+    final heroGoalLabel = goalMeters != null
+        ? '${runDistance(goalMeters)} goal'
+        : 'Private by default';
+    final heroDurationLabel = hasChallenge
+        ? '$_challengeDays days'
+        : 'GPS tracking';
 
-    final notJoinedYet =
-        _joined == null && _draft == null && _runs.isEmpty && !completed && !expired;
-
-    return RunPage(
-      title: 'Challenge of you',
-      headerColor: _runHeroColor,
-      actions: [
-        IconButton(
-          tooltip: 'Running challenge support',
-          onPressed: () => CustomerSupportNavigator.openFromRunningSessionSelection(
-            context,
-            ref,
-            sessions: _runs
-                .map(
-                  (r) => (
-                    id: r.id,
-                    label: '${(r.meters / 1000).toStringAsFixed(2)} km run (${r.elapsed.inMinutes}m)',
-                    subtitle: '${r.started.toLocal().toString().split('.').first}${r.rejected ? ' · Flagged' : ''}',
-                  ),
-                )
-                .toList(growable: false),
-            challengeId: _joined != null ? localRunChallengeCard.id : null,
-            status: completed
-                ? 'COMPLETED'
-                : (expired ? 'EXPIRED' : (_joined != null ? 'ACTIVE' : 'GENERAL_RUN')),
+    final ctaColumn = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (_draft != null)
+          RunButton('Continue saved run', _busy ? null : _start)
+        else if (hasChallenge && (completed || expired))
+          RunButton('View running activity', _openFeed, secondary: true)
+        else
+          RunButton(
+            _runs.isEmpty
+                ? 'Start your first run'
+                : hasChallenge && !todayDone
+                ? 'Start Day $_day'
+                : 'Start a run',
+            _busy ? null : _start,
+            key: const ValueKey('run_start_primary_button'),
           ),
-          icon: const Icon(Icons.help_outline_rounded, size: 21),
+        const SizedBox(height: 8),
+        Text(
+          hasChallenge
+              ? (completed || expired
+                    ? '$daysDone / $_challengeDays days completed'
+                    : todayDone
+                    ? '$daysDone / $_challengeDays days · Daily goal met'
+                    : '$daysDone / $_challengeDays days · ${runDistance(goalMeters ?? 0)} goal')
+              : _runs.isEmpty
+              ? 'No active challenge required · Saves to your activity history'
+              : '${progress.totalRuns} recorded ${progress.totalRuns == 1 ? 'run' : 'runs'} · ${runDistance(progress.totalMeters)} total',
+          style: const TextStyle(fontSize: 12, color: runMuted),
         ),
       ],
-      bottom: notJoinedYet
-          ? ChallengeHoldToJoinButton(
-              buttonKey: const ValueKey('local_run_hold'),
-              onHoldComplete: _busy ? null : _joinWithSealedFlow,
-              label: 'Hold to start challenge',
-            )
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (_draft != null)
-                  RunButton('Continue saved run', _busy ? null : _start)
-                else if (completed || expired)
-                  RunButton('View running activity', _openFeed, secondary: true)
-                else
-                  RunButton(
-                    _runs.isEmpty
-                        ? 'Start your first run'
-                        : todayDone
-                        ? 'Run again'
-                        : 'Start Day $_day',
-                    _busy ? null : _start,
-                  ),
-                const SizedBox(height: 8),
-                Text(
-                  completed || expired
-                      ? '$daysDone / 10 days completed'
-                      : todayDone
-                      ? '$daysDone / 10 days · Daily goal met'
-                : '$daysDone / 10 days · $_runGoalLabel to go today',
-            style: const TextStyle(fontSize: 12, color: runMuted),
+    );
+
+    Future<void> openRunningSupport() => CustomerSupportNavigator.openFromRunningSessionSelection(
+      context,
+      ref,
+      sessions: _runs
+          .map(
+            (r) => (
+              id: r.id,
+              label: '${(r.meters / 1000).toStringAsFixed(2)} km run (${r.elapsed.inMinutes}m)',
+              subtitle: '${r.started.toLocal().toString().split('.').first}${r.rejected ? ' · Flagged' : ''}',
+            ),
+          )
+          .toList(growable: false),
+      challengeId: hasChallenge && _joined != null
+          ? (widget.officialConfig?.challengeId ?? localRunChallengeCard.id)
+          : null,
+      status: hasChallenge
+          ? (completed ? 'COMPLETED' : (expired ? 'EXPIRED' : (_joined != null ? 'ACTIVE' : 'GENERAL_RUN')))
+          : 'GENERAL_RUN',
+    );
+
+    final scrollBody = ListView(
+      padding: EdgeInsets.only(bottom: widget.bottomPadding),
+      children: [
+        RunOverviewHero(
+          title: 'Run your way',
+          description: hasChallenge && goalMeters != null
+              ? 'Run ${runDistance(goalMeters)} daily for $_challengeDays days.'
+              : 'Track outdoor runs with GPS. Syncs privately to your activity history.',
+          durationLabel: heroDurationLabel,
+          goalLabel: heroGoalLabel,
+        ),
+        Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: widget.embeddedInKlik ? 4 : 20,
           ),
-        ],
-      ),
-      child: ListView(
-        padding: const EdgeInsets.only(bottom: 18),
-        children: [
-          const RunOverviewHero(
-            title: 'Run your way',
-            description: 'Run $_runGoalLabel daily for 10 days.',
-            durationLabel: '10 days',
-            goalLabel: '$_runGoalLabel daily',
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SizedBox(height: 16),
-                ChallengeOfferSummaryCard(
-                  toggleButtonKey: const ValueKey('run_offer_toggle_button'),
-                  expandedPanelKey: const ValueKey('run_offer_expanded_panel'),
-                  ctaButtonKey: const ValueKey('run_offer_commit_button'),
-                  data: ChallengeOfferSummaryData.runYourWayDemo(
-                    headline: 'Run $_runGoalLabel daily for 10 days',
-                    ctaLabel: completed
-                        ? 'Challenge complete'
-                        : expired
-                        ? 'Challenge ended'
-                        : _draft != null
-                        ? 'Resume run'
-                        : _joined == null
-                        ? 'Join challenge'
-                        : timeline.isEmpty
-                        ? 'Start first run'
-                        : 'Start today’s run',
-                  ),
-                  onCtaPressed: _busy || completed || expired
-                      ? null
-                      : _joined == null && _draft == null && _runs.isEmpty
-                      ? _joinWithSealedFlow
-                      : _start,
-                ),
-                if (_draft case final draft?) _draftRecoveryCard(draft),
-                _syncBanner(syncStatus, isOnline),
-                const SizedBox(height: 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 16),
+              if (widget.embeddedInKlik) ...[
+                RunPanel(padding: 14, child: ctaColumn),
+                const SizedBox(height: 14),
+              ],
+              RunProductOfferCard(
+                fallbackEyebrow: hasChallenge
+                    ? 'RUNNING CHALLENGE'
+                    : 'OUTDOOR RUNNING',
+                fallbackTitle: hasChallenge
+                    ? 'Official running challenge'
+                    : 'General running activity',
+                fallbackSubtitle: hasChallenge
+                    ? 'Challenge progress and rewards are verified by UCGE after server validation.'
+                    : 'Record runs anytime — even offline or without an active challenge. Eligible UCGE challenges reconcile automatically after server verification.',
+                offer: null,
+              ),
+              if (_draft case final draft?) _draftRecoveryCard(draft),
+              _syncBanner(syncStatus, isOnline),
+              const SizedBox(height: 18),
+              if (hasChallenge) ...[
                 const RunHeading('Your running timeline'),
                 const SizedBox(height: 7),
                 Text(
@@ -1101,7 +1151,7 @@ class _RunChallengePageState extends ConsumerState<RunChallengePage> {
                   completedDistanceLabel: runDistance(totalChallengeMeters),
                   targetDistanceLabel: runDistance(totalTargetMeters),
                   currentDay: _day,
-                  totalDays: runChallengeDays,
+                  totalDays: _challengeDays,
                   completedSegments: daysDone,
                   remainingLabel: remainingMeters <= 0
                       ? 'Target reached'
@@ -1114,28 +1164,60 @@ class _RunChallengePageState extends ConsumerState<RunChallengePage> {
                     child: RunHeading(
                       completed
                           ? 'Challenge complete'
-                          : 'Your 10-day challenge has ended',
+                          : 'Your $_challengeDays-day challenge has ended',
                     ),
                   ),
                 ],
-                const SizedBox(height: 9),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Location privacy settings'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: _openPrivacy,
-                ),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Your running tribe'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: _openFeed,
-                ),
+                const SizedBox(height: 18),
               ],
-            ),
+              RunHistorySection(
+                runs: _runs,
+                hiveHeaders: _hiveHeaders,
+                now: widget.now,
+                onSelectRun: (run) => _openHistory(0, overrideRuns: [run]),
+              ),
+              const SizedBox(height: 9),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Location privacy settings'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: _openPrivacy,
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Your running tribe'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: _openFeed,
+              ),
+              if (widget.embeddedInKlik)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Running & challenge support'),
+                  trailing: const Icon(Icons.help_outline_rounded, size: 20),
+                  onTap: () => unawaited(openRunningSupport()),
+                ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
+    );
+
+    if (widget.embeddedInKlik) {
+      return Material(color: runSurface, child: scrollBody);
+    }
+
+    return RunPage(
+      title: hasChallenge ? 'Challenge of you' : 'Run your way',
+      headerColor: _runHeroColor,
+      actions: [
+        IconButton(
+          tooltip: 'Running challenge support',
+          onPressed: () => unawaited(openRunningSupport()),
+          icon: const Icon(Icons.help_outline_rounded, size: 21),
+        ),
+      ],
+      bottom: ctaColumn,
+      child: scrollBody,
     );
   }
 }
@@ -1214,20 +1296,28 @@ class _RunPhoto extends StatelessWidget {
 class _ReadyPage extends ConsumerStatefulWidget {
   const _ReadyPage({
     required this.day,
+    required this.totalDays,
+    required this.hasChallenge,
     required this.recover,
     this.draft,
     required this.startsChallenge,
     required this.hideMap,
+    required this.autoPause,
+    required this.onToggleAutoPause,
     required this.destination,
     required this.zones,
     required this.onDestination,
     required this.onPrivacy,
   });
   final int day;
+  final int totalDays;
+  final bool hasChallenge;
   final bool recover;
   final RecordedRun? draft;
   final bool startsChallenge;
   final bool Function() hideMap;
+  final bool Function() autoPause;
+  final Future<void> Function(bool) onToggleAutoPause;
   final RunPlace? Function() destination;
   final List<RunPrivacyZone> Function() zones;
   final Future<void> Function() onDestination;
@@ -1370,7 +1460,9 @@ class _ReadyPageState extends ConsumerState<_ReadyPage>
     final hasPreview = destination != null || previewZone != null;
     return RunPage(
       title: 'Ready to run',
-      subtitle: 'Day ${widget.day} of 10 · Run your way',
+      subtitle: widget.hasChallenge
+          ? 'Day ${widget.day} of ${widget.totalDays} · Run your way'
+          : 'General activity · Run your way',
       bottom: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -1533,6 +1625,26 @@ class _ReadyPageState extends ConsumerState<_ReadyPage>
               child: const Text('Location privacy settings ›'),
             ),
           ),
+          const SizedBox(height: 8),
+          RunPanel(
+            padding: 14,
+            child: SwitchListTile(
+              key: const ValueKey('run_ready_auto_pause_switch'),
+              contentPadding: EdgeInsets.zero,
+              title: const Text(
+                'Auto-pause when stopped',
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+              ),
+              subtitle: const Text(
+                'Off by default. Pauses the clock automatically when you stop moving. Manual pause always stays paused until you tap Resume.',
+                style: TextStyle(color: runMuted, fontSize: 12),
+              ),
+              value: widget.autoPause(),
+              onChanged: _busy
+                  ? null
+                  : (value) => _edit(() => widget.onToggleAutoPause(value)),
+            ),
+          ),
         ],
       ),
     );
@@ -1662,14 +1774,14 @@ class _RunPermissionPage extends StatelessWidget {
                 RunHeading(
                   serviceOff
                       ? '2  Return to run setup'
-                      : '2  Turn on Always & Precise',
+                      : '2  Turn on Location & Precise',
                   size: 16,
                 ),
                 const SizedBox(height: 6),
                 Text(
                   serviceOff
                       ? 'Come back to Ready to run to verify GPS readiness.'
-                      : 'Choose Always / Allow all the time, then switch Precise location on.',
+                      : 'Choose While Using the App (or Allow all the time), then switch Precise location on.',
                   style: const TextStyle(color: runMuted, fontSize: 13),
                 ),
               ],
@@ -2028,8 +2140,9 @@ Widget _runStatsPanel(RecordedRun run) => RunPanel(
 );
 
 class _RunPhotoReview extends StatefulWidget {
-  const _RunPhotoReview({required this.run});
+  const _RunPhotoReview({required this.run, this.cameraPicker});
   final RecordedRun run;
+  final Future<XFile?> Function()? cameraPicker;
   @override
   State<_RunPhotoReview> createState() => _RunPhotoReviewState();
 }
@@ -2052,13 +2165,40 @@ class _RunPhotoReviewState extends State<_RunPhotoReview> {
       _error = null;
     });
     try {
-      final photo = await ImagePicker().pickImage(
-        source: ImageSource.camera,
-        preferredCameraDevice: CameraDevice.front,
-        maxWidth: 1600,
-        imageQuality: 85,
-      );
-      if (photo != null && mounted) setState(() => _photo = photo);
+      final photo = widget.cameraPicker != null
+          ? await widget.cameraPicker!()
+          : await ImagePicker().pickImage(
+              source: ImageSource.camera,
+              preferredCameraDevice: CameraDevice.front,
+              maxWidth: 1600,
+              imageQuality: 85,
+            );
+      if (!mounted) return;
+      if (photo == null) {
+        setState(() {
+          _error = _photo == null ? 'Camera cancelled. Your run is still saved.' : null;
+        });
+        return;
+      }
+      final capturedFile = File(photo.path);
+      if (!await capturedFile.exists() || await capturedFile.length() <= 0) {
+        if (mounted) {
+          setState(
+            () => _error =
+                'Captured selfie file could not be read. Tap Retake to try again.',
+          );
+        }
+        return;
+      }
+      if (mounted) setState(() => _photo = photo);
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      final code = e.code.toLowerCase();
+      final msg =
+          code.contains('denied') || code.contains('permission')
+              ? 'Camera permission is denied. Enable camera access in settings or continue without a selfie.'
+              : 'Camera hardware is unavailable right now. Your run remains saved.';
+      setState(() => _error = msg);
     } catch (_) {
       if (mounted)
         setState(
@@ -2119,6 +2259,7 @@ class _RunSharePage extends ConsumerStatefulWidget {
     required this.zones,
     required this.hideByDefault,
     this.promptSelfie = false,
+    this.onSelfiePromptSettled,
     required this.onPhoto,
     required this.onPost,
   });
@@ -2127,6 +2268,7 @@ class _RunSharePage extends ConsumerStatefulWidget {
   final List<RunPrivacyZone> zones;
   final bool hideByDefault;
   final bool promptSelfie;
+  final Future<RecordedRun> Function(RecordedRun)? onSelfiePromptSettled;
   final Future<RecordedRun?> Function(RecordedRun) onPhoto;
   final Future<void> Function(
     RecordedRun,
@@ -2155,7 +2297,8 @@ class _RunSharePageState extends ConsumerState<_RunSharePage> {
   late bool _showMapGeography = !widget.hideByDefault;
 
   RunShareOption _initialOption() {
-    final hasPhoto = _run.photoPath != null &&
+    final hasPhoto =
+        _run.photoPath != null &&
         (_run.visibility == RunVisibility.privateOnly || _run.sharePhoto);
     if (_run.visibility == RunVisibility.statsOnly) {
       return hasPhoto
@@ -2167,20 +2310,17 @@ class _RunSharePageState extends ConsumerState<_RunSharePage> {
           ? RunShareOption.statsSelfieAndRoute
           : RunShareOption.statsAndRoute;
     }
-    if (widget.hideByDefault || _trimmed.isEmpty) {
-      return hasPhoto
-          ? RunShareOption.statsAndSelfie
-          : RunShareOption.statsOnly;
-    }
-    return hasPhoto
-        ? RunShareOption.statsSelfieAndRoute
-        : RunShareOption.statsAndRoute;
+    // Private by default: never auto-select public sharing.
+    return RunShareOption.privateOnly;
   }
 
   @override
   void initState() {
     super.initState();
-    if (widget.promptSelfie && _run.photoPath == null && !_locked) {
+    if (widget.promptSelfie &&
+        _run.photoPath == null &&
+        !_run.selfiePromptHandled &&
+        !_locked) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(_promptForSelfie());
       });
@@ -2188,6 +2328,11 @@ class _RunSharePageState extends ConsumerState<_RunSharePage> {
   }
 
   Future<void> _promptForSelfie() async {
+    final settled = await widget.onSelfiePromptSettled?.call(_run);
+    if (settled != null && mounted) {
+      setState(() => _run = settled);
+    }
+    if (!mounted) return;
     final wantsSelfie = await showModalBottomSheet<bool>(
       context: context,
       useSafeArea: true,

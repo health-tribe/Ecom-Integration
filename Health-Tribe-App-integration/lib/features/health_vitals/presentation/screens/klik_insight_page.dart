@@ -4,11 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:health_tribe_app/core/models/nutrition_model.dart';
 import 'package:health_tribe_app/core/providers/app_providers.dart';
 import 'package:health_tribe_app/core/services/health_provider.dart';
 import 'package:health_tribe_app/core/services/nutrition_service.dart';
+import 'package:health_tribe_app/features/challenges/presentation/screens/run_challenge_page.dart';
+import 'package:health_tribe_app/features/challenges/presentation/widgets/run_challenge_ui.dart';
+import 'package:health_tribe_app/features/challenges/presentation/widgets/run_route_preview.dart';
+import 'package:health_tribe_app/features/challenges/services/run_challenge_store.dart';
 import 'package:health_tribe_app/features/nutrition/presentation/screens/full_camera_screen.dart';
+import 'package:health_tribe_app/features/rewards/providers/wallet_provider.dart';
 import 'package:health_tribe_app/features/health_vitals/domain/insight_card_resolver.dart';
 import 'package:health_tribe_app/features/health_vitals/presentation/screens/klik_vitals_page.dart';
 import 'package:health_tribe_app/features/health_vitals/presentation/screens/klik_health_page.dart';
@@ -20,7 +26,17 @@ import 'package:health_tribe_app/app/scaffold/bottomnavigation.dart';
 import 'package:intl/intl.dart';
 
 class KlikInsightPage extends ConsumerStatefulWidget {
-  const KlikInsightPage({super.key});
+  const KlikInsightPage({
+    super.key,
+    this.initialInnerTab = 0,
+    this.runStore,
+    this.runCameraPicker,
+  });
+
+  /// Inner navigation tab index inside KliK (`0` = Run first tab, `1` = Insights).
+  final int initialInnerTab;
+  final RunChallengeStore? runStore;
+  final Future<XFile?> Function()? runCameraPicker;
 
   @override
   ConsumerState<KlikInsightPage> createState() => _KlikInsightPageState();
@@ -30,6 +46,7 @@ class _KlikInsightPageState extends ConsumerState<KlikInsightPage>
     with WidgetsBindingObserver {
   static const double _scrollTriggerThreshold = 120.0;
   static const Duration _openDelay = Duration(milliseconds: 50);
+  late int _innerTabIndex = widget.initialInnerTab.clamp(0, 1);
   double _scrollProgress = 0;
   double _pullIndicatorProgress = 0;
   bool _shouldOpenOnScrollEnd = false;
@@ -409,10 +426,31 @@ class _KlikInsightPageState extends ConsumerState<KlikInsightPage>
     _swipeStartTime = null;
   }
 
+  void _openFitnessTab() {
+    final health = ref.read(healthProvider);
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const KlikFitnessCombinedScreen()),
+    ).then((_) {
+      if (mounted) {
+        health.fetchVitalsFast(forceReload: true);
+      }
+    });
+  }
+
+  void _openVitalsTab() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const KlikVitalsHealthCombinedScreen()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final health = ref.watch(healthProvider);
     final home = ref.watch(homeOrchestratorProvider);
+    final accountId = ref.watch(walletAccountProvider) ?? '';
+    final bottomPad = 40 + Bottomnavigation.recommendedBodyBottomPadding(context);
 
     return Scaffold(
       extendBody: true,
@@ -430,38 +468,73 @@ class _KlikInsightPageState extends ConsumerState<KlikInsightPage>
             padding: const EdgeInsets.fromLTRB(14, 4, 14, 0),
             child: Column(
               children: [
-                _Header(onCameraTap: _openCameraScreen),
-                const SizedBox(height: 14),
+                _Header(
+                  title: _innerTabIndex == 0 ? 'Run' : 'Your Insights',
+                  onCameraTap: _openCameraScreen,
+                ),
+                const SizedBox(height: 10),
+                _KlikInnerTabBar(
+                  selectedIndex: _innerTabIndex,
+                  onSelectInnerTab: (index) {
+                    if (_innerTabIndex == index) return;
+                    setState(() => _innerTabIndex = index);
+                  },
+                  onNutritionTap: _openNutritionFoodLog,
+                  onFitnessTap: _openFitnessTab,
+                  onVitalsTap: _openVitalsTab,
+                ),
+                const SizedBox(height: 12),
                 Expanded(
                   child: Stack(
                     children: [
-                      NotificationListener<ScrollNotification>(
-                        onNotification: _handleScrollNotification,
-                        child: ListView(
-                          physics: const BouncingScrollPhysics(
-                            parent: AlwaysScrollableScrollPhysics(),
-                          ),
-                          padding: EdgeInsets.only(
-                            bottom:
-                                40 +
-                                Bottomnavigation.recommendedBodyBottomPadding(
-                                  context,
+                      IndexedStack(
+                        index: _innerTabIndex,
+                        children: [
+                          accountId.trim().isEmpty
+                              ? ListView(
+                                  physics: const AlwaysScrollableScrollPhysics(),
+                                  padding: EdgeInsets.only(bottom: bottomPad),
+                                  children: const [
+                                    RunPanel(
+                                      child: Text(
+                                        'Sign in to start tracking outdoor runs and view your activity history.',
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : RunChallengePage(
+                                  key: ValueKey('klik_run_$accountId'),
+                                  accountId: accountId,
+                                  embeddedInKlik: true,
+                                  store: widget.runStore,
+                                  cameraPicker: widget.runCameraPicker,
+                                  bottomPadding: bottomPad,
                                 ),
-                          ),
-                          children: [
-                            _InsightsDashboardGrid(
-                              nutritionSummary: home.nutritionSummary,
-                              isNutritionLoading: home.isLoading,
-                              onNutritionTap: _openNutritionFoodLog,
-                              health: health,
+                          NotificationListener<ScrollNotification>(
+                            onNotification: _handleScrollNotification,
+                            child: ListView(
+                              physics: const BouncingScrollPhysics(
+                                parent: AlwaysScrollableScrollPhysics(),
+                              ),
+                              padding: EdgeInsets.only(bottom: bottomPad),
+                              children: [
+                                _InsightsDashboardGrid(
+                                  nutritionSummary: home.nutritionSummary,
+                                  isNutritionLoading: home.isLoading,
+                                  onNutritionTap: _openNutritionFoodLog,
+                                  health: health,
+                                ),
+                                const SizedBox(height: 14),
+                                _CalorieWeeklyChartCard(
+                                  data: _weeklyCaloriesData,
+                                ),
+                                const SizedBox(height: 14),
+                                // const _SmartInsightsCard(),
+                                const SizedBox(height: 10),
+                              ],
                             ),
-                            const SizedBox(height: 14),
-                            _CalorieWeeklyChartCard(data: _weeklyCaloriesData),
-                            const SizedBox(height: 14),
-                            // const _SmartInsightsCard(),
-                            const SizedBox(height: 10),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                       Positioned.fill(child: _buildPullToCameraIndicator()),
                     ],
@@ -476,10 +549,103 @@ class _KlikInsightPageState extends ConsumerState<KlikInsightPage>
   }
 }
 
+class _KlikInnerTabBar extends StatelessWidget {
+  const _KlikInnerTabBar({
+    required this.selectedIndex,
+    required this.onSelectInnerTab,
+    required this.onNutritionTap,
+    required this.onFitnessTap,
+    required this.onVitalsTap,
+  });
+
+  final int selectedIndex;
+  final ValueChanged<int> onSelectInnerTab;
+  final VoidCallback onNutritionTap;
+  final VoidCallback onFitnessTap;
+  final VoidCallback onVitalsTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEAECEF),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          _tabItem(
+            key: const ValueKey('klik_inner_tab_run'),
+            label: 'Run',
+            selected: selectedIndex == 0,
+            onTap: () => onSelectInnerTab(0),
+          ),
+          _tabItem(
+            key: const ValueKey('klik_inner_tab_insights'),
+            label: 'Insights',
+            selected: selectedIndex == 1,
+            onTap: () => onSelectInnerTab(1),
+          ),
+          _tabItem(
+            key: const ValueKey('klik_inner_tab_nutrition'),
+            label: 'Nutrition',
+            selected: false,
+            onTap: onNutritionTap,
+          ),
+          _tabItem(
+            key: const ValueKey('klik_inner_tab_fitness'),
+            label: 'Fitness',
+            selected: false,
+            onTap: onFitnessTap,
+          ),
+          _tabItem(
+            key: const ValueKey('klik_inner_tab_vitals'),
+            label: 'Vitals',
+            selected: false,
+            onTap: onVitalsTap,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tabItem({
+    required Key key,
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) => Expanded(
+    child: InkWell(
+      key: key,
+      borderRadius: BorderRadius.circular(10),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        decoration: BoxDecoration(
+          color: selected ? runGreen : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+            color: selected ? runInk : runMuted,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 class _Header extends StatelessWidget {
+  final String title;
   final VoidCallback onCameraTap;
 
-  const _Header({required this.onCameraTap});
+  const _Header({this.title = 'Your Insights', required this.onCameraTap});
 
   @override
   Widget build(BuildContext context) {
@@ -489,7 +655,7 @@ class _Header extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              'Your Insights',
+              title,
               style: GoogleFonts.dmSans(
                 fontSize: 26,
                 fontWeight: FontWeight.w700,

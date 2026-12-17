@@ -55,7 +55,8 @@ void main() {
       expect(smallBoth.supportingText, 'Halfway there!');
       expect(smallBoth.overallSummaryText, isNull);
       expect(smallBoth.currentDay, 6);
-      expect(smallBoth.streakDays, 1);
+      // Day 6 is 1.5 km / 3.0 km (halfway), so daily goal streak is 0 until 3.0 km is met.
+      expect(smallBoth.streakDays, 0);
 
       final mediumBoth = resolveRunningWidgetSnapshot(
         widgetFamily: WidgetSizeVariant.medium,

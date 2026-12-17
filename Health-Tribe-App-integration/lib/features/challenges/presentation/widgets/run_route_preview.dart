@@ -188,15 +188,92 @@ class _LiveRunMapState extends State<LiveRunMap> {
   }
 }
 
-class _CachedRoutePaths {
-  const _CachedRoutePaths({
+/// Bounded-window iterative Ramer-Douglas-Peucker display simplification.
+/// Guarantees linear worst-case time O(N) even on 20,000+ oscillating fixes,
+/// while preserving authoritative raw GPS coordinates untouched.
+List<Offset> simplifyOffsetsRdp(List<Offset> points, double tolerance) {
+  final n = points.length;
+  if (n <= 2 || tolerance <= 0) return points;
+  const chunkSize = 256;
+  final result = <Offset>[];
+  for (var base = 0; base < n; base += chunkSize - 1) {
+    final limit = math.min(n, base + chunkSize);
+    final chunk = points.sublist(base, limit);
+    final simplified = _simplifyChunkRdp(chunk, tolerance);
+    if (result.isNotEmpty && simplified.isNotEmpty) {
+      result.addAll(simplified.skip(1));
+    } else {
+      result.addAll(simplified);
+    }
+    if (limit == n) break;
+  }
+  return result;
+}
+
+List<Offset> _simplifyChunkRdp(List<Offset> points, double tolerance) {
+  final n = points.length;
+  if (n <= 2) return points;
+  final keep = List<bool>.filled(n, false);
+  keep[0] = true;
+  keep[n - 1] = true;
+  final stack = <(int, int)>[(0, n - 1)];
+  final tolSq = tolerance * tolerance;
+
+  while (stack.isNotEmpty) {
+    final (start, end) = stack.removeLast();
+    if (end <= start + 1) continue;
+    final a = points[start];
+    final b = points[end];
+    final dx = b.dx - a.dx;
+    final dy = b.dy - a.dy;
+    final lenSq = dx * dx + dy * dy;
+
+    var maxDistSq = 0.0;
+    var index = -1;
+    for (var i = start + 1; i < end; i++) {
+      final p = points[i];
+      final double distSq;
+      if (lenSq == 0) {
+        final px = p.dx - a.dx;
+        final py = p.dy - a.dy;
+        distSq = px * px + py * py;
+      } else {
+        final t = ((p.dx - a.dx) * dx + (p.dy - a.dy) * dy) / lenSq;
+        final projX = a.dx + t * dx;
+        final projY = a.dy + t * dy;
+        final px = p.dx - projX;
+        final py = p.dy - projY;
+        distSq = px * px + py * py;
+      }
+      if (distSq > maxDistSq) {
+        maxDistSq = distSq;
+        index = i;
+      }
+    }
+    if (index != -1 && maxDistSq > tolSq) {
+      keep[index] = true;
+      stack.add((start, index));
+      stack.add((index, end));
+    }
+  }
+
+  return [
+    for (var i = 0; i < n; i++)
+      if (keep[i]) points[i],
+  ];
+}
+
+class CachedRoutePaths {
+  const CachedRoutePaths({
     required this.segments,
     required this.start,
     required this.end,
+    this.renderedVertexCount = 0,
   });
   final List<Path> segments;
   final Offset start;
   final Offset end;
+  final int renderedVertexCount;
 }
 
 class RunRouteCache {
@@ -208,11 +285,129 @@ class RunRouteCache {
   RunCoordinate? _center;
   Offset? _pan;
   double? _zoom;
-  _CachedRoutePaths? _paths;
+  CachedRoutePaths? _paths;
+
+  // World-space incremental geometry cache (meters relative to _firstPoint, y inverted for screen).
+  final List<List<Offset>> _worldLegs = [];
+  final List<List<Offset>> _simplifiedWorldLegs = [];
+  final List<int> _simplifiedSourceLength = [];
+  double? _simplifiedTolerance;
+  double _worldMinX = 0;
+  double _worldMaxX = 0;
+  double _worldMinY = 0;
+  double _worldMaxY = 0;
+
   @visibleForTesting
   int recomputeCount = 0;
 
-  _CachedRoutePaths? resolve(
+  void _rebuildWorldAndSimplify(
+    List<List<RunCoordinate>> route,
+    RunCoordinate origin,
+    double tolerance,
+  ) {
+    final canAppend =
+        _firstPoint == origin &&
+        _worldLegs.isNotEmpty &&
+        route.where((l) => l.isNotEmpty).length >= _worldLegs.length;
+
+    if (!canAppend) {
+      _worldLegs.clear();
+      _simplifiedWorldLegs.clear();
+      _simplifiedSourceLength.clear();
+      _worldMinX = double.infinity;
+      _worldMaxX = -double.infinity;
+      _worldMinY = double.infinity;
+      _worldMaxY = -double.infinity;
+
+      for (final leg in route) {
+        if (leg.isEmpty) continue;
+        final pts = <Offset>[];
+        for (final p in leg) {
+          final off = p.offsetFrom(origin);
+          final w = Offset(off.x, -off.y);
+          pts.add(w);
+          if (w.dx < _worldMinX) _worldMinX = w.dx;
+          if (w.dx > _worldMaxX) _worldMaxX = w.dx;
+          if (w.dy < _worldMinY) _worldMinY = w.dy;
+          if (w.dy > _worldMaxY) _worldMaxY = w.dy;
+        }
+        _worldLegs.add(pts);
+        _simplifiedWorldLegs.add(
+          pts.length > 150 ? simplifyOffsetsRdp(pts, tolerance) : pts,
+        );
+        _simplifiedSourceLength.add(pts.length);
+      }
+      _simplifiedTolerance = tolerance;
+      return;
+    }
+
+    // Incremental append path: only project newly added legs/points!
+    final nonEmptyLegs = [for (final l in route) if (l.isNotEmpty) l];
+    final prevLegCount = _worldLegs.length;
+    for (var l = prevLegCount - 1; l < nonEmptyLegs.length; l++) {
+      final src = nonEmptyLegs[l];
+      if (l >= _worldLegs.length) {
+        final pts = <Offset>[];
+        for (final p in src) {
+          final off = p.offsetFrom(origin);
+          final w = Offset(off.x, -off.y);
+          pts.add(w);
+          if (w.dx < _worldMinX) _worldMinX = w.dx;
+          if (w.dx > _worldMaxX) _worldMaxX = w.dx;
+          if (w.dy < _worldMinY) _worldMinY = w.dy;
+          if (w.dy > _worldMaxY) _worldMaxY = w.dy;
+        }
+        _worldLegs.add(pts);
+        _simplifiedWorldLegs.add(
+          pts.length > 150 ? simplifyOffsetsRdp(pts, tolerance) : pts,
+        );
+        _simplifiedSourceLength.add(pts.length);
+      } else {
+        final dst = _worldLegs[l];
+        final startIdx = dst.length;
+        if (src.length > startIdx) {
+          for (var i = startIdx; i < src.length; i++) {
+            final off = src[i].offsetFrom(origin);
+            final w = Offset(off.x, -off.y);
+            dst.add(w);
+            if (w.dx < _worldMinX) _worldMinX = w.dx;
+            if (w.dx > _worldMaxX) _worldMaxX = w.dx;
+            if (w.dy < _worldMinY) _worldMinY = w.dy;
+            if (w.dy > _worldMaxY) _worldMaxY = w.dy;
+          }
+          if (dst.length <= 150) {
+            _simplifiedWorldLegs[l] = dst;
+            _simplifiedSourceLength[l] = dst.length;
+          } else if (dst.length - _simplifiedSourceLength[l] >= 32) {
+            _simplifiedWorldLegs[l] = simplifyOffsetsRdp(dst, tolerance);
+            _simplifiedSourceLength[l] = dst.length;
+          } else {
+            // O(1) tail append between periodic RDP passes.
+            final tail = _simplifiedWorldLegs[l];
+            if (identical(tail, dst)) {
+              _simplifiedWorldLegs[l] = simplifyOffsetsRdp(dst, tolerance);
+              _simplifiedSourceLength[l] = dst.length;
+            } else {
+              for (var i = startIdx; i < dst.length; i++) {
+                tail.add(dst[i]);
+              }
+            }
+          }
+        }
+      }
+    }
+    if (_simplifiedTolerance != tolerance) {
+      for (var i = 0; i < _worldLegs.length; i++) {
+        _simplifiedWorldLegs[i] = _worldLegs[i].length > 150
+            ? simplifyOffsetsRdp(_worldLegs[i], tolerance)
+            : _worldLegs[i];
+        _simplifiedSourceLength[i] = _worldLegs[i].length;
+      }
+      _simplifiedTolerance = tolerance;
+    }
+  }
+
+  CachedRoutePaths? resolve(
     List<List<RunCoordinate>> route,
     Size size,
     RunCoordinate? center,
@@ -245,53 +440,47 @@ class RunRouteCache {
     }
 
     recomputeCount++;
-    late final Offset Function(RunCoordinate) at;
+    final tolerance = (2.0 / zoom.clamp(0.1, 8.0)).clamp(0.5, 12.0);
+    _rebuildWorldAndSimplify(route, first, tolerance);
+
+    late final Offset Function(Offset world) project;
     if (center != null) {
-      at = (RunCoordinate point) {
-        final delta = point.offsetFrom(center);
-        return size.center(pan) + Offset(delta.x, -delta.y) * zoom;
-      };
+      final centerOff = center.offsetFrom(first);
+      final centerWorld = Offset(centerOff.x, -centerOff.y);
+      final screenCenter = size.center(pan);
+      project = (Offset w) => screenCenter + (w - centerWorld) * zoom;
     } else {
-      var minX = double.infinity;
-      var maxX = -double.infinity;
-      var minY = double.infinity;
-      var maxY = -double.infinity;
-      for (final leg in route) {
-        for (final p in leg) {
-          final off = p.offsetFrom(first);
-          if (off.x < minX) minX = off.x;
-          if (off.x > maxX) maxX = off.x;
-          if (off.y < minY) minY = off.y;
-          if (off.y > maxY) maxY = off.y;
-        }
-      }
       final scale = math.min(
-        (size.width - 36) / math.max(1, maxX - minX),
-        (size.height - 36) / math.max(1, maxY - minY),
+        (size.width - 36) / math.max(1, _worldMaxX - _worldMinX),
+        (size.height - 36) / math.max(1, _worldMaxY - _worldMinY),
       );
-      final midX = (minX + maxX) / 2;
-      final midY = (minY + maxY) / 2;
-      at = (RunCoordinate point) {
-        final p = point.offsetFrom(first!);
-        return Offset(
-          size.width / 2 + (p.x - midX) * scale * zoom + pan.dx,
-          size.height / 2 - (p.y - midY) * scale * zoom + pan.dy,
-        );
-      };
+      final midX = (_worldMinX + _worldMaxX) / 2;
+      final midY = (_worldMinY + _worldMaxY) / 2;
+      final factor = scale * zoom;
+      final halfW = size.width / 2 + pan.dx;
+      final halfH = size.height / 2 + pan.dy;
+      project = (Offset w) => Offset(
+        halfW + (w.dx - midX) * factor,
+        halfH + (w.dy - midY) * factor,
+      );
     }
 
     final segments = <Path>[];
-    for (final leg in route) {
+    var renderedVertices = 0;
+    for (final leg in _simplifiedWorldLegs) {
       if (leg.length <= 1) continue;
-      final startPt = at(leg.first);
+      final startPt = project(leg.first);
       final path = Path()..moveTo(startPt.dx, startPt.dy);
+      renderedVertices++;
       for (var i = 1; i < leg.length; i++) {
-        final pixel = at(leg[i]);
+        final pixel = project(leg[i]);
         path.lineTo(pixel.dx, pixel.dy);
+        renderedVertices++;
       }
       segments.add(path);
     }
 
+    final lastWorld = _worldLegs.last.last;
     _legCount = legCount;
     _pointCount = pointCount;
     _firstPoint = first;
@@ -300,10 +489,11 @@ class RunRouteCache {
     _center = center;
     _pan = pan;
     _zoom = zoom;
-    _paths = _CachedRoutePaths(
+    _paths = CachedRoutePaths(
       segments: segments,
-      start: at(first),
-      end: at(last),
+      start: project(_worldLegs.first.first),
+      end: project(lastWorld),
+      renderedVertexCount: renderedVertices,
     );
     return _paths;
   }

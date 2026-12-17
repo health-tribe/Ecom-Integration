@@ -57,7 +57,7 @@ void main() {
     );
 
     test(
-      'B07/B08/B09/B12/B19: exact boundary checks for accuracy (20m), age (30s), future (5s), speed (12m/s), and gap (30s)',
+      'B07/B08/B09/B12/B19: exact boundary checks for accuracy (20m), age (30s), future (5s), speed (10m/s), and gap (30s)',
       () async {
         final store = RunChallengeStore('boundary-user');
         final tracker = RunTracker(store: store, now: () => clock);
@@ -71,37 +71,37 @@ void main() {
         gps.fixes.add(makeFix(19.0002, clock, accuracy: 20.01));
         expect(tracker.diagnostics.rejectedAccuracy, 1);
 
-        // Age 30s accepted, 31s rejected (stay within 30s gap so single segment)
-        clock = clock.add(const Duration(seconds: 25));
-        gps.fixes.add(
-          makeFix(19.0003, clock.subtract(const Duration(seconds: 25))),
-        );
+        // Age 30s accepted, 31s rejected (stay within 30s fix-timestamp gap so single segment)
+        clock = clock.add(const Duration(seconds: 10));
+        final fix2Time = clock.subtract(const Duration(seconds: 5));
+        gps.fixes.add(makeFix(19.0002, fix2Time));
         expect(tracker.route.single.length, 2);
 
-        clock = clock.add(const Duration(seconds: 25));
+        clock = clock.add(const Duration(seconds: 26));
         gps.fixes.add(
           makeFix(19.0004, clock.subtract(const Duration(seconds: 31))),
         );
         expect(tracker.diagnostics.rejectedStaleOrOrder, 1);
 
-        // Future 5s accepted, 6s rejected
-        gps.fixes.add(
-          makeFix(19.0005, clock.add(const Duration(seconds: 5))),
-        );
+        // Future 5s accepted (within 30s of fix2Time), 6s rejected
+        final fix3Time = fix2Time.add(const Duration(seconds: 25));
+        // Advance wall clock to within 5s of fix3Time so future <= 5s
+        clock = fix3Time.subtract(const Duration(seconds: 5));
+        gps.fixes.add(makeFix(19.0004, fix3Time));
         expect(tracker.route.single.length, 3);
-        clock = clock.add(const Duration(seconds: 6));
+        clock = fix3Time.add(const Duration(seconds: 1));
         gps.fixes.add(
           makeFix(19.0006, clock.add(const Duration(seconds: 6))),
         );
         expect(tracker.diagnostics.rejectedStaleOrOrder, 2);
 
-        // Speed > 12 m/s rejected (dt=1s, jump=20m -> 20 m/s)
-        clock = clock.add(const Duration(seconds: 1));
-        gps.fixes.add(makeFix(19.0008, clock));
+        // Speed > 10 m/s rejected (dt=1s, jump ~22m -> 22 m/s, and 10.5 m/s rejected)
+        clock = fix3Time.add(const Duration(seconds: 2));
+        gps.fixes.add(makeFix(19.0006, clock));
         expect(tracker.diagnostics.rejectedSpeed, 1);
 
-        // Gap > 30s splits segment
-        clock = clock.add(const Duration(seconds: 31));
+        // Gap > 30s (based on fix timestamp) splits segment
+        clock = fix3Time.add(const Duration(seconds: 31));
         gps.fixes.add(makeFix(19.001, clock));
         expect(tracker.route.length, 2);
 
@@ -119,12 +119,12 @@ void main() {
           final tracker = RunTracker(store: store, now: () => clock);
           await tracker.resume();
 
-          // 100 m steps every 10s (10.0 m/s <= 12 m/s)
-          const stepMeters = 100.0;
+          // 95 m steps every 10s (9.5 m/s <= 10 m/s canonical server limit)
+          const stepMeters = 95.0;
           final steps = (targetMeters / stepMeters).floor();
           for (var i = 0; i <= steps; i++) {
-            final lat = 19.0 + (i * stepMeters) / 111195.0;
-            gps.fixes.add(makeFix(lat, clock, speed: 10.0));
+            final lat = 19.0 + (i * stepMeters) / 111195.08;
+            gps.fixes.add(makeFix(lat, clock, speed: 9.5));
             clock = clock.add(const Duration(seconds: 10));
           }
           expect(tracker.meters, closeTo(steps * stepMeters, targetMeters * 0.01));

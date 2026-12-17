@@ -268,6 +268,14 @@ class RunningSyncCoordinator extends ChangeNotifier {
       if (_disposed || epoch != _sessionEpoch || _accountId != account) {
         return _status;
       }
+      String? permMsg;
+      for (final h in pendingHeaders) {
+        if (h['permanent_failure'] == true &&
+            h['last_error_message'] is String) {
+          permMsg = h['last_error_message'] as String;
+          break;
+        }
+      }
       _status = RunningSyncStatus(
         phase: permanentCount > 0
             ? RunningSyncPhase.retryRequired
@@ -279,6 +287,7 @@ class RunningSyncCoordinator extends ChangeNotifier {
         permanentFailedCount: permanentCount,
         rejectedCount: rejectedHeaders.length,
         lastSyncedAt: _status.lastSyncedAt,
+        lastErrorMessage: permMsg,
       );
       notifyListeners();
       return _status;
