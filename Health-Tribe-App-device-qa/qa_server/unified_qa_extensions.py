@@ -915,16 +915,38 @@ def register_unified_qa_extensions(
         uid = user["user_id"]
         body = await request.json()
         plan_id = str(body.get("plan_id") or f"mp-{uuid.uuid4().hex[:8]}").strip()
+        incoming_ver = int(body.get("version") or 1)
         user_plans = state.setdefault("meal_plans_by_user", {}).setdefault(uid, {})
-        record = {**body, "plan_id": plan_id, "account_id": uid, "updated_at": _iso_offset()}
+        existing = user_plans.get(plan_id)
+        if existing and int(existing.get("version") or 1) > incoming_ver:
+            raise HTTPException(
+                status_code=409,
+                detail=f"Stale meal plan version ({incoming_ver} < {existing.get('version')}); reconcile remote version first.",
+            )
+        record = {
+            **body,
+            "plan_id": plan_id,
+            "account_id": uid,
+            "version": incoming_ver,
+            "sync_state": "synced",
+            "updated_at": _iso_offset(),
+        }
         user_plans[plan_id] = record
         _save_state(ext_state_path, state)
         return {"success": True, "plan": record}
 
     @app.get("/api/nutrition/grocery-lists")
-    async def uqa_list_grocery_lists(authorization: Optional[str] = Header(default=None)):
+    async def uqa_list_grocery_lists(
+        plan_id: Optional[str] = None,
+        plan_version: Optional[int] = None,
+        authorization: Optional[str] = Header(default=None),
+    ):
         user = resolve_qa_user(authorization)
         lists = list(state.setdefault("grocery_lists_by_user", {}).get(user["user_id"], {}).values())
+        if plan_id:
+            lists = [it for it in lists if str(it.get("plan_id") or "") == plan_id]
+        if plan_version is not None:
+            lists = [it for it in lists if int(it.get("plan_version") or 1) == plan_version]
         return {"items": lists}
 
     @app.post("/api/nutrition/grocery-lists")
@@ -936,9 +958,18 @@ def register_unified_qa_extensions(
         uid = user["user_id"]
         body = await request.json()
         plan_id = str(body.get("plan_id") or f"gl-{uuid.uuid4().hex[:8]}").strip()
+        plan_version = int(body.get("plan_version") or 1)
+        storage_key = f"{plan_id}:v{plan_version}"
         user_lists = state.setdefault("grocery_lists_by_user", {}).setdefault(uid, {})
-        record = {**body, "plan_id": plan_id, "account_id": uid, "updated_at": _iso_offset()}
-        user_lists[plan_id] = record
+        record = {
+            **body,
+            "plan_id": plan_id,
+            "plan_version": plan_version,
+            "account_id": uid,
+            "sync_state": "synced",
+            "updated_at": _iso_offset(),
+        }
+        user_lists[storage_key] = record
         _save_state(ext_state_path, state)
         return {"success": True, "grocery_list": record}
 
@@ -1177,9 +1208,20 @@ def register_unified_qa_extensions(
                     "clarification_question": parsed.get("clarification_question"),
                     "simulated_qa_inference": False,
                     "source_mode": "live_gemini_flash_latest",
+                    "model": "gemini-flash-latest",
                 }
-            except Exception:
-                pass
+            except Exception as exc:
+                if request.headers.get("X-QA-Allow-Fallback", "").lower() != "true":
+                    return {
+                        "error": "live_gemini_unavailable",
+                        "retryable": True,
+                        "items": [],
+                        "total": _sum_items([]),
+                        "simulated_qa_inference": False,
+                        "source_mode": "live_gemini_error",
+                        "model": "gemini-flash-latest",
+                        "message": f"Live Gemini food inference failed ({exc}). Please tap Retry.",
+                    }
 
         parsed_qa = _parse_voice_items_structured(raw_text, previous_items=prev_items)
         if parsed_qa.get("error"):
@@ -1192,8 +1234,9 @@ def register_unified_qa_extensions(
                 "message": parsed_qa.get("message") or "No food detected in speech.",
             }
         items = parsed_qa["items"]
-        return {
-            "inference_id": f"inf-voice-{uuid.uuid4().hex[:8]}",
+        inf_id = f"inf-voice-{uuid.uuid4().hex[:8]}"
+        out_voice = {
+            "inference_id": inf_id,
             "items": items,
             "total": _sum_items(items),
             "clarification_question": parsed_qa.get("clarification_question"),
@@ -1201,6 +1244,9 @@ def register_unified_qa_extensions(
             "source_mode": "qa_deterministic_parser",
             "message": "Deterministic QA food/quantity parse (configure GEMINI_API_KEY on server for live Gemini NLU).",
         }
+        state.setdefault("inferences", {})[inf_id] = out_voice
+        _save_state(ext_state_path, state)
+        return out_voice
 
     @app.post("/api/nutrition/inference/{inference_id}/feedback")
     async def uqa_inference_feedback(
@@ -1218,12 +1264,55 @@ def register_unified_qa_extensions(
     @app.post("/api/nutrition/inference/{inference_id}/rerun")
     async def uqa_inference_rerun(
         inference_id: str,
+        request: Request,
         authorization: Optional[str] = Header(default=None),
     ):
         resolve_qa_user(authorization)
         inf = state.setdefault("inferences", {}).get(inference_id) or {}
         correction = str(inf.get("correction_text") or "").strip()
         prev_items = inf.get("items") if isinstance(inf.get("items"), list) else None
+        client = _gemini_live_client()
+        if client is not None and correction:
+            try:
+                ctx_line = f"\nPrevious meal items: {json.dumps(prev_items)}" if prev_items else ""
+                prompt = (
+                    "Update this nutrition extraction using the user's correction and return ONLY valid JSON: "
+                    '{"items":[{"name":"exact food name","calories":0,"protein":0,"carbs":0,"fat":0,"fiber":0,"serving_description":"portion size"}],"total":{"calories":0,"protein":0,"carbs":0,"fat":0,"fiber":0}}'
+                    " Preserve all un-corrected previous items, regional Indian dish names, and quantities."
+                    f"{ctx_line}\nCorrection: {correction}"
+                )
+                resp = client.models.generate_content(model="gemini-flash-latest", contents=prompt)
+                raw_txt = (resp.text or "").strip()
+                if raw_txt.startswith("```"):
+                    raw_txt = raw_txt.lstrip("`").removeprefix("json").strip()
+                    if raw_txt.endswith("```"):
+                        raw_txt = raw_txt[:-3].strip()
+                parsed = json.loads(raw_txt)
+                items = list(parsed.get("items") or [])
+                updated = {
+                    "inference_id": inference_id,
+                    "items": items,
+                    "total": parsed.get("total") or _sum_items(items),
+                    "simulated_qa_inference": False,
+                    "source_mode": "live_gemini_flash_latest",
+                    "model": "gemini-flash-latest",
+                    "message": "Updated estimate via live Gemini based on your correction.",
+                }
+                state["inferences"][inference_id] = updated
+                _save_state(ext_state_path, state)
+                return updated
+            except Exception as exc:
+                if request.headers.get("X-QA-Allow-Fallback", "").lower() != "true":
+                    return {
+                        "error": "live_gemini_unavailable",
+                        "retryable": True,
+                        "inference_id": inference_id,
+                        "items": [],
+                        "total": _sum_items([]),
+                        "simulated_qa_inference": False,
+                        "source_mode": "live_gemini_error",
+                        "message": f"Live Gemini correction rerun failed ({exc}). Tap Retry.",
+                    }
         parsed_qa = _parse_voice_items_structured(correction, previous_items=prev_items)
         items = parsed_qa.get("items") or []
         if not items:
@@ -1443,9 +1532,20 @@ def register_unified_qa_extensions(
                     "message": reply,
                     "simulated_qa_inference": False,
                     "source_mode": "live_gemini_flash_latest",
+                    "model": "gemini-flash-latest",
                 }
-            except Exception:
-                pass
+            except Exception as exc:
+                if request.headers.get("X-QA-Allow-Fallback", "").lower() != "true":
+                    return {
+                        "error": "live_gemini_unavailable",
+                        "retryable": True,
+                        "conversation_id": conv_id,
+                        "role": "assistant",
+                        "simulated_qa_inference": False,
+                        "source_mode": "live_gemini_error",
+                        "model": "gemini-flash-latest",
+                        "message": f"Live Gemini chat failed ({exc}). Please tap Retry.",
+                    }
 
         # Context-aware local QA chat when GEMINI_API_KEY is unavailable:
         # NEVER blindly invent Paneer Bowl / Filter Coffee for general questions or follow-ups!
@@ -1570,9 +1670,17 @@ def register_unified_qa_extensions(
                     "reply": text,
                     "simulated_qa_inference": False,
                     "source": "live_gemini_flash_latest",
+                    "model": "gemini-flash-latest",
                 }
-            except Exception:
-                pass
+            except Exception as exc:
+                if request.headers.get("X-QA-Allow-Fallback", "").lower() != "true":
+                    return {
+                        "error": "live_gemini_unavailable",
+                        "retryable": True,
+                        "simulated_qa_inference": False,
+                        "source": "live_gemini_error",
+                        "message": f"Live Gemini Pattern Break chat failed ({exc}). Tap Retry.",
+                    }
 
         lower_msg = user_msg.lower()
         calm_words = any(w in lower_msg for w in ("pause", "breathe", "clarify", "step back", "calm", "understand", "walk", "water", "help", "listen"))

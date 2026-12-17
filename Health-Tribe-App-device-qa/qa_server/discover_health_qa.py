@@ -286,11 +286,16 @@ def register_qa_discover_health_routes(
         recorded_at: str,
         *,
         source_name: Optional[str] = None,
+        is_manual_override: Optional[bool] = None,
         extra: Optional[dict[str, Any]] = None,
     ) -> dict[str, Any]:
         vitals: list[dict[str, Any]] = u_state.setdefault("vitals", [])
         date_prefix = recorded_at[:10]
-        is_manual = source.strip().lower() in {"manual", "fitness_manual"}
+        is_manual = (
+            bool(is_manual_override)
+            if is_manual_override is not None
+            else source.strip().lower() in {"manual", "fitness_manual"}
+        )
         existing = next(
             (
                 v
@@ -573,21 +578,44 @@ def register_qa_discover_health_routes(
         source = "apple_health"
         saved = []
 
+        source_apps = [str(s).strip() for s in (body.get("source_apps") or []) if str(s).strip()]
+        multi_source_name = (
+            " + ".join(dict.fromkeys(source_apps))
+            if source_apps
+            else "Apple Health"
+        )
+        contributions_by_metric = body.get("contributions_by_metric") or {}
         metric_map = [
             ("steps", body.get("steps") if body.get("has_steps", True) else None, "count"),
-            ("active_calories", body.get("active_calories"), "kcal"),
-            ("exercise_time", body.get("active_minutes"), "mins"),
+            (
+                "active_calories",
+                body.get("active_calories") if body.get("has_active_calories", body.get("active_calories") is not None) else None,
+                "kcal",
+            ),
+            (
+                "exercise_time",
+                body.get("active_minutes") if body.get("has_active_minutes", body.get("active_minutes") is not None) else None,
+                "mins",
+            ),
             (
                 "distance",
                 round(float(body["distance_meters"]) / 1000.0, 2)
-                if body.get("distance_meters") not in (None, 0, 0.0)
-                else None,
+                if body.get("has_distance", False) and body.get("distance_meters") is not None
+                else (
+                    round(float(body["distance_meters"]) / 1000.0, 2)
+                    if body.get("distance_meters") not in (None, 0, 0.0)
+                    else None
+                ),
                 "km",
             ),
             ("heart_rate", body.get("avg_heart_rate"), "bpm"),
             ("resting_heart_rate", body.get("resting_heart_rate"), "bpm"),
             ("hrv_sdnn", body.get("hrv_sdnn_ms"), "ms"),
-            ("sleep", body.get("sleep_minutes"), "minutes"),
+            (
+                "sleep",
+                body.get("sleep_minutes") if body.get("has_sleep", body.get("sleep_minutes") is not None) else None,
+                "minutes",
+            ),
             ("weight", body.get("weight_kg"), "kg"),
             ("blood_pressure_systolic", body.get("systolic_bp"), "mmHg"),
             ("blood_pressure_diastolic", body.get("diastolic_bp"), "mmHg"),
@@ -601,27 +629,36 @@ def register_qa_discover_health_routes(
             ),
         ]
 
-        source_apps = body.get("source_apps") or []
         for metric_type, val, unit in metric_map:
             if val is None:
                 continue
-            if metric_type in {"active_calories", "exercise_time", "distance", "sleep", "workout"} and float(val) <= 0:
+            num_val = float(val)
+            if num_val < 0:
                 continue
-            extra = None
+            metric_contribs = contributions_by_metric.get(metric_type) or []
+            all_manual_metric = bool(metric_contribs) and all(
+                bool(c.get("is_manual", False)) for c in metric_contribs if isinstance(c, dict)
+            )
+            extra: dict[str, Any] = {
+                "source_apps": source_apps,
+                "day_key": body.get("day_key") or recorded_at[:10],
+                "is_multi_source": len(source_apps) > 1,
+            }
+            if metric_contribs:
+                extra["contributions"] = metric_contribs
             if metric_type == "sleep" and body.get("sleep_stages"):
-                extra = {
-                    "sleep_stages": body.get("sleep_stages"),
-                    "sleep_session_count": body.get("sleep_session_count", 1),
-                }
+                extra["sleep_stages"] = body.get("sleep_stages")
+                extra["sleep_session_count"] = body.get("sleep_session_count", 1)
             saved.append(
                 _upsert_vital(
                     u_state,
                     metric_type,
-                    float(val),
+                    num_val,
                     unit,
                     source,
                     recorded_at,
-                    source_name=source_apps[0] if source_apps else "Apple Health",
+                    source_name=multi_source_name,
+                    is_manual_override=all_manual_metric if metric_contribs else False,
                     extra=extra,
                 )
             )
@@ -686,6 +723,13 @@ def register_qa_discover_health_routes(
             source=source,
             recorded_at=recorded_at,
             source_name=body.get("source_name"),
+            is_manual_override=is_manual,
+            extra={
+                **({"source_apps": body.get("source_apps")} if body.get("source_apps") else {}),
+                **({"recording_method": body.get("recording_method")} if body.get("recording_method") else {}),
+                **({"device_model": body.get("device_model")} if body.get("device_model") else {}),
+            }
+            or None,
         )
         _save_health_state(health_store, effective_health_path)
         return {"success": True, "vital": row}

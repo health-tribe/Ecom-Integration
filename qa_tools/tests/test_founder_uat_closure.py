@@ -173,3 +173,74 @@ def test_part_e_health_sync_read_only_protection_and_challenge_integrity(tmp_pat
     # 3. Manual check-in on step/running official challenge is rejected (E5)
     bad_chk = client.post("/api/challenges-v2/official/daily-10k-steps/check-in", headers=headers)
     assert bad_chk.status_code == 400
+
+
+def test_final_hardening_ai_failure_no_silent_fallback_and_health_zeros_multisource(
+    tmp_path: Path, monkeypatch
+) -> None:
+    import unified_qa_extensions as uqa
+
+    client, headers = _client_and_headers(tmp_path, monkeypatch)
+
+    class _FailingModels:
+        def generate_content(self, **_kwargs):
+            raise RuntimeError("503 Service Unavailable")
+
+    class _FailingGeminiClient:
+        models = _FailingModels()
+
+    monkeypatch.setattr(uqa, "_gemini_live_client", lambda: _FailingGeminiClient())
+
+    # When live Gemini fails, parse-voice & chat MUST surface retryable error — NEVER silent QA simulation!
+    r_voice = client.post(
+        "/api/nutrition/parse-voice",
+        headers=headers,
+        json={"text": "Besan ki roti, dahi, 1 katori daal, and gavar sabji"},
+    )
+    assert r_voice.status_code == 200
+    bv = r_voice.json()
+    assert bv["error"] == "live_gemini_unavailable"
+    assert bv["retryable"] is True
+    assert bv["simulated_qa_inference"] is False
+
+    r_chat = client.post(
+        "/api/nutrition/chat",
+        headers=headers,
+        json={"content": "How much protein is in my besan ki roti lunch?"},
+    )
+    assert r_chat.status_code == 200
+    assert r_chat.json()["error"] == "live_gemini_unavailable"
+    assert r_chat.json()["simulated_qa_inference"] is False
+
+    # Health sync-hub preserves meaningful zeros & multi-source attribution
+    z_res = client.post(
+        "/api/health/sync-hub",
+        headers=headers,
+        json={
+            "date": "2026-12-17",
+            "day_key": "2026-12-17",
+            "steps": 0,
+            "has_steps": True,
+            "active_calories": 0.0,
+            "has_active_calories": True,
+            "distance_meters": 0.0,
+            "has_distance": True,
+            "source_apps": ["Apple Watch", "iPhone"],
+        },
+    )
+    assert z_res.status_code == 200
+    z_body = z_res.json()
+    assert "active_calories" in z_body["metric_types"]
+    assert "distance" in z_body["metric_types"]
+    cal_row = next(v for v in z_body["vitals"] if v["metric_type"] == "active_calories")
+    assert cal_row["value"] == 0.0
+    assert "Apple Watch" in cal_row["source_name"] and "iPhone" in cal_row["source_name"]
+    assert cal_row["is_multi_source"] is True
+
+    # Grocery list keeps plan_version strictly separated
+    client.post("/api/nutrition/grocery-lists", headers=headers, json={"plan_id": "plan-ver", "plan_version": 1, "categories": {"Produce": ["Spinach"]}})
+    client.post("/api/nutrition/grocery-lists", headers=headers, json={"plan_id": "plan-ver", "plan_version": 2, "categories": {"Produce": ["Kale"]}})
+    gl_v1 = client.get("/api/nutrition/grocery-lists?plan_id=plan-ver&plan_version=1", headers=headers).json()["items"]
+    assert len(gl_v1) == 1 and gl_v1[0]["categories"]["Produce"] == ["Spinach"]
+    gl_v2 = client.get("/api/nutrition/grocery-lists?plan_id=plan-ver&plan_version=2", headers=headers).json()["items"]
+    assert len(gl_v2) == 1 and gl_v2[0]["categories"]["Produce"] == ["Kale"]

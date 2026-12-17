@@ -1,8 +1,16 @@
 """Isolated Interactive QA Auth (:8765 + learn-hub :4175 CORS), Token Rotation, and Shared End-to-End Journeys."""
+from datetime import datetime, timezone
 import importlib.util
 from pathlib import Path
 import sys
 from fastapi.testclient import TestClient
+
+
+class _ControlledIstBusinessClock:
+    """Deterministic Wednesday 11:00 IST (05:30 UTC) clock within 09:00-18:00 IST."""
+
+    def __call__(self, *_args, **_kwargs) -> datetime:
+        return datetime(2026, 12, 16, 5, 30, 0, tzinfo=timezone.utc)
 
 
 def _load_isolated_qa_app(tmp_path: Path, monkeypatch):
@@ -25,6 +33,8 @@ def _load_isolated_qa_app(tmp_path: Path, monkeypatch):
 
 def test_interactive_qa_auth_roles_rotation_logout_and_shared_journeys(tmp_path: Path, monkeypatch) -> None:
     app = _load_isolated_qa_app(tmp_path, monkeypatch)
+    from customer_support.domain.phase4c.callback_service import HumanSupportService
+    monkeypatch.setattr(HumanSupportService, "_now_dt", _ControlledIstBusinessClock())
     c = TestClient(app)
 
     # 1. Verify learn-hub :4175 CORS preflight
