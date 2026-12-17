@@ -1,0 +1,423 @@
+diff --git a/Health-Tribe-App-integration/lib/features/nutrition/presentation/screens/search_meals_page.dart b/Health-Tribe-App-integration/lib/features/nutrition/presentation/screens/search_meals_page.dart
+index 7dba0ee..8dc4f33 100644
+--- a/Health-Tribe-App-integration/lib/features/nutrition/presentation/screens/search_meals_page.dart
++++ b/Health-Tribe-App-integration/lib/features/nutrition/presentation/screens/search_meals_page.dart
+@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
+ import 'package:flutter_svg/flutter_svg.dart';
+ import 'package:health_tribe_app/core/database/nutrition_local_store.dart';
+ import 'package:health_tribe_app/core/models/nutrition_model.dart';
++import 'package:health_tribe_app/core/models/saved_meal_model.dart';
++import 'package:health_tribe_app/core/services/klik/saved_meals_service.dart';
+ import 'package:health_tribe_app/core/services/nutrition_service.dart';
++import 'package:health_tribe_app/features/nutrition/presentation/widgets/saved_meal_dialogs.dart';
+ import 'package:lottie/lottie.dart';
+ import 'package:health_tribe_app/features/nutrition/presentation/screens/full_camera_screen.dart';
+ 
+@@ -24,6 +27,7 @@ class _SearchMealsPageState extends State<SearchMealsPage> {
+   String _activeTab = 'All'; // 'All', 'My Meals', 'History'
+   final Set<String> _loggedFoods = {};
+   List<NutritionFoodItem> _recentMeals = [];
++  List<SavedMeal> _savedMeals = [];
+   bool _loadingRecent = false;
+ 
+   List<NutritionFoodItem> _dynamicSuggestions = [];
+@@ -90,10 +94,27 @@ class _SearchMealsPageState extends State<SearchMealsPage> {
+   @override
+   void initState() {
+     super.initState();
++    SavedMealsService.revision.addListener(_onSavedMealsChanged);
+     _loadRecentMeals();
++    _loadSavedMeals();
+     _loadDynamicSuggestions();
+   }
+ 
++  void _onSavedMealsChanged() {
++    if (mounted) {
++      unawaited(_loadSavedMeals());
++    }
++  }
++
++  Future<void> _loadSavedMeals() async {
++    try {
++      final meals = await SavedMealsService.listSavedMeals();
++      if (mounted) {
++        setState(() => _savedMeals = meals);
++      }
++    } catch (_) {}
++  }
++
+   Future<void> _loadRecentMeals() async {
+     setState(() {
+       _loadingRecent = true;
+@@ -119,6 +140,7 @@ class _SearchMealsPageState extends State<SearchMealsPage> {
+ 
+   @override
+   void dispose() {
++    SavedMealsService.revision.removeListener(_onSavedMealsChanged);
+     _searchCtrl.dispose();
+     _searchDebounce?.cancel();
+     super.dispose();
+@@ -830,16 +852,25 @@ class _SearchMealsPageState extends State<SearchMealsPage> {
+   @override
+   Widget build(BuildContext context) {
+     final query = _searchCtrl.text.trim().toLowerCase();
++    final filteredSavedMeals = query.isEmpty
++        ? _savedMeals
++        : _savedMeals
++              .where(
++                (m) =>
++                    m.name.toLowerCase().contains(query) ||
++                    m.items.any((i) => i.name.toLowerCase().contains(query)),
++              )
++              .toList();
++
+     final List<NutritionFoodItem> displayList;
+     if (_activeTab == 'My Meals') {
+       final myMeals = _recentMeals
+           .where((f) => f.source == 'custom' || f.source == 'voice')
+           .toList();
+-      final sourceList = myMeals.isNotEmpty ? myMeals : _recentMeals;
+       if (query.isEmpty) {
+-        displayList = sourceList;
++        displayList = myMeals;
+       } else {
+-        displayList = sourceList
++        displayList = myMeals
+             .where((f) => f.name.toLowerCase().contains(query))
+             .toList();
+       }
+@@ -1085,15 +1116,27 @@ class _SearchMealsPageState extends State<SearchMealsPage> {
+                   ),
+                 ),
+               )
+-            else if (displayList.isEmpty)
++            else if (_activeTab == 'My Meals' &&
++                filteredSavedMeals.isEmpty &&
++                displayList.isEmpty)
+               SliverFillRemaining(
+                 hasScrollBody: false,
+                 child: Center(
+                   child: Text(
+                     _searchCtrl.text.trim().isEmpty
+-                        ? (_activeTab == 'My Meals'
+-                            ? 'No custom meals yet'
+-                            : _activeTab == 'History'
++                        ? 'No saved meals yet. Track a meal and tap "Save as meal"!'
++                        : 'No saved meals match your search',
++                    style: const TextStyle(color: Color(0xFF94A3B8)),
++                  ),
++                ),
++              )
++            else if (_activeTab != 'My Meals' && displayList.isEmpty)
++              SliverFillRemaining(
++                hasScrollBody: false,
++                child: Center(
++                  child: Text(
++                    _searchCtrl.text.trim().isEmpty
++                        ? (_activeTab == 'History'
+                                 ? 'No meal history yet'
+                                 : 'No food items found')
+                         : 'No results found',
+@@ -1101,101 +1144,222 @@ class _SearchMealsPageState extends State<SearchMealsPage> {
+                   ),
+                 ),
+               )
+-            else
+-              SliverPadding(
+-                padding: const EdgeInsets.only(top: 8, bottom: 8),
+-                sliver: SliverList(
+-                  delegate: SliverChildBuilderDelegate(
+-                    (context, index) {
+-                      final food = displayList[index];
+-                      final isFirst = index == 0;
+-                      final isLast = index == displayList.length - 1;
+-
+-                      return Container(
+-                        decoration: BoxDecoration(
+-                          color: Colors.white,
+-                          borderRadius: displayList.length == 1
+-                              ? BorderRadius.circular(24)
+-                              : isFirst
+-                                  ? const BorderRadius.vertical(top: Radius.circular(24))
+-                                  : isLast
+-                                      ? const BorderRadius.vertical(bottom: Radius.circular(24))
+-                                      : BorderRadius.zero,
+-                        ),
+-                        clipBehavior: Clip.antiAlias,
+-                        padding: EdgeInsets.only(
+-                          top: isFirst ? 12 : 4,
+-                          bottom: isLast ? 12 : 4,
++            else ...[
++              if (_activeTab == 'My Meals' && filteredSavedMeals.isNotEmpty)
++                SliverPadding(
++                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
++                  sliver: SliverList(
++                    delegate: SliverChildBuilderDelegate((context, index) {
++                      final meal = filteredSavedMeals[index];
++                      final totals = meal.totals;
++                      final itemSummary = meal.items
++                          .map((e) => e.name)
++                          .take(3)
++                          .join(', ');
++                      return Card(
++                        margin: const EdgeInsets.only(bottom: 10),
++                        elevation: 0,
++                        color: Colors.white,
++                        shape: RoundedRectangleBorder(
++                          borderRadius: BorderRadius.circular(18),
++                          side: const BorderSide(color: Color(0xFFE2E8F0)),
+                         ),
+-                        child: Material(
+-                          color: Colors.transparent,
++                        child: Padding(
++                          padding: const EdgeInsets.all(14),
+                           child: Column(
+-                            mainAxisSize: MainAxisSize.min,
++                            crossAxisAlignment: CrossAxisAlignment.start,
+                             children: [
+-                              ListTile(
+-                                contentPadding: const EdgeInsets.symmetric(vertical: 4, horizontal: 16),
+-                                title: Text(
+-                                  food.name,
+-                                  style: const TextStyle(
+-                                    fontWeight: FontWeight.bold,
+-                                    fontSize: 16,
+-                                    color: Color(0xFF1E293B),
++                              Row(
++                                children: [
++                                  Expanded(
++                                    child: Text(
++                                      meal.name,
++                                      style: const TextStyle(
++                                        fontWeight: FontWeight.w800,
++                                        fontSize: 16,
++                                        color: Color(0xFF1E293B),
++                                      ),
++                                    ),
+                                   ),
+-                                ),
+-                                subtitle: Text(
+-                                  food.servingDescription ?? '1 serving',
+-                                  style: const TextStyle(
+-                                    fontSize: 13,
+-                                    color: Color(0xFF64748B),
++                                  Text(
++                                    '${totals.calories.round()} kcal',
++                                    style: const TextStyle(
++                                      fontWeight: FontWeight.w800,
++                                      fontSize: 14,
++                                      color: Color(0xFF14AE5C),
++                                    ),
+                                   ),
++                                ],
++                              ),
++                              const SizedBox(height: 4),
++                              Text(
++                                '$itemSummary • ${meal.defaultMealType.label}',
++                                maxLines: 2,
++                                overflow: TextOverflow.ellipsis,
++                                style: const TextStyle(
++                                  fontSize: 12,
++                                  color: Color(0xFF64748B),
+                                 ),
+-                                trailing: Row(
+-                                  mainAxisSize: MainAxisSize.min,
+-                                  children: [
+-                                    Column(
+-                                      mainAxisAlignment: MainAxisAlignment.center,
+-                                      crossAxisAlignment: CrossAxisAlignment.end,
+-                                      children: [
+-                                        Text(
+-                                          '${food.calories.round()} kcal',
+-                                          style: const TextStyle(
+-                                            fontWeight: FontWeight.bold,
+-                                            fontSize: 15,
+-                                            color: Color(0xFF1E293B),
+-                                          ),
+-                                        ),
+-                                        const SizedBox(height: 2),
+-                                        Text(
+-                                          '${food.protein.round()}p • ${food.carbs.round()}c • ${food.fat.round()}f',
+-                                          style: TextStyle(
+-                                            fontSize: 11,
+-                                            color: Colors.grey[500],
++                              ),
++                              const SizedBox(height: 10),
++                              Row(
++                                children: [
++                                  FilledButton.tonal(
++                                    onPressed: () async {
++                                      final tracked =
++                                          await SavedMealDialogs.showTrackSavedMealSheet(
++                                            context,
++                                            meal: meal,
++                                            initialMealType:
++                                                widget.initialMealType,
++                                          );
++                                      if (tracked && mounted) {
++                                        ScaffoldMessenger.of(context)
++                                            .showSnackBar(
++                                          SnackBar(
++                                            content: Text(
++                                              'Tracked "${meal.name}"!',
++                                            ),
+                                           ),
+-                                        ),
+-                                      ],
++                                        );
++                                        unawaited(_loadSavedMeals());
++                                      }
++                                    },
++                                    child: const Text('Track again'),
++                                  ),
++                                  const SizedBox(width: 8),
++                                  IconButton(
++                                    tooltip: 'Edit saved meal',
++                                    icon: const Icon(
++                                      Icons.edit_outlined,
++                                      size: 20,
+                                     ),
+-                                    const SizedBox(width: 12),
+-                                    _buildAddOrCheckButton(food),
+-                                  ],
+-                                ),
+-                                onTap: () => _showConfirmLogBottomSheet(food),
++                                    onPressed: () async {
++                                      await SavedMealDialogs.showEditSavedMealDialog(
++                                        context,
++                                        meal: meal,
++                                      );
++                                    },
++                                  ),
++                                  IconButton(
++                                    tooltip: 'Remove saved meal',
++                                    icon: const Icon(
++                                      Icons.delete_outline,
++                                      size: 20,
++                                      color: Color(0xFFEF4444),
++                                    ),
++                                    onPressed: () async {
++                                      await SavedMealsService.deleteSavedMeal(
++                                        accountId: meal.accountId,
++                                        mealId: meal.id,
++                                      );
++                                    },
++                                  ),
++                                ],
+                               ),
+-                              if (!isLast)
+-                                const Divider(
+-                                  height: 1,
+-                                  color: Color(0xFFF1F5F9),
+-                                  indent: 16,
+-                                  endIndent: 16,
+-                                ),
+                             ],
+                           ),
+                         ),
+                       );
+-                    },
+-                    childCount: displayList.length,
++                    }, childCount: filteredSavedMeals.length),
+                   ),
+                 ),
+-              ),
++              if (displayList.isNotEmpty)
++                SliverPadding(
++                  padding: const EdgeInsets.only(top: 8, bottom: 8),
++                  sliver: SliverList(
++                    delegate: SliverChildBuilderDelegate(
++                      (context, index) {
++                        final food = displayList[index];
++                        final isFirst = index == 0;
++                        final isLast = index == displayList.length - 1;
++
++                        return Container(
++                          decoration: BoxDecoration(
++                            color: Colors.white,
++                            borderRadius: displayList.length == 1
++                                ? BorderRadius.circular(24)
++                                : isFirst
++                                    ? const BorderRadius.vertical(top: Radius.circular(24))
++                                    : isLast
++                                        ? const BorderRadius.vertical(bottom: Radius.circular(24))
++                                        : BorderRadius.zero,
++                          ),
++                          clipBehavior: Clip.antiAlias,
++                          padding: EdgeInsets.only(
++                            top: isFirst ? 12 : 4,
++                            bottom: isLast ? 12 : 4,
++                          ),
++                          child: Material(
++                            color: Colors.transparent,
++                            child: Column(
++                              mainAxisSize: MainAxisSize.min,
++                              children: [
++                                ListTile(
++                                  contentPadding: const EdgeInsets.symmetric(vertical: 4, horizontal: 16),
++                                  title: Text(
++                                    food.name,
++                                    style: const TextStyle(
++                                      fontWeight: FontWeight.bold,
++                                      fontSize: 16,
++                                      color: Color(0xFF1E293B),
++                                    ),
++                                  ),
++                                  subtitle: Text(
++                                    food.servingDescription ?? '1 serving',
++                                    style: const TextStyle(
++                                      fontSize: 13,
++                                      color: Color(0xFF64748B),
++                                    ),
++                                  ),
++                                  trailing: Row(
++                                    mainAxisSize: MainAxisSize.min,
++                                    children: [
++                                      Column(
++                                        mainAxisAlignment: MainAxisAlignment.center,
++                                        crossAxisAlignment: CrossAxisAlignment.end,
++                                        children: [
++                                          Text(
++                                            '${food.calories.round()} kcal',
++                                            style: const TextStyle(
++                                              fontWeight: FontWeight.bold,
++                                              fontSize: 15,
++                                              color: Color(0xFF1E293B),
++                                            ),
++                                          ),
++                                          const SizedBox(height: 2),
++                                          Text(
++                                            '${food.protein.round()}p • ${food.carbs.round()}c • ${food.fat.round()}f',
++                                            style: TextStyle(
++                                              fontSize: 11,
++                                              color: Colors.grey[500],
++                                            ),
++                                          ),
++                                        ],
++                                      ),
++                                      const SizedBox(width: 12),
++                                      _buildAddOrCheckButton(food),
++                                    ],
++                                  ),
++                                  onTap: () => _showConfirmLogBottomSheet(food),
++                                ),
++                                if (!isLast)
++                                  const Divider(
++                                    height: 1,
++                                    color: Color(0xFFF1F5F9),
++                                    indent: 16,
++                                    endIndent: 16,
++                                  ),
++                              ],
++                            ),
++                          ),
++                        );
++                      },
++                      childCount: displayList.length,
++                    ),
++                  ),
++                ),
++            ],
+ 
+             // Fill remaining bottom space with a white background card continuation
+             if (displayList.isNotEmpty && !_isSearching)

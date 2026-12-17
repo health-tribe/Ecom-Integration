@@ -1,0 +1,15 @@
+{
+  "dataset_id": "klik_synthetic_fixture_eval_v1",
+  "count": 20,
+  "coverage": [
+    "common_indian_meals (6)",
+    "mixed_dishes (4)",
+    "portion_ambiguity_and_non_food (3)",
+    "packaged_foods (3)",
+    "multilingual_hinglish_marathi (2)",
+    "local_quantity_correction (1)",
+    "malformed_json_fallback (1)"
+  ],
+  "source_test_file": "Health-Tribe-App-integration/test/klik_stage1b_voice_and_camera_lifecycle_test.dart",
+  "results_file": "../synthetic_eval_20_results.json"
+}

@@ -1,0 +1,22 @@
+{
+  "stage1b_test_results.jsonl": {
+    "passed": 23,
+    "failed": 0,
+    "skipped": 0
+  },
+  "baseline_regression_results.jsonl": {
+    "passed": 75,
+    "failed": 0,
+    "skipped": 0
+  },
+  "care_intelligence_tests.jsonl": {
+    "passed": 61,
+    "failed": 0,
+    "skipped": 0
+  },
+  "engagement_tests.jsonl": {
+    "passed": 80,
+    "failed": 0,
+    "skipped": 0
+  }
+}

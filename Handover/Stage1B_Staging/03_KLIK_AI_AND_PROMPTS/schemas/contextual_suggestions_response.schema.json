@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KliK Contextual Food Suggestions Response (Task E)",
+  "type": "object",
+  "required": ["suggestions"],
+  "properties": {
+    "suggestions": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "required": ["name", "reason", "approx_fiber_g", "approx_protein_g"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 140 },
+          "reason": { "type": "string", "minLength": 1, "maxLength": 240 },
+          "approx_fiber_g": { "type": "number", "minimum": 0 },
+          "approx_protein_g": { "type": "number", "minimum": 0 }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

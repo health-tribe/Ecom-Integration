@@ -1,0 +1,61 @@
+{
+  "schema_version": "stage1b-sanitized-examples-v1",
+  "canonical_model": "gemini-flash-latest",
+  "note": "All payloads are synthetic QA examples containing zero real customer images, tokens, keys, or health data.",
+  "examples": [
+    {
+      "task": "A_food_image_identification",
+      "request_prompt": "Identify visible foods in image. Return ONLY JSON: {\"items\":[{\"name\":str,\"calories\":num,\"protein\":num,\"carbs\":num,\"fat\":num,\"fiber\":num,\"serving_description\":str,\"confidence\":\"high\"|\"medium\"|\"low\"}],\"clarification_question\":str|null} OR {\"error\":\"not_food\"}. Rules: estimate visible portion (bowl/cup/piece/g/ml), never fabricate exact gram weights if occluded, set confidence=\"low\" and clarification_question if ambiguous/mixed dish, omit totals.",
+      "model_response": {
+        "items": [
+          {
+            "name": "Filter Coffee with Milk",
+            "calories": 85,
+            "protein": 3,
+            "carbs": 8,
+            "fat": 4,
+            "fiber": 0,
+            "serving_description": "1 cup",
+            "confidence": "high"
+          },
+          {
+            "name": "Boiled Eggs",
+            "calories": 156,
+            "protein": 12.6,
+            "carbs": 1.2,
+            "fat": 10.6,
+            "fiber": 0,
+            "serving_description": "2 large eggs",
+            "confidence": "high"
+          }
+        ],
+        "clarification_question": null
+      },
+      "client_computed_total": { "calories": 241, "protein": 15.6, "carbs": 9.2, "fat": 14.6, "fiber": 0 }
+    },
+    {
+      "task": "A_low_confidence_clarification",
+      "model_response": {
+        "items": [
+          {
+            "name": "Sabzi (occluded)",
+            "calories": 150,
+            "protein": 4,
+            "carbs": 16,
+            "fat": 7,
+            "fiber": 3.5,
+            "serving_description": "estimated 1 cup",
+            "confidence": "low"
+          }
+        ],
+        "clarification_question": "What vegetable dish is in the container and how many rotis accompanied it?"
+      }
+    },
+    {
+      "task": "Pattern_break_proxy_request",
+      "endpoint": "POST /api/pattern-break/ai/chat",
+      "request_body": { "message": "Give me a quick 2-minute desk breathing reset.", "conversation_id": null },
+      "response": { "reply": "Let's try a 4-4-6 box breathing reset...", "model": "gemini-flash-latest" }
+    }
+  ]
+}

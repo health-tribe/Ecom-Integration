@@ -1,0 +1,12 @@
+# AI Prompt Version History
+
+| Version | Effective Scope | Key Changes | Status |
+| :--- | :--- | :--- | :--- |
+| `scan-food-v1` (Canonical Backend Baseline) | `htt-flutter/routers/nutrition.py:879` (`SCAN_FOOD_PROMPT`) | 1,495-char prompt requesting item list + redundant `total` object inside model JSON; allowed direct parse-voice / scan-food / chat without injection stripping on Flutter side. | `LIVE_ON_CANONICAL_BACKEND` |
+| `scan-food-v2` (Stage 1B Proposed Optimized Prompt) | `KlikPromptOptimizer.buildOptimizedPrompt(KlikAiTaskType.foodImageIdentification)` | Compacts instructions to 447 chars (70.1% estimated prompt token reduction), drops redundant `"total"` generation (computed locally by `NutritionTotalCalculator`), adds explicit `"confidence": "high"|"medium"|"low"` and `"clarification_question"` when ambiguous/occluded, and supports ML Kit `languageHint`. | `CLIENT_VALIDATED_PENDING_BACKEND_SYNC` |
+| `parse-voice-v2` | `KlikPromptOptimizer.buildOptimizedPrompt(KlikAiTaskType.textOrVoiceMealInterpretation)` | Separates text/voice meal extraction into dedicated compact schema; enforces `sanitizeUserInput` & multi-lingual Indian dish normalization. | `CLIENT_VALIDATED_PENDING_BACKEND_SYNC` |
+| `meal-refine-v1` | `KlikPromptOptimizer.buildOptimizedPrompt(KlikAiTaskType.mealRefinementAndCorrection)` | Passes compact previous item summary + edit text without re-scanning image; paired with `tryLocalRefinement` local bypass for scaling multipliers. | `CLIENT_VALIDATED_PENDING_BACKEND_SYNC` |
+| `nutrition-trend-v1` | `KlikPromptOptimizer.buildOptimizedPrompt(KlikAiTaskType.nutritionTrendInterpretation)` | Non-diagnostic 2-3 sentence constraint + explicit completeness disclaimer. Primary path uses `NutritionTrendEngine` locally without LLM calls. | `LOCAL_ENGINE_PRIMARY` |
+| `contextual-suggest-v1` | `KlikPromptOptimizer.buildOptimizedPrompt(KlikAiTaskType.contextualFoodSuggestions)` | Injects only user-consented `confirmedExclusions`; blocks medical/wallet fabrication. | `LOCAL_ENGINE_PRIMARY` |
+| `meal-plan-7d-v1` | `KlikPromptOptimizer.buildOptimizedPrompt(KlikAiTaskType.sevenDayMealPlanning)` | Strict single-slot/7-day schema; bans extreme calorie deficits. Primary generation runs locally in `MealPlanningEngine`. | `LOCAL_ENGINE_PRIMARY` |
+| `grocery-list-v1` | `KlikPromptOptimizer.buildOptimizedPrompt(KlikAiTaskType.groceryListGeneration)` | Primary path uses deterministic `MealPlanningEngine.buildGroceryList`; AI fallback forbids fabricated household weights. | `LOCAL_ENGINE_PRIMARY` |

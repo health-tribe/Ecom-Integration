@@ -1,0 +1,11 @@
+permission_key,domain,super_admin,ai_ops_admin,clinical_nutrition_reviewer,support_manager,read_only_analyst,notes
+klik.ai_config.view,AI Configuration,ALLOW,ALLOW,ALLOW,ALLOW,ALLOW,Read prompt versions; schemas; read-only model ID
+klik.ai_prompt.draft,AI Configuration,ALLOW,ALLOW,DENY,DENY,DENY,Author draft prompt templates
+klik.ai_prompt.publish_rollback,AI Configuration,ALLOW,ALLOW (two-person approval recommended),DENY,DENY,DENY,Promote validated prompt or trigger kill switch / rollback
+klik.gemini_model.change,AI Model Selection,DENY (Engineering Locked in Stage 1B),DENY,DENY,DENY,DENY,Engineering invariant enforced server-side
+klik.ml_confidence.edit,ML Confidence,ALLOW,ALLOW,DENY,DENY,DENY,Adjust capability-specific thresholds within validated bounds
+klik.nutrition_rules.review,Nutrition Content,ALLOW,ALLOW,ALLOW,DENY,DENY,Approve contextual food suggestion pools & dietary safety copy
+klik.personalization.config,Personalization Thresholds,ALLOW,ALLOW,DENY,DENY,DENY,Tune frequency/recency/tolerance/cooldown limits
+klik.ai_telemetry.view,Usage & Cost Monitoring,ALLOW,ALLOW,ALLOW,DENY,ALLOW,Aggregated latency/tokens/errors only (zero PII/images)
+klik.customer_health_raw.view,Customer Privacy Boundary,DENY,DENY,DENY (consented clinical flow only),DENY,DENY,Never expose raw meal diaries or transcripts in AI Admin
+klik.ucge_challenge_slots.edit,UCGE Challenge Rules,Separate UCGE Admin RBAC,DENY,DENY,DENY,DENY,Isolated inside UCGE Official Challenges Admin

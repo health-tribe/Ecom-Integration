@@ -1,0 +1,127 @@
+{
+  "generated_at": "2026-12-17",
+  "baseline_backend_branch": "local-testing (htt-flutter)",
+  "gemini_model": "gemini-flash-latest",
+  "endpoints": [
+    {
+      "method": "POST",
+      "path": "/api/nutrition/scan-food",
+      "status": "IMPLEMENTED_CANONICAL",
+      "auth": "Bearer JWT",
+      "request_contract": "multipart image (<=800px JPEG q70 from Stage 1B Flutter client)",
+      "response_contract": "{ inference_id, items:[{name,calories,protein,carbs,fat,fiber,serving_description}], total, error, message, model, prompt_version }"
+    },
+    {
+      "method": "POST",
+      "path": "/api/nutrition/inference/{inference_id}/rerun",
+      "status": "IMPLEMENTED_CANONICAL",
+      "auth": "Bearer JWT",
+      "request_contract": "{ correction_text } (sanitized via KlikPromptOptimizer)",
+      "response_contract": "{ inference_id, parent_inference_id, original_inference_id, rerun_number, items, total }"
+    },
+    {
+      "method": "POST",
+      "path": "/api/nutrition/parse-voice",
+      "status": "IMPLEMENTED_CANONICAL",
+      "auth": "Bearer JWT",
+      "request_contract": "{ text, date?, meal_type? }",
+      "response_contract": "{ items, total, error, message }"
+    },
+    {
+      "method": "POST",
+      "path": "/api/nutrition/chat",
+      "status": "IMPLEMENTED_CANONICAL",
+      "auth": "Bearer JWT",
+      "request_contract": "{ content, conversation_id? }",
+      "response_contract": "{ reply, conversation_id, ... }"
+    },
+    {
+      "method": "POST",
+      "path": "/api/nutrition/chat/image",
+      "status": "IMPLEMENTED_CANONICAL",
+      "auth": "Bearer JWT",
+      "request_contract": "multipart image + prompt + conversation_id?",
+      "response_contract": "{ reply, conversation_id, scan_result? }"
+    },
+    {
+      "method": "POST",
+      "path": "/api/nutrition/meals",
+      "status": "IMPLEMENTED_CANONICAL",
+      "auth": "Bearer JWT",
+      "request_contract": "{ client_key, inference_id, date, meal_type, items } (ConfigDict extra=forbid)",
+      "response_contract": "NutritionMealReceipt (meal_id, challenge_slots, reward_claims, progress_changes)"
+    },
+    {
+      "method": "POST",
+      "path": "/api/nutrition/diary",
+      "status": "IMPLEMENTED_CANONICAL",
+      "auth": "Bearer JWT",
+      "request_contract": "Single or batched diary food items + client_key",
+      "response_contract": "{ entry_id, ... }"
+    },
+    {
+      "method": "GET/PUT",
+      "path": "/api/nutrition/goals",
+      "status": "IMPLEMENTED_CANONICAL",
+      "auth": "Bearer JWT",
+      "request_contract": "{ daily_calories, daily_protein, daily_carbs, daily_fat, daily_fiber }",
+      "response_contract": "NutritionGoals"
+    },
+    {
+      "method": "GET",
+      "path": "/api/nutrition/food-search",
+      "status": "IMPLEMENTED_CANONICAL",
+      "auth": "Bearer JWT",
+      "request_contract": "?q=...",
+      "response_contract": "{ items: NutritionFoodItem[] }"
+    },
+    {
+      "method": "POST",
+      "path": "/api/pattern-break/ai/chat",
+      "status": "IMPLEMENTED_CANONICAL",
+      "auth": "Bearer JWT",
+      "request_contract": "{ message, conversation_id? }",
+      "response_contract": "{ reply, message, conversation_id, model: gemini-flash-latest }"
+    },
+    {
+      "method": "GET/POST/PUT/DELETE",
+      "path": "/api/nutrition/saved-meals",
+      "status": "PROPOSED_CANONICAL_PENDING_BACKEND",
+      "auth": "Bearer JWT",
+      "request_contract": "SavedMeal JSON payload (client uses SQFlite local_cache adapter meantime)",
+      "response_contract": "SavedMeal / SavedMeal[]"
+    },
+    {
+      "method": "GET/PUT",
+      "path": "/api/nutrition/personalization/preferences",
+      "status": "PROPOSED_CANONICAL_PENDING_BACKEND",
+      "auth": "Bearer JWT",
+      "request_contract": "{ personalization_enabled, dietary_preferences, snoozed_until, suppressed_patterns }",
+      "response_contract": "Account personalization & dietary preferences"
+    },
+    {
+      "method": "GET/POST/PUT",
+      "path": "/api/nutrition/meal-plans",
+      "status": "PROPOSED_CANONICAL_PENDING_BACKEND",
+      "auth": "Bearer JWT",
+      "request_contract": "SevenDayMealPlan + single-slot replace payload",
+      "response_contract": "SevenDayMealPlan (strictly isolated from nutrition_diary tables)"
+    },
+    {
+      "method": "GET",
+      "path": "/api/nutrition/trends",
+      "status": "PROPOSED_CANONICAL_PENDING_BACKEND",
+      "auth": "Bearer JWT",
+      "request_contract": "?window_days=14",
+      "response_contract": "NutritionTrendReport"
+    },
+    {
+      "method": "GET",
+      "path": "/api/config/klik",
+      "status": "PROPOSED_CANONICAL_PENDING_BACKEND",
+      "auth": "Bearer JWT / Admin",
+      "request_contract": "N/A",
+      "response_contract": "Prompt versions, ML confidence gates, MealPatternConfig, kill switch"
+    }
+  ]
+}

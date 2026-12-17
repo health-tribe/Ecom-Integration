@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KliK Meal Refinement & Correction Response (Task C)",
+  "type": "object",
+  "required": ["items"],
+  "properties": {
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "required": ["name", "calories", "protein", "carbs", "fat", "fiber", "serving_description", "confidence"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "calories": { "type": "number", "minimum": 0 },
+          "protein": { "type": "number", "minimum": 0 },
+          "carbs": { "type": "number", "minimum": 0 },
+          "fat": { "type": "number", "minimum": 0 },
+          "fiber": { "type": "number", "minimum": 0 },
+          "serving_description": { "type": "string" },
+          "confidence": { "type": "string", "enum": ["high", "medium", "low"] }
+        },
+        "additionalProperties": false
+      }
+    },
+    "clarification_question": { "type": ["string", "null"], "maxLength": 280 }
+  },
+  "additionalProperties": false
+}

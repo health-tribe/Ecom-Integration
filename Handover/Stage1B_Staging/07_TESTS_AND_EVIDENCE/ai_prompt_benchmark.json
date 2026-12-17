@@ -1,0 +1,11 @@
+{
+  "model": "gemini-flash-latest",
+  "before_scan_prompt_chars": 1495,
+  "before_scan_prompt_tokens_est": 374,
+  "after_scan_prompt_chars": 447,
+  "after_scan_prompt_tokens_est": 112,
+  "prompt_token_reduction_pct": 70.1,
+  "local_quantity_refinement_calls_saved": 1,
+  "synthetic_eval_valid_count": 4,
+  "synthetic_eval_total": 5
+}

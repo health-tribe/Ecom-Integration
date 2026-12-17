@@ -1,0 +1,534 @@
+{
+  "package_name": "HealthTribe_Stage1B_KliK_AI_ML_Final_Closure.zip",
+  "branch": "feature/stage1b-klik-ai-optimization",
+  "baseline_commit": "0b824e113605c03b35d07f55d443cb39cb192ebf",
+  "final_commit": "1d08992db2815880bd83a426647a0a2cbfea9536",
+  "file_count": 106,
+  "files": [
+    {
+      "path": "00_START_HERE/EXECUTIVE_SUMMARY.md",
+      "bytes": 2708,
+      "sha256": "a39d26440dbf3cf68b3e772dbaa7ad635071ae3759301578e54519f9447384b3"
+    },
+    {
+      "path": "00_START_HERE/FINAL_ACCEPTANCE_REPORT.md",
+      "bytes": 2414,
+      "sha256": "7e3a7b9a14c980da73dce7e4cc72ed38fafcdfd7f515cda6370107b7f3d00949"
+    },
+    {
+      "path": "00_START_HERE/MASTER_HANDOVER.md",
+      "bytes": 4092,
+      "sha256": "6ad76d82cc4040cecc9c41ee47124437de6d74b0b2287c1cf9b871d26d597419"
+    },
+    {
+      "path": "00_START_HERE/README_START_HERE.md",
+      "bytes": 2125,
+      "sha256": "89de80cdd49ff31d6b79f67119fa1c0d6a451370155c50e49c9b787cee18a8f5"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/modified_files/Health-Tribe-App-integration/lib/core/database/nutrition_chat_local_store.dart",
+      "bytes": 5159,
+      "sha256": "bc089d23696076c8360d0757c9e9322eb274c68d5117c79344a64788ef84b4f3"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/modified_files/Health-Tribe-App-integration/lib/core/providers/app_providers.dart",
+      "bytes": 3482,
+      "sha256": "d3a8d6738b2706e893cd21afcaddca3302795762d8b48ac9b77db1093c6f8063"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/modified_files/Health-Tribe-App-integration/lib/core/services/app_speech_service.dart",
+      "bytes": 3842,
+      "sha256": "35ccce6e36307710195228714f230adcb4af2556849762d1572e5865c0c4cde0"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/modified_files/Health-Tribe-App-integration/lib/core/services/image_compression_service.dart",
+      "bytes": 23530,
+      "sha256": "1e6259087bc8521db58312c3b57f7146657d14e944025883e44afa0b4afddd43"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/modified_files/Health-Tribe-App-integration/lib/core/services/nutrition_service.dart",
+      "bytes": 65517,
+      "sha256": "fef96538e215c5cf321cc8898ab8bd17572bb6a8a1f51fab83e546e7880b2183"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/modified_files/Health-Tribe-App-integration/lib/features/health_vitals/presentation/screens/klik_insight_page.dart",
+      "bytes": 71298,
+      "sha256": "cc94eba65dc14d34e90aaebba92297a6bca8dcb9f7d70db367b8f5452eeaa66f"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/modified_files/Health-Tribe-App-integration/lib/features/nutrition/presentation/screens/full_camera_screen.dart",
+      "bytes": 59598,
+      "sha256": "d6bd7a30f3e8f86a7e5200e648ae40edc9dee3859e13d5d980c6d3c0f377db22"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/modified_files/Health-Tribe-App-integration/lib/features/nutrition/presentation/screens/nutrition_capture_result_screen.dart",
+      "bytes": 101867,
+      "sha256": "ea6a57cef91e6547a949ff770ff436b9caa066c106c42127691ccf1600f84daf"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/modified_files/Health-Tribe-App-integration/lib/features/nutrition/presentation/screens/search_meals_page.dart",
+      "bytes": 56884,
+      "sha256": "266d1beaedf9a7711ebf5d5d2c974805fc68bf8dccd1862de24cb556d2c0ed94"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/modified_files/Health-Tribe-App-integration/lib/features/nutrition/presentation/screens/voice_logging_sheet.dart",
+      "bytes": 119517,
+      "sha256": "95851ed3dd1c3e5af6245ece562e0dc796f9f17096e0b018b22a0a3ec1a82a64"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/modified_files/Health-Tribe-App-integration/lib/features/wellness/reset/focusswitchpage.dart",
+      "bytes": 84561,
+      "sha256": "251fc2a715d51feee5f8b85f253e620698a28e12287f12ee5996c75b107f5154"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/modified_files/PROJECT_MEMORY.md",
+      "bytes": 5823,
+      "sha256": "f7fd5e495c7b0c6b8247ecdc19ea8dc37a41680bc03446e14578fe5c65b2b49c"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/modified_files/healthtribe_care_intelligence/memory.md",
+      "bytes": 3042,
+      "sha256": "5740e745fef1fe75d60607d478c8822ec1dbe516ff6e78575f04b181453fd65e"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/new_files/Health-Tribe-App-integration/lib/core/models/saved_meal_model.dart",
+      "bytes": 4427,
+      "sha256": "4f3eadfb5c5dd9c16c29dc70523adf910e943eb09f1d4c3f298eb0efd0ad0354"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/new_files/Health-Tribe-App-integration/lib/core/services/klik/klik_ai_contracts.dart",
+      "bytes": 3660,
+      "sha256": "6ecf5f9d6af5f4877947d4e454b116829ce6cd6289d01453b744b56ebeebf207"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/new_files/Health-Tribe-App-integration/lib/core/services/klik/klik_chat_router.dart",
+      "bytes": 16240,
+      "sha256": "31a369836c5b6dfa8975db51dacdc0ae272c7c1910f912eec326ba549dda7fe2"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/new_files/Health-Tribe-App-integration/lib/core/services/klik/klik_prompt_optimizer.dart",
+      "bytes": 17213,
+      "sha256": "bf2ca65c8262df7f90bdefd0fa45badc194f8866ea01a7cf50c94ca188160d39"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/new_files/Health-Tribe-App-integration/lib/core/services/klik/klik_session_guard.dart",
+      "bytes": 1989,
+      "sha256": "fa66fa3f769c297adbf406426cd020cbcffbb81b08873a019773837a06921f64"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/new_files/Health-Tribe-App-integration/lib/core/services/klik/klik_user_preferences_service.dart",
+      "bytes": 9161,
+      "sha256": "d4c324b50834e82c4deda8d0de50f6f3e9c9ad9353be636a472d6144d92200d9"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/new_files/Health-Tribe-App-integration/lib/core/services/klik/meal_pattern_engine.dart",
+      "bytes": 17179,
+      "sha256": "b162618c3cec0b3c7b94b1fca5db83d3ff10f950477279859a759498b7818ef4"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/new_files/Health-Tribe-App-integration/lib/core/services/klik/meal_planning_engine.dart",
+      "bytes": 34181,
+      "sha256": "c1af70c2cfd3f46d081f782ff82a6481d4d58d8366decd6d8ace6cb286b9f6a7"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/new_files/Health-Tribe-App-integration/lib/core/services/klik/nutrition_trend_engine.dart",
+      "bytes": 26265,
+      "sha256": "877603e2451eeeb1ad6345f8db7369bbbf929b7166e3c46a2920ee57e5a1e59f"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/new_files/Health-Tribe-App-integration/lib/core/services/klik/saved_meals_service.dart",
+      "bytes": 12370,
+      "sha256": "0f9b3ce16ddb29ff5bd9112bc03f566a413537650a815379a0fcd940199e1363"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/new_files/Health-Tribe-App-integration/lib/core/services/klik/widget_notification_contract.dart",
+      "bytes": 8089,
+      "sha256": "891806883c5e26be4c971e20322550f87ffd07cb10c5e411c84587439f005f5d"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/new_files/Health-Tribe-App-integration/lib/core/services/ml/host_speech_to_text_adapter.dart",
+      "bytes": 5213,
+      "sha256": "b6c7f6b8f49d95d739ef055de0dbc4290947f9ae431c3c8b6bb1c746743e1d9a"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/new_files/Health-Tribe-App-integration/lib/core/services/ml/shared_ml_hub.dart",
+      "bytes": 7603,
+      "sha256": "286873ecf06f8c003a165b92f2a0d33e9fd8857c50924b5c380074636c587311"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/new_files/Health-Tribe-App-integration/lib/features/nutrition/presentation/widgets/saved_meal_dialogs.dart",
+      "bytes": 16570,
+      "sha256": "01531d6ea4273860951c5d9800d083a7f3dbab6843fa64a075ec5977fc60123a"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/new_files/Health-Tribe-App-integration/test/goldens/stage1b/01_saved_meal_post_log.png",
+      "bytes": 22488,
+      "sha256": "c26a3636655ef5fe477db72d6ff315a3d5f9af6be4f51382ce6cdd5c7593ab0c"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/new_files/Health-Tribe-App-integration/test/goldens/stage1b/02_saved_meals_library.png",
+      "bytes": 24239,
+      "sha256": "14d199ee75efc38ecc7ecb510ebc695852482614059b32911171842595f1d23c"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/new_files/Health-Tribe-App-integration/test/goldens/stage1b/03_nutrition_insights_and_pattern.png",
+      "bytes": 17007,
+      "sha256": "6cfbb0ddb13e0f6cc9978b7cdcbf1b536b752f9438e3d5f9bb21ebfa4eaa6490"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/new_files/Health-Tribe-App-integration/test/goldens/stage1b/04_meal_plan_and_grocery.png",
+      "bytes": 24031,
+      "sha256": "cf74176a00b382c12eb949d9a90de91bfc08bed5b3dae6b5c5105c360d385312"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/new_files/Health-Tribe-App-integration/test/klik_stage1b_closure_verification_test.dart",
+      "bytes": 28436,
+      "sha256": "e0bc78639aa6a96a84d48cc7e48bd8e9e69bcc78b0e57eb08f09a7e22a3ac9a0"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/new_files/Health-Tribe-App-integration/test/klik_stage1b_engines_and_security_test.dart",
+      "bytes": 27726,
+      "sha256": "c6fc0da4eee38f25ead0a87fbd6d4bb7ca17a8000a6a0745d86c7e0da116deaf"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/new_files/Health-Tribe-App-integration/test/klik_stage1b_voice_and_camera_lifecycle_test.dart",
+      "bytes": 18220,
+      "sha256": "94d38740c3467b0a1ded6155a267491a84bcef36d278a811ae6364e36845a563"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/new_files/Health-Tribe-App-integration/test/klik_stage1b_widgets_and_goldens_test.dart",
+      "bytes": 24809,
+      "sha256": "0909e10be509235811e72000098c87eb634cd93651eed29046331e909dcce22e"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/portable_patches/app_providers.dart.patch",
+      "bytes": 1311,
+      "sha256": "78634efd3ec59e287c2b871ffe39bbe9742e6c9bbf557b4c8531baceca3ab841"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/portable_patches/app_speech_service.dart.patch",
+      "bytes": 2677,
+      "sha256": "5f7ac7efe04f364725b1df7c2cf11d91d4c5a7a099dc0188804fe5dfbe63d687"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/portable_patches/focusswitchpage.dart.patch",
+      "bytes": 7811,
+      "sha256": "e85831f5a29a2f4f8ec996c62bd61efc43a844b247289e56ac02afaae6437ad1"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/portable_patches/full_camera_screen.dart.patch",
+      "bytes": 4002,
+      "sha256": "8543bcd28577075ff69da0caa01b937ee7f05cc385fedc3b071f0ef8b9a8768e"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/portable_patches/image_compression_service.dart.patch",
+      "bytes": 1564,
+      "sha256": "6cc78ae89a2c3553c20ae8acbc8045a09d2c965e6e2f05b2f0a900f1c85d4386"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/portable_patches/klik_insight_page.dart.patch",
+      "bytes": 16646,
+      "sha256": "13831a24501cb5ef8444df8fbefb214d141579fc5629dae911362f8887991ce0"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/portable_patches/nutrition_capture_result_screen.dart.patch",
+      "bytes": 7360,
+      "sha256": "ccee4439316eac67e180a37cb8393fb822e2110d7dee8b942dc2bae4a56960fd"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/portable_patches/nutrition_chat_local_store.dart.patch",
+      "bytes": 5854,
+      "sha256": "35054c43f0a36cc8249af789a7e91962162f35e5592c9173ce813c723f8db4ef"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/portable_patches/nutrition_service.dart.patch",
+      "bytes": 7235,
+      "sha256": "fa4b39fb1b621611d50f57e978d5e8a830d00788e842db73f09f4711cdb1534b"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/portable_patches/search_meals_page.dart.patch",
+      "bytes": 21365,
+      "sha256": "5b3bda6de6a1ea6646891346a914ac77682a364a53f1a689959ca987869905c4"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/portable_patches/voice_logging_sheet.dart.patch",
+      "bytes": 47074,
+      "sha256": "595c2fe6c512e6e516430499b2e436a022e109fbee909cc479d3ae8caf90376f"
+    },
+    {
+      "path": "01_SOURCE_AND_PATCHES/stage1b_baseline_to_final.patch",
+      "bytes": 424832,
+      "sha256": "28affa031d3cb90a6ba4bd56d315940177685c28127e77c3145aeee6b2f5abaf"
+    },
+    {
+      "path": "02_SHARED_ML_ARCHITECTURE/DEPENDENCY_INVENTORY.csv",
+      "bytes": 2703,
+      "sha256": "606588e851a7d4f867eb9229c320f139a86b70df534689455031a4bf703e29fe"
+    },
+    {
+      "path": "02_SHARED_ML_ARCHITECTURE/EXISTING_KLIK_IMPLEMENTATION_AUDIT.md",
+      "bytes": 5201,
+      "sha256": "98a0d1e156e575de20c09aa2c1fdf407d98cdab1cd25e6b7e0e92d36fd3915fb"
+    },
+    {
+      "path": "02_SHARED_ML_ARCHITECTURE/ML_REUSE_AND_CONSOLIDATION_REPORT.md",
+      "bytes": 5552,
+      "sha256": "2f32993bf6a9a19beb31a203024cc55c196a37796f24cc223dc724d0e1a4bd1c"
+    },
+    {
+      "path": "02_SHARED_ML_ARCHITECTURE/SHARED_ML_ARCHITECTURE.md",
+      "bytes": 2559,
+      "sha256": "4f50e8acff71f868a2df2b228e188876c5d65e271b04b9459afa4655aacb0720"
+    },
+    {
+      "path": "02_SHARED_ML_ARCHITECTURE/SHARED_ML_CAPABILITY_MATRIX.csv",
+      "bytes": 7928,
+      "sha256": "5360973ddea82320ea92e8ab4220e9ec6b1fc23e60fdcdc4402ab0b8e35c83e3"
+    },
+    {
+      "path": "03_KLIK_AI_AND_PROMPTS/AI_ACCURACY_EVALUATION_REPORT.md",
+      "bytes": 3144,
+      "sha256": "a09bedee1811a7d7c1e82aaaf833f846add63cb79be7ea78a85056f5cc82721b"
+    },
+    {
+      "path": "03_KLIK_AI_AND_PROMPTS/AI_COST_AND_PERFORMANCE_REPORT.md",
+      "bytes": 3267,
+      "sha256": "9b96677ee9853227f55139aa3cc2fa1b2870adaac1dbc056694658f82f04a82f"
+    },
+    {
+      "path": "03_KLIK_AI_AND_PROMPTS/AI_PROMPT_REGISTRY.csv",
+      "bytes": 2805,
+      "sha256": "ee35387de99cf6f8169dccbf0e01bae9806cd46bad9ce72e2f8ffc8a7f2aa4ca"
+    },
+    {
+      "path": "03_KLIK_AI_AND_PROMPTS/AI_PROMPT_VERSION_HISTORY.md",
+      "bytes": 2538,
+      "sha256": "e80341f128bbf6df2ad209b47848b9ac23665b4f60ca7ac0bdd8dcdd066bfc37"
+    },
+    {
+      "path": "03_KLIK_AI_AND_PROMPTS/GEMINI_MODEL_AND_INFERENCE_REPORT.md",
+      "bytes": 3634,
+      "sha256": "e1bcf562e793a551a11a10caba931d57c21a2dea5dab1bc04ee59cfab737cd3a"
+    },
+    {
+      "path": "03_KLIK_AI_AND_PROMPTS/schemas/contextual_suggestions_response.schema.json",
+      "bytes": 809,
+      "sha256": "3cdce716dbb479df7a09dbbcdf8f8444ccde9e4f2ef74b5627c58bebac39bd3f"
+    },
+    {
+      "path": "03_KLIK_AI_AND_PROMPTS/schemas/meal_inference_response.schema.json",
+      "bytes": 1540,
+      "sha256": "d44e3676af6c00ff57de5551f637464a9ce43ad92be3b27becd73e410700dd09"
+    },
+    {
+      "path": "03_KLIK_AI_AND_PROMPTS/schemas/meal_refinement_response.schema.json",
+      "bytes": 1124,
+      "sha256": "3f55efe402c927f81080bafb2d80b3d32fb2641831a674b2c84017f4ce0f24e4"
+    },
+    {
+      "path": "03_KLIK_AI_AND_PROMPTS/schemas/seven_day_meal_plan.schema.json",
+      "bytes": 2015,
+      "sha256": "3c6f981ec391aa816754a248566759efed3c1bdb576d15b31de257d3aa0a7fc1"
+    },
+    {
+      "path": "04_SAVED_MEALS_AND_PERSONALIZATION/PERSONALIZATION_ENGINE_SPEC.md",
+      "bytes": 3004,
+      "sha256": "0b97b54f46f8daac9176907de88b51d14c358a384115bd974deab528cfa63c2b"
+    },
+    {
+      "path": "04_SAVED_MEALS_AND_PERSONALIZATION/SAVED_MEAL_FUNCTIONAL_SPEC.md",
+      "bytes": 2812,
+      "sha256": "b8a64cf8015c6a3f491c2643fb2b22a910cf022dd57df327d9baa35d3ced7fb5"
+    },
+    {
+      "path": "05_NUTRITION_INTELLIGENCE/CONTEXTUAL_CHAT_INTENT_REGISTRY.csv",
+      "bytes": 2193,
+      "sha256": "d9efefb5098af34dba5b86e4e814002ce25ada78284dfd545abda67a0c88b123"
+    },
+    {
+      "path": "05_NUTRITION_INTELLIGENCE/FOCUS_SWITCH_REMEDIATION_REPORT.md",
+      "bytes": 3086,
+      "sha256": "b644c94f3c673b8aafe5e846555d3dd204ca9f524532a3546c78c010f6fa44df"
+    },
+    {
+      "path": "05_NUTRITION_INTELLIGENCE/MEAL_PLANNING_AND_GROCERY_SPEC.md",
+      "bytes": 2105,
+      "sha256": "7e1d6bc4e897f18cc51b0666ca5557b8404954ca69281622198b22324eaaeadf"
+    },
+    {
+      "path": "05_NUTRITION_INTELLIGENCE/NUTRITION_TREND_ENGINE_SPEC.md",
+      "bytes": 2288,
+      "sha256": "e3055f9588051536fcddbe4f500e90ffdce530be74a246951b0145739c9cd9c6"
+    },
+    {
+      "path": "05_NUTRITION_INTELLIGENCE/VOICE_TRACKING_OPTIMIZATION_REPORT.md",
+      "bytes": 2001,
+      "sha256": "9073890ca6b3307d99d254b80ec76d53cc449edbee26b73b44916a4b547b4874"
+    },
+    {
+      "path": "06_ADMIN_AND_API_CONTRACTS/ADMIN_DYNAMIC_VS_HARDCODED_MATRIX.csv",
+      "bytes": 5489,
+      "sha256": "b7aa2c6716dfedfd22515506ef65d57ab5b1d9e5cb2b40e6398e33dc90f52319"
+    },
+    {
+      "path": "06_ADMIN_AND_API_CONTRACTS/ADMIN_RBAC_REQUIREMENTS.csv",
+      "bytes": 1481,
+      "sha256": "8e52105707f2baa0c41c67c96d547cf51e8de1fa0eb7928de29bc404409fed04"
+    },
+    {
+      "path": "06_ADMIN_AND_API_CONTRACTS/CANONICAL_BACKEND_DEPENDENCIES.md",
+      "bytes": 2214,
+      "sha256": "c0ee4ebf2bf319d87be6861dd5df8b9573d77f2accdf25da598e8f3623186a38"
+    },
+    {
+      "path": "06_ADMIN_AND_API_CONTRACTS/KLIK_API_REGISTRY.json",
+      "bytes": 4811,
+      "sha256": "6c2557a1c4063922a54d8e48df4beb94ee5debe639698b7d7b92c3897d9e0908"
+    },
+    {
+      "path": "06_ADMIN_AND_API_CONTRACTS/PRIVACY_AND_SECURITY_REVIEW.md",
+      "bytes": 4618,
+      "sha256": "50f46ceaa4724b1d9d3f04544cf6c96379c47fd618ab64ac4c0f6b715d017f74"
+    },
+    {
+      "path": "06_ADMIN_AND_API_CONTRACTS/PROPOSED_BACKEND_CONTRACTS.md",
+      "bytes": 3833,
+      "sha256": "d9835f38c959adfccd3b49b052313fcab9705809a4dc5b0ca086c24c128776f1"
+    },
+    {
+      "path": "06_ADMIN_AND_API_CONTRACTS/REQUIRED_ADMIN_CONTROLS.md",
+      "bytes": 3143,
+      "sha256": "c0244e681de26294482c89c1abdfc16f09d5de31d8333aedc2f3fd19ee1e4396"
+    },
+    {
+      "path": "06_ADMIN_AND_API_CONTRACTS/WIDGET_NOTIFICATION_INTEGRATION_CONTRACT.md",
+      "bytes": 6042,
+      "sha256": "1aafae0a2c706c12d576eb0356cebc28dde7784c9b05d5921cc898fe1c7878a9"
+    },
+    {
+      "path": "07_TESTS_AND_EVIDENCE/ai_prompt_benchmark.json",
+      "bytes": 333,
+      "sha256": "744c8b25ff08f914a640c848c378751ba5c1ef094543b5fbfbb880790da31ee2"
+    },
+    {
+      "path": "07_TESTS_AND_EVIDENCE/baseline_regression_results.jsonl",
+      "bytes": 81254,
+      "sha256": "65593d583360aebee4380efbeb068ea8bba378a0a33c44bbe8eb2bb9b2658525"
+    },
+    {
+      "path": "07_TESTS_AND_EVIDENCE/care_intelligence_tests.jsonl",
+      "bytes": 58399,
+      "sha256": "b43ab923dd204a9fd5e6b20235a9a84892618a651dcc26c1cdf39edc2a6bd72d"
+    },
+    {
+      "path": "07_TESTS_AND_EVIDENCE/engagement_tests.jsonl",
+      "bytes": 43366,
+      "sha256": "4e3a086d398ae671bb3f570b0c16d1aec8faf23b868876f2489a829b07bca8cb"
+    },
+    {
+      "path": "07_TESTS_AND_EVIDENCE/fixtures/sample_chat_journeys.md",
+      "bytes": 2043,
+      "sha256": "4e554232397d640b84dd81888c8291340c91eef7bae2b7300b3e471eed12c61b"
+    },
+    {
+      "path": "07_TESTS_AND_EVIDENCE/fixtures/sanitized_model_examples.json",
+      "bytes": 2408,
+      "sha256": "09835b19171be65a55a53c6c0ade7be8ed5f8987eed5f9b54ecf7d5ec4abb09e"
+    },
+    {
+      "path": "07_TESTS_AND_EVIDENCE/fixtures/synthetic_evaluation_dataset.json",
+      "bytes": 488,
+      "sha256": "47f736475f85a43f3ad58cace64c7a8cae855c0f5ee283103695dac2d5a96e85"
+    },
+    {
+      "path": "07_TESTS_AND_EVIDENCE/screenshots/01_saved_meal_post_log.png",
+      "bytes": 22488,
+      "sha256": "c26a3636655ef5fe477db72d6ff315a3d5f9af6be4f51382ce6cdd5c7593ab0c"
+    },
+    {
+      "path": "07_TESTS_AND_EVIDENCE/screenshots/02_saved_meals_library.png",
+      "bytes": 24239,
+      "sha256": "14d199ee75efc38ecc7ecb510ebc695852482614059b32911171842595f1d23c"
+    },
+    {
+      "path": "07_TESTS_AND_EVIDENCE/screenshots/03_nutrition_insights_and_pattern.png",
+      "bytes": 17007,
+      "sha256": "6cfbb0ddb13e0f6cc9978b7cdcbf1b536b752f9438e3d5f9bb21ebfa4eaa6490"
+    },
+    {
+      "path": "07_TESTS_AND_EVIDENCE/screenshots/04_meal_plan_and_grocery.png",
+      "bytes": 24031,
+      "sha256": "cf74176a00b382c12eb949d9a90de91bfc08bed5b3dae6b5c5105c360d385312"
+    },
+    {
+      "path": "07_TESTS_AND_EVIDENCE/stage1b_test_results.jsonl",
+      "bytes": 34459,
+      "sha256": "d2f8eec035f9110604409770b6cdddd5cd731880737f8e8e8ded15ca4576ef16"
+    },
+    {
+      "path": "07_TESTS_AND_EVIDENCE/synthetic_eval_20_results.json",
+      "bytes": 4558,
+      "sha256": "c446d1829c0dd43d982f8f8b9592e69bffe5b3680cb833f25b228f1470f1fbe4"
+    },
+    {
+      "path": "07_TESTS_AND_EVIDENCE/test_summary.json",
+      "bytes": 373,
+      "sha256": "a47b116a9b67a0dc07a6fcf10b19a62ff733c9c4ea2e8260d0252e1f5812e9d1"
+    },
+    {
+      "path": "08_INTEGRATION_AND_ROLLBACK/CONSOLIDATION_AGENT_START_PROMPT.md",
+      "bytes": 1658,
+      "sha256": "a04199704c5294d2a9cffb4d9f241b9ae63251fb0b62c2533381213eeb2ad87e"
+    },
+    {
+      "path": "08_INTEGRATION_AND_ROLLBACK/INTEGRATION_AND_MERGE_GUIDE.md",
+      "bytes": 2316,
+      "sha256": "641b7822eaca42453c6fa948842672218313b0f6862f77566b2674cddb3a9221"
+    },
+    {
+      "path": "08_INTEGRATION_AND_ROLLBACK/ROLLBACK_GUIDE.md",
+      "bytes": 1087,
+      "sha256": "00e7648d9e03b8aff0d6eb9efd9870e0fcb06ecbf073f92ea24d9ab919c8cf70"
+    },
+    {
+      "path": "08_INTEGRATION_AND_ROLLBACK/SHARED_FILE_OWNERSHIP_MATRIX.csv",
+      "bytes": 3060,
+      "sha256": "d1c74ea862c9b770ea2cf431102528a43c7247c0893930497b39c052de508dc7"
+    },
+    {
+      "path": "09_VERIFICATION/ALL_RELEVANT_PATHS.md",
+      "bytes": 2594,
+      "sha256": "7ee8019d88120d384deeda860fd61535f6a0ca4b95ba455fcb103171ed962be4"
+    },
+    {
+      "path": "09_VERIFICATION/FINAL_REGRESSION_REPORT.md",
+      "bytes": 3565,
+      "sha256": "5856fd6be087718fed01d98f1d97b0fd3c341ea4e8a325aaeff727f75a82fa61"
+    },
+    {
+      "path": "09_VERIFICATION/FUNCTIONAL_ACCEPTANCE_MATRIX.csv",
+      "bytes": 5171,
+      "sha256": "fa7f8b731a08aeb4f67db266005682a1ef40a986705baaa57983662915c5545e"
+    },
+    {
+      "path": "09_VERIFICATION/KNOWN_GAPS_AND_OWNERSHIP.md",
+      "bytes": 2922,
+      "sha256": "fb6d600f9e3b10545fdfcc9bab46cc535486b853c33abd8f94de55453d068398"
+    },
+    {
+      "path": "09_VERIFICATION/PROJECT_MEMORY.md",
+      "bytes": 5823,
+      "sha256": "f7fd5e495c7b0c6b8247ecdc19ea8dc37a41680bc03446e14578fe5c65b2b49c"
+    },
+    {
+      "path": "09_VERIFICATION/RELEASE_READINESS_CHECKLIST.md",
+      "bytes": 1882,
+      "sha256": "2d9df5c3896a81290a6ec6976ba3fd7e44ab98ffefaba04e629967384ee7daba"
+    },
+    {
+      "path": "09_VERIFICATION/memory.md",
+      "bytes": 3042,
+      "sha256": "5740e745fef1fe75d60607d478c8822ec1dbe516ff6e78575f04b181453fd65e"
+    }
+  ]
+}

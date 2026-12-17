@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KliK 7-Day Meal Plan & Grocery List Schema (Tasks F & G)",
+  "type": "object",
+  "required": ["plan_id", "account_id", "is_confirmed", "days"],
+  "properties": {
+    "plan_id": { "type": "string" },
+    "account_id": { "type": "string" },
+    "is_confirmed": { "type": "boolean" },
+    "days": {
+      "type": "array",
+      "minItems": 7,
+      "maxItems": 7,
+      "items": {
+        "type": "object",
+        "required": ["day_number", "meals"],
+        "properties": {
+          "day_number": { "type": "integer", "minimum": 1, "maximum": 7 },
+          "meals": {
+            "type": "object",
+            "required": ["breakfast", "lunch", "dinner", "snacks"],
+            "properties": {
+              "breakfast": { "$ref": "#/$defs/plannedMealSlot" },
+              "lunch": { "$ref": "#/$defs/plannedMealSlot" },
+              "dinner": { "$ref": "#/$defs/plannedMealSlot" },
+              "snacks": { "$ref": "#/$defs/plannedMealSlot" }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "plannedMealSlot": {
+      "type": "object",
+      "required": ["title", "estimated_calories", "ingredients"],
+      "properties": {
+        "title": { "type": "string" },
+        "estimated_calories": { "type": "number", "minimum": 0 },
+        "estimated_fiber": { "type": "number", "minimum": 0 },
+        "ingredients": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "category"],
+            "properties": {
+              "name": { "type": "string" },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "Vegetables and fruits",
+                  "Grains and pulses",
+                  "Dairy and alternatives",
+                  "Eggs or permitted protein sources",
+                  "Pantry ingredients"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

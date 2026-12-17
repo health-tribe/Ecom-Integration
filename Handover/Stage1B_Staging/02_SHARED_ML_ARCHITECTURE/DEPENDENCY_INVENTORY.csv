@@ -1,0 +1,20 @@
+package,version_constraint,category,owner_scope,stage1b_change,purpose
+google_mlkit_commons,^0.8.1 (transitive via care & host plugins),ML Kit Base,Shared Host + Care Package,UNTOUCHED,Shared Android/iOS MLKit common bridge pinned for GoogleMLKit ~> 6.0.0
+google_mlkit_image_labeling,^0.12.0,ML Kit Vision,SharedMlHub,UNTOUCHED,On-device food presence pre-filter (consolidated into lazy singleton)
+google_mlkit_language_id,^0.11.1 (via healthtribe_care_intelligence),ML Kit NLP,SharedMlService,UNTOUCHED,Language identification for Care & KliK input hints
+google_mlkit_text_recognition,^0.13.1 (via healthtribe_care_intelligence),ML Kit Vision,SharedMlService,UNTOUCHED,Latin + Devanagari OCR (Care & label reading)
+google_mlkit_barcode_scanning,^0.12.1 (via healthtribe_care_intelligence),ML Kit Vision,SharedMlService,UNTOUCHED,Barcode scanning (Care & packaged products)
+google_mlkit_pose_detection,unpinned (existing),ML Kit Vision,Workouts,UNTOUCHED,Workout form tracking
+google_mlkit_object_detection,unpinned (existing),ML Kit Vision,Camera / Workouts,UNTOUCHED,Object detection
+speech_to_text,^7.4.0,Native OS Speech,AppSpeechService + HostSpeechToTextAdapter,UNTOUCHED,Single native iOS/Android STT plugin wrapped for both KliK & Care
+flutter_image_compress,^2.3.0,Image Compression,ImageCompressionService,UNTOUCHED,Single-pass 800px q70 compression
+flutter_native_image_v2,^1.1.5+1,Image Processing,ImageCompressionService,UNTOUCHED,Native resize helper
+image,^4.3.0,Image Processing,ImageCompressionService / ImagePreprocessor,UNTOUCHED,Header & pixel fallback processing
+camera,unpinned (existing),Camera Hardware,CameraService / FullCameraScreen,UNTOUCHED,Single shared camera controller
+image_picker,unpinned (existing),Gallery Media,VoiceLoggingSheet / Care,UNTOUCHED,Gallery image/media selection
+flutter_riverpod,unpinned (existing),State Management,Host Providers,UNTOUCHED,ProviderScope + ChangeNotifierProviders
+sqflite,^2.4.2,Local SQLite,AppDatabase / NutritionLocalStore / SavedMealsService,UNTOUCHED,Encrypted/scoped offline storage
+shared_preferences,unpinned (existing),Local Preferences,MealPatternEngine / MealPlanningEngine / Preferences,UNTOUCHED,Account-scoped pattern suppressions & meal plans
+flutter_secure_storage,unpinned (existing),Credentials Storage,ApiService,UNTOUCHED,JWT auth tokens (no Gemini keys stored on client)
+healthtribe_care_intelligence,local path packages/healthtribe_care_intelligence,Internal ML Package,Customer Care + Shared ML,UNTOUCHED,Care ML orchestration & SharedMlService
+healthtribe_engagement,local path packages/healthtribe_engagement,Internal Engagement Package,Engagement,UNTOUCHED,Engagement master-switch & quiet-hours suppression
