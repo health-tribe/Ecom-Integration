@@ -48,15 +48,26 @@ void openCommerceCart(BuildContext context, WidgetRef ref) {
   );
 }
 
-/// Opens the Health Tribe Shop catalog screen (optionally scoped to a multi-product offer collection).
+/// Opens the Health Tribe Shop catalog screen (optionally scoped to a collection or search filters).
 void openCommerceShop(
   BuildContext context, {
   bool replace = false,
   String? title,
   List<String>? productIds,
+  String? initialQuery,
+  String? initialBrand,
+  String? initialCategory,
+  VoidCallback? onReturnToSupport,
 }) {
   final route = MaterialPageRoute<void>(
-    builder: (_) => CommerceShopScreen(title: title, productIds: productIds),
+    builder: (_) => CommerceShopScreen(
+      title: title,
+      productIds: productIds,
+      initialQuery: initialQuery,
+      initialBrand: initialBrand,
+      initialCategory: initialCategory,
+      onReturnToSupport: onReturnToSupport,
+    ),
   );
   if (replace) {
     Navigator.of(context).pushReplacement(route);

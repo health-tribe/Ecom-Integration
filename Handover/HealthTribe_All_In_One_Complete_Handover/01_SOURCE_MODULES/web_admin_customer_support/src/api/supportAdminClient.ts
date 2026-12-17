@@ -1,0 +1,650 @@
+import type { SupportAdminHostAdapter } from '../contracts/hostAdapter';
+import type {
+  AdminTicketDto,
+  CallbackQueueResponseDto,
+  CallbackRequestDto,
+  DashboardIntelligenceDto,
+  DataExportJobDto,
+  HumanChannelConfigDto,
+  IssueBucketsResponseDto,
+  PartnerCaseDto,
+  ResolutionActionDto,
+  SavedViewDto,
+  SlaInstanceDto,
+  TicketAttachmentDto,
+  TicketMessageDto,
+  TicketSearchFilters,
+  TicketSearchResultDto,
+} from '../contracts/types';
+
+export class SupportApiError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number,
+    public readonly code: string,
+    public readonly details?: unknown,
+  ) {
+    super(message);
+    this.name = 'SupportApiError';
+  }
+
+  get isStaleRowVersion(): boolean {
+    return this.status === 409;
+  }
+
+  get isForbidden(): boolean {
+    return this.status === 403;
+  }
+
+  get isUnauthorized(): boolean {
+    return this.status === 401;
+  }
+}
+
+export class SupportAdminClient {
+  constructor(private readonly adapter: SupportAdminHostAdapter) {}
+
+  private buildUrl(
+    path: string,
+    query?: Record<string, string | number | boolean | undefined>,
+  ): string {
+    const base = this.adapter.apiBaseUrl.replace(/\/+$/, '');
+    const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+    if (normalizedPath.includes('..') || normalizedPath.toLowerCase().includes('%2e') || normalizedPath.includes('\\')) {
+      throw new SupportApiError('Unsafe route path rejected', 400, 'INVALID_PATH');
+    }
+    const url = new URL(`${base}${normalizedPath}`);
+    if (query) {
+      for (const [k, v] of Object.entries(query)) {
+        if (v !== undefined && v !== '') {
+          url.searchParams.set(k, String(v));
+        }
+      }
+    }
+    return url.toString();
+  }
+
+  async request<T>(
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+    path: string,
+    opts?: {
+      query?: Record<string, string | number | boolean | undefined>;
+      body?: unknown;
+    },
+  ): Promise<T> {
+    if (this.adapter.transport) {
+      return this.adapter.transport.request<T>({
+        method,
+        path,
+        query: opts?.query,
+        body: opts?.body,
+      });
+    }
+
+    const url = this.buildUrl(path, opts?.query);
+    const token = await this.adapter.getAccessToken();
+    if (!token) {
+      this.adapter.onUnauthorized?.();
+      throw new SupportApiError('Authentication token missing', 401, 'UNAUTHENTICATED');
+    }
+
+    const headers: Record<string, string> = {
+      Authorization: token.startsWith('Bearer ') ? token : `Bearer ${token}`,
+      'Cache-Control': 'no-store',
+    };
+    if (opts?.body !== undefined) {
+      headers['Content-Type'] = 'application/json';
+    }
+
+    const res = await fetch(url, {
+      method,
+      headers,
+      body: opts?.body === undefined ? undefined : JSON.stringify(opts.body),
+    });
+
+    if (res.status === 401) {
+      this.adapter.onUnauthorized?.();
+    }
+
+    const rawText = await res.text();
+    let parsed: unknown = null;
+    if (rawText) {
+      try {
+        parsed = JSON.parse(rawText);
+      } catch {
+        parsed = rawText;
+      }
+    }
+
+    if (!res.ok) {
+      const detail =
+        typeof parsed === 'object' && parsed !== null && 'detail' in parsed
+          ? (parsed as { detail: unknown }).detail
+          : parsed;
+      const msg =
+        typeof detail === 'object' && detail !== null && 'message' in detail
+          ? String((detail as { message: unknown }).message)
+          : typeof detail === 'string'
+            ? detail
+            : `Support API error HTTP ${res.status}`;
+      const code =
+        typeof detail === 'object' && detail !== null && 'code' in detail
+          ? String((detail as { code: unknown }).code)
+          : `HTTP_${res.status}`;
+      throw new SupportApiError(msg, res.status, code, detail);
+    }
+
+    return parsed as T;
+  }
+
+  // --- Operations Dashboard, Intelligence, Buckets, Search, Bulk Ops, Views, Downloads & SLA ---
+  getDashboardSummary() {
+    return this.request<Record<string, unknown>>('GET', '/api/v1/support/admin/dashboard/summary');
+  }
+  getDashboardIntelligence(partnerId?: string) {
+    return this.request<DashboardIntelligenceDto>('GET', '/api/v1/support/admin/dashboard/intelligence', {
+      query: partnerId ? { partner_id: partnerId } : undefined,
+    });
+  }
+  getIssueBuckets(params: { dimension: string; secondary_dimension?: string; include_closed?: boolean }) {
+    return this.request<IssueBucketsResponseDto>('GET', '/api/v1/support/admin/buckets', { query: params });
+  }
+  searchTickets(filters: TicketSearchFilters) {
+    return this.request<TicketSearchResultDto>('POST', '/api/v1/support/admin/tickets/search', { body: filters });
+  }
+  executeBulkQueueOp(body: {
+    operation: 'ASSIGN' | 'REASSIGN' | 'ESCALATE';
+    items: Array<{ ticket_id: string; expected_row_version: number }>;
+    queue_id?: string;
+    agent_id?: string;
+    target_level?: number;
+    priority_override?: string;
+    reason: string;
+  }) {
+    return this.request<{
+      operation: string;
+      total: number;
+      succeeded: number;
+      conflicts: number;
+      failed: number;
+      outcomes: Array<{ ticket_id: string; status: string; message: string; new_row_version?: number }>;
+    }>('POST', '/api/v1/support/admin/tickets/bulk-operations', { body });
+  }
+  listSavedViews(scopeType?: 'TICKET_QUEUE' | 'REPORT') {
+    return this.request<SavedViewDto[]>('GET', '/api/v1/support/admin/views', {
+      query: scopeType ? { scope_type: scopeType } : undefined,
+    });
+  }
+  createSavedView(body: {
+    scope_type: 'TICKET_QUEUE' | 'REPORT';
+    name: string;
+    is_personal_default: boolean;
+    filters: Record<string, unknown>;
+    grouping?: Record<string, unknown>;
+    columns?: string[];
+  }) {
+    return this.request<SavedViewDto>('POST', '/api/v1/support/admin/views', { body });
+  }
+  deleteSavedView(viewId: string) {
+    return this.request<{ deleted: boolean; view_id: string }>(
+      'DELETE',
+      `/api/v1/support/admin/views/${encodeURIComponent(viewId)}`,
+    );
+  }
+  createDataExport(body: {
+    dataset: string;
+    export_format: 'CSV' | 'XLSX' | 'PDF' | 'JSON';
+    filters?: Record<string, unknown>;
+    selected_ids?: string[];
+    columns?: string[];
+  }) {
+    return this.request<DataExportJobDto>('POST', '/api/v1/support/admin/exports', { body });
+  }
+  listDataExports() {
+    return this.request<DataExportJobDto[]>('GET', '/api/v1/support/admin/exports');
+  }
+  cancelDataExport(exportId: string) {
+    return this.request<DataExportJobDto>(
+      'POST',
+      `/api/v1/support/admin/exports/${encodeURIComponent(exportId)}/cancel`,
+      { body: {} },
+    );
+  }
+  getExportDownloadUrl(exportId: string) {
+    const base = this.adapter.apiBaseUrl.replace(/\/$/, '');
+    return `${base}/api/v1/support/admin/exports/${encodeURIComponent(exportId)}/download`;
+  }
+  listSlaInstances(params?: { state?: string; ticket_id?: string }) {
+    return this.request<SlaInstanceDto[]>('GET', '/api/v1/support/admin/sla/instances', { query: params });
+  }
+  listPendingApprovals() {
+    return this.request<ResolutionActionDto[]>(
+      'GET',
+      '/api/v1/support/admin/approvals/pending',
+    );
+  }
+
+  // --- Ticket Management (ADM-01..ADM-08) ---
+  listTickets(params?: { status?: string; partner_id?: string; limit?: number; offset?: number }) {
+    return this.request<AdminTicketDto[]>('GET', '/api/v1/support/admin/tickets', { query: params });
+  }
+  getTicket(ticketId: string) {
+    return this.request<AdminTicketDto>('GET', `/api/v1/support/admin/tickets/${encodeURIComponent(ticketId)}`);
+  }
+  getTicketMessages(ticketId: string) {
+    return this.request<TicketMessageDto[]>(
+      'GET',
+      `/api/v1/support/tickets/${encodeURIComponent(ticketId)}/messages`,
+    );
+  }
+  postTicketMessage(
+    ticketId: string,
+    body: { body: string; visibility: 'PUBLIC' | 'INTERNAL_ONLY' | 'PARTNER_SHARED'; partner_case_id?: string },
+  ) {
+    return this.request<TicketMessageDto>(
+      'POST',
+      `/api/v1/support/tickets/${encodeURIComponent(ticketId)}/messages`,
+      { body },
+    );
+  }
+  claimTicket(ticketId: string, expected_row_version: number) {
+    return this.request<unknown>(
+      'POST',
+      `/api/v1/support/admin/tickets/${encodeURIComponent(ticketId)}/claim`,
+      { body: { expected_row_version } },
+    );
+  }
+  assignTicket(
+    ticketId: string,
+    body: { queue_id?: string; agent_id?: string; expected_row_version: number; reason: string },
+  ) {
+    return this.request<unknown>(
+      'POST',
+      `/api/v1/support/admin/tickets/${encodeURIComponent(ticketId)}/assign`,
+      { body },
+    );
+  }
+  transitionTicket(
+    ticketId: string,
+    body: { to_status: string; expected_row_version: number; reason?: string; resolution_code?: string },
+  ) {
+    return this.request<AdminTicketDto>(
+      'POST',
+      `/api/v1/support/admin/tickets/${encodeURIComponent(ticketId)}/transition`,
+      { body },
+    );
+  }
+  getTicketSlas(ticketId: string) {
+    return this.request<{
+      ticket_id: string;
+      instances: SlaInstanceDto[];
+      events: Array<Record<string, unknown>>;
+      config_alerts: Array<Record<string, unknown>>;
+    }>('GET', `/api/v1/support/admin/tickets/${encodeURIComponent(ticketId)}/slas`);
+  }
+  getTicketAudit(ticketId: string) {
+    return this.request<Array<Record<string, unknown>>>(
+      'GET',
+      `/api/v1/support/admin/tickets/${encodeURIComponent(ticketId)}/audit`,
+    );
+  }
+  getTicketConnectorContext(ticketId: string) {
+    return this.request<Record<string, unknown>>(
+      'GET',
+      `/api/v1/support/admin/tickets/${encodeURIComponent(ticketId)}/connector-context`,
+    );
+  }
+  listTicketAttachments(ticketId: string) {
+    return this.request<{ items: TicketAttachmentDto[] }>(
+      'GET',
+      `/api/v1/support/tickets/${encodeURIComponent(ticketId)}/attachments`,
+    );
+  }
+  setAttachmentLegalHold(attachmentId: string, body: { legal_hold: boolean; reason: string }) {
+    return this.request<TicketAttachmentDto>(
+      'POST',
+      `/api/v1/support/admin/attachments/${encodeURIComponent(attachmentId)}/legal-hold`,
+      { body },
+    );
+  }
+  getCustomerErasureHold(customerId: string) {
+    return this.request<Record<string, unknown>>(
+      'GET',
+      `/api/v1/support/admin/customers/${encodeURIComponent(customerId)}/erasure-hold`,
+    );
+  }
+
+  // --- Partners (PTR-01..PTR-04 & Admin Partner Views) ---
+  getTicketPartnerCases(ticketId: string) {
+    return this.request<PartnerCaseDto[]>(
+      'GET',
+      `/api/v1/support/admin/tickets/${encodeURIComponent(ticketId)}/partner-cases`,
+    );
+  }
+  listPartnerCases(partnerId: string) {
+    return this.request<PartnerCaseDto[]>(
+      'GET',
+      `/api/v1/support/partners/${encodeURIComponent(partnerId)}/cases`,
+    );
+  }
+  acknowledgePartnerCase(partnerId: string, caseId: string, expected_row_version: number) {
+    return this.request<PartnerCaseDto>(
+      'POST',
+      `/api/v1/support/partners/${encodeURIComponent(partnerId)}/cases/${encodeURIComponent(caseId)}/acknowledge`,
+      { body: { expected_row_version } },
+    );
+  }
+  proposePartnerResolution(
+    partnerId: string,
+    caseId: string,
+    body: { expected_row_version: number; proposed_action: string; reason: string },
+  ) {
+    return this.request<PartnerCaseDto>(
+      'POST',
+      `/api/v1/support/partners/${encodeURIComponent(partnerId)}/cases/${encodeURIComponent(caseId)}/propose-resolution`,
+      { body },
+    );
+  }
+  getPartnerProfile(partnerId: string) {
+    return this.request<Record<string, unknown>>(
+      'GET',
+      `/api/v1/support/partners/${encodeURIComponent(partnerId)}/profile`,
+    );
+  }
+
+  // --- Financial Resolution & Maker-Checker ---
+  listTicketActions(ticketId: string) {
+    return this.request<ResolutionActionDto[]>(
+      'GET',
+      `/api/v1/support/admin/tickets/${encodeURIComponent(ticketId)}/actions`,
+    );
+  }
+  proposeResolutionAction(
+    ticketId: string,
+    body: {
+      action_type: string;
+      command_key: string;
+      reason: string;
+      amount?: string;
+      currency?: string;
+      partner_id?: string;
+      order_id?: string;
+      payment_id?: string;
+    },
+  ) {
+    return this.request<ResolutionActionDto>(
+      'POST',
+      `/api/v1/support/admin/tickets/${encodeURIComponent(ticketId)}/actions`,
+      { body },
+    );
+  }
+  approveAction(
+    actionId: string,
+    body: { decision: 'APPROVED' | 'REJECTED'; expected_row_version: number; expected_payload_hash: string; remarks?: string },
+  ) {
+    return this.request<{ action: ResolutionActionDto; approval: unknown }>(
+      'POST',
+      `/api/v1/support/admin/actions/${encodeURIComponent(actionId)}/approve`,
+      { body },
+    );
+  }
+  executeAction(actionId: string, expected_row_version: number) {
+    return this.request<ResolutionActionDto>(
+      'POST',
+      `/api/v1/support/admin/actions/${encodeURIComponent(actionId)}/execute`,
+      { body: { expected_row_version } },
+    );
+  }
+  reconcileAction(actionId: string) {
+    return this.request<ResolutionActionDto>(
+      'POST',
+      `/api/v1/support/admin/actions/${encodeURIComponent(actionId)}/reconcile`,
+      { body: {} },
+    );
+  }
+  recordPartnerRecovery(
+    actionId: string,
+    body: { expected_row_version: number; partner_recovery_state: string; notes?: string },
+  ) {
+    return this.request<ResolutionActionDto>(
+      'POST',
+      `/api/v1/support/admin/actions/${encodeURIComponent(actionId)}/partner-recovery`,
+      { body },
+    );
+  }
+
+  // --- Human Channels & Callback Administration (CS19-CS23 Admin) ---
+  listCallbacks(
+    status?: string,
+    opts?: { legacyOnly?: boolean; ticketId?: string; assignedAgentId?: string },
+  ) {
+    return this.request<{ items: CallbackRequestDto[] }>('GET', '/api/v1/support/admin/callbacks', {
+      query: {
+        status,
+        legacy_only: opts?.legacyOnly ? true : undefined,
+        ticket_id: opts?.ticketId,
+        assigned_agent_id: opts?.assignedAgentId,
+      },
+    });
+  }
+  searchCallbackQueue(params: {
+    view?: string;
+    status?: string;
+    priority?: string;
+    domain_category?: string;
+    source_surface?: string;
+    assigned_agent_id?: string;
+    slot_code?: string;
+    preferred_date?: string;
+    q?: string;
+    sort_by?: string;
+    limit?: number;
+    offset?: number;
+  }) {
+    return this.request<CallbackQueueResponseDto>('GET', '/api/v1/support/admin/callbacks/queue', {
+      query: params,
+    });
+  }
+  getCallbackDetail(callbackId: string) {
+    return this.request<CallbackRequestDto>(
+      'GET',
+      `/api/v1/support/admin/callbacks/${encodeURIComponent(callbackId)}`,
+    );
+  }
+  revealCallbackContact(callbackId: string, reason: string) {
+    return this.request<{
+      callback_id: string;
+      contact_ref: string;
+      contact_masked: string;
+      phone_e164?: string | null;
+      tel_uri?: string | null;
+      manual_dial_only: boolean;
+      automated_dialer_enabled: boolean;
+      audited: boolean;
+    }>('POST', `/api/v1/support/admin/callbacks/${encodeURIComponent(callbackId)}/contact-reveal`, {
+      body: { reason },
+    });
+  }
+  assignCallback(
+    callbackId: string,
+    body: {
+      assigned_agent_id: string;
+      assigned_queue_id?: string;
+      assigned_team_id?: string;
+      assignment_reason?: string;
+      next_action?: string;
+      scheduled_slot_id?: string;
+      scheduled_window_start?: string;
+      scheduled_window_end?: string;
+      expected_row_version: number;
+    },
+  ) {
+    return this.request<CallbackRequestDto>(
+      'POST',
+      `/api/v1/support/admin/callbacks/${encodeURIComponent(callbackId)}/assign`,
+      { body },
+    );
+  }
+  bulkAssignCallbacks(body: {
+    items: Array<{ callback_id: string; expected_row_version: number }>;
+    assigned_agent_id: string;
+    assigned_queue_id?: string;
+    assigned_team_id?: string;
+    reason: string;
+  }) {
+    return this.request<{
+      correlation_id: string;
+      requested: number;
+      succeeded: number;
+      conflicts: number;
+      failed: number;
+      outcomes: Array<{ callback_id: string; status: string; new_row_version?: number; message?: string }>;
+    }>('POST', '/api/v1/support/admin/callbacks/bulk-assign', { body });
+  }
+  linkCallbackTicket(
+    callbackId: string,
+    body: {
+      mode: 'LINK_EXISTING' | 'CREATE_TICKET' | 'ESCALATE_SAFETY';
+      ticket_id?: string;
+      subject?: string;
+      description?: string;
+      domain_category?: string;
+      priority?: string;
+      expected_row_version: number;
+    },
+  ) {
+    return this.request<{ callback: CallbackRequestDto; ticket: Record<string, unknown> }>(
+      'POST',
+      `/api/v1/support/admin/callbacks/${encodeURIComponent(callbackId)}/link-ticket`,
+      { body },
+    );
+  }
+  recordCallbackAttempt(
+    callbackId: string,
+    body: {
+      outcome: string;
+      expected_row_version: number;
+      notes?: string;
+      duration_seconds?: number;
+      disposition?: string;
+      next_action?: string;
+      call_mode?: string;
+      close_as_enquiry?: boolean;
+      link_ticket_id?: string;
+      create_follow_up_ticket?: boolean;
+      follow_up_subject?: string;
+      escalate_to_safety?: boolean;
+      next_window_start?: string;
+      next_window_end?: string;
+      next_slot_id?: string;
+    },
+  ) {
+    return this.request<CallbackRequestDto>(
+      'POST',
+      `/api/v1/support/admin/callbacks/${encodeURIComponent(callbackId)}/attempts`,
+      { body },
+    );
+  }
+  listHumanChannels() {
+    return this.request<{ items: HumanChannelConfigDto[] }>('GET', '/api/v1/support/admin/human-channels');
+  }
+  updateHumanChannel(channelType: string, body: Record<string, unknown>) {
+    return this.request<HumanChannelConfigDto>(
+      'PUT',
+      `/api/v1/support/admin/human-channels/${encodeURIComponent(channelType)}`,
+      { body },
+    );
+  }
+
+  // --- Configuration, Automation, DLQ & Conversational Admin ---
+  listCategories() {
+    return this.request<Array<Record<string, unknown>>>('GET', '/api/v1/support/admin/categories');
+  }
+  listQueues() {
+    return this.request<Array<Record<string, unknown>>>('GET', '/api/v1/support/admin/queues');
+  }
+  listRoutingRules() {
+    return this.request<Array<Record<string, unknown>>>('GET', '/api/v1/support/admin/routing-rules');
+  }
+  listCalendars() {
+    return this.request<Array<Record<string, unknown>>>('GET', '/api/v1/support/admin/calendars');
+  }
+  listSlaPolicies() {
+    return this.request<Array<Record<string, unknown>>>('GET', '/api/v1/support/admin/sla-policies');
+  }
+  listResolutionPolicies() {
+    return this.request<Array<Record<string, unknown>>>('GET', '/api/v1/support/admin/resolution-policies');
+  }
+  listKbArticles() {
+    return this.request<Array<Record<string, unknown>>>('GET', '/api/v1/support/admin/kb/articles');
+  }
+  listNotificationTemplates() {
+    return this.request<Array<Record<string, unknown>>>('GET', '/api/v1/support/admin/notifications/templates');
+  }
+  listAutomationRules() {
+    return this.request<Array<Record<string, unknown>>>('GET', '/api/v1/support/admin/automation/rules');
+  }
+  toggleAutomationKillSwitch(ruleId: string, enabled: boolean) {
+    return this.request<Record<string, unknown>>(
+      'POST',
+      `/api/v1/support/admin/automation/rules/${encodeURIComponent(ruleId)}/kill-switch`,
+      { body: { enabled } },
+    );
+  }
+  listDlqJobs() {
+    return this.request<Array<Record<string, unknown>>>('GET', '/api/v1/support/admin/automation/dlq');
+  }
+  replayDlqJob(dlqId: string) {
+    return this.request<Record<string, unknown>>(
+      'POST',
+      `/api/v1/support/admin/automation/dlq/${encodeURIComponent(dlqId)}/replay`,
+      { body: {} },
+    );
+  }
+  listChatIntentRules() {
+    return this.request<{ items: Array<Record<string, unknown>> }>('GET', '/api/v1/support/admin/chat/intent-rules');
+  }
+  listChatFlows() {
+    return this.request<{ items: Array<Record<string, unknown>> }>('GET', '/api/v1/support/admin/chat/flows');
+  }
+  simulateChat(body: { utterance: string; entity_type?: string; entity_id?: string }) {
+    return this.request<Record<string, unknown>>('POST', '/api/v1/support/admin/chat/simulate', { body });
+  }
+  listGlobalAudit() {
+    return this.request<Array<Record<string, unknown>>>('GET', '/api/v1/support/admin/audit');
+  }
+
+  // --- Reports (All 15 Default Operational, Brand, Safety, Finance & CSAT Reports) ---
+  getReportSummary(
+    report:
+      | 'daily-operations'
+      | 'volume'
+      | 'ageing'
+      | 'resolution-performance'
+      | 'sla-compliance'
+      | 'agents-queues'
+      | 'brands'
+      | 'partners'
+      | 'skus'
+      | 'product-safety'
+      | 'payment-refunds'
+      | 'financial-exposure'
+      | 'callbacks'
+      | 'csat'
+      | 'notifications'
+      | 'automation',
+    range?: { from_utc?: string; to_utc?: string; timezone_name?: string; group_by?: string },
+  ) {
+    const now = new Date();
+    const from = range?.from_utc ?? new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
+    const to = range?.to_utc ?? now.toISOString();
+    return this.request<Record<string, unknown>>('GET', `/api/v1/support/admin/reports/${report}`, {
+      query: {
+        from_utc: from,
+        to_utc: to,
+        timezone_name: range?.timezone_name ?? 'UTC',
+        ...(range?.group_by ? { group_by: range.group_by } : {}),
+      },
+    });
+  }
+}

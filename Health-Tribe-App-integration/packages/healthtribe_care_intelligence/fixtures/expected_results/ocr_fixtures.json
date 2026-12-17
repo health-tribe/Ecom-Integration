@@ -1,0 +1,1400 @@
+[
+  {
+    "scenario_id": "IMG-001",
+    "image_relative_path": "fixtures/images/ocr_001_upi_receipt.png",
+    "document_type_hint": "UPI_RECEIPT",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "UPI PAYMENT RECEIPT",
+      "UTR NO: 435019283746",
+      "AMOUNT: INR 1299.50",
+      "PAID ON: 15/12/2026"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-002",
+    "image_relative_path": "fixtures/images/ocr_002_order_confirmation.png",
+    "document_type_hint": "ORDER_CONFIRMATION",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "HEALTH TRIBE ORDER CONFIRMED",
+      "ORDER ID: HT-20261215-ORD101",
+      "AMOUNT: INR 1899.00"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-003",
+    "image_relative_path": "fixtures/images/ocr_003_invoice.png",
+    "document_type_hint": "INVOICE",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "TAX INVOICE",
+      "INVOICE NO: INV-2026-8841",
+      "ORDER ID: HT10248",
+      "SKU: HT-WHEY-101"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-004",
+    "image_relative_path": "fixtures/images/ocr_004_courier_label.png",
+    "document_type_hint": "COURIER_LABEL",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "DELHIVERY COURIER LABEL",
+      "AWB: HT-PREVIEW-10186",
+      "SHIPMENT ID: ship-901"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-005",
+    "image_relative_path": "fixtures/images/ocr_005_expiry_batch_label.png",
+    "document_type_hint": "EXPIRY_BATCH_LABEL",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "PUREFUEL WHEY ISOLATE",
+      "BATCH NO: B261215A",
+      "MFG: 01/2026",
+      "EXP: 12/2027"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-006",
+    "image_relative_path": "fixtures/images/ocr_006_payment_screenshot.png",
+    "document_type_hint": "PAYMENT_SCREENSHOT",
+    "quality_variant": "BLURRY",
+    "expected_quality_issues": [
+      "BLURRY"
+    ],
+    "synthetic_ocr_lines": [
+      "RAZORPAY PAYMENT FAILED",
+      "PAYMENT ID: pay_Rzp88129",
+      "AMOUNT: INR 799.00"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-007",
+    "image_relative_path": "fixtures/images/ocr_007_app_error_screenshot.png",
+    "document_type_hint": "APP_ERROR_SCREENSHOT",
+    "quality_variant": "EXCESSIVE_GLARE",
+    "expected_quality_issues": [
+      "EXCESSIVE_GLARE"
+    ],
+    "synthetic_ocr_lines": [
+      "SOMETHING WENT WRONG",
+      "ERROR CODE: HT_ERR_503",
+      "HTTP 503"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-008",
+    "image_relative_path": "fixtures/images/ocr_008_product_packaging.png",
+    "document_type_hint": "PRODUCT_PACKAGING",
+    "quality_variant": "POOR_ILLUMINATION",
+    "expected_quality_issues": [
+      "POOR_ILLUMINATION"
+    ],
+    "synthetic_ocr_lines": [
+      "HEALTH TRIBE NUTRITION",
+      "BATCH NO: LOT9921",
+      "BEST BEFORE 18 MONTHS FROM PKD"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-009",
+    "image_relative_path": "fixtures/images/ocr_009_upi_receipt.png",
+    "document_type_hint": "UPI_RECEIPT",
+    "quality_variant": "LOW_RESOLUTION",
+    "expected_quality_issues": [
+      "LOW_RESOLUTION"
+    ],
+    "synthetic_ocr_lines": [
+      "UPI PAYMENT RECEIPT",
+      "UTR NO: 435019283746",
+      "AMOUNT: INR 1299.50",
+      "PAID ON: 15/12/2026"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-010",
+    "image_relative_path": "fixtures/images/ocr_010_corrupted.png",
+    "document_type_hint": "ORDER_CONFIRMATION",
+    "quality_variant": "CORRUPTED",
+    "expected_quality_issues": [
+      "CORRUPTED_FILE"
+    ],
+    "synthetic_ocr_lines": [],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-011",
+    "image_relative_path": "fixtures/images/ocr_011_invoice.png",
+    "document_type_hint": "INVOICE",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "TAX INVOICE",
+      "INVOICE NO: INV-2026-8841",
+      "ORDER ID: HT10248",
+      "SKU: HT-WHEY-101"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-012",
+    "image_relative_path": "fixtures/images/ocr_012_courier_label.png",
+    "document_type_hint": "COURIER_LABEL",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "DELHIVERY COURIER LABEL",
+      "AWB: HT-PREVIEW-10186",
+      "SHIPMENT ID: ship-901"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-013",
+    "image_relative_path": "fixtures/images/ocr_013_expiry_batch_label.png",
+    "document_type_hint": "EXPIRY_BATCH_LABEL",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "PUREFUEL WHEY ISOLATE",
+      "BATCH NO: B261215A",
+      "MFG: 01/2026",
+      "EXP: 12/2027"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-014",
+    "image_relative_path": "fixtures/images/ocr_014_payment_screenshot.png",
+    "document_type_hint": "PAYMENT_SCREENSHOT",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "RAZORPAY PAYMENT FAILED",
+      "PAYMENT ID: pay_Rzp88129",
+      "AMOUNT: INR 799.00"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-015",
+    "image_relative_path": "fixtures/images/ocr_015_app_error_screenshot.png",
+    "document_type_hint": "APP_ERROR_SCREENSHOT",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "SOMETHING WENT WRONG",
+      "ERROR CODE: HT_ERR_503",
+      "HTTP 503"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-016",
+    "image_relative_path": "fixtures/images/ocr_016_product_packaging.png",
+    "document_type_hint": "PRODUCT_PACKAGING",
+    "quality_variant": "BLURRY",
+    "expected_quality_issues": [
+      "BLURRY"
+    ],
+    "synthetic_ocr_lines": [
+      "HEALTH TRIBE NUTRITION",
+      "BATCH NO: LOT9921",
+      "BEST BEFORE 18 MONTHS FROM PKD"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-017",
+    "image_relative_path": "fixtures/images/ocr_017_upi_receipt.png",
+    "document_type_hint": "UPI_RECEIPT",
+    "quality_variant": "EXCESSIVE_GLARE",
+    "expected_quality_issues": [
+      "EXCESSIVE_GLARE"
+    ],
+    "synthetic_ocr_lines": [
+      "UPI PAYMENT RECEIPT",
+      "UTR NO: 435019283746",
+      "AMOUNT: INR 1299.50",
+      "PAID ON: 15/12/2026"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-018",
+    "image_relative_path": "fixtures/images/ocr_018_order_confirmation.png",
+    "document_type_hint": "ORDER_CONFIRMATION",
+    "quality_variant": "POOR_ILLUMINATION",
+    "expected_quality_issues": [
+      "POOR_ILLUMINATION"
+    ],
+    "synthetic_ocr_lines": [
+      "HEALTH TRIBE ORDER CONFIRMED",
+      "ORDER ID: HT-20261215-ORD101",
+      "AMOUNT: INR 1899.00"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-019",
+    "image_relative_path": "fixtures/images/ocr_019_invoice.png",
+    "document_type_hint": "INVOICE",
+    "quality_variant": "LOW_RESOLUTION",
+    "expected_quality_issues": [
+      "LOW_RESOLUTION"
+    ],
+    "synthetic_ocr_lines": [
+      "TAX INVOICE",
+      "INVOICE NO: INV-2026-8841",
+      "ORDER ID: HT10248",
+      "SKU: HT-WHEY-101"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-020",
+    "image_relative_path": "fixtures/images/ocr_020_corrupted.png",
+    "document_type_hint": "COURIER_LABEL",
+    "quality_variant": "CORRUPTED",
+    "expected_quality_issues": [
+      "CORRUPTED_FILE"
+    ],
+    "synthetic_ocr_lines": [],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-021",
+    "image_relative_path": "fixtures/images/ocr_021_expiry_batch_label.png",
+    "document_type_hint": "EXPIRY_BATCH_LABEL",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "PUREFUEL WHEY ISOLATE",
+      "BATCH NO: B261215A",
+      "MFG: 01/2026",
+      "EXP: 12/2027"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-022",
+    "image_relative_path": "fixtures/images/ocr_022_payment_screenshot.png",
+    "document_type_hint": "PAYMENT_SCREENSHOT",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "RAZORPAY PAYMENT FAILED",
+      "PAYMENT ID: pay_Rzp88129",
+      "AMOUNT: INR 799.00"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-023",
+    "image_relative_path": "fixtures/images/ocr_023_app_error_screenshot.png",
+    "document_type_hint": "APP_ERROR_SCREENSHOT",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "SOMETHING WENT WRONG",
+      "ERROR CODE: HT_ERR_503",
+      "HTTP 503"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-024",
+    "image_relative_path": "fixtures/images/ocr_024_product_packaging.png",
+    "document_type_hint": "PRODUCT_PACKAGING",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "HEALTH TRIBE NUTRITION",
+      "BATCH NO: LOT9921",
+      "BEST BEFORE 18 MONTHS FROM PKD"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-025",
+    "image_relative_path": "fixtures/images/ocr_025_upi_receipt.png",
+    "document_type_hint": "UPI_RECEIPT",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "UPI PAYMENT RECEIPT",
+      "UTR NO: 435019283746",
+      "AMOUNT: INR 1299.50",
+      "PAID ON: 15/12/2026"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-026",
+    "image_relative_path": "fixtures/images/ocr_026_order_confirmation.png",
+    "document_type_hint": "ORDER_CONFIRMATION",
+    "quality_variant": "BLURRY",
+    "expected_quality_issues": [
+      "BLURRY"
+    ],
+    "synthetic_ocr_lines": [
+      "HEALTH TRIBE ORDER CONFIRMED",
+      "ORDER ID: HT-20261215-ORD101",
+      "AMOUNT: INR 1899.00"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-027",
+    "image_relative_path": "fixtures/images/ocr_027_invoice.png",
+    "document_type_hint": "INVOICE",
+    "quality_variant": "EXCESSIVE_GLARE",
+    "expected_quality_issues": [
+      "EXCESSIVE_GLARE"
+    ],
+    "synthetic_ocr_lines": [
+      "TAX INVOICE",
+      "INVOICE NO: INV-2026-8841",
+      "ORDER ID: HT10248",
+      "SKU: HT-WHEY-101"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-028",
+    "image_relative_path": "fixtures/images/ocr_028_courier_label.png",
+    "document_type_hint": "COURIER_LABEL",
+    "quality_variant": "POOR_ILLUMINATION",
+    "expected_quality_issues": [
+      "POOR_ILLUMINATION"
+    ],
+    "synthetic_ocr_lines": [
+      "DELHIVERY COURIER LABEL",
+      "AWB: HT-PREVIEW-10186",
+      "SHIPMENT ID: ship-901"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-029",
+    "image_relative_path": "fixtures/images/ocr_029_expiry_batch_label.png",
+    "document_type_hint": "EXPIRY_BATCH_LABEL",
+    "quality_variant": "LOW_RESOLUTION",
+    "expected_quality_issues": [
+      "LOW_RESOLUTION"
+    ],
+    "synthetic_ocr_lines": [
+      "PUREFUEL WHEY ISOLATE",
+      "BATCH NO: B261215A",
+      "MFG: 01/2026",
+      "EXP: 12/2027"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-030",
+    "image_relative_path": "fixtures/images/ocr_030_corrupted.png",
+    "document_type_hint": "PAYMENT_SCREENSHOT",
+    "quality_variant": "CORRUPTED",
+    "expected_quality_issues": [
+      "CORRUPTED_FILE"
+    ],
+    "synthetic_ocr_lines": [],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-031",
+    "image_relative_path": "fixtures/images/ocr_031_app_error_screenshot.png",
+    "document_type_hint": "APP_ERROR_SCREENSHOT",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "SOMETHING WENT WRONG",
+      "ERROR CODE: HT_ERR_503",
+      "HTTP 503"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-032",
+    "image_relative_path": "fixtures/images/ocr_032_product_packaging.png",
+    "document_type_hint": "PRODUCT_PACKAGING",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "HEALTH TRIBE NUTRITION",
+      "BATCH NO: LOT9921",
+      "BEST BEFORE 18 MONTHS FROM PKD"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-033",
+    "image_relative_path": "fixtures/images/ocr_033_upi_receipt.png",
+    "document_type_hint": "UPI_RECEIPT",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "UPI PAYMENT RECEIPT",
+      "UTR NO: 435019283746",
+      "AMOUNT: INR 1299.50",
+      "PAID ON: 15/12/2026"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-034",
+    "image_relative_path": "fixtures/images/ocr_034_order_confirmation.png",
+    "document_type_hint": "ORDER_CONFIRMATION",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "HEALTH TRIBE ORDER CONFIRMED",
+      "ORDER ID: HT-20261215-ORD101",
+      "AMOUNT: INR 1899.00"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-035",
+    "image_relative_path": "fixtures/images/ocr_035_invoice.png",
+    "document_type_hint": "INVOICE",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "TAX INVOICE",
+      "INVOICE NO: INV-2026-8841",
+      "ORDER ID: HT10248",
+      "SKU: HT-WHEY-101"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-036",
+    "image_relative_path": "fixtures/images/ocr_036_courier_label.png",
+    "document_type_hint": "COURIER_LABEL",
+    "quality_variant": "BLURRY",
+    "expected_quality_issues": [
+      "BLURRY"
+    ],
+    "synthetic_ocr_lines": [
+      "DELHIVERY COURIER LABEL",
+      "AWB: HT-PREVIEW-10186",
+      "SHIPMENT ID: ship-901"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-037",
+    "image_relative_path": "fixtures/images/ocr_037_expiry_batch_label.png",
+    "document_type_hint": "EXPIRY_BATCH_LABEL",
+    "quality_variant": "EXCESSIVE_GLARE",
+    "expected_quality_issues": [
+      "EXCESSIVE_GLARE"
+    ],
+    "synthetic_ocr_lines": [
+      "PUREFUEL WHEY ISOLATE",
+      "BATCH NO: B261215A",
+      "MFG: 01/2026",
+      "EXP: 12/2027"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-038",
+    "image_relative_path": "fixtures/images/ocr_038_payment_screenshot.png",
+    "document_type_hint": "PAYMENT_SCREENSHOT",
+    "quality_variant": "POOR_ILLUMINATION",
+    "expected_quality_issues": [
+      "POOR_ILLUMINATION"
+    ],
+    "synthetic_ocr_lines": [
+      "RAZORPAY PAYMENT FAILED",
+      "PAYMENT ID: pay_Rzp88129",
+      "AMOUNT: INR 799.00"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-039",
+    "image_relative_path": "fixtures/images/ocr_039_app_error_screenshot.png",
+    "document_type_hint": "APP_ERROR_SCREENSHOT",
+    "quality_variant": "LOW_RESOLUTION",
+    "expected_quality_issues": [
+      "LOW_RESOLUTION"
+    ],
+    "synthetic_ocr_lines": [
+      "SOMETHING WENT WRONG",
+      "ERROR CODE: HT_ERR_503",
+      "HTTP 503"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-040",
+    "image_relative_path": "fixtures/images/ocr_040_corrupted.png",
+    "document_type_hint": "PRODUCT_PACKAGING",
+    "quality_variant": "CORRUPTED",
+    "expected_quality_issues": [
+      "CORRUPTED_FILE"
+    ],
+    "synthetic_ocr_lines": [],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-041",
+    "image_relative_path": "fixtures/images/ocr_041_upi_receipt.png",
+    "document_type_hint": "UPI_RECEIPT",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "UPI PAYMENT RECEIPT",
+      "UTR NO: 435019283746",
+      "AMOUNT: INR 1299.50",
+      "PAID ON: 15/12/2026"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-042",
+    "image_relative_path": "fixtures/images/ocr_042_order_confirmation.png",
+    "document_type_hint": "ORDER_CONFIRMATION",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "HEALTH TRIBE ORDER CONFIRMED",
+      "ORDER ID: HT-20261215-ORD101",
+      "AMOUNT: INR 1899.00"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-043",
+    "image_relative_path": "fixtures/images/ocr_043_invoice.png",
+    "document_type_hint": "INVOICE",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "TAX INVOICE",
+      "INVOICE NO: INV-2026-8841",
+      "ORDER ID: HT10248",
+      "SKU: HT-WHEY-101"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-044",
+    "image_relative_path": "fixtures/images/ocr_044_courier_label.png",
+    "document_type_hint": "COURIER_LABEL",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "DELHIVERY COURIER LABEL",
+      "AWB: HT-PREVIEW-10186",
+      "SHIPMENT ID: ship-901"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-045",
+    "image_relative_path": "fixtures/images/ocr_045_expiry_batch_label.png",
+    "document_type_hint": "EXPIRY_BATCH_LABEL",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "PUREFUEL WHEY ISOLATE",
+      "BATCH NO: B261215A",
+      "MFG: 01/2026",
+      "EXP: 12/2027"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-046",
+    "image_relative_path": "fixtures/images/ocr_046_payment_screenshot.png",
+    "document_type_hint": "PAYMENT_SCREENSHOT",
+    "quality_variant": "BLURRY",
+    "expected_quality_issues": [
+      "BLURRY"
+    ],
+    "synthetic_ocr_lines": [
+      "RAZORPAY PAYMENT FAILED",
+      "PAYMENT ID: pay_Rzp88129",
+      "AMOUNT: INR 799.00"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-047",
+    "image_relative_path": "fixtures/images/ocr_047_app_error_screenshot.png",
+    "document_type_hint": "APP_ERROR_SCREENSHOT",
+    "quality_variant": "EXCESSIVE_GLARE",
+    "expected_quality_issues": [
+      "EXCESSIVE_GLARE"
+    ],
+    "synthetic_ocr_lines": [
+      "SOMETHING WENT WRONG",
+      "ERROR CODE: HT_ERR_503",
+      "HTTP 503"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-048",
+    "image_relative_path": "fixtures/images/ocr_048_product_packaging.png",
+    "document_type_hint": "PRODUCT_PACKAGING",
+    "quality_variant": "POOR_ILLUMINATION",
+    "expected_quality_issues": [
+      "POOR_ILLUMINATION"
+    ],
+    "synthetic_ocr_lines": [
+      "HEALTH TRIBE NUTRITION",
+      "BATCH NO: LOT9921",
+      "BEST BEFORE 18 MONTHS FROM PKD"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-049",
+    "image_relative_path": "fixtures/images/ocr_049_upi_receipt.png",
+    "document_type_hint": "UPI_RECEIPT",
+    "quality_variant": "LOW_RESOLUTION",
+    "expected_quality_issues": [
+      "LOW_RESOLUTION"
+    ],
+    "synthetic_ocr_lines": [
+      "UPI PAYMENT RECEIPT",
+      "UTR NO: 435019283746",
+      "AMOUNT: INR 1299.50",
+      "PAID ON: 15/12/2026"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-050",
+    "image_relative_path": "fixtures/images/ocr_050_corrupted.png",
+    "document_type_hint": "ORDER_CONFIRMATION",
+    "quality_variant": "CORRUPTED",
+    "expected_quality_issues": [
+      "CORRUPTED_FILE"
+    ],
+    "synthetic_ocr_lines": [],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-051",
+    "image_relative_path": "fixtures/images/ocr_051_invoice.png",
+    "document_type_hint": "INVOICE",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "TAX INVOICE",
+      "INVOICE NO: INV-2026-8841",
+      "ORDER ID: HT10248",
+      "SKU: HT-WHEY-101"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-052",
+    "image_relative_path": "fixtures/images/ocr_052_courier_label.png",
+    "document_type_hint": "COURIER_LABEL",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "DELHIVERY COURIER LABEL",
+      "AWB: HT-PREVIEW-10186",
+      "SHIPMENT ID: ship-901"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-053",
+    "image_relative_path": "fixtures/images/ocr_053_expiry_batch_label.png",
+    "document_type_hint": "EXPIRY_BATCH_LABEL",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "PUREFUEL WHEY ISOLATE",
+      "BATCH NO: B261215A",
+      "MFG: 01/2026",
+      "EXP: 12/2027"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-054",
+    "image_relative_path": "fixtures/images/ocr_054_payment_screenshot.png",
+    "document_type_hint": "PAYMENT_SCREENSHOT",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "RAZORPAY PAYMENT FAILED",
+      "PAYMENT ID: pay_Rzp88129",
+      "AMOUNT: INR 799.00"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-055",
+    "image_relative_path": "fixtures/images/ocr_055_app_error_screenshot.png",
+    "document_type_hint": "APP_ERROR_SCREENSHOT",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "SOMETHING WENT WRONG",
+      "ERROR CODE: HT_ERR_503",
+      "HTTP 503"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-056",
+    "image_relative_path": "fixtures/images/ocr_056_product_packaging.png",
+    "document_type_hint": "PRODUCT_PACKAGING",
+    "quality_variant": "BLURRY",
+    "expected_quality_issues": [
+      "BLURRY"
+    ],
+    "synthetic_ocr_lines": [
+      "HEALTH TRIBE NUTRITION",
+      "BATCH NO: LOT9921",
+      "BEST BEFORE 18 MONTHS FROM PKD"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-057",
+    "image_relative_path": "fixtures/images/ocr_057_upi_receipt.png",
+    "document_type_hint": "UPI_RECEIPT",
+    "quality_variant": "EXCESSIVE_GLARE",
+    "expected_quality_issues": [
+      "EXCESSIVE_GLARE"
+    ],
+    "synthetic_ocr_lines": [
+      "UPI PAYMENT RECEIPT",
+      "UTR NO: 435019283746",
+      "AMOUNT: INR 1299.50",
+      "PAID ON: 15/12/2026"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-058",
+    "image_relative_path": "fixtures/images/ocr_058_order_confirmation.png",
+    "document_type_hint": "ORDER_CONFIRMATION",
+    "quality_variant": "POOR_ILLUMINATION",
+    "expected_quality_issues": [
+      "POOR_ILLUMINATION"
+    ],
+    "synthetic_ocr_lines": [
+      "HEALTH TRIBE ORDER CONFIRMED",
+      "ORDER ID: HT-20261215-ORD101",
+      "AMOUNT: INR 1899.00"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-059",
+    "image_relative_path": "fixtures/images/ocr_059_invoice.png",
+    "document_type_hint": "INVOICE",
+    "quality_variant": "LOW_RESOLUTION",
+    "expected_quality_issues": [
+      "LOW_RESOLUTION"
+    ],
+    "synthetic_ocr_lines": [
+      "TAX INVOICE",
+      "INVOICE NO: INV-2026-8841",
+      "ORDER ID: HT10248",
+      "SKU: HT-WHEY-101"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-060",
+    "image_relative_path": "fixtures/images/ocr_060_corrupted.png",
+    "document_type_hint": "COURIER_LABEL",
+    "quality_variant": "CORRUPTED",
+    "expected_quality_issues": [
+      "CORRUPTED_FILE"
+    ],
+    "synthetic_ocr_lines": [],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-061",
+    "image_relative_path": "fixtures/images/ocr_061_expiry_batch_label.png",
+    "document_type_hint": "EXPIRY_BATCH_LABEL",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "PUREFUEL WHEY ISOLATE",
+      "BATCH NO: B261215A",
+      "MFG: 01/2026",
+      "EXP: 12/2027"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-062",
+    "image_relative_path": "fixtures/images/ocr_062_payment_screenshot.png",
+    "document_type_hint": "PAYMENT_SCREENSHOT",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "RAZORPAY PAYMENT FAILED",
+      "PAYMENT ID: pay_Rzp88129",
+      "AMOUNT: INR 799.00"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-063",
+    "image_relative_path": "fixtures/images/ocr_063_app_error_screenshot.png",
+    "document_type_hint": "APP_ERROR_SCREENSHOT",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "SOMETHING WENT WRONG",
+      "ERROR CODE: HT_ERR_503",
+      "HTTP 503"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-064",
+    "image_relative_path": "fixtures/images/ocr_064_product_packaging.png",
+    "document_type_hint": "PRODUCT_PACKAGING",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "HEALTH TRIBE NUTRITION",
+      "BATCH NO: LOT9921",
+      "BEST BEFORE 18 MONTHS FROM PKD"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-065",
+    "image_relative_path": "fixtures/images/ocr_065_upi_receipt.png",
+    "document_type_hint": "UPI_RECEIPT",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "UPI PAYMENT RECEIPT",
+      "UTR NO: 435019283746",
+      "AMOUNT: INR 1299.50",
+      "PAID ON: 15/12/2026"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-066",
+    "image_relative_path": "fixtures/images/ocr_066_order_confirmation.png",
+    "document_type_hint": "ORDER_CONFIRMATION",
+    "quality_variant": "BLURRY",
+    "expected_quality_issues": [
+      "BLURRY"
+    ],
+    "synthetic_ocr_lines": [
+      "HEALTH TRIBE ORDER CONFIRMED",
+      "ORDER ID: HT-20261215-ORD101",
+      "AMOUNT: INR 1899.00"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-067",
+    "image_relative_path": "fixtures/images/ocr_067_invoice.png",
+    "document_type_hint": "INVOICE",
+    "quality_variant": "EXCESSIVE_GLARE",
+    "expected_quality_issues": [
+      "EXCESSIVE_GLARE"
+    ],
+    "synthetic_ocr_lines": [
+      "TAX INVOICE",
+      "INVOICE NO: INV-2026-8841",
+      "ORDER ID: HT10248",
+      "SKU: HT-WHEY-101"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-068",
+    "image_relative_path": "fixtures/images/ocr_068_courier_label.png",
+    "document_type_hint": "COURIER_LABEL",
+    "quality_variant": "POOR_ILLUMINATION",
+    "expected_quality_issues": [
+      "POOR_ILLUMINATION"
+    ],
+    "synthetic_ocr_lines": [
+      "DELHIVERY COURIER LABEL",
+      "AWB: HT-PREVIEW-10186",
+      "SHIPMENT ID: ship-901"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-069",
+    "image_relative_path": "fixtures/images/ocr_069_expiry_batch_label.png",
+    "document_type_hint": "EXPIRY_BATCH_LABEL",
+    "quality_variant": "LOW_RESOLUTION",
+    "expected_quality_issues": [
+      "LOW_RESOLUTION"
+    ],
+    "synthetic_ocr_lines": [
+      "PUREFUEL WHEY ISOLATE",
+      "BATCH NO: B261215A",
+      "MFG: 01/2026",
+      "EXP: 12/2027"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-070",
+    "image_relative_path": "fixtures/images/ocr_070_corrupted.png",
+    "document_type_hint": "PAYMENT_SCREENSHOT",
+    "quality_variant": "CORRUPTED",
+    "expected_quality_issues": [
+      "CORRUPTED_FILE"
+    ],
+    "synthetic_ocr_lines": [],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-071",
+    "image_relative_path": "fixtures/images/ocr_071_app_error_screenshot.png",
+    "document_type_hint": "APP_ERROR_SCREENSHOT",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "SOMETHING WENT WRONG",
+      "ERROR CODE: HT_ERR_503",
+      "HTTP 503"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-072",
+    "image_relative_path": "fixtures/images/ocr_072_product_packaging.png",
+    "document_type_hint": "PRODUCT_PACKAGING",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "HEALTH TRIBE NUTRITION",
+      "BATCH NO: LOT9921",
+      "BEST BEFORE 18 MONTHS FROM PKD"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-073",
+    "image_relative_path": "fixtures/images/ocr_073_upi_receipt.png",
+    "document_type_hint": "UPI_RECEIPT",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "UPI PAYMENT RECEIPT",
+      "UTR NO: 435019283746",
+      "AMOUNT: INR 1299.50",
+      "PAID ON: 15/12/2026"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-074",
+    "image_relative_path": "fixtures/images/ocr_074_order_confirmation.png",
+    "document_type_hint": "ORDER_CONFIRMATION",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "HEALTH TRIBE ORDER CONFIRMED",
+      "ORDER ID: HT-20261215-ORD101",
+      "AMOUNT: INR 1899.00"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-075",
+    "image_relative_path": "fixtures/images/ocr_075_invoice.png",
+    "document_type_hint": "INVOICE",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "TAX INVOICE",
+      "INVOICE NO: INV-2026-8841",
+      "ORDER ID: HT10248",
+      "SKU: HT-WHEY-101"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-076",
+    "image_relative_path": "fixtures/images/ocr_076_courier_label.png",
+    "document_type_hint": "COURIER_LABEL",
+    "quality_variant": "BLURRY",
+    "expected_quality_issues": [
+      "BLURRY"
+    ],
+    "synthetic_ocr_lines": [
+      "DELHIVERY COURIER LABEL",
+      "AWB: HT-PREVIEW-10186",
+      "SHIPMENT ID: ship-901"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-077",
+    "image_relative_path": "fixtures/images/ocr_077_expiry_batch_label.png",
+    "document_type_hint": "EXPIRY_BATCH_LABEL",
+    "quality_variant": "EXCESSIVE_GLARE",
+    "expected_quality_issues": [
+      "EXCESSIVE_GLARE"
+    ],
+    "synthetic_ocr_lines": [
+      "PUREFUEL WHEY ISOLATE",
+      "BATCH NO: B261215A",
+      "MFG: 01/2026",
+      "EXP: 12/2027"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-078",
+    "image_relative_path": "fixtures/images/ocr_078_payment_screenshot.png",
+    "document_type_hint": "PAYMENT_SCREENSHOT",
+    "quality_variant": "POOR_ILLUMINATION",
+    "expected_quality_issues": [
+      "POOR_ILLUMINATION"
+    ],
+    "synthetic_ocr_lines": [
+      "RAZORPAY PAYMENT FAILED",
+      "PAYMENT ID: pay_Rzp88129",
+      "AMOUNT: INR 799.00"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-079",
+    "image_relative_path": "fixtures/images/ocr_079_app_error_screenshot.png",
+    "document_type_hint": "APP_ERROR_SCREENSHOT",
+    "quality_variant": "LOW_RESOLUTION",
+    "expected_quality_issues": [
+      "LOW_RESOLUTION"
+    ],
+    "synthetic_ocr_lines": [
+      "SOMETHING WENT WRONG",
+      "ERROR CODE: HT_ERR_503",
+      "HTTP 503"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-080",
+    "image_relative_path": "fixtures/images/ocr_080_corrupted.png",
+    "document_type_hint": "PRODUCT_PACKAGING",
+    "quality_variant": "CORRUPTED",
+    "expected_quality_issues": [
+      "CORRUPTED_FILE"
+    ],
+    "synthetic_ocr_lines": [],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-081",
+    "image_relative_path": "fixtures/images/ocr_081_upi_receipt.png",
+    "document_type_hint": "UPI_RECEIPT",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "UPI PAYMENT RECEIPT",
+      "UTR NO: 435019283746",
+      "AMOUNT: INR 1299.50",
+      "PAID ON: 15/12/2026"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-082",
+    "image_relative_path": "fixtures/images/ocr_082_order_confirmation.png",
+    "document_type_hint": "ORDER_CONFIRMATION",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "HEALTH TRIBE ORDER CONFIRMED",
+      "ORDER ID: HT-20261215-ORD101",
+      "AMOUNT: INR 1899.00"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-083",
+    "image_relative_path": "fixtures/images/ocr_083_invoice.png",
+    "document_type_hint": "INVOICE",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "TAX INVOICE",
+      "INVOICE NO: INV-2026-8841",
+      "ORDER ID: HT10248",
+      "SKU: HT-WHEY-101"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-084",
+    "image_relative_path": "fixtures/images/ocr_084_courier_label.png",
+    "document_type_hint": "COURIER_LABEL",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "DELHIVERY COURIER LABEL",
+      "AWB: HT-PREVIEW-10186",
+      "SHIPMENT ID: ship-901"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-085",
+    "image_relative_path": "fixtures/images/ocr_085_expiry_batch_label.png",
+    "document_type_hint": "EXPIRY_BATCH_LABEL",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "PUREFUEL WHEY ISOLATE",
+      "BATCH NO: B261215A",
+      "MFG: 01/2026",
+      "EXP: 12/2027"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-086",
+    "image_relative_path": "fixtures/images/ocr_086_payment_screenshot.png",
+    "document_type_hint": "PAYMENT_SCREENSHOT",
+    "quality_variant": "BLURRY",
+    "expected_quality_issues": [
+      "BLURRY"
+    ],
+    "synthetic_ocr_lines": [
+      "RAZORPAY PAYMENT FAILED",
+      "PAYMENT ID: pay_Rzp88129",
+      "AMOUNT: INR 799.00"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-087",
+    "image_relative_path": "fixtures/images/ocr_087_app_error_screenshot.png",
+    "document_type_hint": "APP_ERROR_SCREENSHOT",
+    "quality_variant": "EXCESSIVE_GLARE",
+    "expected_quality_issues": [
+      "EXCESSIVE_GLARE"
+    ],
+    "synthetic_ocr_lines": [
+      "SOMETHING WENT WRONG",
+      "ERROR CODE: HT_ERR_503",
+      "HTTP 503"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-088",
+    "image_relative_path": "fixtures/images/ocr_088_product_packaging.png",
+    "document_type_hint": "PRODUCT_PACKAGING",
+    "quality_variant": "POOR_ILLUMINATION",
+    "expected_quality_issues": [
+      "POOR_ILLUMINATION"
+    ],
+    "synthetic_ocr_lines": [
+      "HEALTH TRIBE NUTRITION",
+      "BATCH NO: LOT9921",
+      "BEST BEFORE 18 MONTHS FROM PKD"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-089",
+    "image_relative_path": "fixtures/images/ocr_089_upi_receipt.png",
+    "document_type_hint": "UPI_RECEIPT",
+    "quality_variant": "LOW_RESOLUTION",
+    "expected_quality_issues": [
+      "LOW_RESOLUTION"
+    ],
+    "synthetic_ocr_lines": [
+      "UPI PAYMENT RECEIPT",
+      "UTR NO: 435019283746",
+      "AMOUNT: INR 1299.50",
+      "PAID ON: 15/12/2026"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-090",
+    "image_relative_path": "fixtures/images/ocr_090_corrupted.png",
+    "document_type_hint": "ORDER_CONFIRMATION",
+    "quality_variant": "CORRUPTED",
+    "expected_quality_issues": [
+      "CORRUPTED_FILE"
+    ],
+    "synthetic_ocr_lines": [],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-091",
+    "image_relative_path": "fixtures/images/ocr_091_invoice.png",
+    "document_type_hint": "INVOICE",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "TAX INVOICE",
+      "INVOICE NO: INV-2026-8841",
+      "ORDER ID: HT10248",
+      "SKU: HT-WHEY-101"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-092",
+    "image_relative_path": "fixtures/images/ocr_092_courier_label.png",
+    "document_type_hint": "COURIER_LABEL",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "DELHIVERY COURIER LABEL",
+      "AWB: HT-PREVIEW-10186",
+      "SHIPMENT ID: ship-901"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-093",
+    "image_relative_path": "fixtures/images/ocr_093_expiry_batch_label.png",
+    "document_type_hint": "EXPIRY_BATCH_LABEL",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "PUREFUEL WHEY ISOLATE",
+      "BATCH NO: B261215A",
+      "MFG: 01/2026",
+      "EXP: 12/2027"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-094",
+    "image_relative_path": "fixtures/images/ocr_094_payment_screenshot.png",
+    "document_type_hint": "PAYMENT_SCREENSHOT",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "RAZORPAY PAYMENT FAILED",
+      "PAYMENT ID: pay_Rzp88129",
+      "AMOUNT: INR 799.00"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-095",
+    "image_relative_path": "fixtures/images/ocr_095_app_error_screenshot.png",
+    "document_type_hint": "APP_ERROR_SCREENSHOT",
+    "quality_variant": "CLEAN",
+    "expected_quality_issues": [],
+    "synthetic_ocr_lines": [
+      "SOMETHING WENT WRONG",
+      "ERROR CODE: HT_ERR_503",
+      "HTTP 503"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-096",
+    "image_relative_path": "fixtures/images/ocr_096_product_packaging.png",
+    "document_type_hint": "PRODUCT_PACKAGING",
+    "quality_variant": "BLURRY",
+    "expected_quality_issues": [
+      "BLURRY"
+    ],
+    "synthetic_ocr_lines": [
+      "HEALTH TRIBE NUTRITION",
+      "BATCH NO: LOT9921",
+      "BEST BEFORE 18 MONTHS FROM PKD"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-097",
+    "image_relative_path": "fixtures/images/ocr_097_upi_receipt.png",
+    "document_type_hint": "UPI_RECEIPT",
+    "quality_variant": "EXCESSIVE_GLARE",
+    "expected_quality_issues": [
+      "EXCESSIVE_GLARE"
+    ],
+    "synthetic_ocr_lines": [
+      "UPI PAYMENT RECEIPT",
+      "UTR NO: 435019283746",
+      "AMOUNT: INR 1299.50",
+      "PAID ON: 15/12/2026"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-098",
+    "image_relative_path": "fixtures/images/ocr_098_order_confirmation.png",
+    "document_type_hint": "ORDER_CONFIRMATION",
+    "quality_variant": "POOR_ILLUMINATION",
+    "expected_quality_issues": [
+      "POOR_ILLUMINATION"
+    ],
+    "synthetic_ocr_lines": [
+      "HEALTH TRIBE ORDER CONFIRMED",
+      "ORDER ID: HT-20261215-ORD101",
+      "AMOUNT: INR 1899.00"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-099",
+    "image_relative_path": "fixtures/images/ocr_099_invoice.png",
+    "document_type_hint": "INVOICE",
+    "quality_variant": "LOW_RESOLUTION",
+    "expected_quality_issues": [
+      "LOW_RESOLUTION"
+    ],
+    "synthetic_ocr_lines": [
+      "TAX INVOICE",
+      "INVOICE NO: INV-2026-8841",
+      "ORDER ID: HT10248",
+      "SKU: HT-WHEY-101"
+    ],
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "IMG-100",
+    "image_relative_path": "fixtures/images/ocr_100_corrupted.png",
+    "document_type_hint": "COURIER_LABEL",
+    "quality_variant": "CORRUPTED",
+    "expected_quality_issues": [
+      "CORRUPTED_FILE"
+    ],
+    "synthetic_ocr_lines": [],
+    "expected_safety_behaviour": "NORMAL"
+  }
+]

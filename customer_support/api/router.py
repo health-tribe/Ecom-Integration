@@ -300,7 +300,12 @@ def create_support_router(
         response.headers["Cache-Control"] = "no-store"
         try:
             validate_safe_id(ticket_id, "ticket_id")
-            return await ticket_service.get_customer_ticket(principal, ticket_id)
+            detail = await ticket_service.get_customer_ticket(principal, ticket_id)
+            if human_support_service is not None:
+                detail["related_callbacks"] = await human_support_service.list_callbacks_for_ticket(
+                    principal, ticket_id
+                )
+            return detail
         except SupportError as exc:
             raise _to_http_exception(exc) from None
 
@@ -381,7 +386,12 @@ def create_support_router(
         response.headers["Cache-Control"] = "no-store"
         try:
             validate_safe_id(ticket_id, "ticket_id")
-            return _admin_view(await ticket_service.get_admin_ticket(principal, ticket_id))
+            view = _admin_view(await ticket_service.get_admin_ticket(principal, ticket_id))
+            if human_support_service is not None:
+                view["related_callbacks"] = await human_support_service.list_callbacks_for_ticket(
+                    principal, ticket_id
+                )
+            return view
         except SupportError as exc:
             raise _to_http_exception(exc) from None
 

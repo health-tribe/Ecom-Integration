@@ -4,6 +4,22 @@
   "schema_version": "1.0",
   "backend_alignment": {
     "chat_message_submit_field": "ChatMessageSubmitBody.ml_kit_candidates",
+    "ml_kit_candidates_allowed_fields": [
+      "detected_language",
+      "candidate_tokens"
+    ],
+    "ml_kit_candidates_forbidden_fields": [
+      "barcodes",
+      "ocr_summary",
+      "full_text",
+      "image_quality",
+      "intents",
+      "language",
+      "entities",
+      "safety_hint",
+      "job_id",
+      "degraded_capabilities"
+    ],
     "ticket_create_metadata_field": "CustomerTicketCreateBody.metadata.care_intelligence_hints",
     "allowlisted_handlers": [
       "order.status",
@@ -21,6 +37,7 @@
       "diagnostics.status",
       "device.status",
       "ticket.status",
+      "marketplace.search",
       "complaint.create_confirmed",
       "safety.immediate_escalate"
     ],

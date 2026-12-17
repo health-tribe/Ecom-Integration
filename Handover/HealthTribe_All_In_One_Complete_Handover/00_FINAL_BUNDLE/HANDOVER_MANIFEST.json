@@ -1,0 +1,248 @@
+{
+  "bundle": "HealthTribe_Commerce_Support_Engagement_Intelligence_Final",
+  "generated_at_utc": "2026-12-16T16:39:05Z",
+  "package_count": 9,
+  "file_count": 46,
+  "packages": [
+    {
+      "package": "01_Shopify_Connector_Source.zip",
+      "files": 281,
+      "bytes": 1845950,
+      "sha256": "3a1bcc486910f240c02a2719a0ba54c9d4869f9d1a830fe7433af8a1a0e7cda6"
+    },
+    {
+      "package": "02_Customer_Support_Backend_Source.zip",
+      "files": 178,
+      "bytes": 3361413,
+      "sha256": "3728b8c3746aa15b6b27ad2e0cd8318b72d644c8f8445ee551a1b9e40b9b6b38"
+    },
+    {
+      "package": "03_Flutter_Customer_Care_Source_and_Host_Patches.zip",
+      "files": 26,
+      "bytes": 327065,
+      "sha256": "06b4b9997c9a74168f3212dced64161c3e91d6d7b5c1b194bfd29d17b6ef68a6"
+    },
+    {
+      "package": "04_Engagement_Package_and_Host_Integration.zip",
+      "files": 108,
+      "bytes": 207178,
+      "sha256": "3885a1f1d9ac039df05a0cb6da52efcbeaeb17e150e116c21af1d82c9bae73a3"
+    },
+    {
+      "package": "05_Customer_Support_Web_Admin_Plugin.zip",
+      "files": 28,
+      "bytes": 101153,
+      "sha256": "73f7f6804e350d35c471834d86305f9937ef1968739f2f438f3de64758dfd4d3"
+    },
+    {
+      "package": "06_Canonical_Backend_Integration_Kit.zip",
+      "files": 7,
+      "bytes": 18262,
+      "sha256": "6e6ec30256007bc8206a5791587eb0c55925868f64ae4494d2598bce88b251cc"
+    },
+    {
+      "package": "07_Technical_Resources_and_Architecture.zip",
+      "files": 21,
+      "bytes": 2428646,
+      "sha256": "018708f1d09f6fb01960e45eb925783d0577a93129c7ebec8de7b75c7a1aaf5b"
+    },
+    {
+      "package": "08_QA_Fixtures_Tests_and_Runbooks.zip",
+      "files": 7,
+      "bytes": 57460,
+      "sha256": "2ec720771df8ab7254bcaf0f89a294ab0e9934113cfd247831d8c06b5f277964"
+    },
+    {
+      "package": "09_Care_Intelligence_and_Shared_ML_Source.zip",
+      "files": 291,
+      "bytes": 534041,
+      "sha256": "1de3d66b183550ce69a13c0a43252b2ce74a6bc9c47aa008fd23c581e980d42f"
+    }
+  ],
+  "files": {
+    "ADMIN_HOST_INTEGRATION_GUIDE.md": {
+      "sha256": "7d4ba2e79ad63edd9f3386ccb3f6f431a031e729b6eebfc13be780d1d8d95730",
+      "size": 4747
+    },
+    "ALL_RELEVANT_PATHS.md": {
+      "sha256": "6f4a01acd97593a1be7d8426b53800dd522264d935a3b6a32157741fa6ac9b22",
+      "size": 3151
+    },
+    "CALLBACK_OPERATING_POLICY.md": {
+      "sha256": "716ac6946a628c2e556caf397a3d180d6bd0939d9b8c90dca78dd3343073d813",
+      "size": 3511
+    },
+    "CANONICAL_INTEGRATION_GUIDE.md": {
+      "sha256": "41dd2cda11dd0e0705bc6076c422c564908c8be28b1d04932c3db4469dbfb897",
+      "size": 3265
+    },
+    "CODING_AGENT_START_PROMPT.md": {
+      "sha256": "2fb5beb26d516d84b637f8cb5cac4dda11e9989d30e6755c3b8c7a8de330f0e7",
+      "size": 1558
+    },
+    "DEPENDENCY_CLOSURE_MATRIX.csv": {
+      "sha256": "596cbd8120f47b023e526e3ec298cbbbdbd07873d6681bc46ee55c5ac64d73a1",
+      "size": 7231
+    },
+    "DEVELOPER_QUICK_START.md": {
+      "sha256": "b6afc88b65ce09433a0e9e63a4595971988983c02cc9d912c5e56ca2802f0676",
+      "size": 1787
+    },
+    "FINAL_ACCEPTANCE_REPORT.md": {
+      "sha256": "844fb51f7e0022a61749dcaef5acfd77700205501d4e77fd5a12e0ffbfe65347",
+      "size": 6542
+    },
+    "FLUTTER_HOST_INTEGRATION_GUIDE.md": {
+      "sha256": "c7021b9f8da21374238438f920cc45c6412ec69e78f040dd2791140dcee7e209",
+      "size": 4211
+    },
+    "INTENT_TO_BACKEND_ACTION_MAPPING.csv": {
+      "sha256": "36fa10f504fd653d6251232c0f1db1d269f7c950861abe26db3ff549e877db59",
+      "size": 9358
+    },
+    "KNOWN_DEFECTS_AND_OWNERSHIP.md": {
+      "sha256": "dc70cd74fb0b6bd8fa20fc30a8f5e7b0785b8d7d2a8810fee89b461b199df29e",
+      "size": 5024
+    },
+    "MASTER_HANDOVER.md": {
+      "sha256": "d61398d7bb0e3493fea6dd8b5e9e6d2668ac2654573fb3513c5467a87bbe2fd4",
+      "size": 5377
+    },
+    "NATIVE_DEVICE_TEST_RUNBOOK.md": {
+      "sha256": "579c3c55182191ac5894be7635f52fbcb7f93520555e3e4be1d86c0bdab21cae",
+      "size": 2068
+    },
+    "RELEASE_READINESS_CHECKLIST.md": {
+      "sha256": "52077b36e07e00e76a07963f42d97fafb56186b055bc0c13b71d1353bce76fe7",
+      "size": 2897
+    },
+    "ROLLBACK_GUIDE.md": {
+      "sha256": "12cd47b09b42c6a0349dbff91f387d59992c73fdd36ad41178a0f9d016df904b",
+      "size": 2141
+    },
+    "SHARED_ML_ARCHITECTURE.md": {
+      "sha256": "d380ab20c8d2afc5ee90b1e785a019c47efa96d1131df02141650634778ba6b9",
+      "size": 2881
+    },
+    "packages/01_Shopify_Connector_Source.zip": {
+      "sha256": "3a1bcc486910f240c02a2719a0ba54c9d4869f9d1a830fe7433af8a1a0e7cda6",
+      "size": 1845950
+    },
+    "packages/02_Customer_Support_Backend_Source.zip": {
+      "sha256": "3728b8c3746aa15b6b27ad2e0cd8318b72d644c8f8445ee551a1b9e40b9b6b38",
+      "size": 3361413
+    },
+    "packages/03_Flutter_Customer_Care_Source_and_Host_Patches.zip": {
+      "sha256": "06b4b9997c9a74168f3212dced64161c3e91d6d7b5c1b194bfd29d17b6ef68a6",
+      "size": 327065
+    },
+    "packages/04_Engagement_Package_and_Host_Integration.zip": {
+      "sha256": "3885a1f1d9ac039df05a0cb6da52efcbeaeb17e150e116c21af1d82c9bae73a3",
+      "size": 207178
+    },
+    "packages/05_Customer_Support_Web_Admin_Plugin.zip": {
+      "sha256": "73f7f6804e350d35c471834d86305f9937ef1968739f2f438f3de64758dfd4d3",
+      "size": 101153
+    },
+    "packages/06_Canonical_Backend_Integration_Kit.zip": {
+      "sha256": "6e6ec30256007bc8206a5791587eb0c55925868f64ae4494d2598bce88b251cc",
+      "size": 18262
+    },
+    "packages/07_Technical_Resources_and_Architecture.zip": {
+      "sha256": "018708f1d09f6fb01960e45eb925783d0577a93129c7ebec8de7b75c7a1aaf5b",
+      "size": 2428646
+    },
+    "packages/08_QA_Fixtures_Tests_and_Runbooks.zip": {
+      "sha256": "2ec720771df8ab7254bcaf0f89a294ab0e9934113cfd247831d8c06b5f277964",
+      "size": 57460
+    },
+    "packages/09_Care_Intelligence_and_Shared_ML_Source.zip": {
+      "sha256": "1de3d66b183550ce69a13c0a43252b2ce74a6bc9c47aa008fd23c581e980d42f",
+      "size": 534041
+    },
+    "resources/ARCHITECTURE_AND_ERDS.md": {
+      "sha256": "dc8d76575bb5ddcc4d17f366ad8bbf35c02f3864901b141d30430dcbc84a90d5",
+      "size": 3162
+    },
+    "resources/CALLBACK_POLICY_AND_P0_SEQUENCE.md": {
+      "sha256": "29042f886174ecf858c7e03b0253ef654be99ab2852514bc6b09e5a4e9a9d0f6",
+      "size": 2712
+    },
+    "resources/OPENAPI_SUPPORT_IMPLEMENTED.json": {
+      "sha256": "d7ccb614df9c9330c7c27e0a8a5ee433d7a77b4b0321a9b9f86f3abb432dcba5",
+      "size": 573648
+    },
+    "resources/RBAC_MATRIX.csv": {
+      "sha256": "c9ade68816bfe26b4f9d1033f9f84faffa010946dbbc858076777c3d7c28a5c0",
+      "size": 1768
+    },
+    "resources/SUPPORT_PG_SCHEMA_DOWN.sql": {
+      "sha256": "ec2fec48773ddaad15ced6b61a32fd34f0a419323eb735a7b159c3a5a72c5cf1",
+      "size": 5885
+    },
+    "resources/SUPPORT_PG_SCHEMA_UP.sql": {
+      "sha256": "ada7e358ad460157c06e1253cf37e89c0cf4a0c0327d04735992a337cc50e1b3",
+      "size": 57567
+    },
+    "resources/admin_screenshots/admin_01_master_dashboard.png": {
+      "sha256": "28592fd89da2311ae549623b5141c3e8887b50b3025ad9dffbf2ad8cc57422ab",
+      "size": 231499
+    },
+    "resources/admin_screenshots/admin_02_tickets_queue_filters.png": {
+      "sha256": "8117e11399f982e1d7d054776c36bf0436a59c46951be762eadba34ec7333319",
+      "size": 223059
+    },
+    "resources/admin_screenshots/admin_02b_brand_buckets.png": {
+      "sha256": "61c2a54aab6793ae04a6afd1f8637d7567c16dc6b41256efed8aab2eb205cf04",
+      "size": 122403
+    },
+    "resources/admin_screenshots/admin_03_partner_cases.png": {
+      "sha256": "2882d7ec5f59acccff9fb78d977aeae0e633245cb3bff0263df51fd365cfee12",
+      "size": 100626
+    },
+    "resources/admin_screenshots/admin_04_financial_resolution.png": {
+      "sha256": "71c8b0198fcf8c9ed53f9915bc0cd05582a4a30a7d0e18e49174745ae3776e01",
+      "size": 91341
+    },
+    "resources/admin_screenshots/admin_05_callbacks_channels.png": {
+      "sha256": "2afc5e05524882075071ee761ca552a9b63f774e0b6f6cb5b7b69625ae79d8f4",
+      "size": 212173
+    },
+    "resources/admin_screenshots/admin_05b_callbacks_completed.png": {
+      "sha256": "19e30d6cec10faffc99755c5e2030b7cbbfa9087ae11cfaca492c7d9ad6e7a27",
+      "size": 192005
+    },
+    "resources/admin_screenshots/admin_06_configuration_chat_sim.png": {
+      "sha256": "af169705134aee258118735ebc6f525b9c3ce7a4ef4a51ae13fbbad011925cf2",
+      "size": 171440
+    },
+    "resources/admin_screenshots/admin_07_reports_structured.png": {
+      "sha256": "083b1f3bc064ab6a9b2cac84a4c90e1f152bfba12fb53a933d55735e6a862f26",
+      "size": 455468
+    },
+    "resources/admin_screenshots/admin_08_data_downloads.png": {
+      "sha256": "f8cfb35fa45b741d43a2af405ea535e6ced98ae7b7548b8c1b4141c9e87e1205",
+      "size": 100147
+    },
+    "resources/admin_screenshots/admin_09_rbac_partner_restricted.png": {
+      "sha256": "1fadf7db59f630c5e3ad846a9401f8ac2c70d535c0ba2d745c9a2072f8c68c72",
+      "size": 39249
+    },
+    "resources/admin_screenshots/admin_10_tablet_responsive.png": {
+      "sha256": "53d5564ef85cfc119df1d1401187d0362f0305c49ef772bac512d25a6abba3f2",
+      "size": 173451
+    },
+    "resources/admin_screenshots/admin_10b_tablet_callbacks.png": {
+      "sha256": "8c82f267708ca948c35f397743d64392bd17466ecc34923aa1823e6aedd04b94",
+      "size": 205206
+    },
+    "resources/admin_screenshots/browser_verification_report.json": {
+      "sha256": "294a3e2648d019f27e78fd92ba71307f27c67a434c96a914acc81bbf82ac2b5c",
+      "size": 1570
+    },
+    "resources/portable_host_integration.patch": {
+      "sha256": "5874a8cff0cf4852327e74458ed43e352c67a81b96cdfc1316664acc92a8a191",
+      "size": 1288064
+    }
+  }
+}

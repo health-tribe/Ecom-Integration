@@ -1,0 +1,187 @@
+name: health_tribe_app
+description: "A new Flutter project."
+
+publish_to: "none" # Remove this line if you wish to publish to pub.dev
+
+# The following defines the version and build number for your application.
+# A version number is three numbers separated by dots, like 1.2.43
+# followed by an optional build number separated by a +.
+# Both the version and the builder number may be overridden in flutter
+# build by specifying --build-name and --build-number, respectively.
+# In Android, build-name is used as versionName while build-number used as versionCode.
+# Read more about Android versioning at https://developer.android.com/studio/publish/versioning
+# In iOS, build-name is used as CFBundleShortVersionString while build-number is used as CFBundleVersion.
+# Read more about iOS versioning at
+# https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
+# In Windows, build-name is used as the major, minor, and patch parts
+# of the product and file versions while build-number is used as the build suffix.
+version: 1.0.16+19
+environment:
+  sdk: ^3.9.2
+
+# Dependencies specify other packages that your package needs in order to work.
+# To automatically upgrade your package dependencies to the latest versions
+# consider running `flutter pub upgrade --major-versions`. Alternatively,
+# dependencies can be manually updated by changing the version numbers below to
+# the latest version available on pub.dev. To see which dependencies have newer
+# versions available, run `flutter pub outdated`.
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # The following adds the Cupertino Icons font to your application.
+  # Use with the CupertinoIcons class for iOS style icons.
+  flutter_svg:
+  camera:
+  firebase_core: ^3.12.1
+  firebase_crashlytics: ^4.3.4
+  firebase_analytics: ^11.4.3
+  hive: ^2.2.3
+  hive_flutter: ^1.1.0
+  webview_flutter:
+  http:
+  http_parser:
+  shared_preferences:
+  flame:
+  google_fonts:
+  lottie:
+  just_audio:
+  audio_session:
+  flame_audio:
+  permission_handler:
+  smart_auth:
+  onesignal_flutter:
+  model_viewer_plus:
+  flutter_secure_storage:
+  local_auth: ^2.3.0
+  local_auth_darwin: ^1.6.1
+  sign_in_with_apple: ^6.1.4
+  cached_network_image:
+  shimmer:
+  video_player:
+  chewie:
+  intl:
+  path_provider:
+  auto_size_text:
+  image_picker:
+  image_gallery_saver_plus:
+  path: ^1.9.1
+  sqflite: ^2.4.2
+  font_awesome_flutter:
+  vibration:
+  google_mlkit_pose_detection:
+  google_mlkit_object_detection:
+  country_flags:
+  pinput:
+  flutter_riverpod:
+  jwt_decoder: ^2.0.1
+  dio: ^5.7.0
+  crypto: ^3.0.3
+  palette_generator: ^0.3.3+7
+  speech_to_text: ^7.4.0
+  image: ^4.3.0
+  flutter_native_image_v2: ^1.1.5+1
+  file_picker: ^8.0.0
+  flutter_image_compress: ^2.3.0
+  google_mlkit_image_labeling: ^0.12.0
+  uuid: ^4.5.3
+  geolocator: ^14.0.2
+  geocoding: ^5.0.0
+  url_launcher: ^6.3.2
+  upgrader: ^13.7.0
+  health: ^13.3.1
+  pedometer: ^4.2.0
+  share_plus: ^12.0.2
+  app_links: ">=6.3.0 <7.0.0"
+  home_widget: ^0.10.0
+  flutter_local_notifications: ^22.3.3
+  timezone: ^0.11.2
+  zo_collection_animation: ^0.0.1
+  video_trimmer: 6.0.0
+  healthtribe_engagement:
+    path: packages/healthtribe_engagement
+  healthtribe_engagement_flutter:
+    path: packages/healthtribe_engagement/flutter_bridge
+  healthtribe_care_intelligence:
+    path: packages/healthtribe_care_intelligence
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  # The "flutter_lints" package below contains a set of recommended lints to
+  # encourage good coding practices. The lint set provided by the package is
+  # activated in the `analysis_options.yaml` file located at the root of your
+  # package. See that file for information about deactivating specific lint
+  # rules and activating additional ones.
+  flutter_lints: ^5.0.0
+  flutter_native_splash: ^2.3.5
+  flutter_launcher_icons: ^0.14.3
+  sqflite_common_ffi: ^2.4.7
+
+flutter_launcher_icons:
+  android: "ic_launcher"
+  ios: true
+  image_path: "assets/images/health-tribe-logo.png"
+  adaptive_icon_background: "#14AE5C"
+  adaptive_icon_foreground: "assets/images/health-tribe-logo.png"
+  remove_alpha_ios: true
+  min_sdk_android: 21
+
+flutter_native_splash:
+  color: "#ffffff"
+  image: "assets/images/health-tribe-logo.png"
+  android: true
+  ios: true
+
+
+
+
+# For information on the generic Dart part of this file, see the
+# following page: https://dart.dev/tools/pub/pubspec
+
+# The following section is specific to Flutter packages.
+flutter:
+  # The following line ensures that the Material Icons font is
+  # included with your application, so that you can use the icons in
+  # the material Icons class.
+  uses-material-design: true
+
+  # To add assets to your application, add an assets section, like this:
+  assets:
+    - assets/images/
+    - assets/images/commerce/
+    - assets/images/buddy_matching/
+    - assets/images/reminders/
+    - assets/images/Reset/
+    - assets/images/figma/characters/running/
+    - assets/music/
+    - assets/glb/
+    - assets/animations/
+    - cody-bot.json
+    - shutter-lens.json
+
+  # An image asset can refer to one or more resolution-specific "variants", see
+  # https://flutter.dev/to/resolution-aware-images
+
+  # For details regarding adding assets from package dependencies, see
+  # https://flutter.dev/to/asset-from-package
+
+  # To add custom fonts to your application, add a fonts section here,
+  # in this "flutter" section. Each entry in this list should have a
+  # "family" key with the font family name, and a "fonts" key with a
+  # list giving the asset and other descriptors for the font. For
+  # example:
+  # fonts:
+  #   - family: DMSans
+  #     fonts:
+  #       - asset: fonts/DMSans-Regular.ttf
+  #       - asset: fonts/DMSans-Medium.ttf
+  #       - asset: fonts/DMSans-SemiBold.ttf
+  #       - asset: fonts/DMSans-Light.ttf
+
+  #   - family: Quicksand
+  #     fonts:
+  #       - asset: fonts/Quicksand-SemiBold.ttf
+
+  # For details regarding fonts from package dependencies,
+  # see https://flutter.dev/to/font-from-package

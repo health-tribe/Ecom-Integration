@@ -486,6 +486,23 @@ DEFAULT_CAPABILITY_REGISTRY = CanonicalCapabilityRegistry(
             domain=DomainCategory.DEVICES,
             manual_fallback_handler="handoff.create_ticket",
         ),
+        CanonicalCapabilityEntry(
+            capability_id="commerce.catalog_search",
+            canonical_source="routers/commerce_admin_catalog.py::list_public_catalog_products",
+            supported_operation="Search published canonical marketplace catalog (read-only)",
+            required_entity="NONE",
+            is_read_only=True,
+            required_permission="CUSTOMER_OR_PUBLIC_CATALOG",
+            availability=CanonicalAvailabilityState.AVAILABLE,
+            provider_limitations="Read-only canonical catalog search; never creates tickets or bypasses partner/publication visibility",
+            missing_dependency=None,
+            requires_confirmation=False,
+            requires_approval=False,
+            applicable_policy="INT-01",
+            retry_reconciliation_behavior="Idempotent GET retry",
+            domain=DomainCategory.COMMERCE,
+            quick_action_label="Explore Products in Shop",
+        ),
     ]
 )
 

@@ -104,6 +104,7 @@ export function CustomerSupportAdminPlugin({
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
   const [drillFilters, setDrillFilters] = useState<TicketSearchFilters | null>(null);
   const [drillLabel, setDrillLabel] = useState<string | null>(null);
+  const [callbackView, setCallbackView] = useState<string>('ALL_OPEN');
   const [exportSelectedIds, setExportSelectedIds] = useState<string[]>([]);
 
   const activeItem = SUPPORT_ADMIN_SIDEBAR_ITEMS.find((i) => i.key === section);
@@ -176,6 +177,10 @@ export function CustomerSupportAdminPlugin({
                     setDrillLabel(label ?? null);
                     setSection('tickets');
                   }}
+                  onOpenCallbackQueue={(view) => {
+                    setCallbackView(view ?? 'ALL_OPEN');
+                    setSection('callbacks');
+                  }}
                 />
               )}
               {section === 'tickets' && (
@@ -199,7 +204,15 @@ export function CustomerSupportAdminPlugin({
                 <FinancialResolutionScreen client={client} actor={adapter.actor} />
               )}
               {section === 'callbacks' && (
-                <CallbacksConsoleScreen client={client} actor={adapter.actor} />
+                <CallbacksConsoleScreen
+                  client={client}
+                  actor={adapter.actor}
+                  initialView={callbackView}
+                  onSelectTicket={(tid) => {
+                    setSelectedTicketId(tid);
+                    setSection('tickets');
+                  }}
+                />
               )}
               {section === 'configuration' && (
                 <ConfigurationConsoleScreen client={client} actor={adapter.actor} />

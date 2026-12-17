@@ -117,6 +117,21 @@ void main() {
         );
         expect(coOccur.triggered, isTrue);
         expect(coOccur.recommendedCategoryCode, 'FOOD_SAFETY_ALERT');
+
+        // Clause-aware adverse negation: negated earlier clause MUST NOT suppress
+        // a genuine subsequent adverse event!
+        final multiClause = detector.evaluate(
+          customerText:
+              'Earlier I had no allergic reaction, but now my baby got hives and vomiting after drinking this shake',
+        );
+        expect(multiClause.triggered, isTrue);
+        expect(multiClause.priority, 'P0');
+
+        final hindiContrast = detector.evaluate(
+          customerText:
+              'Pehle koi side effect nahi tha, lekin ab pet dard aur ulti ho rahi hai',
+        );
+        expect(hindiContrast.triggered, isTrue);
       },
     );
 
@@ -186,13 +201,50 @@ void main() {
         );
 
         final payload = ctrl.buildMinimalBackendCandidatePayload()!;
-        expect(payload['customer_confirmed'], isTrue);
-        final entitiesBlock = payload['entities'] as Map<String, dynamic>;
-        expect(entitiesBlock['entity_count'], 0);
-        expect(entitiesBlock['entities'], isEmpty);
+        expect(
+          payload.keys.toSet().difference({
+            'detected_language',
+            'candidate_tokens',
+          }),
+          isEmpty,
+        );
         expect(payload['detected_language'], isNotEmpty);
         final tokens = (payload['candidate_tokens'] as List).cast<String>();
         expect(tokens.any((t) => t.contains('435019283746')), isFalse);
+        expect(tokens.any((t) => t.contains('ORD901')), isTrue);
+        expect(tokens.any((t) => t.contains('1499')), isFalse);
+
+        // Privacy test: raw UPI QR URIs, HTTP QR URLs, card PANs, or unconfirmed PII
+        // cannot leak into outbound minimal ml_kit_candidates payload even if passed
+        const leakedQrEntity = CandidateEntity(
+          entityType: CareEntityType.awbTrackingRef,
+          originalText: 'upi://pay?pa=fraud@upi&am=5000',
+          normalizedValue: 'upi://pay?pa=fraud@upi&am=5000',
+          source: CandidateSource.mlKitBarcodeScanning,
+          extractionMethod: ExtractionMethod.nativeMlKit,
+          validationStatus: ValidationStatus.unverified,
+          confidence: ConfidenceBreakdown(),
+        );
+        final leakedResult = CareIntelligenceResult(
+          status: AnalysisStatus.success,
+          jobId: 'priv-1',
+          scope: scope,
+          durationMs: 1,
+          languageResult: ctrl.latestResult?.languageResult,
+          entityResult: const EntityExtractionResult(
+            status: AnalysisStatus.success,
+            entities: [leakedQrEntity],
+            suppressedSensitiveCount: 2,
+          ),
+        );
+        final privPayload = leakedResult.toBackendCandidatePayload(
+          customerConfirmed: true,
+          onlyConfirmedEntities: const [leakedQrEntity],
+        );
+        expect(privPayload['candidate_tokens'], isEmpty);
+        expect(privPayload.containsKey('barcodes'), isFalse);
+        expect(privPayload.containsKey('ocr_summary'), isFalse);
+        expect(privPayload.containsKey('job_id'), isFalse);
 
         ctrl.dispose();
         await coord.dispose();
@@ -223,9 +275,9 @@ void main() {
         final ordEntityA = ctrl.latestResult!.entityResult!.entities.first;
         ctrl.confirmEntity(ordEntityA);
         expect(
-          (ctrl.buildMinimalBackendCandidatePayload()!['entities']
-              as Map<String, dynamic>)['entity_count'],
-          1,
+          (ctrl.buildMinimalBackendCandidatePayload()!['candidate_tokens']
+              as List),
+          contains('HT-20261216-ORD901'),
         );
 
         // Message B entered containing the same ID

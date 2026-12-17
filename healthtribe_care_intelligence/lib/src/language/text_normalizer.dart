@@ -176,6 +176,19 @@ class TextNormalizer {
     'का': 'ka',
     'की': 'ki',
     'के': 'ke',
+    'दिखाओ': 'dikhao',
+    'दाम': 'price',
+    'कीमत': 'price',
+    'खरीदना': 'buy',
+    'उपलब्ध': 'available',
+    'कौन': 'kaun',
+    'स्टॉक': 'stock',
+    'ब्रांड': 'brand',
+    'कैटेगरी': 'category',
+    'मिलेगा': 'milega',
+    'दवाई': 'medicine',
+    'इलाज': 'cure',
+    'बीमारी': 'disease',
   };
 
   /// Common Hinglish/English spelling & transliteration variants normalized to a

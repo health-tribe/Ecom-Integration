@@ -214,12 +214,26 @@ void main() {
   );
 
   test(
-    'CARE-E2E-06: callback request, advisory window, reschedule, cancel & independent ticket',
+    'CARE-E2E-06: callback request, backend IST slots, reschedule, cancel & independent ticket',
     () async {
+      final caps = await repo1.capabilities();
+      expect(caps.callbackOperatingTimezone, 'Asia/Kolkata');
+      expect(caps.callbackOpeningTime, '09:00');
+      expect(caps.callbackClosingTime, '18:00');
+      expect(caps.eligibleSlots.length, greaterThanOrEqualTo(3));
+
+      final availSlots = caps.eligibleSlots.where((s) => s.available).toList();
+      expect(availSlots.length, greaterThanOrEqualTo(2));
+      final firstSlot = availSlots.first;
+      final secondSlot = availSlots[1];
+
       final cb = await repo1.requestCallback(
         CareCallbackDraft(
           contact: syntheticContact,
-          preference: CallbackPreference.morning,
+          preference: firstSlot.asPreference,
+          slotId: firstSlot.slotId,
+          windowStartIso: firstSlot.startIso,
+          windowEndIso: firstSlot.endIso,
           consent: true,
           details: 'Need callback regarding delayed delivery ord-deliv-1',
           idempotencyKey: 'e2e-cb-1',
@@ -228,13 +242,16 @@ void main() {
       );
       expect(cb.status, 'REQUESTED');
       expect(cb.confirmedAppointment, isNull);
+      expect(cb.preferredSlotId, firstSlot.slotId);
 
       final cbResched = await repo1.rescheduleCallback(
         cb,
-        preference: CallbackPreference.evening,
-        reason: 'Customer prefers evening call',
+        preference: secondSlot.asPreference,
+        slot: secondSlot,
+        reason: 'Customer prefers afternoon call',
       );
       expect(cbResched.rowVersion, cb.rowVersion + 1);
+      expect(cbResched.preferredSlotId, secondSlot.slotId);
 
       final cbTracked = await repo1.callback(cb.id);
       expect(cbTracked.history.length, greaterThanOrEqualTo(2));
@@ -272,6 +289,19 @@ void main() {
         reason: 'Still need manual courier check',
       );
       expect(escalatedTicket.id, isNotEmpty);
+
+      // Durable automatic P0 safety escalation over live HTTP without extra /escalate click
+      final safetyChat = await repo1.startChat('e2e-chat-safety-start');
+      final safetyTurn = await repo1.sendChat(
+        safetyChat,
+        'Severe dizziness and chest tightness after taking capsules',
+        'e2e-chat-safety-msg-1',
+      );
+      expect(safetyTurn.status, 'ESCALATED');
+      expect(safetyTurn.linkedTicketId, isNotNull);
+      final autoSafetyTicket = await repo1.ticket(safetyTurn.linkedTicketId!);
+      expect(autoSafetyTicket.priority, 'P0');
+      expect(autoSafetyTicket.domain, 'FOOD_SAFETY');
     },
   );
 

@@ -289,6 +289,7 @@ class AutomationAndRecoveryWorker:
         notification_dispatcher: Any = None,
         resolution_service: Any = None,
         evidence_service: Any = None,
+        chat_service: Any = None,
         partner_resolver: Any = None,
         clock: Callable[[], datetime] = _default_clock,
         base_backoff_seconds: int = 10,
@@ -318,6 +319,7 @@ class AutomationAndRecoveryWorker:
         self.notification_dispatcher = notification_dispatcher
         self.resolution_service = resolution_service
         self.evidence_service = evidence_service
+        self.chat_service = chat_service
         self.partner_resolver = partner_resolver
         self.clock = clock
         self.base_backoff_seconds = max(1, base_backoff_seconds)
@@ -352,6 +354,13 @@ class AutomationAndRecoveryWorker:
         }
         if self.evidence_service is not None:
             evidence_summary = await self.evidence_service.reconcile_pending_promotions(limit=limit)
+        p0_chat_summary: Dict[str, int] = {
+            "inspected": 0,
+            "escalated": 0,
+            "failed": 0,
+        }
+        if self.chat_service is not None and hasattr(self.chat_service, "reconcile_pending_p0_escalations"):
+            p0_chat_summary = await self.chat_service.reconcile_pending_p0_escalations(limit=limit)
 
         jobs = await self.phase2c_repo.claim_due_jobs(
             worker_id=worker_id,
@@ -457,6 +466,7 @@ class AutomationAndRecoveryWorker:
             "rules_executed": rules_executed,
             "sla_recovery": recovery_summary,
             "evidence_promotion": evidence_summary,
+            "p0_chat_escalation": p0_chat_summary,
         }
 
     async def reconcile_sla_lifecycle_recovery(

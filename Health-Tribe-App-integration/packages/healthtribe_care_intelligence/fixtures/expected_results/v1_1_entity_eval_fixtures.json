@@ -1,0 +1,99 @@
+[
+  {
+    "id": "ENT-001",
+    "text": "Order ID: HT-20261216-ORD901\nAmount: ₹1,299.50\nPayment ID: pay_Rzp112233",
+    "expected": [
+      {"type": "HEALTH_TRIBE_ORDER_ID", "value": "HT-20261216-ORD901"},
+      {"type": "TRANSACTION_AMOUNT", "value": "INR:129950"},
+      {"type": "PAYMENT_ID", "value": "pay_Rzp112233"}
+    ]
+  },
+  {
+    "id": "ENT-002",
+    "text": "UPI Ref: 435019283746\nUTR No: 519028374655\nRRN: 612345678901\nRefund ID: rfnd_Ht7766",
+    "expected": [
+      {"type": "UPI_TRANSACTION_ID", "value": "435019283746"},
+      {"type": "UTR_REFERENCE", "value": "519028374655"},
+      {"type": "RRN_REFERENCE", "value": "612345678901"},
+      {"type": "REFUND_ID", "value": "rfnd_Ht7766"}
+    ]
+  },
+  {
+    "id": "ENT-003",
+    "text": "Tax Invoice No: INV-2026-4455\nShipment ID: ship-778\nAWB: HT-PREVIEW-10186\nSKU: HT-WHEY-500G",
+    "expected": [
+      {"type": "INVOICE_NUMBER", "value": "INV-2026-4455"},
+      {"type": "SHIPMENT_ID", "value": "ship-778"},
+      {"type": "AWB_TRACKING_REF", "value": "HT-PREVIEW-10186"},
+      {"type": "SKU", "value": "HT-WHEY-500G"}
+    ]
+  },
+  {
+    "id": "ENT-004",
+    "text": "Batch No: B2612A\nMFG: 15/01/2026\nEXP: 20/12/2027\nPaid Rs. 850",
+    "expected": [
+      {"type": "BATCH_LOT_NUMBER", "value": "B2612A"},
+      {"type": "MANUFACTURING_DATE", "value": "2026-01-15"},
+      {"type": "EXPIRY_DATE", "value": "2027-12-20"},
+      {"type": "TRANSACTION_AMOUNT", "value": "INR:85000"}
+    ]
+  },
+  {
+    "id": "ENT-005",
+    "text": "Order HT10248\nInvoice No: HT/26-27/0091\nBatch: LOT-991\nMfd: 03/2026\nExpiry: 02/2028",
+    "expected": [
+      {"type": "HEALTH_TRIBE_ORDER_ID", "value": "HT10248"},
+      {"type": "INVOICE_NUMBER", "value": "HT/26-27/0091"},
+      {"type": "BATCH_LOT_NUMBER", "value": "LOT-991"},
+      {"type": "MANUFACTURING_DATE", "value": "2026-03"},
+      {"type": "EXPIRY_DATE", "value": "2028-02"}
+    ]
+  },
+  {
+    "id": "ENT-006",
+    "text": "Call phone 987654321098 OTP 482910 CVV 991 order ord-9988 AWB: DL99887766",
+    "expected": [
+      {"type": "HEALTH_TRIBE_ORDER_ID", "value": "ord-9988"},
+      {"type": "AWB_TRACKING_REF", "value": "DL99887766"}
+    ]
+  },
+  {
+    "id": "ENT-007",
+    "text": "Refund ID: refund-4501\nPayment ID: #PAY-8812\nINR 2,499.00\nShipment: ship_901",
+    "expected": [
+      {"type": "REFUND_ID", "value": "refund-4501"},
+      {"type": "PAYMENT_ID", "value": "#PAY-8812"},
+      {"type": "TRANSACTION_AMOUNT", "value": "INR:249900"},
+      {"type": "SHIPMENT_ID", "value": "ship_901"}
+    ]
+  },
+  {
+    "id": "ENT-008",
+    "text": "SKU: PURE-COLLAGEN-30\nB.No: C2508B\nPKD: 18 Aug 2025\nUse By: 17 Aug 2027",
+    "expected": [
+      {"type": "SKU", "value": "PURE-COLLAGEN-30"},
+      {"type": "BATCH_LOT_NUMBER", "value": "C2508B"},
+      {"type": "MANUFACTURING_DATE", "value": "2025-08-18"},
+      {"type": "EXPIRY_DATE", "value": "2027-08-17"}
+    ]
+  },
+  {
+    "id": "ENT-009",
+    "text": "UPI Transaction ID: 412345678901\nUTR: AXISCN0987654321\n₹499",
+    "expected": [
+      {"type": "UPI_TRANSACTION_ID", "value": "412345678901"},
+      {"type": "UTR_REFERENCE", "value": "AXISCN0987654321"},
+      {"type": "TRANSACTION_AMOUNT", "value": "INR:49900"}
+    ]
+  },
+  {
+    "id": "ENT-010",
+    "text": "Tracking No: XPB112233445\nOrder ID: HT-20261201-XYZ7\nBill No: BL-7712\nRs. 1,100.25",
+    "expected": [
+      {"type": "AWB_TRACKING_REF", "value": "XPB112233445"},
+      {"type": "HEALTH_TRIBE_ORDER_ID", "value": "HT-20261201-XYZ7"},
+      {"type": "INVOICE_NUMBER", "value": "BL-7712"},
+      {"type": "TRANSACTION_AMOUNT", "value": "INR:110025"}
+    ]
+  }
+]

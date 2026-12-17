@@ -27,9 +27,10 @@
     },
     {
       "screen": "callbacks",
-      "heading": "Human Support Channels & Callback Queue (CS19–CS23)",
+      "heading": "Centralized Callback Operations Queue (CS19–CS23)",
       "finalizedCbCount": 1,
-      "launchLockCount": 1
+      "launchLockCount": 1,
+      "policyButtonCount": 1
     },
     {
       "screen": "configuration_chat_sim",
@@ -55,7 +56,7 @@
       "screen": "tablet_responsive",
       "viewport": "1024x768",
       "sidebarHeight": 77,
-      "heading": "Issue Queue & Bucket Workspace · P0 Safety Escalations"
+      "heading": "Centralized Callback Operations Queue (CS19–CS23)"
     }
   ]
 }

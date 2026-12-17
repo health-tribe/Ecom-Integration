@@ -901,6 +901,7 @@ CREATE TABLE IF NOT EXISTS support.human_support_channel_configs (
     operating_timezone TEXT NOT NULL DEFAULT 'Asia/Kolkata',
     operating_hours_json TEXT NOT NULL DEFAULT '{}',
     holidays_json TEXT NOT NULL DEFAULT '[]',
+    callback_windows_json TEXT NOT NULL DEFAULT '[]',
     sla_target_seconds INTEGER NOT NULL DEFAULT 1800,
     max_attempts INTEGER NOT NULL DEFAULT 3,
     row_version INTEGER NOT NULL DEFAULT 1,
@@ -923,6 +924,10 @@ CREATE TABLE IF NOT EXISTS support.callback_requests (
     is_safety_urgent INTEGER NOT NULL DEFAULT 0,
     preferred_window_start TEXT,
     preferred_window_end TEXT,
+    preferred_slot_id TEXT,
+    preferred_slot_code TEXT,
+    scheduled_slot_id TEXT,
+    scheduled_slot_code TEXT,
     customer_timezone TEXT NOT NULL DEFAULT 'Asia/Kolkata',
     issue_summary TEXT,
     explicit_consent_confirmed INTEGER NOT NULL DEFAULT 1,
@@ -939,6 +944,14 @@ CREATE TABLE IF NOT EXISTS support.callback_requests (
     completed_at TEXT,
     cancelled_at TEXT,
     cancel_reason TEXT,
+    source_surface TEXT NOT NULL DEFAULT 'CUSTOMER_CARE',
+    assigned_team_id TEXT,
+    assignment_reason TEXT,
+    next_action TEXT,
+    last_call_mode TEXT,
+    last_duration_seconds INTEGER,
+    last_disposition TEXT,
+    enquiry_closed_without_ticket INTEGER NOT NULL DEFAULT 0,
     UNIQUE (customer_id, idempotency_key)
 );
 
@@ -955,6 +968,13 @@ CREATE TABLE IF NOT EXISTS support.callback_events (
     preferred_window_start TEXT,
     preferred_window_end TEXT,
     notes_sanitized TEXT,
+    duration_seconds INTEGER,
+    disposition TEXT,
+    next_action TEXT,
+    call_mode TEXT,
+    linked_ticket_id TEXT,
+    assigned_queue_id TEXT,
+    assigned_agent_id TEXT,
     occurred_at TEXT NOT NULL
 );
 
@@ -1009,6 +1029,10 @@ CREATE INDEX IF NOT EXISTS idx_calendars_partner ON support.business_calendars (
 CREATE INDEX IF NOT EXISTS idx_callback_events_cb_time ON support.callback_events (callback_id, occurred_at ASC);
 CREATE INDEX IF NOT EXISTS idx_callback_requests_agent_status ON support.callback_requests (assigned_agent_id, status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_callback_requests_cust_status ON support.callback_requests (customer_id, status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_callback_requests_sla ON support.callback_requests (status, sla_due_at, created_at ASC);
+CREATE INDEX IF NOT EXISTS idx_callback_requests_slot ON support.callback_requests (COALESCE(scheduled_slot_id, preferred_slot_id), status);
+CREATE INDEX IF NOT EXISTS idx_callback_requests_ticket_created ON support.callback_requests (ticket_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_callback_requests_prio_status ON support.callback_requests (priority, status, created_at ASC);
 CREATE INDEX IF NOT EXISTS idx_categories_active_vis ON support.ticket_categories(active, is_customer_visible, is_internal_only);
 CREATE INDEX IF NOT EXISTS idx_categories_parent ON support.ticket_categories(parent_id, display_order);
 CREATE INDEX IF NOT EXISTS idx_chat_messages_session_time ON support.chat_messages (chat_session_id, created_at ASC);

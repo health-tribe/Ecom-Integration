@@ -115,21 +115,40 @@
      _go(c.safety ? CareScreen.safety : CareScreen.details);
    }
  
-@@ -635,11 +659,14 @@
+@@ -108,12 +111,29 @@
+   String? _pendingChatText;
+   String? _pendingChatKey;
+   String? _pendingChatAction;
++  Map<String, dynamic>? _pendingChatCandidates;
+   String? _pendingTicketMessage;
+ ...
++  Map<String, dynamic>? get pendingChatCandidates => _pendingChatCandidates == null ? null : Map<String, dynamic>.unmodifiable(_pendingChatCandidates!);
++  void _clearPendingChat() {
++    _pendingChatText = null;
++    _pendingChatAction = null;
++    _pendingChatKey = null;
++    _pendingChatCandidates = null;
++  }
++  void abandonPendingChat() { _clearPendingChat(); error = null; _notify(); }
+@@ -635,11 +659,17 @@
++      final isRetry = _pendingChatKey != null;
++      if (!isRetry) {
++        _pendingChatCandidates = intelligenceController?.buildMinimalBackendCandidatePayload();
++        intelligenceController?.onChatMessageSubmitted();
++      }
        _pendingChatText = body;
        _pendingChatAction = actionId;
        _pendingChatKey ??= _uuid.v4();
-+      final mlPayload = intelligenceController?.buildMinimalBackendCandidatePayload();
-+      intelligenceController?.onChatMessageSubmitted();
        chat = await repository.sendChat(
          s,
          body,
          _pendingChatKey!,
          actionId: actionId,
-+        mlKitCandidates: mlPayload,
++        mlKitCandidates: _pendingChatCandidates,
        );
        _check();
        selectedContext = chat?.context ?? selectedContext;
++      _clearPendingChat();
 @@ -704,6 +731,22 @@
        if (file == null) return;
        file.validate();

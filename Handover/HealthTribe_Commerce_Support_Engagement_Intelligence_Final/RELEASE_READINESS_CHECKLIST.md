@@ -1,0 +1,14 @@
+# Release Readiness Checklist
+
+| # | Release Gate | Status | Evidence |
+|---|---|---|---|
+| 1 | Shopify Connector Preservation (`281/281` SHA-256 + `364/364` tests) | **PASS** | `PRE_DISCOVERY_CBOPS_MANIFEST.json`, `./shopify/.venv/bin/python shopify/run_regression.py` (`364 passed in 6.84s`) |
+| 2 | Customer Support Backend (`189` HTTP ops across `162` Support paths, `52` tables, `80` indexes, `29` triggers, `199/199` tests) | **PASS** | `./shopify/.venv/bin/python customer_support/run_support_regression.py` (`199 passed in 38.93s` across `35` modules, incl. ML-05..07, durable P0 chat escalation/recovery, `PRODUCT_DISCOVERY` `marketplace.search`, IST `09:00–18:00` 3-slot callbacks & centralized queue/bulk assign/tel reveal/13 outcomes/link-ticket) |
+| 3 | Static Analysis (`Pyrefly` + `Flutter analyze` + `TypeScript`) | **PASS** | Pyrefly `0 errors` (`1` pre-existing warning at `sqlite_reference.py:259`, `9` suppressed); Flutter host (`--no-fatal-infos`) & Intelligence `0 errors`; `tsc --noEmit` `0 errors` |
+| 4 | Standalone Engagement & Care Intelligence Packages | **PASS** | `healthtribe_engagement`: `80/80` (`_masterEnabled == false`); `healthtribe_care_intelligence`: `62/62` (`masterEnabled == false`, `PRODUCT_DISCOVERY` verified) |
+| 5 | Flutter Customer Care + ML + Engagement Integrated Suites | **PASS** | `58/58 passed` (`engagement_integration`, `customer_support_care_test`, `customer_support_care_ml_integration_test`, `customer_support_host_integration_test`, `shared_support_engagement_reconciliation_test`, `phase7_security_lifecycle_test`) + UCGE `16/16` + Commerce/OfflineSync/Stage3B (`101/101` combined integrated sweep) |
+| 6 | Flutter Customer Care Live FastAPI Local Backend E2E | **PASS** | `10/10 passed` (`CARE-E2E-01`..`CARE-E2E-10`, incl. `Asia/Kolkata` `09:00–18:00` 3-slot callbacks, reschedule, cancel & automatic P0 chat ticket creation) |
+| 7 | Modular Web Admin UI (`web_admin_customer_support/`) | **PASS** | Vitest `8/8`, Vite build `exit 0`, Headless Chrome `13` PNGs + `browser_verification_report.json` (`0` page errors, `0` HTTP errors) |
+| 8 | Canonical Backend Migrations & `1,000:1` Currency Patches | **READY FOR TECH TEAM** | PG 17 UP/DOWN SQL (`52` tables / `80` indexes / `29` triggers `PG17_UP_DOWN_OK` live on PG 17), `wallet_service` & Flutter UCGE `1000:1` patches (`wallet_currency_contract_test.py` OK) |
+| 9 | Native Device ML Kit Benchmarks & App Size Gates (`Android` / `iOS`) | **REQUIRES DEVICE LAB** | Blocked on workstation (missing Android SDK & iOS 26.5 Platform SDK); run `NATIVE_DEVICE_TEST_RUNBOOK.md` before `masterEnabled = true` |
+| 10 | Canonical Production Cutover & Protected Assets | **PASS / TECH TEAM** | `support_reference.db` SHA-256 unchanged (`79567fee...`); `/Users/nirmalapanchole/Documents/Health-Tribe-App` untouched; PG/Cognito/S3/Notification cutover via `CANONICAL_INTEGRATION_GUIDE.md` |

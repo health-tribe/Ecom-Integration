@@ -15,11 +15,13 @@ export function OperationsDashboardScreen({
   actor,
   onSelectTicket,
   onDrillDownFilters,
+  onOpenCallbackQueue,
 }: {
   client: SupportAdminClient;
   actor: SupportActor | null;
   onSelectTicket?: (ticketId: string) => void;
   onDrillDownFilters?: (filters: TicketSearchFilters, label?: string) => void;
+  onOpenCallbackQueue?: (view?: string) => void;
 }) {
   const [summary, setSummary] = useState<Record<string, unknown> | null>(null);
   const [intel, setIntel] = useState<DashboardIntelligenceDto | null>(null);
@@ -195,7 +197,13 @@ export function OperationsDashboardScreen({
               key={item.key}
               type="button"
               className="ht-sa-btn"
-              onClick={() => onDrillDownFilters?.(item.filters, item.label)}
+              onClick={() => {
+                if (item.key === 'pending_callbacks' && onOpenCallbackQueue) {
+                  onOpenCallbackQueue('ALL_OPEN');
+                } else {
+                  onDrillDownFilters?.(item.filters, item.label);
+                }
+              }}
               style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}
             >
               <span>{item.label}</span>
@@ -204,6 +212,37 @@ export function OperationsDashboardScreen({
           ))}
         </div>
       </div>
+
+      {hasCapability(actor, 'CALLBACKS_VIEW') && intel?.callback_operations_summary && (
+        <div className="ht-sa-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+            <strong>Centralized Callback Operations Overview</strong>
+            <button type="button" className="ht-sa-btn primary" onClick={() => onOpenCallbackQueue?.('ALL_OPEN')}>
+              Open Callback Queue ({intel.callback_operations_summary.open_callbacks})
+            </button>
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <button type="button" className="ht-sa-btn" onClick={() => onOpenCallbackQueue?.('UNASSIGNED')}>
+              Unassigned: <strong>{intel.callback_operations_summary.unassigned_callbacks}</strong>
+            </button>
+            <button type="button" className="ht-sa-btn" onClick={() => onOpenCallbackQueue?.('DUE_NOW_TODAY')}>
+              Due Today: <strong>{intel.callback_operations_summary.due_today_callbacks}</strong>
+            </button>
+            <button type="button" className="ht-sa-btn" onClick={() => onOpenCallbackQueue?.('OVERDUE_BREACHED')}>
+              Overdue SLA: <span className={`ht-sa-badge ${intel.callback_operations_summary.overdue_callbacks > 0 ? 'critical' : ''}`}>{intel.callback_operations_summary.overdue_callbacks}</span>
+            </button>
+            <button type="button" className="ht-sa-btn" onClick={() => onOpenCallbackQueue?.('HIGH_PRIORITY_P0')}>
+              P0 Safety Callbacks: <span className={`ht-sa-badge ${intel.callback_operations_summary.p0_safety_callbacks > 0 ? 'critical' : ''}`}>{intel.callback_operations_summary.p0_safety_callbacks}</span>
+            </button>
+            <button type="button" className="ht-sa-btn" onClick={() => onOpenCallbackQueue?.('FOLLOW_UP_SCHEDULED')}>
+              Follow-Up / Scheduled: <strong>{intel.callback_operations_summary.follow_up_callbacks}</strong>
+            </button>
+            <button type="button" className="ht-sa-btn" onClick={() => onOpenCallbackQueue?.('COMPLETED')}>
+              Completed: <strong>{intel.callback_operations_summary.completed_callbacks}</strong>
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="ht-sa-table-wrap">
         <div style={{ padding: '10px 12px', fontWeight: 700, borderBottom: '1px solid #dce2ea' }}>

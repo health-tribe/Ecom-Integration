@@ -1,6 +1,6 @@
 --- a/customer_support/domain/phase4c_models.py
 +++ b/customer_support/domain/phase4c_models.py
-@@ -202,24 +202,127 @@
+@@ -202,24 +202,139 @@
      "dusra order",
  )
  
@@ -74,10 +74,7 @@
      "mold",
 +    "mould",
      "spoiled",
--    "expired product",
--    "sick after eating",
--    "vomiting",
-     "spoilt",
++    "spoilt",
 +    "rotten",
 +    "foul smell",
 +    "chemical smell",
@@ -89,7 +86,10 @@
 +    "seal tuti",
 +    "seal tooti",
 +    "dubara chipkaya",
-+    "expired product",
+     "expired product",
+-    "sick after eating",
+-    "vomiting",
+-    "spoilt",
 +    "already expired",
      "खराब",
 +    "फफूंद",
@@ -98,42 +98,54 @@
 +    "एक्सपायर",
  )
  
-+# Retained for backward compatibility with callers inspecting `_SAFETY_TERMS`.
 +_SAFETY_TERMS: Tuple[str, ...] = _SAFETY_CONTAMINATION_AND_TAMPER_TERMS + _SAFETY_ADVERSE_TOKENS
  
 +_PEDIATRIC_SUBJECTS = ("baby", "infant", "toddler", "kid", "child", "bacha", "baccha", "बच्चा")
 +_POST_CONSUMPTION_CUES = ("after drinking", "after eating", "after taking", "after consuming", "pine ke baad", "khane ke baad")
 +_CONSUME_DISTRESS_WORDS = ("sick", "ill", "unwell", "fever", "pain", "reaction", "rash", "rashes", "vomit", "ulti", "hospital", "doctor")
++_CLAUSE_SPLIT_RE = re.compile(r"(?:[.,;!?\n]+|\b(?:but|however|yet|though|although|now|later|lekin|par|magar)\b)")
 +
 +
-+def has_deterministic_safety_signal(norm_text: str) -> bool:
-+    """Detect product safety / adverse reaction reports with category-scoped negation."""
-+    padded = f" {norm_text} "
-+    tokens = set(norm_text.split())
-+    if any(tok in tokens or (not tok.isascii() and tok in norm_text) for tok in _SAFETY_ADVERSE_TOKENS):
-+        if " no adverse reaction " not in padded and " no allergic reaction " not in padded:
++def _clause_negated_signal(clause_norm: str, signal: str) -> bool:
++    escaped = re.escape(signal)
++    if re.search(rf"\b(?:no|not|without|nahi|never|none)\s+(?:any\s+|severe\s+)?{escaped}\b", clause_norm):
++        return True
++    if signal in ("allergic", "allergy", "allergic reaction", "adverse reaction", "side effect", "side effects"):
++        if re.search(r"\b(?:no|without|nahi)\s+(?:allergic|adverse|allergy|reaction|side\s+effects?)\b", clause_norm):
 +            return True
-+    if any(term in norm_text for term in _SAFETY_CONTAMINATION_AND_TAMPER_TERMS):
-+        if term_not_negated(norm_text, padded):
-+            return True
-+    has_pediatric = any(sub in tokens or (not sub.isascii() and sub in norm_text) for sub in _PEDIATRIC_SUBJECTS)
-+    has_consume = any(cue in norm_text for cue in _POST_CONSUMPTION_CUES)
-+    if (has_pediatric or has_consume) and any(d in tokens for d in _CONSUME_DISTRESS_WORDS):
++    if signal in ("expired product", "already expired") and ("not expired" in clause_norm or "expire nahi" in clause_norm):
++        return True
++    if signal in ("contaminated", "spoiled", "spoilt", "fungus", "mold") and ("not contaminated" in clause_norm or "not spoiled" in clause_norm):
++        return True
++    if "seal" in signal and ("seal not broken" in clause_norm or "seal is intact" in clause_norm):
 +        return True
 +    return False
 +
 +
-+def term_not_negated(norm_text: str, padded: str) -> bool:
-+    only_expired = "expired product" in norm_text or "already expired" in norm_text
-+    if only_expired and (" not expired " in padded or " expire nahi " in padded):
-+        return False
-+    return True
++def has_deterministic_safety_signal(norm_text: str) -> bool:
++    """Clause-aware safety detection so earlier negated symptoms never mask later adverse events."""
++    clauses = [c.strip() for c in _CLAUSE_SPLIT_RE.split(norm_text or "") if c.strip()]
++    if not clauses:
++        clauses = [norm_text]
++    for clause in clauses:
++        tokens = set(clause.split())
++        for tok in _SAFETY_ADVERSE_TOKENS:
++            if (tok in tokens or (not tok.isascii() and tok in clause)) and not _clause_negated_signal(clause, tok):
++                return True
++        for term in _SAFETY_CONTAMINATION_AND_TAMPER_TERMS:
++            if term in clause and not _clause_negated_signal(clause, term):
++                return True
++        has_ped = any(sub in tokens or (not sub.isascii() and sub in clause) for sub in _PEDIATRIC_SUBJECTS)
++        has_cons = any(cue in clause for cue in _POST_CONSUMPTION_CUES)
++        if (has_ped or has_cons) and any(d in tokens and not _clause_negated_signal(clause, d) for d in _CONSUME_DISTRESS_WORDS):
++            return True
++    return False
 +
 +
  def normalize_chat_utterance(text: str) -> str:
      """Safely normalize English, Hinglish & Hindi text without ML or destructive modification."""
      bounded = (text or "").strip()[:2000]
-@@ -437,7 +540,7 @@
+@@ -437,7 +552,7 @@
      if not norm:
          return {"matched": False, "reason": "EMPTY", "safety_triggered": False, "ambiguous": False}
  

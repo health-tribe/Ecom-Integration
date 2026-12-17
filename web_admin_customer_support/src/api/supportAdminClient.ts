@@ -1,6 +1,7 @@
 import type { SupportAdminHostAdapter } from '../contracts/hostAdapter';
 import type {
   AdminTicketDto,
+  CallbackQueueResponseDto,
   CallbackRequestDto,
   DashboardIntelligenceDto,
   DataExportJobDto,
@@ -413,14 +414,70 @@ export class SupportAdminClient {
   }
 
   // --- Human Channels & Callback Administration (CS19-CS23 Admin) ---
-  listCallbacks(status?: string) {
+  listCallbacks(
+    status?: string,
+    opts?: { legacyOnly?: boolean; ticketId?: string; assignedAgentId?: string },
+  ) {
     return this.request<{ items: CallbackRequestDto[] }>('GET', '/api/v1/support/admin/callbacks', {
-      query: { status },
+      query: {
+        status,
+        legacy_only: opts?.legacyOnly ? true : undefined,
+        ticket_id: opts?.ticketId,
+        assigned_agent_id: opts?.assignedAgentId,
+      },
+    });
+  }
+  searchCallbackQueue(params: {
+    view?: string;
+    status?: string;
+    priority?: string;
+    domain_category?: string;
+    source_surface?: string;
+    assigned_agent_id?: string;
+    slot_code?: string;
+    preferred_date?: string;
+    q?: string;
+    sort_by?: string;
+    limit?: number;
+    offset?: number;
+  }) {
+    return this.request<CallbackQueueResponseDto>('GET', '/api/v1/support/admin/callbacks/queue', {
+      query: params,
+    });
+  }
+  getCallbackDetail(callbackId: string) {
+    return this.request<CallbackRequestDto>(
+      'GET',
+      `/api/v1/support/admin/callbacks/${encodeURIComponent(callbackId)}`,
+    );
+  }
+  revealCallbackContact(callbackId: string, reason: string) {
+    return this.request<{
+      callback_id: string;
+      contact_ref: string;
+      contact_masked: string;
+      phone_e164?: string | null;
+      tel_uri?: string | null;
+      manual_dial_only: boolean;
+      automated_dialer_enabled: boolean;
+      audited: boolean;
+    }>('POST', `/api/v1/support/admin/callbacks/${encodeURIComponent(callbackId)}/contact-reveal`, {
+      body: { reason },
     });
   }
   assignCallback(
     callbackId: string,
-    body: { assigned_agent_id: string; assigned_queue_id?: string; expected_row_version: number },
+    body: {
+      assigned_agent_id: string;
+      assigned_queue_id?: string;
+      assigned_team_id?: string;
+      assignment_reason?: string;
+      next_action?: string;
+      scheduled_slot_id?: string;
+      scheduled_window_start?: string;
+      scheduled_window_end?: string;
+      expected_row_version: number;
+    },
   ) {
     return this.request<CallbackRequestDto>(
       'POST',
@@ -428,9 +485,59 @@ export class SupportAdminClient {
       { body },
     );
   }
+  bulkAssignCallbacks(body: {
+    items: Array<{ callback_id: string; expected_row_version: number }>;
+    assigned_agent_id: string;
+    assigned_queue_id?: string;
+    assigned_team_id?: string;
+    reason: string;
+  }) {
+    return this.request<{
+      correlation_id: string;
+      requested: number;
+      succeeded: number;
+      conflicts: number;
+      failed: number;
+      outcomes: Array<{ callback_id: string; status: string; new_row_version?: number; message?: string }>;
+    }>('POST', '/api/v1/support/admin/callbacks/bulk-assign', { body });
+  }
+  linkCallbackTicket(
+    callbackId: string,
+    body: {
+      mode: 'LINK_EXISTING' | 'CREATE_TICKET' | 'ESCALATE_SAFETY';
+      ticket_id?: string;
+      subject?: string;
+      description?: string;
+      domain_category?: string;
+      priority?: string;
+      expected_row_version: number;
+    },
+  ) {
+    return this.request<{ callback: CallbackRequestDto; ticket: Record<string, unknown> }>(
+      'POST',
+      `/api/v1/support/admin/callbacks/${encodeURIComponent(callbackId)}/link-ticket`,
+      { body },
+    );
+  }
   recordCallbackAttempt(
     callbackId: string,
-    body: { outcome: string; expected_row_version: number; notes?: string; next_window_start?: string; next_window_end?: string },
+    body: {
+      outcome: string;
+      expected_row_version: number;
+      notes?: string;
+      duration_seconds?: number;
+      disposition?: string;
+      next_action?: string;
+      call_mode?: string;
+      close_as_enquiry?: boolean;
+      link_ticket_id?: string;
+      create_follow_up_ticket?: boolean;
+      follow_up_subject?: string;
+      escalate_to_safety?: boolean;
+      next_window_start?: string;
+      next_window_end?: string;
+      next_slot_id?: string;
+    },
   ) {
     return this.request<CallbackRequestDto>(
       'POST',

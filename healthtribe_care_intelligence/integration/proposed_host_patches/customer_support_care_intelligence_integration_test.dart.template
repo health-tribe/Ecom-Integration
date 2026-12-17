@@ -216,13 +216,9 @@ void main() {
 
       final post1 = transport.posts.where((p) => p.path.contains('/messages')).last;
       expect(post1.body['raw_text'], rawMessage);
-      final ml1 = post1.body['ml_kit_candidates'] as Map<String, dynamic>?;
-      if (ml1 != null) {
-        expect((ml1['entities'] as Map<String, dynamic>)['entities'], isEmpty);
-        expect(ml1['customer_confirmed'], isFalse);
-      }
+      expect(post1.body['ml_kit_candidates'], isNull);
 
-      // Now enter Message B, explicitly confirm order ID, and verify outbound HTTP payload
+      // Now enter Message B, explicitly confirm order ID, and verify minimal outbound HTTP payload
       await tester.enterText(
         find.byType(TextField).first,
         'Track order HT-20261216-ORD901 please',
@@ -240,13 +236,9 @@ void main() {
 
       final post2 = transport.posts.where((p) => p.path.contains('/messages')).last;
       final ml2 = post2.body['ml_kit_candidates'] as Map<String, dynamic>;
-      expect(ml2['customer_confirmed'], isTrue);
+      expect(ml2.keys.toSet(), equals({'detected_language', 'candidate_tokens'}));
       expect(ml2['detected_language'], isNotEmpty);
-      expect((ml2['candidate_tokens'] as List), contains('HT-20261216-ORD901'));
-      expect(
-        ((ml2['entities'] as Map<String, dynamic>)['entities'] as List).length,
-        1,
-      );
+      expect((ml2['candidate_tokens'] as List), equals(['HT-20261216-ORD901']));
 
       // Next message clears previous confirmation state & surfaces P0 safety escalation
       await tester.enterText(

@@ -1,0 +1,24 @@
+{
+  "original": {
+    "connector/admin_api.py": "b0df565462ae2873605edb2eb4994c223cd5a87d0a69093c027f9299c86b686d",
+    "connector/api_trail.py": "3156f0800bc0a271dc569aed3774e5e410261b84e2b73cdc4cab2932fd896ea5",
+    "run_regression.py": "1bb6c8d43def85b30b36be03fefe843874a5bf52b4d8be7cf7a773245c873fba"
+  },
+  "added": [
+    "connector/phase2c.py",
+    "connector/phase2c_api.py",
+    "connector/phase2c_local.py",
+    "phase2c_docs/API_REGISTRY.md",
+    "phase2c_docs/CHANGELOG.md",
+    "phase2c_docs/DATABASE_CONTRACTS.md",
+    "phase2c_docs/FUNCTIONAL_RULES.md",
+    "phase2c_docs/IMPLEMENTATION_STATUS.md",
+    "phase2c_docs/KNOWN_LIMITATIONS.md",
+    "phase2c_docs/LOCAL_REGRESSION_OUTPUT.txt",
+    "phase2c_docs/LOCAL_SANITISED_HTTP_FIXTURES.json",
+    "phase2c_docs/OPENAPI_ADMIN.json",
+    "phase2c_docs/PROJECT_MEMORY.md",
+    "phase2c_docs/TEST_REPORT.md",
+    "test_phase2c.py"
+  ]
+}

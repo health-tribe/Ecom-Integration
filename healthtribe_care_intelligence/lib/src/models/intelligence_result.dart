@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import '../privacy/sensitive_data_guard.dart';
 import 'analysis_status.dart';
 import 'barcode_models.dart';
 import 'confidence.dart';
@@ -170,14 +171,20 @@ class CareIntelligenceResult {
   final bool fromDuplicateCache;
   final String? errorMessage;
 
-  /// Serializes into a privacy-safe, minimal payload aligned with
-  /// `ChatMessageSubmitBody.ml_kit_candidates` and `_sanitize_ml_kit_candidates`
-  /// on the Customer Support backend.
+  /// Serializes into the strictly minimal `ChatMessageSubmitBody.ml_kit_candidates`
+  /// schema supported by `customer_support/domain/phase4c/service.py`
+  /// (`_sanitize_ml_kit_candidates`).
   ///
-  /// Strictly emits ONLY explicitly confirmed entities (`onlyConfirmedEntities`).
-  /// Passing `onlyConfirmedEntities = const []` (default) guarantees zero
-  /// unconfirmed entities are transmitted — even when [selectedCategory] or
-  /// [selectedContext] is present. Never emits raw OCR transcripts or secrets.
+  /// Allows ONLY:
+  /// - `detected_language` (optional BCP-47 hint, max 16 chars)
+  /// - `candidate_tokens` (explicitly customer-confirmed safe tokens only,
+  ///   max 12 tokens, max 80 chars each)
+  ///
+  /// Strictly NEVER transmits complete barcode results, raw QR payloads,
+  /// `upi://` or `http(s)://` URIs, OCR transcripts, internal diagnostic
+  /// objects (`job_id`, `ocr_summary`, `barcodes`, `image_quality`, `intents`,
+  /// `safety_hint`, `degraded_capabilities`), prohibited secrets, or
+  /// unconfirmed entities.
   Map<String, dynamic> toBackendCandidatePayload({
     required bool customerConfirmed,
     List<CandidateEntity> onlyConfirmedEntities = const [],
@@ -194,6 +201,12 @@ class CareIntelligenceResult {
     void addSafeToken(String raw) {
       final clean = raw.trim();
       if (clean.isEmpty || candidateTokens.length >= 12) return;
+      final lower = clean.toLowerCase();
+      if (lower.contains('://') ||
+          lower.startsWith('upi:') ||
+          SensitiveDataGuard.containsSensitiveSecretValue(clean)) {
+        return;
+      }
       final bounded = clean.length > 80 ? clean.substring(0, 80) : clean;
       if (!candidateTokens.contains(bounded)) {
         candidateTokens.add(bounded);
@@ -201,6 +214,11 @@ class CareIntelligenceResult {
     }
 
     for (final entity in entitiesToSend) {
+      if (entity.source == CandidateSource.mlKitBarcodeScanning &&
+          (entity.originalText.contains('://') ||
+              entity.originalText.toLowerCase().startsWith('upi:'))) {
+        continue;
+      }
       final safeJson = entity.toJson(redactSensitive: true);
       final safeVal = (safeJson['normalized_value'] ?? '').toString();
       if (safeVal.isNotEmpty) addSafeToken(safeVal);
@@ -215,38 +233,22 @@ class CareIntelligenceResult {
     final detectedLang = languageResult?.primaryCategory.bcp47Hint;
 
     return {
-      'schema_version': '1.0',
-      'job_id': jobId,
-      'status': status.wireValue,
-      'session_epoch': scope.sessionEpoch,
-      'customer_confirmed': customerConfirmed,
-      if (messageRevision != null) 'message_revision': messageRevision,
-      if (attachmentInstanceId != null)
-        'attachment_instance_id': attachmentInstanceId,
       if (detectedLang != null && detectedLang.isNotEmpty)
         'detected_language': detectedLang.length > 16
             ? detectedLang.substring(0, 16)
             : detectedLang,
       'candidate_tokens': candidateTokens,
-      if (languageResult != null) 'language': languageResult!.toJson(),
-      if (intentResult != null) 'intents': intentResult!.toJson(),
-      if (selectedCategory != null)
-        'selected_category': selectedCategory.toJson(),
-      'entities': {
-        'status': entityResult?.status.wireValue ?? status.wireValue,
-        'entity_count': entitiesToSend.length,
-        'suppressed_sensitive_count':
-            entityResult?.suppressedSensitiveCount ?? 0,
-        'entities': entitiesToSend
-            .map((e) => e.toJson(redactSensitive: true))
-            .toList(growable: false),
-      },
-      if (ocrResult != null) 'ocr_summary': ocrResult!.toSafeSummaryJson(),
-      if (barcodeResult != null) 'barcodes': barcodeResult!.toJson(),
-      if (imageQuality != null) 'image_quality': imageQuality!.toJson(),
-      if (selectedContext != null) 'selected_context': selectedContext.toJson(),
-      'safety_hint': safetyHint.toJson(),
-      'degraded_capabilities': degradedCapabilities,
     };
   }
+
+  /// Internal non-network diagnostic representation for local unit verification only.
+  /// Never attach this object directly to `ml_kit_candidates` HTTP bodies.
+  Map<String, dynamic> toLocalDiagnosticSummaryJson() => {
+    'schema_version': '1.0',
+    'job_id': jobId,
+    'status': status.wireValue,
+    'session_epoch': scope.sessionEpoch,
+    'safety_hint': safetyHint.toJson(),
+    'degraded_capabilities': degradedCapabilities,
+  };
 }

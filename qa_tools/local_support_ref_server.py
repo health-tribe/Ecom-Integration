@@ -228,6 +228,8 @@ def build_local_reference_app(
     actors.register_assignee("care-1", "default")
     actors.register_assignee("ops-1", "default")
     actors.register_assignee("sup-1", "default")
+    actors.register_assignee("ops-1", "q-safety")
+    actors.register_assignee("sup-1", "q-safety")
 
     ident.register_contact("cust-demo-1", "cref-cust-demo-1", "•••• 4821")
     ident.register_contact("cust-demo-2", "cref-cust-demo-2", "•••• 9910")
@@ -358,12 +360,14 @@ def build_local_reference_app(
     rep_svc = ReportingService(p4a, core)
     chat_svc = ChatService(
         repo=p4c, ticket_service=t_svc, knowledge_service=kb_svc, resolution_service=res_svc,
+        assignment_service=assign_svc, phase1b_repo=p1b,
         identity_provider=ident, order_provider=orders, shipment_bridge=ship,
         payment_bridge=pay_br, rewards_bridge=chat_rew,
     )
+    auto_worker.chat_service = chat_svc
     hs_svc = HumanSupportService(
         repo=cb_repo, ticket_service=t_svc, chat_service=chat_svc,
-        identity_provider=ident, actor_provider=actors,
+        assignment_service=assign_svc, identity_provider=ident, actor_provider=actors,
     )
 
     # Seed reference fixtures idempotently if DB is empty, and always wire in-memory policy oracle for persisted categories
@@ -434,6 +438,37 @@ def build_local_reference_app(
             )
             for ag_id in ("care-1", "ops-1", "sup-1"):
                 await q_svc.upsert_member(ops1, q_def.id, agent_id=ag_id)
+
+        # Ensure copied golden QA DB also reflects the authoritative Asia/Kolkata 09:00-18:00 launch default
+        cb_cfg_existing = await cb_repo.get_channel_config("CALLBACK_REQUEST")
+        if cb_cfg_existing is not None and cb_cfg_existing.updated_by == "LAUNCH_DEFAULT":
+            from customer_support.domain.phase4c_callbacks import (
+                DEFAULT_CALLBACK_WINDOWS,
+                default_callback_operating_hours,
+            )
+            await hs_svc.update_channel_config(
+                ops1,
+                "CALLBACK_REQUEST",
+                enabled=cb_cfg_existing.enabled,
+                operating_timezone="Asia/Kolkata",
+                operating_hours=default_callback_operating_hours(),
+                holidays=cb_cfg_existing.holidays,
+                callback_windows=DEFAULT_CALLBACK_WINDOWS,
+                sla_target_seconds=cb_cfg_existing.sla_target_seconds,
+                max_attempts=cb_cfg_existing.max_attempts,
+                expected_row_version=cb_cfg_existing.row_version,
+            )
+        existing_queues = {q.code: q for q in await p1b.list_queues()}
+        if "SAFETY_COMPLIANCE" not in existing_queues:
+            q_safe = await q_svc.create_queue(
+                ops1,
+                code="SAFETY_COMPLIANCE",
+                name="Food Safety & Compliance Queue",
+                scope=QueueScope.PLATFORM,
+                queue_id="q-safety",
+            )
+            for ag_id in ("ops-1", "sup-1"):
+                await q_svc.upsert_member(ops1, q_safe.id, agent_id=ag_id)
 
         if not await p1b.get_partner_profile("partner-1"):
             await partner_svc.upsert_partner_profile(

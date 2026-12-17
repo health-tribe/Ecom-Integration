@@ -1,0 +1,126 @@
+{
+  "package": "healthtribe_care_intelligence",
+  "version": "1.1.0",
+  "v1_0_baseline_tag": "v1.0",
+  "package_git_commit": "6db7b23ac607fb86f766843669b69ff43902c96f",
+  "parent_baseline_git_commit": "9078266ab73b069905aba0c6d9acecf8f24f0ef2",
+  "archives": {
+    "HealthTribe_Care_Intelligence_V1.1_Developer_Source.zip": {
+      "entry_count": 273,
+      "size_bytes": 466398,
+      "sha256": "28774688a62afa09cf9cfa95709f95ab8d39ecd2dd9cd95d6ce7ba9cff80c97f"
+    },
+    "HealthTribe_Care_Intelligence_V1.1_Technical_Resources.zip": {
+      "entry_count": 31,
+      "size_bytes": 71974,
+      "sha256": "abafa3a7e4ed4e46fec39e8881ba94d9ae78b7d5266b2405da3f10a7f67bf800"
+    }
+  },
+  "deliverables": [
+    {
+      "filename": "ACCURACY_EVALUATION_REPORT.md",
+      "size_bytes": 6674,
+      "sha256": "e419ac0d87f425847128e396e1056a1dd912cca4e1112cb43e86ac72b7aa7161"
+    },
+    {
+      "filename": "ALL_RELEVANT_PATHS.md",
+      "size_bytes": 2842,
+      "sha256": "251cf59c88fd95f5e684864e2b562c5a8bb450415a13e3c1d84b5ce9e0c74e10"
+    },
+    {
+      "filename": "CACHE_SAFETY_AND_V1_1_ARCHITECTURE.md",
+      "size_bytes": 7951,
+      "sha256": "6caf2ffd04255f78ad03da87e1453723bb65ac881e8b68abbd8abea7d5608619"
+    },
+    {
+      "filename": "CODING_AGENT_START_PROMPT.md",
+      "size_bytes": 1632,
+      "sha256": "e84a6e57c36e87819268a4cb562e7960e512c7f779c28d38a91ecff0c5d0bba3"
+    },
+    {
+      "filename": "DEPENDENCY_CLOSURE_MATRIX.csv",
+      "size_bytes": 1614,
+      "sha256": "bea229e1677e7cce284260f72566e8cde610c380cabc2e0af99bb6de8ca15a1f"
+    },
+    {
+      "filename": "DEVELOPER_QUICK_START.md",
+      "size_bytes": 1005,
+      "sha256": "0196957be831fa669977c38f934b6336ec993c63bdd8844dc8fa0a7438d40dfd"
+    },
+    {
+      "filename": "FINAL_ACCEPTANCE_REPORT.md",
+      "size_bytes": 3344,
+      "sha256": "ce3e33131e8607d7a6f9573ea99f0f9c4e6ea0303a035e14bc0146ebc6c4a07f"
+    },
+    {
+      "filename": "HOST_INTEGRATION_GUIDE.md",
+      "size_bytes": 4075,
+      "sha256": "ed6c7464b6969dad6397fd1ac047aa251ff7ae23a1c22b385517194564eabad8"
+    },
+    {
+      "filename": "HealthTribe_Care_Intelligence_V1.1_Developer_Source.zip",
+      "size_bytes": 466398,
+      "sha256": "28774688a62afa09cf9cfa95709f95ab8d39ecd2dd9cd95d6ce7ba9cff80c97f"
+    },
+    {
+      "filename": "HealthTribe_Care_Intelligence_V1.1_Technical_Resources.zip",
+      "size_bytes": 71974,
+      "sha256": "abafa3a7e4ed4e46fec39e8881ba94d9ae78b7d5266b2405da3f10a7f67bf800"
+    },
+    {
+      "filename": "INDEPENDENT_TEST_EVIDENCE.md",
+      "size_bytes": 2744,
+      "sha256": "49c0613cdc78d26ef0006d4a384bee4184ac542a239b2bf6d966f1028aed840a"
+    },
+    {
+      "filename": "INTENT_AND_ENTITY_REGISTRY.csv",
+      "size_bytes": 9213,
+      "sha256": "156a5a29a145b1e1ee5951512694ae980011baa96cde9e10b6f68ba016ca835c"
+    },
+    {
+      "filename": "MASTER_HANDOVER.md",
+      "size_bytes": 5314,
+      "sha256": "6b4e771586e74f7c4cdefa8f257d675fbf1e7e18698174e9c2f66920ddc85359"
+    },
+    {
+      "filename": "MLKIT_CAPABILITY_MATRIX.csv",
+      "size_bytes": 3959,
+      "sha256": "3fc56649199ce833eb797d22136765ceb9f60ba2d88c42df24c78eb536b13b62"
+    },
+    {
+      "filename": "ML_REUSE_AND_HOST_INTEGRATION_MATRIX.md",
+      "size_bytes": 9997,
+      "sha256": "90816f9d0c20e857263220f858f89973131075e6097457dd1454432ed23adcba"
+    },
+    {
+      "filename": "NATIVE_DEVICE_TEST_RUNBOOK.md",
+      "size_bytes": 1761,
+      "sha256": "700f7df9ceba5b1106891b4b340d7ed2b659eef3a69982fb321d07757eac8ca0"
+    },
+    {
+      "filename": "PERFORMANCE_REPORT.md",
+      "size_bytes": 3576,
+      "sha256": "3256f238b765930b9a36f7dbd3535b2a3f6433624f7d7df6b0f590ef3dbb9ec4"
+    },
+    {
+      "filename": "RELEASE_READINESS_CHECKLIST.md",
+      "size_bytes": 2622,
+      "sha256": "4aad5b626e96c357beed650fb44db1f19e63da981e17f4e0691798cb75d4c8d6"
+    },
+    {
+      "filename": "SCENARIO_TRACEABILITY.csv",
+      "size_bytes": 162575,
+      "sha256": "8014b6cc559d403388049016d3081ab1eee8113f9284bd342bd1dde52e9064aa"
+    },
+    {
+      "filename": "SECURITY_AND_PRIVACY_REVIEW.md",
+      "size_bytes": 4483,
+      "sha256": "14155d5cb368a13ebaa5a7285bbf8579e759ae7842909ab96323165b2b4c029f"
+    },
+    {
+      "filename": "V1_0_TO_V1_1_CHANGES.md",
+      "size_bytes": 3712,
+      "sha256": "8138311bd7f5d2a25ae2238288ce9e9e3018c86cf787e05dfc68a34933b04fff"
+    }
+  ]
+}

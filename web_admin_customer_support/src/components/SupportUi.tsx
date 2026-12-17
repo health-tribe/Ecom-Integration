@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { SupportApiError } from '../api/supportAdminClient';
 
 export function StatusBadge({ value }: { value: string | null | undefined }) {
@@ -97,6 +97,7 @@ export function ConfirmActionModal({
   confirmLabel = 'Confirm',
   requireReason = true,
   danger = false,
+  children,
   onCancel,
   onConfirm,
 }: {
@@ -106,6 +107,7 @@ export function ConfirmActionModal({
   confirmLabel?: string;
   requireReason?: boolean;
   danger?: boolean;
+  children?: ReactNode;
   onCancel: () => void;
   onConfirm: (reason: string) => Promise<void> | void;
 }) {
@@ -119,6 +121,7 @@ export function ConfirmActionModal({
       <div className="ht-sa-modal">
         <h3 style={{ margin: 0 }}>{title}</h3>
         <p style={{ margin: 0, color: '#475569' }}>{summary}</p>
+        {children}
         {requireReason && (
           <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <span style={{ fontWeight: 600 }}>Audit reason (required)</span>

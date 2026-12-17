@@ -102,6 +102,8 @@ dependencies:
     path: packages/healthtribe_engagement
   healthtribe_engagement_flutter:
     path: packages/healthtribe_engagement/flutter_bridge
+  healthtribe_care_intelligence:
+    path: packages/healthtribe_care_intelligence
 dev_dependencies:
   flutter_test:
     sdk: flutter

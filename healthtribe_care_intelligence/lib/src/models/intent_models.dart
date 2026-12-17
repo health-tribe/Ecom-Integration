@@ -34,11 +34,13 @@ class CandidateIntent {
     required this.safetyCritical,
     required this.confidence,
     required this.source,
+    this.displayLabel = '',
     this.requiredEntityType,
     this.matchedPhrases = const [],
     this.matchedKeywords = const [],
     this.negated = false,
     this.clarificationQuestion,
+    this.actionParameters = const {},
   });
 
   final String intentId;
@@ -50,15 +52,54 @@ class CandidateIntent {
   final bool safetyCritical;
   final ConfidenceBreakdown confidence;
   final CandidateSource source;
+
+  /// Customer-facing CTA label (never exposes internal rule codes).
+  final String displayLabel;
   final String? requiredEntityType;
   final List<String> matchedPhrases;
   final List<String> matchedKeywords;
   final bool negated;
   final String? clarificationQuestion;
+  final Map<String, String> actionParameters;
+
+  String get effectiveCtaLabel => displayLabel.isNotEmpty
+      ? displayLabel
+      : _defaultCustomerLabel(suggestedCategoryCode);
+
+  /// Stable key identifying equivalent resolution journeys for CTA deduplication.
+  String get journeyDedupeKey {
+    if (safetyCritical || allowedHandler == 'safety.immediate_escalate') {
+      return 'safety.immediate_escalate::FOOD_SAFETY_ALERT';
+    }
+    if (allowedHandler == 'marketplace.search') {
+      return 'marketplace.search::PRODUCT_DISCOVERY';
+    }
+    if (allowedHandler == 'complaint.create_confirmed') {
+      return 'complaint.create_confirmed::$suggestedCategoryCode::$intentId';
+    }
+    return '$allowedHandler::$suggestedCategoryCode';
+  }
+
+  static String _defaultCustomerLabel(String categoryCode) =>
+      switch (categoryCode) {
+        'FOOD_SAFETY_ALERT' => 'Report urgent food safety issue',
+        'DELIVERY_STATUS' => 'Check delivery status',
+        'ORDER_ISSUE' => 'Check order status',
+        'CANCELLATION_REQUEST' => 'Request order cancellation',
+        'PRODUCT_DAMAGED' => 'Report damaged or wrong item',
+        'REFUND_ENQUIRY' => 'Check refund status',
+        'PAYMENT_FAILURE' => 'Check payment status',
+        'REWARDS_POINTS' => 'Check rewards & coins',
+        'CHALLENGE_PROGRESS' => 'Check challenge progress',
+        'DEVICE_SYNC' => 'Check device & step sync',
+        'ACCOUNT_ACCESS' => 'Account & subscription help',
+        _ => 'Get support with this issue',
+      };
 
   Map<String, dynamic> toJson() => {
     'intent_id': intentId,
     'rule_code': ruleCode,
+    'display_label': effectiveCtaLabel,
     'domain_category': domainCategory.wireValue,
     'suggested_category_code': suggestedCategoryCode,
     'allowed_handler': allowedHandler,
@@ -72,6 +113,7 @@ class CandidateIntent {
     'negated': negated,
     if (clarificationQuestion != null)
       'clarification_question': clarificationQuestion,
+    if (actionParameters.isNotEmpty) 'action_parameters': actionParameters,
   };
 }
 
@@ -100,6 +142,48 @@ class IntentSuggestionResult {
 
   CandidateIntent? get topIntent =>
       candidates.isEmpty ? null : candidates.first;
+
+  /// Returns up to [maxCount] (default 5) distinct, non-negated, relevant
+  /// intent CTAs ranked deterministically with P0 safety taking precedence.
+  /// Never pads or manufactures suggestions when fewer relevant matches exist.
+  List<CandidateIntent> topRankedCtas({
+    int maxCount = 5,
+    Set<String>? enabledHandlers,
+    Set<String>? blockedHandlers,
+    Set<String>? blockedIntentIds,
+    Set<String>? publishedCategoryCodes,
+  }) {
+    if (maxCount <= 0 || candidates.isEmpty) return const [];
+    final out = <CandidateIntent>[];
+    final seenJourneys = <String>{};
+    for (final c in candidates) {
+      if (c.negated) continue;
+      if (blockedIntentIds != null && blockedIntentIds.contains(c.intentId)) {
+        continue;
+      }
+      if (blockedHandlers != null &&
+          blockedHandlers.contains(c.allowedHandler)) {
+        continue;
+      }
+      if (enabledHandlers != null &&
+          !c.safetyCritical &&
+          !enabledHandlers.contains(c.allowedHandler)) {
+        continue;
+      }
+      if (publishedCategoryCodes != null &&
+          !c.safetyCritical &&
+          c.allowedHandler != 'marketplace.search' &&
+          !publishedCategoryCodes.contains(c.suggestedCategoryCode) &&
+          c.suggestedCategoryCode != 'GENERAL_ENQUIRY') {
+        continue;
+      }
+      final key = c.journeyDedupeKey;
+      if (!seenJourneys.add(key)) continue;
+      out.add(c);
+      if (out.length >= maxCount) break;
+    }
+    return List.unmodifiable(out);
+  }
 
   Map<String, dynamic> toJson() => {
     'status': status.wireValue,

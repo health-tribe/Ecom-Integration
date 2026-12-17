@@ -64,7 +64,7 @@ export const SUPPORT_ADMIN_SIDEBAR_ITEMS: readonly SupportAdminSidebarItem[] = [
   { key: 'tickets', label: 'Tickets & Escalations', path: '/support-admin/tickets', requiredCapability: 'TICKETS_READ' },
   { key: 'partners', label: 'Partner Cases (PTR)', path: '/support-admin/partners', requiredCapability: 'PARTNERS_MANAGE' },
   { key: 'finance', label: 'Financial Resolution', path: '/support-admin/finance', requiredCapability: 'FINANCE_PROPOSE' },
-  { key: 'callbacks', label: 'Callbacks & Channels', path: '/support-admin/callbacks', requiredCapability: 'CALLBACKS_MANAGE' },
+  { key: 'callbacks', label: 'Callbacks & Channels', path: '/support-admin/callbacks', requiredCapability: 'CALLBACKS_VIEW' },
   { key: 'configuration', label: 'Policy, SLA & Chat Config', path: '/support-admin/configuration', requiredCapability: 'CONFIG_MANAGE' },
   { key: 'reports', label: 'Analytics & Reports', path: '/support-admin/reports', requiredCapability: 'REPORTS_OPS_VIEW' },
   { key: 'downloads', label: 'Data Downloads', path: '/support-admin/downloads', requiredCapability: 'TICKETS_READ' },

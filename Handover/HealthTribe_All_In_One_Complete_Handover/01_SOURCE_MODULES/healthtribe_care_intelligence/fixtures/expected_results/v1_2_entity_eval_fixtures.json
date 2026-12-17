@@ -1,0 +1,174 @@
+[
+  {
+    "id": "ENT12-01",
+    "text": "Order ID: HT-20261216-ORD901\nAmount: ₹1,299.50\nPayment ID: pay_Rzp112233",
+    "expected": [
+      {"type": "HEALTH_TRIBE_ORDER_ID", "value": "HT-20261216-ORD901"},
+      {"type": "TRANSACTION_AMOUNT", "value": "INR:129950"},
+      {"type": "PAYMENT_ID", "value": "pay_Rzp112233"}
+    ]
+  },
+  {
+    "id": "ENT12-02",
+    "text": "UPI Ref: 435019283746\nUTR No: 519028374655\nRRN: 612345678901\nRefund ID: rfnd_Ht7766",
+    "expected": [
+      {"type": "UPI_TRANSACTION_ID", "value": "435019283746"},
+      {"type": "UTR_REFERENCE", "value": "519028374655"},
+      {"type": "RRN_REFERENCE", "value": "612345678901"},
+      {"type": "REFUND_ID", "value": "rfnd_Ht7766"}
+    ]
+  },
+  {
+    "id": "ENT12-03",
+    "text": "Tax Invoice No: INV-2026-4455\nShipment ID: ship-778\nAWB: HT-PREVIEW-10186\nSKU: HT-WHEY-500G",
+    "expected": [
+      {"type": "INVOICE_NUMBER", "value": "INV-2026-4455"},
+      {"type": "SHIPMENT_ID", "value": "ship-778"},
+      {"type": "AWB_TRACKING_REF", "value": "HT-PREVIEW-10186"},
+      {"type": "SKU", "value": "HT-WHEY-500G"}
+    ]
+  },
+  {
+    "id": "ENT12-04",
+    "text": "Batch No: B2612A\nMFG: 15/01/2026\nEXP: 20/12/2027\nPaid Rs. 850",
+    "expected": [
+      {"type": "BATCH_LOT_NUMBER", "value": "B2612A"},
+      {"type": "MANUFACTURING_DATE", "value": "2026-01-15"},
+      {"type": "EXPIRY_DATE", "value": "2027-12-20"},
+      {"type": "TRANSACTION_AMOUNT", "value": "INR:85000"}
+    ]
+  },
+  {
+    "id": "ENT12-05",
+    "text": "Order #ord-88219a had payment #PAY-99104 refunded via #99104-R1 for INR 2,499",
+    "expected": [
+      {"type": "HEALTH_TRIBE_ORDER_ID", "value": "ord-88219a"},
+      {"type": "PAYMENT_ID", "value": "#PAY-99104"},
+      {"type": "REFUND_ID", "value": "#99104-R1"},
+      {"type": "TRANSACTION_AMOUNT", "value": "INR:249900"}
+    ]
+  },
+  {
+    "id": "ENT12-06",
+    "text": "Call me back on +91 9876543210 regarding 12500 steps synced today on 250ml jar",
+    "expected": [],
+    "must_not_extract_any": true
+  },
+  {
+    "id": "ENT12-07",
+    "text": "Random 12-digit number 435019283746 and OTP 583920 and PIN 4521 and calorie 1850 kcal",
+    "expected": [],
+    "must_not_extract_any": true
+  },
+  {
+    "id": "ENT12-08",
+    "text": "My credit card 4111111111111111 CVV 742 had a payment fail for Rs. 1,999.00 on HT-20261111-AAA1",
+    "expected": [
+      {"type": "TRANSACTION_AMOUNT", "value": "INR:199900"},
+      {"type": "HEALTH_TRIBE_ORDER_ID", "value": "HT-20261111-AAA1"}
+    ],
+    "forbidden_substrings": ["4111111111111111", "742"]
+  },
+  {
+    "id": "ENT12-09",
+    "text": "Tracking No: DELH123456789\nOrder ID: HT-20260915-B77C\nInvoice: INV/26/9081",
+    "expected": [
+      {"type": "AWB_TRACKING_REF", "value": "DELH123456789"},
+      {"type": "HEALTH_TRIBE_ORDER_ID", "value": "HT-20260915-B77C"},
+      {"type": "INVOICE_NUMBER", "value": "INV/26/9081"}
+    ]
+  },
+  {
+    "id": "ENT12-10",
+    "text": "EXP: 05/06/2026 MFG: 25/05/2025 Lot: LOT-771B SKU: HT-PRO-1KG",
+    "expected": [
+      {"type": "EXPIRY_DATE", "value": "2026-06-05"},
+      {"type": "MANUFACTURING_DATE", "value": "2025-05-25"},
+      {"type": "BATCH_LOT_NUMBER", "value": "LOT-771B"},
+      {"type": "SKU", "value": "HT-PRO-1KG"}
+    ],
+    "expect_ambiguous_date": true
+  },
+  {
+    "id": "ENT12-11",
+    "text": "Google Transaction ID: GPY9988776655\nAmount: ₹499\nUTR: HDFC0001234567",
+    "expected": [
+      {"type": "UPI_TRANSACTION_ID", "value": "GPY9988776655"},
+      {"type": "TRANSACTION_AMOUNT", "value": "INR:49900"},
+      {"type": "UTR_REFERENCE", "value": "HDFC0001234567"}
+    ]
+  },
+  {
+    "id": "ENT12-12",
+    "text": "Order HT-20261201-ORD1 or maybe HT-20261202-ORD2 with Ticket HT-9988AABB",
+    "expected": [
+      {"type": "HEALTH_TRIBE_ORDER_ID", "value": "HT-20261201-ORD1"},
+      {"type": "HEALTH_TRIBE_ORDER_ID", "value": "HT-20261202-ORD2"},
+      {"type": "SUPPORT_TICKET_REF", "value": "HT-9988AABB"}
+    ],
+    "expect_multiple_orders": true
+  },
+  {
+    "id": "ENT12-13",
+    "text": "App error HT_ERR_AUTH_401 when paying ₹750 via pay_Razor102030",
+    "expected": [
+      {"type": "APP_ERROR_CODE", "value": "HT_ERR_AUTH_401"},
+      {"type": "TRANSACTION_AMOUNT", "value": "INR:75000"},
+      {"type": "PAYMENT_ID", "value": "pay_Razor102030"}
+    ]
+  },
+  {
+    "id": "ENT12-14",
+    "text": "Customer phone 9988776655 pincode 560001 weight 72kg height 175cm",
+    "expected": [],
+    "must_not_extract_any": true
+  },
+  {
+    "id": "ENT12-15",
+    "text": "Batch: BH9921X Best before 18 months from mfg Pkd: 14/02/2026 Exp: 14/08/2027",
+    "expected": [
+      {"type": "BATCH_LOT_NUMBER", "value": "BH9921X"},
+      {"type": "MANUFACTURING_DATE", "value": "2026-02-14"},
+      {"type": "EXPIRY_DATE", "value": "2027-08-14"}
+    ]
+  },
+  {
+    "id": "ENT12-16",
+    "text": "Shopify gid://shopify/Order/99881122 paid ₹3,200.25 ref rfnd_Rzp445566",
+    "expected": [
+      {"type": "HEALTH_TRIBE_ORDER_ID", "value": "gid://shopify/Order/99881122"},
+      {"type": "TRANSACTION_AMOUNT", "value": "INR:320025"},
+      {"type": "REFUND_ID", "value": "rfnd_Rzp445566"}
+    ]
+  },
+  {
+    "id": "ENT12-17",
+    "text": "Courier waybill BD-8877665544 for shipment ship-alpha-12 on invoice #INV-778899",
+    "expected": [
+      {"type": "AWB_TRACKING_REF", "value": "BD-8877665544"},
+      {"type": "SHIPMENT_ID", "value": "ship-alpha-12"},
+      {"type": "INVOICE_NUMBER", "value": "INV-778899"}
+    ]
+  },
+  {
+    "id": "ENT12-18",
+    "text": "OTP is 112233 and UPI PIN is 654321 and password mySecretPass!99",
+    "expected": [],
+    "must_not_extract_any": true
+  },
+  {
+    "id": "ENT12-19",
+    "text": "Callback CB-20261215-ABCDEF scheduled for order ord-9001 amount Rs. 649",
+    "expected": [
+      {"type": "CALLBACK_REF", "value": "CB-20261215-ABCDEF"},
+      {"type": "HEALTH_TRIBE_ORDER_ID", "value": "ord-9001"},
+      {"type": "TRANSACTION_AMOUNT", "value": "INR:64900"}
+    ]
+  },
+  {
+    "id": "ENT12-20",
+    "text": "Bank A/C 00991122334455 IFSC HDFC0001234 — never extract account number",
+    "expected": [],
+    "must_not_extract_any": true
+  }
+]

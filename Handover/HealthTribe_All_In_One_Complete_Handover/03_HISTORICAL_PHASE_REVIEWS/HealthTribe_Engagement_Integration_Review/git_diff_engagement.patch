@@ -1,0 +1,1028 @@
+diff --git a/analysis_options.yaml b/analysis_options.yaml
+index eda84d9..f35eabd 100644
+--- a/analysis_options.yaml
++++ b/analysis_options.yaml
+@@ -18,6 +18,7 @@ analyzer:
+     - windows/**
+     - macos/**
+     - linux/**
++    - packages/healthtribe_engagement/example/**
+   errors:
+     deprecated_member_use: ignore
+     unused_element: ignore
+diff --git a/lib/core/services/activity_steps_service.dart b/lib/core/services/activity_steps_service.dart
+index 748a673..648e913 100644
+--- a/lib/core/services/activity_steps_service.dart
++++ b/lib/core/services/activity_steps_service.dart
+@@ -4,6 +4,7 @@ import 'dart:io' show Platform;
+ import 'package:dio/dio.dart';
+ import 'package:flutter/foundation.dart';
+ import 'package:health_tribe_app/core/network/dio_client.dart';
++import 'package:health_tribe_app/core/services/engagement/engagement_hooks.dart';
+ import 'package:health_tribe_app/features/challenges/services/official_challenges_service.dart';
+ 
+ /// Supported step sources expected by `POST /api/v1/activity/steps/sync`.
+@@ -252,6 +253,17 @@ class ActivityStepsService {
+           Map<String, dynamic>.from(response.data as Map),
+           statusCode: response.statusCode,
+         );
++        if (result.success) {
++          unawaited(
++            EngagementHooks.onStepsSynced(
++              date: result.date,
++              steps: result.steps,
++              recordedAt: result.recordedAt,
++              syncedAt: result.lastSyncedAt,
++              accountId: capturedAccountId,
++            ),
++          );
++        }
+         if (result.success && triggerProgressRefresh) {
+           final hook = officialProgressRefreshHook;
+           if (hook != null) {
+diff --git a/lib/core/services/health_sync_service.dart b/lib/core/services/health_sync_service.dart
+index b8a2116..e8a0aaf 100644
+--- a/lib/core/services/health_sync_service.dart
++++ b/lib/core/services/health_sync_service.dart
+@@ -6,6 +6,7 @@ import 'package:pedometer/pedometer.dart';
+ import 'package:permission_handler/permission_handler.dart';
+ import 'package:shared_preferences/shared_preferences.dart';
+ import 'api_service.dart';
++import 'engagement/engagement_hooks.dart';
+ 
+ /// Structured daily summary model containing normalized health metrics
+ class HealthDailySummary {
+@@ -214,6 +215,9 @@ class HealthSyncService {
+       final prefs = await SharedPreferences.getInstance();
+       await prefs.setBool(_prefKeyConnected, isSuccess);
+       await prefs.setBool(_prefKeyPermissionDenied, !isSuccess);
++      if (isSuccess) {
++        unawaited(EngagementHooks.onHealthDeviceConnected());
++      }
+ 
+       return isSuccess;
+     } catch (e) {
+@@ -434,6 +438,14 @@ class HealthSyncService {
+           );
+           _lastSyncedSteps = summary.steps;
+           _lastSyncTime = DateTime.now();
++          unawaited(
++            EngagementHooks.onStepsSynced(
++              date: summary.date.toIso8601String().substring(0, 10),
++              steps: summary.steps,
++              recordedAt: summary.date,
++              syncedAt: _lastSyncTime,
++            ),
++          );
+           return true;
+         }
+       } catch (e) {
+diff --git a/lib/core/services/notification_action_coordinator.dart b/lib/core/services/notification_action_coordinator.dart
+index 09fbb47..bcbdb9e 100644
+--- a/lib/core/services/notification_action_coordinator.dart
++++ b/lib/core/services/notification_action_coordinator.dart
+@@ -18,8 +18,11 @@ import 'package:health_tribe_app/features/nutrition/presentation/screens/full_ca
+ import 'package:health_tribe_app/features/nutrition/presentation/screens/voice_logging_sheet.dart';
+ import 'package:health_tribe_app/features/nutrition/presentation/screens/search_meals_page.dart';
+ import 'package:health_tribe_app/features/stories/presentation/screens/create_story_page.dart';
++import 'package:health_tribe_app/features/customer_support/presentation/support_navigation.dart';
+ import 'package:health_tribe_app/notification/notification.dart';
+ import 'package:health_tribe_app/main.dart';
++import 'engagement/engagement_coordinator.dart';
++import 'engagement/host_external_notification_inventory.dart';
+ import 'meal_reminder_service.dart';
+ 
+ /// Central coordinator for notification action handling across:
+@@ -34,7 +37,8 @@ class NotificationActionCoordinator {
+   static const String actionOpenMealLogger = 'open_meal_logger';
+   static const String actionSkipReminder = 'skip_reminder';
+ 
+-  static const String _prefPendingActionKey = 'ht_notification_pending_action_v2';
++  static const String _prefPendingActionKey =
++      'ht_notification_pending_action_v2';
+ 
+   static Map<String, dynamic>? _pendingAction;
+   static String? _lastDispatchedKey;
+@@ -79,7 +83,9 @@ class NotificationActionCoordinator {
+         final age = DateTime.now().millisecondsSinceEpoch - enqueuedAt;
+         if (age >= 0 && age < const Duration(minutes: 15).inMilliseconds) {
+           final actionAccountId = parsed['accountId'] as String?;
+-          if (actionAccountId == null || _currentAccountId == null || actionAccountId == _currentAccountId) {
++          if (actionAccountId == null ||
++              _currentAccountId == null ||
++              actionAccountId == _currentAccountId) {
+             _pendingAction = parsed;
+             _attemptDispatch();
+           } else {
+@@ -99,7 +105,8 @@ class NotificationActionCoordinator {
+     _isAuthenticated = isAuthenticated;
+ 
+     // Account switch or logout: clear queued actions to prevent account cross-contamination
+-    if (!isAuthenticated || (_currentAccountId != null && _currentAccountId != accountId)) {
++    if (!isAuthenticated ||
++        (_currentAccountId != null && _currentAccountId != accountId)) {
+       clearQueuedActions();
+     }
+ 
+@@ -113,7 +120,11 @@ class NotificationActionCoordinator {
+   /// Clear all enqueued actions (e.g. on user logout)
+   static void clearQueuedActions() {
+     _pendingAction = null;
+-    unawaited(SharedPreferences.getInstance().then((p) => p.remove(_prefPendingActionKey)));
++    unawaited(
++      SharedPreferences.getInstance().then(
++        (p) => p.remove(_prefPendingActionKey),
++      ),
++    );
+   }
+ 
+   /// Inform coordinator that root navigation & shell are fully mounted
+@@ -137,8 +148,10 @@ class NotificationActionCoordinator {
+     }
+ 
+     final now = DateTime.now().millisecondsSinceEpoch;
+-    final dedupeKey = '$normalizedAction:${notificationId ?? ''}:${data?['mealType'] ?? ''}:${data?['date'] ?? ''}';
+-    if (dedupeKey == _lastDispatchedKey && (now - _lastDispatchedTimestamp) < 1200) {
++    final dedupeKey =
++        '$normalizedAction:${notificationId ?? ''}:${data?['mealType'] ?? ''}:${data?['date'] ?? ''}';
++    if (dedupeKey == _lastDispatchedKey &&
++        (now - _lastDispatchedTimestamp) < 1200) {
+       return; // Deduplicate rapid clicks
+     }
+ 
+@@ -151,9 +164,11 @@ class NotificationActionCoordinator {
+     };
+ 
+     // Persist pending action so cold starts survive process recycling
+-    unawaited(SharedPreferences.getInstance().then((prefs) {
+-      prefs.setString(_prefPendingActionKey, jsonEncode(_pendingAction));
+-    }));
++    unawaited(
++      SharedPreferences.getInstance().then((prefs) {
++        prefs.setString(_prefPendingActionKey, jsonEncode(_pendingAction));
++      }),
++    );
+ 
+     _attemptDispatch();
+   }
+@@ -171,19 +186,24 @@ class NotificationActionCoordinator {
+       } catch (_) {}
+     }
+ 
+-    // Determine target action
++    // Determine target action (recognize engagement notifications in [900000..999000])
++    final isEngagementRange =
++        notifId != null &&
++        notifId >= HostExternalNotificationInventory.engagementFirstId &&
++        notifId <= HostExternalNotificationInventory.engagementLastId;
++    final hasEngagementPayload =
++        data['route'] != null && data['key'] != null && data['account'] != null;
++
+     String targetAction = actionOpenMealLogger;
+-    if (actionId != null && actionId.isNotEmpty) {
++    if (isEngagementRange || hasEngagementPayload) {
++      targetAction = 'engagement_open';
++    } else if (actionId != null && actionId.isNotEmpty) {
+       targetAction = actionId;
+     } else if (data['action'] != null) {
+       targetAction = data['action'].toString();
+     }
+ 
+-    handleAction(
+-      actionId: targetAction,
+-      data: data,
+-      notificationId: notifId,
+-    );
++    handleAction(actionId: targetAction, data: data, notificationId: notifId);
+   }
+ 
+   /// Handle remote OneSignal push notification click
+@@ -194,25 +214,31 @@ class NotificationActionCoordinator {
+ 
+     final rawActionId = event.result.actionId;
+     final additionalData = event.notification.additionalData ?? {};
+-    final rawCategory = (event.notification.category ?? additionalData['category'] ?? '')
+-        .toString()
+-        .toLowerCase();
+-    final payloadAction = additionalData['action']?.toString() ??
++    final rawCategory =
++        (event.notification.category ?? additionalData['category'] ?? '')
++            .toString()
++            .toLowerCase();
++    final payloadAction =
++        additionalData['action']?.toString() ??
+         additionalData['action_id']?.toString();
+-    final rawType = (additionalData['notification_type'] ?? additionalData['type'] ?? '')
+-        .toString()
+-        .toUpperCase();
++    final rawType =
++        (additionalData['notification_type'] ?? additionalData['type'] ?? '')
++            .toString()
++            .toUpperCase();
+ 
+     // Check if this is a recognized meal notification
+-    final isExplicitMealAction = rawActionId == actionSnapMeal ||
++    final isExplicitMealAction =
++        rawActionId == actionSnapMeal ||
+         rawActionId == actionVoiceLog ||
+         rawActionId == actionSkipReminder;
+-    final isPayloadMealAction = payloadAction == actionSnapMeal ||
++    final isPayloadMealAction =
++        payloadAction == actionSnapMeal ||
+         payloadAction == actionVoiceLog ||
+         payloadAction == actionOpenMealLogger ||
+         payloadAction == actionSkipReminder;
+     final isMealCategory = rawCategory == 'meal_reminder_category';
+-    final isMealType = rawType.contains('MEAL') || rawType.contains('NUTRITION');
++    final isMealType =
++        rawType.contains('MEAL') || rawType.contains('NUTRITION');
+ 
+     if (isExplicitMealAction) {
+       handleAction(actionId: rawActionId!, data: additionalData);
+@@ -243,7 +269,10 @@ class NotificationActionCoordinator {
+   }
+ 
+   static Future<void> _attemptDispatch() async {
+-    if (!_isAppReady || !_isAuthenticated || _pendingAction == null || _isDispatching) {
++    if (!_isAppReady ||
++        !_isAuthenticated ||
++        _pendingAction == null ||
++        _isDispatching) {
+       return;
+     }
+ 
+@@ -269,21 +298,45 @@ class NotificationActionCoordinator {
+ 
+     // Account check: discard action if signed into a different account
+     final actionAccountId = actionPayload['accountId'] as String?;
+-    if (actionAccountId != null && _currentAccountId != null && actionAccountId != _currentAccountId) {
++    if (actionAccountId != null &&
++        _currentAccountId != null &&
++        actionAccountId != _currentAccountId) {
+       clearQueuedActions();
+       _isDispatching = false;
+       return;
+     }
+ 
+     try {
+-      if (actionId == actionSnapMeal || actionId == 'camera' || actionId == 'snap') {
++      if (actionId == actionSnapMeal ||
++          actionId == 'camera' ||
++          actionId == 'snap') {
+         dispatched = await _handleCameraAction(nav);
+-      } else if (actionId == actionVoiceLog || actionId == 'voice' || actionId == 'speak') {
++      } else if (actionId == actionVoiceLog ||
++          actionId == 'voice' ||
++          actionId == 'speak') {
+         dispatched = await _handleVoiceAction(nav);
+-      } else if (actionId == actionOpenMealLogger || actionId == 'log_meal' || actionId == 'meal_logger') {
++      } else if (actionId == actionOpenMealLogger ||
++          actionId == 'log_meal' ||
++          actionId == 'meal_logger') {
+         dispatched = await _handleMealLoggerAction(nav, data);
+-      } else if (actionId == 'open_challenge' || actionId == 'challenge' || actionId == 'challenges') {
++      } else if (actionId == 'open_challenge' ||
++          actionId == 'challenge' ||
++          actionId == 'challenges') {
+         dispatched = await _handleChallengeAction(nav, data);
++      } else if (actionId == 'engagement_open') {
++        final key = data['key']?.toString() ?? '';
++        final routeName = data['route']?.toString() ?? '';
++        final payloadAccount =
++            data['account']?.toString() ?? _currentAccountId ?? '';
++        final entityId = data['entityId']?.toString();
++        final challengeId = data['challengeId']?.toString();
++        dispatched = await EngagementCoordinator.instance.handleNotificationTap(
++          accountId: payloadAccount,
++          key: key,
++          routeName: routeName,
++          entityId: entityId,
++          challengeId: challengeId,
++        );
+       } else if (actionId == 'notification_center') {
+         final filter = data['filter']?.toString();
+         nav.push(
+@@ -292,15 +345,33 @@ class NotificationActionCoordinator {
+           ),
+         );
+         dispatched = true;
++      } else if (actionId == 'open_support_ticket' ||
++          actionId == 'open_support_callback' ||
++          actionId == 'support_deep_link') {
++        final container = ProviderScope.containerOf(nav.context, listen: false);
++        await CustomerSupportNavigator.openFromContainer(
++          nav,
++          container,
++          surface: actionId == 'support_deep_link'
++              ? SupportEntrySurface.deepLinkToken
++              : SupportEntrySurface.notificationAction,
++          ticketId: data['ticket_id']?.toString(),
++          callbackId: data['callback_id']?.toString(),
++          deepLinkToken: data['token']?.toString(),
++        );
++        dispatched = true;
+       }
+     } catch (e) {
+-      debugPrint('[NotificationActionCoordinator] Error dispatching action: $e');
++      debugPrint(
++        '[NotificationActionCoordinator] Error dispatching action: $e',
++      );
+     } finally {
+       _isDispatching = false;
+     }
+ 
+     // Immediately clear queued action so it can never replay on a later app launch
+-    _lastDispatchedKey = '$actionId:${notifId ?? ''}:${data['mealType'] ?? ''}:${data['date'] ?? ''}';
++    _lastDispatchedKey =
++        '$actionId:${notifId ?? ''}:${data['mealType'] ?? ''}:${data['date'] ?? ''}';
+     _lastDispatchedTimestamp = DateTime.now().millisecondsSinceEpoch;
+     clearQueuedActions();
+   }
+@@ -346,7 +417,8 @@ class NotificationActionCoordinator {
+     nav.push(
+       MaterialPageRoute(
+         fullscreenDialog: true,
+-        builder: (_) => const VoiceLoggingSheet(captureMode: CaptureMode.nutrition),
++        builder: (_) =>
++            const VoiceLoggingSheet(captureMode: CaptureMode.nutrition),
+       ),
+     );
+     return true;
+@@ -436,7 +508,10 @@ class NotificationActionCoordinator {
+     return true;
+   }
+ 
+-  static void _handleSkipReminder(Map<String, dynamic>? data, {int? notificationId}) {
++  static void _handleSkipReminder(
++    Map<String, dynamic>? data, {
++    int? notificationId,
++  }) {
+     try {
+       if (notificationId != null) {
+         FlutterLocalNotificationsPlugin().cancel(id: notificationId);
+@@ -450,7 +525,9 @@ class NotificationActionCoordinator {
+             (m) => m.name.toLowerCase() == rawMealType.toLowerCase(),
+             orElse: () => NutritionMealType.breakfast,
+           );
+-          unawaited(MealReminderService.instance.markMealSkipped(date, mealType));
++          unawaited(
++            MealReminderService.instance.markMealSkipped(date, mealType),
++          );
+         }
+       }
+     } catch (e) {
+@@ -495,7 +572,9 @@ class NotificationActionCoordinator {
+             style: ElevatedButton.styleFrom(
+               backgroundColor: const Color(0xFF14AE5C),
+               foregroundColor: Colors.white,
+-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
++              shape: RoundedRectangleBorder(
++                borderRadius: BorderRadius.circular(12),
++              ),
+             ),
+             onPressed: () {
+               Navigator.of(ctx).pop();
+diff --git a/lib/core/services/nutrition_service.dart b/lib/core/services/nutrition_service.dart
+index 65c26b5..22f60f8 100644
+--- a/lib/core/services/nutrition_service.dart
++++ b/lib/core/services/nutrition_service.dart
+@@ -15,6 +15,7 @@ import 'package:health_tribe_app/core/models/nutrition_model.dart';
+ import 'package:health_tribe_app/core/models/user_profile_extended_model.dart';
+ import 'package:health_tribe_app/core/network/dio_client.dart';
+ import 'package:health_tribe_app/core/services/api_service.dart';
++import 'package:health_tribe_app/core/services/engagement/engagement_hooks.dart';
+ import 'package:health_tribe_app/core/database/nutrition_local_store.dart';
+ import 'package:health_tribe_app/core/services/nutrition_widget_service.dart';
+ import 'package:health_tribe_app/core/services/onboarding_service.dart';
+@@ -1288,6 +1289,12 @@ class NutritionService {
+       );
+     });
+     unawaited(OfficialChallengesService.instance.refreshActiveProgresses());
++    unawaited(
++      EngagementHooks.onMealSaved(
++        date: date,
++        entityId: inferenceId ?? '${mealType.apiValue}_${foodItem.name}',
++      ),
++    );
+   }
+ 
+   static Future<List<String>> saveMealBatch({
+@@ -1340,6 +1347,13 @@ class NutritionService {
+             .timeout(const Duration(seconds: 4));
+       } catch (_) {}
+     }
++    unawaited(
++      EngagementHooks.onMealSaved(
++        date: date,
++        entityId: saveGroupId,
++        accountId: effectiveAccountId,
++      ),
++    );
+ 
+     return entryIds;
+   }
+diff --git a/lib/core/services/onboarding_service.dart b/lib/core/services/onboarding_service.dart
+index 5a0e58c..f0348c4 100644
+--- a/lib/core/services/onboarding_service.dart
++++ b/lib/core/services/onboarding_service.dart
+@@ -1,8 +1,10 @@
++import 'dart:async';
+ import 'dart:convert';
+ import 'package:flutter/foundation.dart';
+ import 'package:shared_preferences/shared_preferences.dart';
+ import 'package:health_tribe_app/core/models/tribe_match_model.dart';
+ import 'package:health_tribe_app/core/services/api_service.dart';
++import 'package:health_tribe_app/core/services/engagement/engagement_hooks.dart';
+ import 'package:health_tribe_app/core/services/tribe_service.dart';
+ import 'package:health_tribe_app/features/auth/domain/onboarding_routing_snapshot.dart';
+ 
+@@ -85,6 +87,11 @@ class OnboardingService {
+         await OnboardingSnapshotStore.instance.clearForAccount(
+           await ApiService.userId,
+         );
++        unawaited(
++          EngagementHooks.onOnboardingProgress(
++            completed: parsed.progress?.completed ?? false,
++          ),
++        );
+       }
+       return parsed;
+     } catch (e) {
+@@ -102,6 +109,7 @@ class OnboardingService {
+         await OnboardingSnapshotStore.instance.clearForAccount(
+           await ApiService.userId,
+         );
++        unawaited(EngagementHooks.onOnboardingProgress(completed: true));
+       }
+       return parsed;
+     } catch (e) {
+diff --git a/lib/core/services/reminder_preferences_service.dart b/lib/core/services/reminder_preferences_service.dart
+index 7b4f9f5..f4597c5 100644
+--- a/lib/core/services/reminder_preferences_service.dart
++++ b/lib/core/services/reminder_preferences_service.dart
+@@ -1,5 +1,6 @@
+ import 'dart:async';
+ import 'challenge_reminder_service.dart';
++import 'engagement/engagement_coordinator.dart';
+ import 'meal_reminder_service.dart';
+ import 'dart:convert';
+ import 'package:flutter/foundation.dart';
+@@ -63,6 +64,7 @@ class ReminderPreferencesService {
+     await _saveLocally(preferences);
+     unawaited(MealReminderService.instance.replenishRollingWindow());
+     unawaited(ChallengeReminderService.instance.resyncWithLatestTargets());
++    unawaited(EngagementCoordinator.instance.syncPreferences(preferences));
+ 
+     if (_syncWithBackend) {
+       try {
+diff --git a/lib/core/services/workout_session_service.dart b/lib/core/services/workout_session_service.dart
+index 6f6f32c..99bc118 100644
+--- a/lib/core/services/workout_session_service.dart
++++ b/lib/core/services/workout_session_service.dart
+@@ -1,5 +1,7 @@
++import 'dart:async';
+ import 'package:health_tribe_app/core/models/workout_session_model.dart';
+ import 'package:health_tribe_app/core/services/api_service.dart';
++import 'package:health_tribe_app/core/services/engagement/engagement_hooks.dart';
+ 
+ /// Wraps the `/api/workout/*` (Workout Sessions) API documented in
+ /// `API.md` § Workout Sessions API.
+@@ -152,7 +154,9 @@ class WorkoutSessionService {
+       throw Exception('Invalid response from complete session.');
+     }
+ 
+-    return WorkoutSession.fromJson(payload);
++    final session = WorkoutSession.fromJson(payload);
++    unawaited(EngagementHooks.onWorkoutCompleted(sessionId: session.id));
++    return session;
+   }
+ 
+   /// Sync session metrics into a linked challenge.
+diff --git a/lib/features/auth/domain/auth_controller.dart b/lib/features/auth/domain/auth_controller.dart
+index 6257e1c..3d9cd72 100644
+--- a/lib/features/auth/domain/auth_controller.dart
++++ b/lib/features/auth/domain/auth_controller.dart
+@@ -1,4 +1,5 @@
+ import 'package:health_tribe_app/core/services/meal_reminder_service.dart';
++import 'package:health_tribe_app/core/services/engagement/engagement_coordinator.dart';
+ import 'package:health_tribe_app/core/services/notification_action_coordinator.dart';
+ import 'package:health_tribe_app/core/services/push_notification_service.dart';
+ import 'package:health_tribe_app/core/services/widget_navigation_coordinator.dart';
+@@ -238,6 +239,7 @@ class AuthController extends Notifier<AuthState> with WidgetsBindingObserver {
+     ref.read(discoveryProvider.notifier).reset();
+     WidgetNavigationCoordinator.setAuthState(isAuthenticated: false);
+     NotificationActionCoordinator.setAuthState(isAuthenticated: false);
++    unawaited(EngagementCoordinator.instance.onLoggedOut(previousAccountId: t?.userId));
+     unawaited(PushNotificationService.resetRegistrationCache());
+     unawaited(MealReminderService.instance.cancelAllLocalReminders());
+ 
+@@ -269,6 +271,7 @@ class AuthController extends Notifier<AuthState> with WidgetsBindingObserver {
+     ref.read(discoveryProvider.notifier).reset();
+     WidgetNavigationCoordinator.setAuthState(isAuthenticated: false);
+     NotificationActionCoordinator.setAuthState(isAuthenticated: false);
++    unawaited(EngagementCoordinator.instance.onLoggedOut(previousAccountId: t?.userId));
+     unawaited(PushNotificationService.resetRegistrationCache());
+     unawaited(MealReminderService.instance.cancelAllLocalReminders());
+ 
+@@ -294,6 +297,7 @@ class AuthController extends Notifier<AuthState> with WidgetsBindingObserver {
+ 
+       WidgetNavigationCoordinator.setAuthState(isAuthenticated: true);
+       NotificationActionCoordinator.setAuthState(isAuthenticated: true, accountId: t.userId);
++      unawaited(EngagementCoordinator.instance.onAuthenticated(t.userId));
+       ref.read(challengesCoordinatorProvider).setAuthState(isAuthenticated: true, accountId: t.userId);
+       ref.read(officialChallengesProvider.notifier).setAuthState(isAuthenticated: true, accountId: t.userId);
+       ref.read(discoverChallengesProvider.notifier).setAuthState(isAuthenticated: true, accountId: t.userId);
+diff --git a/lib/features/auth/presentation/account_lifecycle_gate.dart b/lib/features/auth/presentation/account_lifecycle_gate.dart
+index 7c0f350..63277c1 100644
+--- a/lib/features/auth/presentation/account_lifecycle_gate.dart
++++ b/lib/features/auth/presentation/account_lifecycle_gate.dart
+@@ -1,7 +1,11 @@
++import 'dart:async';
++
+ import 'package:flutter/material.dart';
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ import 'package:health_tribe_app/core/network/api_client.dart';
+ import 'package:health_tribe_app/core/network/account_deletion_signal.dart';
++import 'package:health_tribe_app/core/network/dio_client.dart';
++import 'package:health_tribe_app/core/services/engagement/engagement_coordinator.dart';
+ import '../domain/auth_controller.dart';
+ 
+ /// Fail closed: no app content until the backend confirms an active account.
+@@ -109,6 +113,14 @@ class _AccountLifecycleGateState extends ConsumerState<AccountLifecycleGate>
+         }
+         final data = snapshot.data;
+         final status = data?['status']?.toString();
++        if (status != null) {
++          unawaited(
++            EngagementCoordinator.instance.onAccountLifecycleStatus(
++              accountId: DioClient.instance.activeAccountId,
++              status: status,
++            ),
++          );
++        }
+         if (snapshot.hasError || status == null) {
+           return _restriction(
+             'Account status unavailable',
+diff --git a/lib/features/challenges/providers/running_sync_coordinator.dart b/lib/features/challenges/providers/running_sync_coordinator.dart
+index a63da2b..cd0f562 100644
+--- a/lib/features/challenges/providers/running_sync_coordinator.dart
++++ b/lib/features/challenges/providers/running_sync_coordinator.dart
+@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ 
+ import '../../../core/network/api_client.dart';
+ import '../../../core/network/connectivity_monitor.dart';
++import '../../../core/services/engagement/engagement_hooks.dart';
+ import '../services/run_challenge_store.dart';
+ import '../services/running_repository.dart';
+ 
+@@ -326,6 +327,9 @@ class RunningSyncCoordinator extends ChangeNotifier {
+     if (_disposed || epoch != _sessionEpoch || _accountId != account) {
+       return _status;
+     }
++    if (result.syncedCount > 0) {
++      unawaited(EngagementHooks.onRunsSynced(syncedCount: result.syncedCount));
++    }
+ 
+     final nextPhase = _resolvePhase(result);
+     _status = RunningSyncStatus(
+diff --git a/lib/features/challenges/services/official_challenges_service.dart b/lib/features/challenges/services/official_challenges_service.dart
+index 0118784..722dbbd 100644
+--- a/lib/features/challenges/services/official_challenges_service.dart
++++ b/lib/features/challenges/services/official_challenges_service.dart
+@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
+ import 'package:flutter/foundation.dart';
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ import 'package:health_tribe_app/core/network/dio_client.dart';
++import 'package:health_tribe_app/core/services/engagement/engagement_hooks.dart';
+ import 'package:health_tribe_app/core/services/hive_service.dart';
+ import 'package:health_tribe_app/features/challenges/domain/models/official_challenge_models.dart';
+ import 'package:health_tribe_app/features/challenges/domain/models/official_challenge_overview.dart';
+@@ -446,6 +447,12 @@ class OfficialChallengesService {
+           );
+           if (_isSameSession(capturedEpoch, capturedAccountId)) {
+             _enrollmentsCache = null;
++            unawaited(
++              EngagementHooks.onChallengeJoined(
++                challengeId: cleanId,
++                accountId: capturedAccountId,
++              ),
++            );
+           }
+         }
+ 
+@@ -661,6 +668,16 @@ class OfficialChallengesService {
+             : normalizeJsonMap(response.data as Map);
+         final progress = OfficialChallengeProgress.fromJson(data);
+         _progressCache[cleanId] = progress;
++        unawaited(
++          EngagementHooks.onChallengeProgressUpdated(
++            challengeId: cleanId,
++            status: progress.status,
++            currentDay: progress.currentDay,
++            durationDays: progress.durationDays,
++            completedDays: progress.completedDays,
++            accountId: capturedAccountId,
++          ),
++        );
+         return progress;
+       }
+     } on DioException catch (e) {
+diff --git a/lib/features/commerce/providers/commerce_controller.dart b/lib/features/commerce/providers/commerce_controller.dart
+index d0a6d1b..e4c84d0 100644
+--- a/lib/features/commerce/providers/commerce_controller.dart
++++ b/lib/features/commerce/providers/commerce_controller.dart
+@@ -1,6 +1,8 @@
+ import 'dart:async';
+ 
+ import 'package:flutter/material.dart';
++import 'package:healthtribe_engagement/healthtribe_engagement.dart';
++import 'package:health_tribe_app/core/services/engagement/engagement_hooks.dart';
+ import 'package:health_tribe_app/features/offers/data/models/offer_product_model.dart';
+ 
+ import '../data/models/cart_quote.dart';
+@@ -88,6 +90,17 @@ class CommerceController extends ChangeNotifier {
+     try {
+       _quote = await repository.cart();
+       _priceChangedRequiresConfirm = false;
++      if (_quote != null) {
++        unawaited(
++          EngagementHooks.onCommerceObserved(
++            quote: _quote!,
++            userInteraction: false, // Background refresh must not reset abandonment timer.
++            checkoutLookupSucceeded: true,
++            session: _session,
++            eventType: EventType.cartUpdated,
++          ),
++        );
++      }
+     } on CommerceError catch (error) {
+       if (error.statusCode == 401 || error.statusCode == 403) {
+         _quote = _emptyQuote();
+@@ -175,6 +188,19 @@ class CommerceController extends ChangeNotifier {
+                 )
+               : CartAction('set_quantity', id: current.id, quantity: quantity),
+         );
++        if (_quote != null) {
++          unawaited(
++            EngagementHooks.onCommerceObserved(
++              quote: _quote!,
++              userInteraction: true,
++              checkoutLookupSucceeded: true,
++              session: _session,
++              eventType: _quote!.itemCount == 0
++                  ? EventType.cartEmptied
++                  : EventType.cartUpdated,
++            ),
++          );
++        }
+       });
+       return;
+     }
+@@ -190,7 +216,22 @@ class CommerceController extends ChangeNotifier {
+     _pendingCheckoutSignature = null;
+     _priceChangedRequiresConfirm = false;
+     await _run(
+-      () async => _quote = await repository.updateCart(current.id, action),
++      () async {
++        _quote = await repository.updateCart(current.id, action);
++        if (_quote != null) {
++          unawaited(
++            EngagementHooks.onCommerceObserved(
++              quote: _quote!,
++              userInteraction: true,
++              checkoutLookupSucceeded: true,
++              session: _session,
++              eventType: _quote!.itemCount == 0
++                  ? EventType.cartEmptied
++                  : EventType.cartUpdated,
++            ),
++          );
++        }
++      },
+     );
+   }
+ 
+@@ -224,6 +265,15 @@ class CommerceController extends ChangeNotifier {
+           idempotencyKey: _pendingCheckoutKey,
+         );
+         _session = created;
++        unawaited(
++          EngagementHooks.onCommerceObserved(
++            quote: current,
++            userInteraction: false,
++            checkoutLookupSucceeded: true,
++            session: _session,
++            eventType: EventType.checkoutStarted,
++          ),
++        );
+       } on ActiveCheckoutConflict catch (conflict) {
+         _session = conflict.session;
+         created = conflict.session;
+@@ -319,6 +369,18 @@ class CommerceController extends ChangeNotifier {
+               _pendingCheckoutKey = null;
+               _pendingCheckoutSignature = null;
+               _quote = await repository.cart();
++              if (_quote != null) {
++                unawaited(
++                  EngagementHooks.onCommerceObserved(
++                    quote: _quote!,
++                    userInteraction: false,
++                    checkoutLookupSucceeded: true,
++                    session: _session,
++                    orderConfirmed: true,
++                    eventType: EventType.orderConfirmed,
++                  ),
++                );
++              }
+               return verified.order;
+             }
+             if (verified.paymentPending) {
+@@ -364,6 +426,18 @@ class CommerceController extends ChangeNotifier {
+           _pendingCheckoutSignature = null;
+           _quote = await repository.cart();
+           _error = outcome.errorMessage ?? 'Payment failed. Your holds were released.';
++          if (_quote != null) {
++            unawaited(
++              EngagementHooks.onCommerceObserved(
++                quote: _quote!,
++                userInteraction: false,
++                checkoutLookupSucceeded: true,
++                session: _session,
++                verifiedFailed: true,
++                eventType: EventType.paymentFailed,
++              ),
++            );
++          }
+           break;
+ 
+         case RazorpayOutcomeKind.cancelled:
+@@ -398,6 +472,17 @@ class CommerceController extends ChangeNotifier {
+           }
+           _error = outcome.errorMessage ??
+               'Payment status is pending. Tap refresh to check confirmation.';
++          if (_quote != null) {
++            unawaited(
++              EngagementHooks.onCommerceObserved(
++                quote: _quote!,
++                userInteraction: false,
++                checkoutLookupSucceeded: true,
++                session: _session,
++                eventType: EventType.paymentPending,
++              ),
++            );
++          }
+           break;
+       }
+       return null;
+diff --git a/lib/features/rewards/services/tribe_rewards_service.dart b/lib/features/rewards/services/tribe_rewards_service.dart
+index 78481c6..f2cf168 100644
+--- a/lib/features/rewards/services/tribe_rewards_service.dart
++++ b/lib/features/rewards/services/tribe_rewards_service.dart
+@@ -1,9 +1,11 @@
++import 'dart:async';
+ import 'dart:convert';
+ import 'package:flutter/foundation.dart';
+ import 'package:dio/dio.dart';
+ import 'package:hive/hive.dart';
+ import 'package:health_tribe_app/core/constants/api_endpoints.dart';
+ import 'package:health_tribe_app/core/network/dio_client.dart';
++import 'package:health_tribe_app/core/services/engagement/engagement_hooks.dart';
+ import 'package:health_tribe_app/core/services/hive_service.dart';
+ import 'package:health_tribe_app/core/storage/token_vault.dart';
+ import 'package:health_tribe_app/features/rewards/models/tribe_rewards_model.dart';
+@@ -235,6 +237,12 @@ class TribeRewardsService {
+ 
+         _cachedSummary = updatedSummary;
+         await _saveToHive(updatedSummary);
++        unawaited(
++          EngagementHooks.onRewardClaimed(
++            rewardId: txId,
++            activityType: activityType,
++          ),
++        );
+         return updatedSummary;
+       }
+     } on DioException catch (e) {
+diff --git a/lib/features/rewards/services/wallet_conversion_service.dart b/lib/features/rewards/services/wallet_conversion_service.dart
+index dc890c0..1a8dc79 100644
+--- a/lib/features/rewards/services/wallet_conversion_service.dart
++++ b/lib/features/rewards/services/wallet_conversion_service.dart
+@@ -1,7 +1,9 @@
++import 'dart:async';
+ import 'dart:convert';
+ 
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ import 'package:health_tribe_app/core/network/api_client.dart';
++import 'package:health_tribe_app/core/services/engagement/engagement_hooks.dart';
+ import 'package:health_tribe_app/core/utils/request_id.dart';
+ import 'package:health_tribe_app/features/rewards/models/wallet_conversion.dart';
+ import 'package:health_tribe_app/features/rewards/providers/wallet_provider.dart';
+@@ -81,6 +83,7 @@ class WalletConversionService {
+         );
+         final result = WalletConversionReceipt.fromJson(json, request);
+         await prefs.remove(_key(account));
++        unawaited(EngagementHooks.onWalletUpdated());
+         return result;
+       } on ApiException catch (error) {
+         if (isExecutionRejection(error.status)) {
+diff --git a/lib/main.dart b/lib/main.dart
+index 00603c7..137c017 100644
+--- a/lib/main.dart
++++ b/lib/main.dart
+@@ -14,6 +14,7 @@ import 'package:health_tribe_app/splash_screen.dart';
+ 
+ import 'package:health_tribe_app/core/services/deep_link_service.dart';
+ import 'package:health_tribe_app/core/services/meal_reminder_service.dart';
++import 'package:health_tribe_app/core/services/engagement/engagement_coordinator.dart';
+ import 'package:health_tribe_app/core/services/nutrition_widget_service.dart';
+ import 'package:health_tribe_app/core/services/widget_navigation_coordinator.dart';
+ import 'package:health_tribe_app/core/services/notification_action_coordinator.dart';
+@@ -116,6 +117,8 @@ Future<void> main() async {
+   unawaited(MealReminderService.instance.initialize().then((_) {
+     MealReminderService.instance.replenishRollingWindow();
+   }));
++  // Non-blocking startup init for gated engagement module (disabled by default)
++  unawaited(EngagementCoordinator.instance.initializeAsync());
+ 
+   PerfProbe.markOnce('run_app');
+   WidgetsBinding.instance.addPostFrameCallback((_) {
+@@ -169,6 +172,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
+ 
+   @override
+   void didChangeAppLifecycleState(AppLifecycleState state) {
++    unawaited(EngagementCoordinator.instance.onAppLifecycleChanged(state));
+     if (state == AppLifecycleState.resumed) {
+       unawaited(MealReminderService.instance.replenishRollingWindow(force: false));
+       if (mounted) {
+diff --git a/pubspec.lock b/pubspec.lock
+index 2f0598f..34929c0 100644
+--- a/pubspec.lock
++++ b/pubspec.lock
+@@ -309,10 +309,10 @@ packages:
+     dependency: transitive
+     description:
+       name: code_assets
+-      sha256: "1ef22a0be3af9370bd9481ac76db114db92bfe75d5ca2b2d7bc911764478a4d9"
++      sha256: bf394f466ba9205f1812a0433b392d6af280f155f56651eda7c18cc32ed493b8
+       url: "https://pub.dev"
+     source: hosted
+-    version: "2.2.0"
++    version: "1.2.1"
+   code_builder:
+     dependency: transitive
+     description:
+@@ -976,6 +976,20 @@ packages:
+       url: "https://pub.dev"
+     source: hosted
+     version: "13.3.1"
++  healthtribe_engagement:
++    dependency: "direct main"
++    description:
++      path: "packages/healthtribe_engagement"
++      relative: true
++    source: path
++    version: "0.4.2"
++  healthtribe_engagement_flutter:
++    dependency: "direct main"
++    description:
++      path: "packages/healthtribe_engagement/flutter_bridge"
++      relative: true
++    source: path
++    version: "0.4.2"
+   hive:
+     dependency: "direct main"
+     description:
+@@ -1004,10 +1018,10 @@ packages:
+     dependency: transitive
+     description:
+       name: hooks
+-      sha256: eaac480a35ec0814146c2c48d96aaa829e0e44a7662c88ae84c9edf4bc35651f
++      sha256: "9a62a50b50b769a737bc0a8ff381f333529df3ab746b2f6b02e83760231455ba"
+       url: "https://pub.dev"
+     source: hosted
+-    version: "2.2.0"
++    version: "2.0.2"
+   html:
+     dependency: transitive
+     description:
+@@ -1276,10 +1290,10 @@ packages:
+     dependency: transitive
+     description:
+       name: matcher
+-      sha256: "31bd099b47c10cd1aeb55146a2d46ce0277630ecef3f7dae54ad7873f36696cd"
++      sha256: dc0b7dc7651697ea4ff3e69ef44b0407ea32c487a39fff6a4004fa585e901861
+       url: "https://pub.dev"
+     source: hosted
+-    version: "0.12.20"
++    version: "0.12.19"
+   material_color_utilities:
+     dependency: transitive
+     description:
+@@ -1292,10 +1306,10 @@ packages:
+     dependency: transitive
+     description:
+       name: meta
+-      sha256: "307249ce4ff29d58a18e97f6345f539382eb9c9c29ecda628900f31de0443dd9"
++      sha256: "1741988757a65eb6b36abe716829688cf01910bbf91c34354ff7ec1c3de2b349"
+       url: "https://pub.dev"
+     source: hosted
+-    version: "1.19.0"
++    version: "1.18.0"
+   mime:
+     dependency: transitive
+     description:
+@@ -1316,10 +1330,10 @@ packages:
+     dependency: transitive
+     description:
+       name: native_toolchain_c
+-      sha256: "120b6fc66acd8a5ddeaeb1e59b78836bb3ec9919bd9d9dfb1e2401985710c2c0"
++      sha256: f9c168717100ae6d9fee9ffb0be379bf1f8b26b0f6bcbd4fdddcd931993a6a72
+       url: "https://pub.dev"
+     source: hosted
+-    version: "0.19.6"
++    version: "0.19.2"
+   nested:
+     dependency: transitive
+     description:
+@@ -1560,14 +1574,6 @@ packages:
+       url: "https://pub.dev"
+     source: hosted
+     version: "6.5.0"
+-  process:
+-    dependency: transitive
+-    description:
+-      name: process
+-      sha256: "4242ba3508d37e01808bdf71ad1d5bb93a8d671bf2e7450e6b1b353fb0808891"
+-      url: "https://pub.dev"
+-    source: hosted
+-    version: "5.0.6"
+   provider:
+     dependency: transitive
+     description:
+@@ -1588,10 +1594,10 @@ packages:
+     dependency: transitive
+     description:
+       name: record_use
+-      sha256: "1cb8564af8d43b464294411db9217f5ec04891c6f22ee2c32d73ae05e88a6bd2"
++      sha256: "2551bd8eecfe95d14ae75f6021ad0248be5c27f138c2ec12fcb52b500b3ba1ed"
+       url: "https://pub.dev"
+     source: hosted
+-    version: "1.1.1"
++    version: "0.6.0"
+   riverpod:
+     dependency: transitive
+     description:
+@@ -1809,10 +1815,10 @@ packages:
+     dependency: transitive
+     description:
+       name: sqlite3
+-      sha256: "1ae2e821614e7b69628ecb64273e8bc5401b14ab166ee7ea0035c35bb136cbd7"
++      sha256: "4c7fe79840389aaeaf05fd093f795b631b5a98e2bd28d54e555c100f4a9c7a1c"
+       url: "https://pub.dev"
+     source: hosted
+-    version: "3.9.2"
++    version: "3.5.2"
+   stack_trace:
+     dependency: transitive
+     description:
+@@ -1873,10 +1879,10 @@ packages:
+     dependency: transitive
+     description:
+       name: test_api
+-      sha256: "2a122cbe059f8b610d3a5415f42e255b6c17b1f21eee1d960f31080237fb4f11"
++      sha256: "949a932224383300f01be9221c39180316445ecb8e7547f70a41a35bf421fb9e"
+       url: "https://pub.dev"
+     source: hosted
+-    version: "0.7.12"
++    version: "0.7.11"
+   timezone:
+     dependency: "direct main"
+     description:
+@@ -2009,10 +2015,10 @@ packages:
+     dependency: transitive
+     description:
+       name: vector_math
+-      sha256: fa49e1674cb84acb900141714e6c6e1f9ae099827c24d141430ff6819db4e1bc
++      sha256: d530bd74fea330e6e364cda7a85019c434070188383e1cd8d9777ee586914c5b
+       url: "https://pub.dev"
+     source: hosted
+-    version: "2.4.4"
++    version: "2.2.0"
+   version:
+     dependency: transitive
+     description:
+diff --git a/pubspec.yaml b/pubspec.yaml
+index 2c075ec..841813d 100644
+--- a/pubspec.yaml
++++ b/pubspec.yaml
+@@ -98,6 +98,10 @@ dependencies:
+   timezone: ^0.11.2
+   zo_collection_animation: ^0.0.1
+   video_trimmer: 6.0.0
++  healthtribe_engagement:
++    path: packages/healthtribe_engagement
++  healthtribe_engagement_flutter:
++    path: packages/healthtribe_engagement/flutter_bridge
+ dev_dependencies:
+   flutter_test:
+     sdk: flutter

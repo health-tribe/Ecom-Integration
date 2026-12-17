@@ -70,13 +70,34 @@ class CommerceController extends ChangeNotifier {
   Future<void> initialize() async =>
       Future.wait([loadCatalog(), refreshCart()]);
 
-  Future<void> loadCatalog() async {
+  String? _catalogQuery;
+  String? _catalogBrandId;
+  String? _catalogCategoryId;
+  String? get catalogQuery => _catalogQuery;
+  String? get catalogBrandId => _catalogBrandId;
+  String? get catalogCategoryId => _catalogCategoryId;
+
+  Future<void> loadCatalog({
+    String? query,
+    String? brandId,
+    String? categoryId,
+  }) async {
     if (_disposed || _catalogBusy) return;
     _catalogBusy = true;
     _catalogError = null;
+    _catalogQuery = query?.trim().isEmpty == true ? null : query?.trim();
+    _catalogBrandId = brandId?.trim().isEmpty == true ? null : brandId?.trim();
+    _catalogCategoryId =
+        categoryId?.trim().isEmpty == true ? null : categoryId?.trim();
     notifyListeners();
     try {
-      _products = List.unmodifiable(await repository.catalog());
+      _products = List.unmodifiable(
+        await repository.catalog(
+          query: _catalogQuery,
+          brandId: _catalogBrandId,
+          categoryId: _catalogCategoryId,
+        ),
+      );
     } catch (error) {
       _catalogError = messageFor(error, 'Couldn’t load the shop.');
     } finally {

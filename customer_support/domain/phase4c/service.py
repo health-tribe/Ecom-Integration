@@ -22,10 +22,13 @@ from customer_support.domain.enums import (
     DomainCategory,
     EntityType,
     MessageVisibility,
+    PrincipalType,
     Priority,
+    RelationshipType,
     Severity,
     SourceChannel,
     SupportRole,
+    TicketStatus,
 )
 from customer_support.domain.errors import (
     AuthorizationDeniedError,
@@ -45,12 +48,14 @@ from customer_support.domain.models import (
     validate_non_empty_text,
     validate_safe_id,
 )
+from customer_support.domain.phase1b_models import TicketRelationship
 from customer_support.domain.phase4c_models import (
     ALLOWLISTED_CHAT_HANDLERS,
     ChatFlowDefinition,
     ChatIntentRule,
     ChatMessage,
     ChatSession,
+    has_deterministic_safety_signal,
     match_deterministic_intent,
     normalize_chat_utterance,
     validate_flow_graph,
@@ -130,19 +135,54 @@ def _future_iso(now_iso: str, seconds: int) -> str:
     return (_parse_iso(now_iso) + timedelta(seconds=seconds)).isoformat()
 
 
-def _sanitize_ml_kit_candidates(raw_candidates: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
-    """Treat optional on-device ML Kit output strictly as untrusted hint tokens."""
+_SUPPORTED_ML_LANGUAGES: FrozenSet[str] = frozenset(
+    {"en", "hi", "hinglish", "en-in", "hi-in", "hi-latn"}
+)
+_PERMITTED_ML_TOKEN_RE = re.compile(r"^(?=.*[A-Za-z])[A-Za-z0-9][A-Za-z0-9_-]{1,79}$")
+_SENSITIVE_ML_TOKEN_RE = re.compile(
+    r"^(?:otp|pin|pwd|pass|password|passwd|cvv|cvc|secret|bearer|upi|qr|pan|aadhaar)(?:[-_0-9].*)?$",
+    re.IGNORECASE,
+)
+_FORBIDDEN_ML_URI_RE = re.compile(
+    r"(?:://|www\.|mailto:|tel:|data:|javascript:|\?pa=|&am=|@)",
+    re.IGNORECASE,
+)
+
+
+def _sanitize_ml_kit_candidates(raw_candidates: Any) -> Optional[Dict[str, Any]]:
+    """Strictly validate optional on-device ML Kit hints (JSON array tokens, identifier format, zero secrets)."""
     if not raw_candidates or not isinstance(raw_candidates, dict):
         return None
-    tokens = [
-        t.strip()[:80]
-        for t in (raw_candidates.get("candidate_tokens") or [])[:12]
-        if isinstance(t, str) and t.strip()
-    ]
+    raw_tokens = raw_candidates.get("candidate_tokens")
+    tokens: List[str] = []
+    seen = set()
+    if isinstance(raw_tokens, list):
+        for item in raw_tokens[:24]:
+            if len(tokens) >= 12:
+                break
+            if not isinstance(item, str) or isinstance(item, bool):
+                continue
+            tok = item.strip()
+            if not tok or len(tok) > 80:
+                continue
+            if any(ch.isspace() for ch in tok):
+                continue
+            if _FORBIDDEN_ML_URI_RE.search(tok) or _SENSITIVE_ML_TOKEN_RE.match(tok):
+                continue
+            if not _PERMITTED_ML_TOKEN_RE.match(tok):
+                continue
+            if tok not in seen:
+                seen.add(tok)
+                tokens.append(tok)
     lang = raw_candidates.get("detected_language")
+    safe_lang: Optional[str] = None
+    if isinstance(lang, str) and not isinstance(lang, bool):
+        norm_lang = lang.strip().lower()[:16]
+        if norm_lang in _SUPPORTED_ML_LANGUAGES:
+            safe_lang = norm_lang
     return {
         "source": "ON_DEVICE_ML_KIT_UNTRUSTED",
-        "detected_language": lang.strip()[:16] if isinstance(lang, str) and lang.strip() else None,
+        "detected_language": safe_lang,
         "candidate_tokens": tokens,
     }
 
@@ -157,6 +197,8 @@ class ChatService:
         ticket_service: Any,
         knowledge_service: Any = None,
         resolution_service: Any = None,
+        assignment_service: Any = None,
+        phase1b_repo: Any = None,
         identity_provider: Optional[CustomerIdentityProvider] = None,
         order_provider: Optional[OrderContextProvider] = None,
         shipment_bridge: Optional[ShipmentTrackingBridge] = None,
@@ -171,6 +213,8 @@ class ChatService:
         self._tickets = ticket_service
         self._kb = knowledge_service
         self._resolution = resolution_service
+        self._assignments = assignment_service
+        self._phase1b = phase1b_repo
         self._identity: CustomerIdentityProvider = identity_provider or FailClosedIdentityProvider()
         self._orders: OrderContextProvider = order_provider or FailClosedOrderContextProvider()
         self._shipments: ShipmentTrackingBridge = shipment_bridge or FailClosedShipmentTrackingBridge()
@@ -650,9 +694,41 @@ class ChatService:
         customer_id: str,
         handler_id: str,
         validated_context: Dict[str, Any],
+        *,
+        raw_text: str = "",
     ) -> Tuple[str, Dict[str, Any]]:
         etype = validated_context.get("entity_type")
         eid = validated_context.get("entity_id")
+        if handler_id == "marketplace.search":
+            stop_words = {
+                "hi", "hello", "please", "show", "me", "find", "a", "an", "the",
+                "product", "products", "search", "browse", "shop", "marketplace",
+                "looking", "for", "want", "to", "buy", "in", "stock", "available",
+                "price", "of", "dikhao", "kya", "hai", "kaunse", "kaun", "se",
+                "mein", "kimat", "khareedna", "kharidna", "milega",
+            }
+            norm = normalize_chat_utterance(raw_text)
+            q_tokens = [tok for tok in norm.split() if tok and tok not in stop_words]
+            search_query = " ".join(q_tokens[:6]).strip() or norm[:120].strip()
+            brand_hint: Optional[str] = None
+            raw_tokens = norm.split()
+            for idx in range(len(raw_tokens) - 1):
+                if raw_tokens[idx] == "brand" and raw_tokens[idx + 1] not in stop_words:
+                    brand_hint = raw_tokens[idx + 1]
+                    break
+            payload = {
+                "route": "/api/commerce/products",
+                "query": search_query[:120],
+                "brand": brand_hint,
+                "category": validated_context.get("category") if isinstance(validated_context, dict) else None,
+                "read_only": True,
+                "creates_ticket": False,
+            }
+            label = f"'{payload['query']}'" if payload["query"] else "Health Tribe products"
+            return (
+                f"Browse {label} in the Health Tribe Shop. No support ticket is needed for product searches.",
+                {"marketplace_search": payload, "entity_type": etype or "NONE"},
+            )
         if handler_id == "order.status":
             order = await self._orders.get_customer_order(customer_id, str(eid))
             if not order:
@@ -759,7 +835,7 @@ class ChatService:
         client_message_id: str,
         locale: Optional[str] = None,
         selected_quick_action: Optional[str] = None,
-        ml_kit_candidates: Optional[Dict[str, Any]] = None,
+        ml_kit_candidates: Optional[Any] = None,
         expected_row_version: Optional[int] = None,
         correlation_id: Optional[str] = None,
     ) -> Tuple[ChatSession, ChatMessage, bool]:
@@ -796,6 +872,129 @@ class ChatService:
             metadata={"ml_kit_hints": sanitized_ml} if sanitized_ml else {},
             created_at=now,
         )
+
+        # ML-06 + Section 3 Durable P0 Escalation: evaluate safety unconditionally before quick actions,
+        # explicit context-conflict clarification, KB lookup, and ordinary intent rules.
+        if has_deterministic_safety_signal(raw_text):
+            safety_intent = {
+                "matched": True,
+                "intent_id": "SAFETY_COMPLIANCE",
+                "rule_code": "BUILTIN_SAFETY_OVERRIDE",
+                "rule_version": 1,
+                "allowed_handler": "safety.immediate_escalate",
+                "safety_triggered": True,
+                "negated": False,
+                "ambiguous": False,
+                "confidence": 1.0,
+                "normalized_text": norm_text,
+                "required_entity_type": None,
+            }
+            had_pending_consequential = bool(session.pending_action or session.confirmation_state)
+            corr = correlation_id or uuid.uuid4().hex
+            p0_dedupe_key = f"CHAT_P0_ESC:{session.id}:{client_message_id}"
+            pending_handoff = {
+                "safety_escalated": True,
+                "escalation_state": "PENDING_DURABLE_RECOVERY",
+                "priority": Priority.P0.value,
+                "pending_action_suspended": had_pending_consequential,
+                "complaint_summary": raw_text[:1000],
+                "client_message_id": client_message_id,
+            }
+            safety_bot = ChatMessage(
+                id=str(uuid.uuid4()),
+                chat_session_id=session.id,
+                customer_id=verified.actor_id,
+                sender_type=ChatSenderType.BOT,
+                response_type=ChatMessageResponseType.SAFETY_ESCALATION,
+                raw_text=(
+                    "Your safety concern is urgent. It has been logged with P0 priority for immediate review by "
+                    "our Food Safety & Compliance team."
+                ),
+                normalized_text="",
+                locale=used_locale,
+                client_message_id=None,
+                structured_response={
+                    "intent": safety_intent,
+                    "quick_actions": self.compute_quick_actions(session.validated_context),
+                    "safety_escalated": True,
+                    "priority": Priority.P0.value,
+                    "handoff_ready": True,
+                    "pending_action_suspended": had_pending_consequential,
+                    "escalation_state": "PENDING_DURABLE_RECOVERY",
+                },
+                metadata={"intent_id": "SAFETY_COMPLIANCE"},
+                created_at=now,
+            )
+            upd_s, sb, created = await self.repo.append_message_pair_idempotent(
+                cust_msg,
+                safety_bot,
+                session_id=session.id,
+                expected_row_version=expected_row_version or session.row_version,
+                new_status=ChatSessionStatus.ESCALATED.value,
+                detected_locale=used_locale,
+                safety_escalated=True,
+                validated_context=session.validated_context,
+                clear_pending_action=True,
+                clear_confirmation_state=True,
+                handoff_payload=pending_handoff,
+                updated_at=now,
+                audit_entry=build_audit_entry(
+                    principal=verified,
+                    action="CHAT_SAFETY_INTAKE_COMMITTED",
+                    entity_type="CHAT_SESSION",
+                    entity_id=session.id,
+                    correlation_id=corr,
+                    diff={
+                        "response_type": ChatMessageResponseType.SAFETY_ESCALATION.value,
+                        "handler_id": "safety.immediate_escalate",
+                        "pending_action_suspended": had_pending_consequential,
+                    },
+                ),
+                outbox_entry={
+                    "id": str(uuid.uuid4()),
+                    "aggregate_type": "CHAT_SESSION",
+                    "aggregate_id": session.id,
+                    "event_type": "CHAT_P0_ESCALATION_PENDING",
+                    "dedupe_key": p0_dedupe_key,
+                    "correlation_id": corr,
+                    "created_at": now,
+                    "payload": {
+                        "session_id": session.id,
+                        "customer_id": verified.actor_id,
+                        "client_message_id": client_message_id,
+                        "reason": raw_text[:1000],
+                    },
+                },
+            )
+            upd_s, ticket_obj, routed_q_id = await self._try_complete_p0_escalation(
+                verified,
+                upd_s,
+                reason=raw_text[:1000],
+                correlation_id=corr,
+                p0_dedupe_key=p0_dedupe_key,
+                client_message_id=client_message_id,
+            )
+            if ticket_obj is not None:
+                sr = dict(sb.structured_response)
+                sr["ticket_id"] = ticket_obj.id
+                sr["ticket_number"] = ticket_obj.ticket_number
+                sr["routed_queue_id"] = routed_q_id
+                sr["escalation_state"] = "TICKET_LINKED"
+                sb = ChatMessage(
+                    id=sb.id,
+                    chat_session_id=sb.chat_session_id,
+                    customer_id=sb.customer_id,
+                    sender_type=sb.sender_type,
+                    response_type=sb.response_type,
+                    raw_text=sb.raw_text,
+                    normalized_text=sb.normalized_text,
+                    locale=sb.locale,
+                    client_message_id=sb.client_message_id,
+                    structured_response=sr,
+                    metadata=sb.metadata,
+                    created_at=sb.created_at,
+                )
+            return upd_s, sb, (not created)
 
         # Tier 3: Detect explicit entity IDs in utterance & check conflict with active session context
         explicit_refs = _EXPLICIT_ENTITY_RE.findall(raw_text)
@@ -925,10 +1124,17 @@ class ChatService:
                 struct_resp["required_entity_type"] = req_ent
             elif hmeta["classification"] == "READ_ONLY":
                 try:
-                    msg, data = await self._run_read_only_handler(verified.actor_id, handler_id, validated_ctx)
+                    msg, data = await self._run_read_only_handler(
+                        verified.actor_id,
+                        handler_id,
+                        validated_ctx,
+                        raw_text=raw_text,
+                    )
                     resp_type = ChatMessageResponseType.SELF_SERVICE_STATUS
                     bot_text = msg
                     struct_resp["data"] = data
+                    if isinstance(data, dict) and "marketplace_search" in data:
+                        struct_resp["marketplace_search"] = data["marketplace_search"]
                 except CanonicalContractUnavailableError as exc:
                     resp_type = ChatMessageResponseType.HUMAN_HANDOFF
                     bot_text = f"Live data is temporarily unavailable ({exc.message}). I can raise a support ticket for you."
@@ -1148,15 +1354,23 @@ class ChatService:
         assert session is not None
         messages = await self.repo.list_messages(session.id, limit=25)
         is_safety = session.safety_escalated or ("safety" in reason.lower()) or ("poison" in reason.lower())
+        eff_idem = idempotency_key or (f"chat-p0-{session.id}" if is_safety else f"handoff-{session.id}")
         ticket, _ = await self.create_or_link_ticket(
             verified,
             session.id,
             subject="Urgent Food Safety / Escalated Chat" if is_safety else "Human Support Handoff from Chat",
             description=reason,
             force_p0_safety=is_safety,
-            idempotency_key=idempotency_key or f"handoff-{session.id}",
+            idempotency_key=eff_idem,
             correlation_id=correlation_id,
         )
+        routed_q_id: Optional[str] = getattr(ticket, "assigned_queue_id", None)
+        if is_safety and routed_q_id is None:
+            routed_q_id = await self._route_safety_ticket(ticket, correlation_id=correlation_id or uuid.uuid4().hex)
+            if routed_q_id is not None:
+                refetched = await self._tickets.repository.get_ticket(ticket.id)
+                if refetched is not None:
+                    ticket = refetched
         handoff = {
             "reason": reason,
             "safety_escalated": is_safety,
@@ -1165,6 +1379,8 @@ class ChatService:
             "transcript_count": len(messages),
             "ticket_id": ticket.id,
             "ticket_number": ticket.ticket_number,
+            "routed_queue_id": routed_q_id,
+            "escalation_state": "TICKET_LINKED",
         }
         latest = await self.repo.get_session(session.id)
         assert latest is not None
@@ -1236,21 +1452,104 @@ class ChatService:
             )
             return existing, False
 
+        prior_closed_ticket: Optional[Any] = None
         if session.linked_ticket_id:
             t = await self._tickets.repository.get_ticket(session.linked_ticket_id)
-            if t is not None:
-                return t, False
+            if t is not None and t.customer_id == verified.actor_id:
+                is_closed = t.status == TicketStatus.CLOSED
+                if force_p0_safety or session.safety_escalated:
+                    if not is_closed:
+                        if t.priority != Priority.P0 or t.domain_category != DomainCategory.FOOD_SAFETY or t.severity != Severity.CRITICAL:
+                            safety_cat_id = category_id or await self._resolve_default_category_id("FOOD_SAFETY")
+                            for _attempt in range(2):
+                                cur_t = await self._tickets.repository.get_ticket(t.id)
+                                if cur_t is None or cur_t.status == TicketStatus.CLOSED:
+                                    prior_closed_ticket = cur_t
+                                    t = None
+                                    break
+                                if (
+                                    cur_t.priority == Priority.P0
+                                    and cur_t.domain_category == DomainCategory.FOOD_SAFETY
+                                    and cur_t.severity == Severity.CRITICAL
+                                ):
+                                    t = cur_t
+                                    break
+                                try:
+                                    t = await self._tickets.repository.reclassify_ticket(
+                                        cur_t.id,
+                                        category_id=safety_cat_id,
+                                        subcategory_id=None,
+                                        domain_category=DomainCategory.FOOD_SAFETY.value,
+                                        priority=Priority.P0,
+                                        severity=Severity.CRITICAL,
+                                        safety_critical=True,
+                                        expected_row_version=cur_t.row_version,
+                                        correlation_id=correlation_id or uuid.uuid4().hex,
+                                        audit_entry=build_audit_entry(
+                                            principal=verified,
+                                            action="TICKET_P0_SAFETY_ESCALATED",
+                                            entity_type="TICKET",
+                                            entity_id=cur_t.id,
+                                            correlation_id=correlation_id or uuid.uuid4().hex,
+                                            ticket_id=cur_t.id,
+                                            diff={
+                                                "from_priority": cur_t.priority.value,
+                                                "to_priority": Priority.P0.value,
+                                                "from_domain": cur_t.domain_category.value,
+                                                "to_domain": DomainCategory.FOOD_SAFETY.value,
+                                                "chat_session_id": session.id,
+                                            },
+                                        ),
+                                        outbox_payload={
+                                            "ticket_id": cur_t.id,
+                                            "event": "TICKET_P0_SAFETY_ESCALATED",
+                                            "chat_session_id": session.id,
+                                        },
+                                        classification={"engine": "DETERMINISTIC_SAFETY"},
+                                    )
+                                    break
+                                except ConcurrencyConflictError:
+                                    if _attempt == 1:
+                                        raise
+                        if t is not None:
+                            if description:
+                                msg_cid = f"chat-p0-msg-{idempotency_key}"
+                                try:
+                                    await self._tickets.post_message(
+                                        verified,
+                                        t.id,
+                                        f"Urgent safety update from chat ({session.id}): {description[:2000]}",
+                                        visibility=MessageVisibility.CUSTOMER_PUBLIC,
+                                        client_message_id=msg_cid,
+                                        channel="FLUTTER_APP",
+                                        correlation_id=correlation_id,
+                                    )
+                                except IdempotencyConflictError:
+                                    pass
+                            sla_engine = getattr(self._tickets, "sla_engine", None)
+                            if sla_engine is not None and hasattr(sla_engine, "ensure_ticket_slas"):
+                                await sla_engine.ensure_ticket_slas(t, correlation_id=correlation_id)
+                            refetched_t = await self._tickets.repository.get_ticket(t.id)
+                            return (refetched_t or t), False
+                    else:
+                        prior_closed_ticket = t
+                else:
+                    return t, False
 
         vctx = session.validated_context or {}
-        links: Tuple[TicketEntityLink, ...] = ()
+        links_list: List[TicketEntityLink] = []
+        if prior_closed_ticket is not None:
+            for existing_link in getattr(prior_closed_ticket, "entity_links", ()) or ():
+                links_list.append(existing_link)
         if vctx.get("entity_type") and vctx.get("entity_id"):
-            links = (
-                TicketEntityLink(
-                    entity_type=EntityType(str(vctx["entity_type"])),
-                    entity_id=str(vctx["entity_id"]),
-                    partner_id=vctx.get("partner_id"),
-                ),
+            cand_link = TicketEntityLink(
+                entity_type=EntityType(str(vctx["entity_type"])),
+                entity_id=str(vctx["entity_id"]),
+                partner_id=vctx.get("partner_id"),
             )
+            if not any(l.entity_type == cand_link.entity_type and l.entity_id == cand_link.entity_id for l in links_list):
+                links_list.append(cand_link)
+        links: Tuple[TicketEntityLink, ...] = tuple(links_list)
         dom_str = str(vctx.get("domain_category") or DomainCategory.GENERAL.value)
         if force_p0_safety or session.safety_escalated:
             dom = DomainCategory.FOOD_SAFETY
@@ -1279,16 +1578,252 @@ class ChatService:
             metadata={"chat_session_id": session.id, "safety_escalated": (force_p0_safety or session.safety_escalated)},
         )
         ticket, created = await self._tickets.create_ticket(verified, req, correlation_id=correlation_id)
+        if prior_closed_ticket is not None and self._phase1b is not None and hasattr(self._phase1b, "create_relationship"):
+            rel = TicketRelationship(
+                id=str(uuid.uuid4()),
+                ticket_id=ticket.id,
+                related_ticket_id=prior_closed_ticket.id,
+                relation_type=RelationshipType.RECURRENCE,
+                notes=f"Closed ticket follow-up escalated to P0 safety via chat {session.id}",
+                created_by=verified.actor_id,
+                created_at=self._now(),
+            )
+            await self._phase1b.create_relationship(
+                rel,
+                audit_entry=build_audit_entry(
+                    principal=verified,
+                    action="TICKET_P0_RECURRENCE_LINKED",
+                    entity_type="TICKET_RELATIONSHIP",
+                    entity_id=rel.id,
+                    correlation_id=correlation_id or uuid.uuid4().hex,
+                    ticket_id=ticket.id,
+                    diff={"ticket_id": ticket.id, "related_ticket_id": prior_closed_ticket.id},
+                ),
+            )
         latest = await self.repo.get_session(session.id)
         assert latest is not None
-        await self.repo.update_session_state(
-            session.id,
-            expected_row_version=latest.row_version,
-            status=ChatSessionStatus.ESCALATED.value,
-            linked_ticket_id=ticket.id,
-            updated_at=self._now(),
-        )
+        try:
+            await self.repo.update_session_state(
+                session.id,
+                expected_row_version=latest.row_version,
+                status=ChatSessionStatus.ESCALATED.value,
+                linked_ticket_id=ticket.id,
+                updated_at=self._now(),
+            )
+        except ConcurrencyConflictError:
+            cur = await self.repo.get_session(session.id)
+            if cur is None or cur.linked_ticket_id != ticket.id:
+                raise
         return ticket, created
+
+    async def _resolve_safety_queue_id(self) -> Optional[str]:
+        p1b = self._phase1b
+        if p1b is None:
+            cat_svc = getattr(self._tickets, "category_service", None)
+            p1b = getattr(cat_svc, "repository", None)
+        if p1b is None:
+            return None
+        try:
+            cats = await p1b.list_categories(active_only=True)
+            for c in cats:
+                is_safety_cat = getattr(c, "is_safety_critical", False) or (
+                    getattr(c, "domain_category", None) == DomainCategory.FOOD_SAFETY
+                )
+                dq = getattr(c, "default_queue_id", None)
+                if is_safety_cat and dq:
+                    q = await p1b.get_queue(str(dq))
+                    if q is not None and q.active:
+                        return str(q.id)
+            rules = await p1b.list_routing_rules(active_only=True)
+            for r in sorted(rules, key=lambda x: x.priority):
+                if getattr(r, "is_safety_override", False) and getattr(r, "target_queue_id", None):
+                    q = await p1b.get_queue(str(r.target_queue_id))
+                    if q is not None and q.active:
+                        return str(q.id)
+            queues = await p1b.list_queues(active_only=True)
+            preferred_codes = ("SAFETY_COMPLIANCE", "FOOD_SAFETY", "SAFETY", "COMPLIANCE")
+            for target_code in preferred_codes:
+                for q in queues:
+                    if str(q.code).strip().upper() == target_code:
+                        return str(q.id)
+            for q in queues:
+                low = f"{q.code} {q.name}".lower()
+                if "safety" in low or "compliance" in low:
+                    return str(q.id)
+        except Exception:
+            return None
+        return None
+
+    async def _route_safety_ticket(self, ticket: Any, *, correlation_id: str) -> Optional[str]:
+        safety_q_id = await self._resolve_safety_queue_id()
+        if not safety_q_id:
+            return None
+        t_cur = await self._tickets.repository.get_ticket(ticket.id)
+        if t_cur is None:
+            return None
+        if t_cur.assigned_queue_id == safety_q_id:
+            return safety_q_id
+        if self._assignments is None:
+            return None
+        svc_actor = SupportPrincipal(
+            actor_id="chat-p0-escalator",
+            actor_type=PrincipalType.INTERNAL_SERVICE,
+            role=SupportRole.INTERNAL_SERVICE,
+        )
+        await self._assignments.assign_ticket(
+            svc_actor,
+            t_cur.id,
+            expected_row_version=t_cur.row_version,
+            queue_id=safety_q_id,
+            reason="Automatic deterministic P0 safety and compliance queue routing",
+            assignment_type="AUTOMATIC",
+            is_automatic=True,
+            allow_internal=True,
+            correlation_id=correlation_id,
+        )
+        t_after = await self._tickets.repository.get_ticket(t_cur.id)
+        if t_after is not None and t_after.assigned_queue_id == safety_q_id:
+            return safety_q_id
+        return None
+
+    async def _try_complete_p0_escalation(
+        self,
+        verified: SupportPrincipal,
+        session: ChatSession,
+        *,
+        reason: str,
+        correlation_id: str,
+        p0_dedupe_key: Optional[str] = None,
+        client_message_id: Optional[str] = None,
+    ) -> Tuple[ChatSession, Optional[Any], Optional[str]]:
+        esc_suffix = f"-{client_message_id}" if client_message_id else ""
+        dedupe_key = p0_dedupe_key or f"CHAT_P0_ESC:{session.id}"
+        try:
+            ticket, _ = await self.create_or_link_ticket(
+                verified,
+                session.id,
+                subject="Urgent Food Safety / Compliance Complaint",
+                description=reason,
+                force_p0_safety=True,
+                idempotency_key=f"chat-p0-{session.id}{esc_suffix}",
+                correlation_id=correlation_id,
+            )
+            expected_safety_q = await self._resolve_safety_queue_id()
+            routed_q_id = await self._route_safety_ticket(ticket, correlation_id=correlation_id)
+            latest_t = await self._tickets.repository.get_ticket(ticket.id)
+            if latest_t is not None:
+                ticket = latest_t
+            if ticket.priority != Priority.P0:
+                cur_s = await self.repo.get_session(session.id)
+                return (cur_s or session), None, None
+            if expected_safety_q is not None and ticket.assigned_queue_id != expected_safety_q:
+                # Safety routing interrupted or failed: keep recovery outbox item UNACKED.
+                cur_s = await self.repo.get_session(session.id)
+                return (cur_s or session), None, None
+            latest_s = await self.repo.get_session(session.id)
+            assert latest_s is not None
+            handoff = dict(latest_s.handoff_payload or {})
+            handoff.update(
+                {
+                    "safety_escalated": True,
+                    "escalation_state": "TICKET_LINKED",
+                    "priority": Priority.P0.value,
+                    "ticket_id": ticket.id,
+                    "ticket_number": ticket.ticket_number,
+                    "routed_queue_id": routed_q_id or ticket.assigned_queue_id,
+                }
+            )
+            try:
+                upd_s = await self.repo.update_session_state(
+                    session.id,
+                    expected_row_version=latest_s.row_version,
+                    status=ChatSessionStatus.ESCALATED.value,
+                    linked_ticket_id=ticket.id,
+                    safety_escalated=True,
+                    handoff_payload=handoff,
+                    clear_pending_action=True,
+                    clear_confirmation_state=True,
+                    updated_at=self._now(),
+                    audit_entry=build_audit_entry(
+                        principal=verified,
+                        action="CHAT_P0_AUTO_ESCALATED",
+                        entity_type="CHAT_SESSION",
+                        entity_id=session.id,
+                        correlation_id=correlation_id,
+                        ticket_id=ticket.id,
+                        diff={
+                            "ticket_id": ticket.id,
+                            "ticket_number": ticket.ticket_number,
+                            "priority": ticket.priority.value,
+                            "routed_queue_id": routed_q_id or ticket.assigned_queue_id,
+                        },
+                    ),
+                )
+            except ConcurrencyConflictError:
+                refetched_s = await self.repo.get_session(session.id)
+                assert refetched_s is not None
+                upd_s = refetched_s
+            await self.repo.ack_p0_escalation_outbox(dedupe_key, acked_at=self._now())
+            if dedupe_key != f"CHAT_P0_ESC:{session.id}":
+                await self.repo.ack_p0_escalation_outbox(
+                    f"CHAT_P0_ESC:{session.id}", acked_at=self._now()
+                )
+            return upd_s, ticket, (routed_q_id or ticket.assigned_queue_id)
+        except Exception:
+            cur_s = await self.repo.get_session(session.id)
+            return (cur_s or session), None, None
+
+    async def reconcile_pending_p0_escalations(self, *, limit: int = 50) -> Dict[str, int]:
+        """Durably recover any P0 safety chat complaints whose ticket creation or routing was interrupted."""
+        pending = await self.repo.list_pending_p0_escalations(limit=limit)
+        inspected = len(pending)
+        escalated = 0
+        failed = 0
+        expected_safety_q = await self._resolve_safety_queue_id()
+        for item in pending:
+            sid = str(item["session_id"])
+            sess = await self.repo.get_session(sid)
+            if sess is None:
+                continue
+            dedupe_key = str(item["dedupe_key"])
+            if sess.linked_ticket_id is not None:
+                existing_t = await self._tickets.repository.get_ticket(sess.linked_ticket_id)
+                if (
+                    existing_t is not None
+                    and existing_t.priority == Priority.P0
+                    and existing_t.status != TicketStatus.CLOSED
+                    and (expected_safety_q is None or existing_t.assigned_queue_id == expected_safety_q)
+                ):
+                    await self.repo.ack_p0_escalation_outbox(dedupe_key, acked_at=self._now())
+                    continue
+            cust_principal = SupportPrincipal(
+                actor_id=sess.customer_id,
+                actor_type=PrincipalType.CUSTOMER,
+                role=SupportRole.CUSTOMER,
+                session_epoch=sess.session_epoch,
+            )
+            payload = item.get("payload") or {}
+            reason = str(payload.get("reason") or "Recovered urgent P0 safety complaint")
+            cmsg_id = str(payload.get("client_message_id") or "") or None
+            corr = str(item.get("correlation_id") or uuid.uuid4().hex)
+            upd_s, ticket, _ = await self._try_complete_p0_escalation(
+                cust_principal,
+                sess,
+                reason=reason,
+                correlation_id=corr,
+                p0_dedupe_key=dedupe_key,
+                client_message_id=cmsg_id,
+            )
+            if (
+                ticket is not None
+                and ticket.priority == Priority.P0
+                and upd_s.linked_ticket_id == ticket.id
+                and (expected_safety_q is None or ticket.assigned_queue_id == expected_safety_q)
+            ):
+                escalated += 1
+            else:
+                failed += 1
+        return {"inspected": inspected, "escalated": escalated, "failed": failed}
 
     async def _resolve_default_category_id(self, preferred_domain: str) -> str:
         # Look up an active customer-visible category in TicketService's category service/repo or Ticket repo fallback

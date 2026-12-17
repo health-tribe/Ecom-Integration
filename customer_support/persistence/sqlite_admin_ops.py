@@ -675,17 +675,86 @@ class SQLiteAdminOpsRepository:
         partner_scope_ids: Optional[Sequence[str]] = None,
         brand_concentration_threshold: int = 2,
         sku_repeat_threshold: int = 2,
+        now_utc: Optional[datetime] = None,
     ) -> Dict[str, Any]:
+        from zoneinfo import ZoneInfo
+
+        now_dt = now_utc if isinstance(now_utc, datetime) else datetime.now(timezone.utc)
+        if now_dt.tzinfo is None:
+            now_dt = now_dt.replace(tzinfo=timezone.utc)
+        cb_rows: List[sqlite3.Row] = []
+        cb_cfg_row: Optional[sqlite3.Row] = None
         with self._connect() as conn:
             rows = self._load_enriched_ticket_rows(conn, partner_scope_ids=partner_scope_ids)
             has_cb = _table_exists(conn, "callback_requests")
-            open_callbacks = 0
             if has_cb and partner_scope_ids is None:
-                open_callbacks = int(
-                    conn.execute(
-                        "SELECT COUNT(*) FROM callback_requests WHERE status NOT IN ('COMPLETED', 'CANCELLED')"
-                    ).fetchone()[0]
+                cb_rows = conn.execute("SELECT * FROM callback_requests").fetchall()
+                if _table_exists(conn, "human_support_channel_configs"):
+                    cb_cfg_row = conn.execute(
+                        "SELECT operating_timezone, max_attempts, callback_windows_json FROM human_support_channel_configs WHERE channel_type = 'CALLBACK_REQUEST'"
+                    ).fetchone()
+
+        tz_name = str(cb_cfg_row["operating_timezone"]) if cb_cfg_row is not None else "Asia/Kolkata"
+        max_att = int(cb_cfg_row["max_attempts"]) if cb_cfg_row is not None else 3
+        tz = ZoneInfo(tz_name or "Asia/Kolkata")
+        today_local = now_dt.astimezone(tz).date().isoformat()
+        open_callbacks = 0
+        unassigned_callbacks = 0
+        due_today_callbacks = 0
+        overdue_callbacks = 0
+        p0_safety_callbacks = 0
+        follow_up_callbacks = 0
+        exhausted_callbacks = 0
+        completed_callbacks = 0
+        cb_slot_map: Dict[str, Dict[str, Any]] = {}
+        cb_exec_map: Dict[str, Dict[str, Any]] = {}
+
+        def _parse_cb_dt(v: Optional[str]) -> Optional[datetime]:
+            if not v:
+                return None
+            try:
+                d = datetime.fromisoformat(v.replace("Z", "+00:00"))
+                return d if d.tzinfo is not None else d.replace(tzinfo=timezone.utc)
+            except Exception:
+                return None
+
+        for r in cb_rows:
+            st = str(r["status"])
+            is_open = st not in ("COMPLETED", "CANCELLED")
+            due_dt = _parse_cb_dt(r["sla_due_at"])
+            is_ov = is_open and due_dt is not None and due_dt < now_dt
+            ag = r["assigned_agent_id"] or "UNASSIGNED"
+            ex = cb_exec_map.setdefault(
+                str(ag),
+                {"agent_id": r["assigned_agent_id"], "open_count": 0, "overdue_count": 0, "completed_count": 0, "attempts_total": 0},
+            )
+            ex["attempts_total"] += int(r["attempt_count"] or 0)
+            if is_open:
+                open_callbacks += 1
+                ex["open_count"] += 1
+                if not r["assigned_agent_id"]:
+                    unassigned_callbacks += 1
+                if is_ov:
+                    overdue_callbacks += 1
+                    ex["overdue_count"] += 1
+                if any(_parse_cb_dt(r[col]) and _parse_cb_dt(r[col]).astimezone(tz).date().isoformat() == today_local for col in ("preferred_window_start", "sla_due_at")):  # type: ignore[union-attr]
+                    due_today_callbacks += 1
+                if bool(r["is_safety_urgent"]) or r["priority"] in ("P0", "P1"):
+                    p0_safety_callbacks += 1
+                if st in ("SCHEDULED", "ATTEMPTED"):
+                    follow_up_callbacks += 1
+                if int(r["attempt_count"] or 0) >= max_att:
+                    exhausted_callbacks += 1
+                slot_id = r["scheduled_slot_id"] or r["preferred_slot_id"] or "UNSLOTTED"
+                slot_code = r["scheduled_slot_code"] or r["preferred_slot_code"] or "ANY_OR_UNSLOTTED"
+                sw = cb_slot_map.setdefault(
+                    str(slot_id),
+                    {"slot_id": None if slot_id == "UNSLOTTED" else slot_id, "slot_code": slot_code, "booked_count": 0},
                 )
+                sw["booked_count"] += 1
+            elif st == "COMPLETED":
+                completed_callbacks += 1
+                ex["completed_count"] += 1
 
         open_tickets = [t for t in rows if t["status"] not in ("RESOLVED", "CLOSED")]
         p0_safety_tids = {
@@ -751,6 +820,12 @@ class SQLiteAdminOpsRepository:
             "unassigned_tickets": len(unassigned_tids),
             "pending_partner_responses": len(pend_partner_tids),
             "pending_callbacks": open_callbacks,
+            "unassigned_callbacks": unassigned_callbacks,
+            "due_today_callbacks": due_today_callbacks,
+            "overdue_callbacks": overdue_callbacks,
+            "p0_safety_callbacks": p0_safety_callbacks,
+            "follow_up_callbacks": follow_up_callbacks,
+            "exhausted_callbacks": exhausted_callbacks,
             "financial_approvals_and_uncertain": len(approvals_or_uncertain_tids),
         }
 
@@ -900,6 +975,18 @@ class SQLiteAdminOpsRepository:
             "total_sla_clocks": sum(len(t["slas"]) for t in open_tickets),
             "indicators": indicators,
             "priority_buckets": bucket_candidates,
+            "callback_operations_summary": {
+                "open_callbacks": open_callbacks,
+                "unassigned_callbacks": unassigned_callbacks,
+                "due_today_callbacks": due_today_callbacks,
+                "overdue_callbacks": overdue_callbacks,
+                "p0_safety_callbacks": p0_safety_callbacks,
+                "follow_up_callbacks": follow_up_callbacks,
+                "exhausted_callbacks": exhausted_callbacks,
+                "completed_callbacks": completed_callbacks,
+                "slot_workload": sorted(cb_slot_map.values(), key=lambda x: (-x["booked_count"], str(x["slot_code"]))),
+                "executive_workload": sorted(cb_exec_map.values(), key=lambda x: (-x["overdue_count"], -x["open_count"])),
+            },
         }
 
     async def compute_issue_buckets(
@@ -1318,19 +1405,103 @@ class SQLiteAdminOpsRepository:
                     "SELECT * FROM callback_requests WHERE created_at >= ? AND created_at <= ?",
                     (from_utc, to_utc),
                 ).fetchall() if _table_exists(conn, "callback_requests") else []
+                cb_ids = [str(c["id"]) for c in cbs]
+                cb_events = []
+                if cb_ids and _table_exists(conn, "callback_events"):
+                    placeholders = ",".join("?" for _ in cb_ids)
+                    cb_events = conn.execute(
+                        f"SELECT * FROM callback_events WHERE callback_id IN ({placeholders})",
+                        cb_ids,
+                    ).fetchall()
                 by_status: Dict[str, int] = {}
+                by_outcome: Dict[str, int] = {}
+                by_surface: Dict[str, int] = {}
+                by_domain: Dict[str, int] = {}
+                by_priority: Dict[str, int] = {}
+                slot_util: Dict[str, Dict[str, Any]] = {}
+                agent_perf: Dict[str, Dict[str, Any]] = {}
                 attempts_sum = 0
+                completed_attempts_sum = 0
+                completed_cnt = 0
+                cancelled_cnt = 0
+                reschedule_cnt = sum(1 for ev in cb_events if ev["event_type"] == "RESCHEDULED")
+                safety_esc_cnt = sum(1 for c in cbs if bool(c["is_safety_urgent"]))
+                ticket_conv_cnt = sum(1 for c in cbs if c["ticket_id"] is not None)
+                enquiry_no_tkt_cnt = sum(
+                    1
+                    for c in cbs
+                    if "enquiry_closed_without_ticket" in set(c.keys()) and bool(c["enquiry_closed_without_ticket"])
+                )
+                first_attempt_conn = 0
+                sla_compliant = 0
+                sla_evaluated = 0
+                overdue_open = 0
+                now_iso_rep = datetime.now(timezone.utc).isoformat()
+                for ev in cb_events:
+                    if ev["attempt_outcome"]:
+                        out_k = str(ev["attempt_outcome"])
+                        by_outcome[out_k] = by_outcome.get(out_k, 0) + 1
                 for c in cbs:
-                    st = c["status"]
+                    ckeys = set(c.keys())
+                    st = str(c["status"])
                     by_status[st] = by_status.get(st, 0) + 1
-                    attempts_sum += int(c["attempt_count"] or 0)
+                    surf = str(c["source_surface"]) if "source_surface" in ckeys and c["source_surface"] else "CUSTOMER_CARE"
+                    by_surface[surf] = by_surface.get(surf, 0) + 1
+                    dom = str(c["domain_category"])
+                    by_domain[dom] = by_domain.get(dom, 0) + 1
+                    pr = str(c["priority"])
+                    by_priority[pr] = by_priority.get(pr, 0) + 1
+                    atts = int(c["attempt_count"] or 0)
+                    attempts_sum += atts
+                    slot_c = str((c["scheduled_slot_code"] if "scheduled_slot_code" in ckeys else None) or (c["preferred_slot_code"] if "preferred_slot_code" in ckeys else None) or "UNSLOTTED")
+                    su = slot_util.setdefault(slot_c, {"slot_code": slot_c, "total": 0, "completed": 0, "cancelled": 0})
+                    su["total"] += 1
+                    ag_k = str(c["assigned_agent_id"] or "UNASSIGNED")
+                    ap = agent_perf.setdefault(ag_k, {"agent_id": c["assigned_agent_id"], "total": 0, "completed": 0, "attempts": 0})
+                    ap["total"] += 1
+                    ap["attempts"] += atts
+                    if st == "COMPLETED":
+                        completed_cnt += 1
+                        completed_attempts_sum += atts
+                        su["completed"] += 1
+                        ap["completed"] += 1
+                        if atts <= 1 and c["last_attempt_outcome"] in ("CONNECTED", "ANSWERED", "COMPLETED"):
+                            first_attempt_conn += 1
+                        if c["sla_due_at"]:
+                            sla_evaluated += 1
+                            if (c["completed_at"] or c["updated_at"]) <= c["sla_due_at"]:
+                                sla_compliant += 1
+                    elif st == "CANCELLED":
+                        cancelled_cnt += 1
+                        su["cancelled"] += 1
+                    elif c["sla_due_at"]:
+                        sla_evaluated += 1
+                        if str(c["sla_due_at"]) < now_iso_rep:
+                            overdue_open += 1
+                total_cbs = len(cbs)
                 return {
                     "report": "callbacks",
                     "window": {"from_utc": from_utc, "to_utc": to_utc},
-                    "total_callbacks": len(cbs),
+                    "total_callbacks": total_cbs,
                     "by_status": by_status,
-                    "completed_count": by_status.get("COMPLETED", 0),
+                    "by_outcome": by_outcome,
+                    "by_source_surface": by_surface,
+                    "by_domain_category": by_domain,
+                    "by_priority": by_priority,
+                    "completed_count": completed_cnt,
+                    "cancelled_count": cancelled_cnt,
+                    "reschedule_count": reschedule_cnt,
+                    "overdue_count": overdue_open,
                     "total_dial_attempts": attempts_sum,
+                    "completion_rate": round(completed_cnt / total_cbs, 4) if total_cbs else 0.0,
+                    "first_attempt_connection_rate": round(first_attempt_conn / completed_cnt, 4) if completed_cnt else 0.0,
+                    "avg_attempts_to_complete": round(completed_attempts_sum / completed_cnt, 2) if completed_cnt else 0.0,
+                    "sla_compliance_rate": round(sla_compliant / sla_evaluated, 4) if sla_evaluated else 1.0,
+                    "ticket_conversion_count": ticket_conv_cnt,
+                    "enquiry_closed_without_ticket_count": enquiry_no_tkt_cnt,
+                    "safety_escalation_count": safety_esc_cnt,
+                    "slot_utilization": sorted(slot_util.values(), key=lambda x: -x["total"]),
+                    "agent_performance": sorted(agent_perf.values(), key=lambda x: (-x["completed"], -x["total"])),
                 }
 
             if report_slug == "notifications":

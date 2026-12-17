@@ -1,0 +1,377 @@
+[
+  {
+    "method": "POST",
+    "path": "/api/v1/integration/partners/P1/integrations",
+    "status": 201,
+    "request": {
+      "capture": "FULL_REDACTED",
+      "bytes": 57,
+      "body": {
+        "provider": "SHOPIFY",
+        "store_id": "test.myshopify.com"
+      }
+    },
+    "response": {
+      "capture": "FULL_REDACTED",
+      "bytes": 142,
+      "body": {
+        "connection_id": "1601084eeb3345239d958a3897a7c0a7",
+        "partner_id": "P1",
+        "provider": "SHOPIFY",
+        "store_id": "test.myshopify.com",
+        "status": "PENDING"
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/integration/partners/P1/integrations/1601084eeb3345239d958a3897a7c0a7/verify",
+    "status": 200,
+    "request": {
+      "capture": "EMPTY",
+      "bytes": 0
+    },
+    "response": {
+      "capture": "FULL_REDACTED",
+      "bytes": 184,
+      "body": {
+        "verification": "PASSED",
+        "shop_id": "gid://shopify/Shop/1",
+        "connection_id": "1601084eeb3345239d958a3897a7c0a7",
+        "_unapproved_fields_omitted": 2
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/integration/partners/P1/integrations/1601084eeb3345239d958a3897a7c0a7/activate",
+    "status": 200,
+    "request": {
+      "capture": "EMPTY",
+      "bytes": 0
+    },
+    "response": {
+      "capture": "FULL_REDACTED",
+      "bytes": 141,
+      "body": {
+        "connection_id": "1601084eeb3345239d958a3897a7c0a7",
+        "partner_id": "P1",
+        "provider": "SHOPIFY",
+        "store_id": "test.myshopify.com",
+        "status": "ACTIVE"
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/integration/partners/P1/integrations/1601084eeb3345239d958a3897a7c0a7/catalogue/sync",
+    "status": 200,
+    "request": {
+      "capture": "FULL_REDACTED",
+      "bytes": 19,
+      "body": {
+        "mode": "INITIAL"
+      }
+    },
+    "response": {
+      "capture": "FULL_REDACTED",
+      "bytes": 172,
+      "body": {
+        "job_id": "839e24c2b2e14a13a2e4364087d9cbb5",
+        "mode": "INITIAL",
+        "status": "COMPLETE",
+        "pages": 1,
+        "revision": 1,
+        "since": null,
+        "until": "2026-12-15T17:47:42Z",
+        "last_error_code": null
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/integration/partners/P1/integrations/1601084eeb3345239d958a3897a7c0a7/catalogue/sync/839e24c2b2e14a13a2e4364087d9cbb5",
+    "status": 200,
+    "request": {
+      "capture": "EMPTY",
+      "bytes": 0
+    },
+    "response": {
+      "capture": "FULL_REDACTED",
+      "bytes": 172,
+      "body": {
+        "job_id": "839e24c2b2e14a13a2e4364087d9cbb5",
+        "mode": "INITIAL",
+        "status": "COMPLETE",
+        "pages": 1,
+        "revision": 1,
+        "since": null,
+        "until": "2026-12-15T17:47:42Z",
+        "last_error_code": null
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/integration/partners/P1/integrations/1601084eeb3345239d958a3897a7c0a7/catalogue",
+    "status": 200,
+    "request": {
+      "capture": "EMPTY",
+      "bytes": 0
+    },
+    "response": {
+      "capture": "FULL_REDACTED",
+      "bytes": 324,
+      "body": {
+        "items": [
+          {
+            "external_variant_id": "gid://shopify/ProductVariant/1",
+            "external_product_id": "gid://shopify/Product/1",
+            "external_inventory_item_id": "gid://shopify/InventoryItem/1",
+            "partner_sku": "PARTNER-001",
+            "product_title": "[REDACTED]",
+            "variant_title": "[REDACTED]",
+            "provider_price": "649.00",
+            "active": true,
+            "tracked": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/integration/partners/P1/integrations/1601084eeb3345239d958a3897a7c0a7/sku-mappings",
+    "status": 201,
+    "request": {
+      "capture": "FULL_REDACTED",
+      "bytes": 68,
+      "body": {
+        "local_id": "HT1",
+        "external_id": "gid://shopify/ProductVariant/1"
+      }
+    },
+    "response": {
+      "capture": "FULL_REDACTED",
+      "bytes": 216,
+      "body": {
+        "mapping_id": "c97f1189ef054da7913d579c97f903fd",
+        "connection_id": "1601084eeb3345239d958a3897a7c0a7",
+        "kind": "SKU",
+        "local_id": "HT1",
+        "external_id": "gid://shopify/ProductVariant/1",
+        "active": true,
+        "priority": 0,
+        "version": 1
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/integration/partners/P1/orders/O1/dispatch",
+    "status": 200,
+    "request": {
+      "capture": "EMPTY",
+      "bytes": 0
+    },
+    "response": {
+      "capture": "FULL_REDACTED",
+      "bytes": 291,
+      "body": {
+        "partner_id": "P1",
+        "order_id": "O1",
+        "connection_id": "1601084eeb3345239d958a3897a7c0a7",
+        "provider": "SHOPIFY",
+        "store_id": "test.myshopify.com",
+        "operation_id": "P2B-CREATE-7af0cfa412f39744e17546e70a17c59d0b715647f81b0da1fd633d996bdd1c33",
+        "status": "SUCCEEDED",
+        "external_id": "gid://shopify/Order/1"
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/integration/partners/P1/orders/O1/shipments",
+    "status": 200,
+    "request": {
+      "capture": "EMPTY",
+      "bytes": 0
+    },
+    "response": {
+      "capture": "FULL_REDACTED",
+      "bytes": 273,
+      "body": {
+        "external_order_id": "gid://shopify/Order/1",
+        "shipments": [
+          {
+            "external_id": "gid://shopify/Fulfillment/1",
+            "status": "SUCCESS",
+            "shipment_status": "IN_TRANSIT",
+            "quantity": 1,
+            "tracking": "[REDACTED]"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/integration/partners/P1/orders/O1/status",
+    "status": 200,
+    "request": {
+      "capture": "EMPTY",
+      "bytes": 0
+    },
+    "response": {
+      "capture": "FULL_REDACTED",
+      "bytes": 164,
+      "body": {
+        "external_order_id": "gid://shopify/Order/1",
+        "financial_status": "PAID",
+        "fulfilment_status": "PARTIALLY_FULFILLED",
+        "cancelled": false,
+        "total": "20.00",
+        "currency": "INR"
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/integration/partners/P1/orders/O1/refunds",
+    "status": 200,
+    "request": {
+      "capture": "FULL_REDACTED",
+      "bytes": 25,
+      "body": {
+        "action_id": "A-REFUND"
+      }
+    },
+    "response": {
+      "capture": "FULL_REDACTED",
+      "bytes": 100,
+      "body": {
+        "action_id": "A-REFUND",
+        "kind": "REFUND",
+        "status": "SUCCEEDED",
+        "external_id": "gid://shopify/Refund/1"
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/integration/partners/P1/orders/O1/refunds",
+    "status": 200,
+    "request": {
+      "capture": "FULL_REDACTED",
+      "bytes": 25,
+      "body": {
+        "action_id": "A-REFUND"
+      }
+    },
+    "response": {
+      "capture": "FULL_REDACTED",
+      "bytes": 100,
+      "body": {
+        "action_id": "A-REFUND",
+        "kind": "REFUND",
+        "status": "SUCCEEDED",
+        "external_id": "gid://shopify/Refund/1"
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/integration/partners/P1/orders/O1/returns",
+    "status": 200,
+    "request": {
+      "capture": "FULL_REDACTED",
+      "bytes": 25,
+      "body": {
+        "action_id": "A-RETURN"
+      }
+    },
+    "response": {
+      "capture": "FULL_REDACTED",
+      "bytes": 100,
+      "body": {
+        "action_id": "A-RETURN",
+        "kind": "RETURN",
+        "status": "SUCCEEDED",
+        "external_id": "gid://shopify/Return/1"
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/integration/partners/P1/orders/O1/returns",
+    "status": 200,
+    "request": {
+      "capture": "FULL_REDACTED",
+      "bytes": 25,
+      "body": {
+        "action_id": "A-RETURN"
+      }
+    },
+    "response": {
+      "capture": "FULL_REDACTED",
+      "bytes": 100,
+      "body": {
+        "action_id": "A-RETURN",
+        "kind": "RETURN",
+        "status": "SUCCEEDED",
+        "external_id": "gid://shopify/Return/1"
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/integration/partners/P1/orders/O1/returns",
+    "status": 200,
+    "request": {
+      "capture": "EMPTY",
+      "bytes": 0
+    },
+    "response": {
+      "capture": "FULL_REDACTED",
+      "bytes": 144,
+      "body": {
+        "external_order_id": "gid://shopify/Order/1",
+        "returns": [
+          {
+            "external_id": "gid://shopify/Return/1",
+            "status": "OPEN",
+            "quantity": 1
+          }
+        ],
+        "has_more": false
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/integration/partners/P1/orders/O1/actions",
+    "status": 200,
+    "request": {
+      "capture": "EMPTY",
+      "bytes": 0
+    },
+    "response": {
+      "capture": "FULL_REDACTED",
+      "bytes": 203,
+      "body": [
+        {
+          "action_id": "A-REFUND",
+          "kind": "REFUND",
+          "status": "SUCCEEDED",
+          "external_id": "gid://shopify/Refund/1"
+        },
+        {
+          "action_id": "A-RETURN",
+          "kind": "RETURN",
+          "status": "SUCCEEDED",
+          "external_id": "gid://shopify/Return/1"
+        }
+      ]
+    }
+  }
+]

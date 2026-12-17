@@ -1,0 +1,99 @@
+# Phase 2B Test Execution & Static Analysis Evidence
+Python Executable: /Users/nirmalapanchole/health-tribe-integrations/shopify/.venv/bin/python
+Python Version: 3.9.6
+OpenAPI Operations Verified: 71
+SQLite Tables Verified: 24
+
+================================================================================
+1. ALLOWLISTED CUSTOMER SUPPORT COLLECTED TESTS
+================================================================================
+Command: /Users/nirmalapanchole/health-tribe-integrations/shopify/.venv/bin/python -m pytest customer_support/tests/test_domain_models.py customer_support/tests/test_lifecycle_and_tickets.py customer_support/tests/test_security_and_rbac.py customer_support/tests/test_integrations_and_isolation.py customer_support/tests/test_api_and_persistence.py customer_support/tests/test_categories_and_forms.py customer_support/tests/test_queues_and_routing.py customer_support/tests/test_assignments_concurrency.py customer_support/tests/test_partner_cases.py customer_support/tests/test_relationships_and_participants.py customer_support/tests/test_phase1b_api.py customer_support/tests/test_phase2a_bridges.py customer_support/tests/test_phase2a_context_and_api.py customer_support/tests/test_phase2b_calendars_and_policies.py customer_support/tests/test_phase2b_sla_and_escalation.py --collect-only -q
+Exit Code: 0
+customer_support/tests/test_domain_models.py::test_valid_principals_and_invalid_construction
+customer_support/tests/test_domain_models.py::test_orderless_ticket_and_multi_domain_entities
+customer_support/tests/test_domain_models.py::test_invalid_ticket_request_and_resolution_money_validation
+customer_support/tests/test_domain_models.py::test_message_visibility_and_policy_ref_validation
+customer_support/tests/test_lifecycle_and_tickets.py::test_lifecycle_transitions_and_guards
+customer_support/tests/test_lifecycle_and_tickets.py::test_ticket_create_idempotency_and_ownership
+customer_support/tests/test_lifecycle_and_tickets.py::test_unverified_intake_restriction
+customer_support/tests/test_lifecycle_and_tickets.py::test_resolution_intent_and_uncertain_safety_block
+customer_support/tests/test_security_and_rbac.py::test_unauthenticated_and_system_actor_rejected
+customer_support/tests/test_security_and_rbac.py::test_cross_customer_isolation_and_session_epoch
+customer_support/tests/test_security_and_rbac.py::test_cross_partner_isolation_and_visibility
+customer_support/tests/test_security_and_rbac.py::test_financial_approval_rbac_and_maker_checker
+customer_support/tests/test_integrations_and_isolation.py::test_unavailable_external_dependencies_fail_closed
+customer_support/tests/test_integrations_and_isolation.py::test_reference_adapter_isolation_and_production_guards
+customer_support/tests/test_integrations_and_isolation.py::test_python39_compatibility_and_zero_shopify_imports
+customer_support/tests/test_api_and_persistence.py::test_default_router_denies_unauthenticated
+customer_support/tests/test_api_and_persistence.py::test_api_flow_isolation_and_privilege_escalation_blocked
+customer_support/tests/test_api_and_persistence.py::test_audit_pii_redaction
+customer_support/tests/test_categories_and_forms.py::test_duplicate_code_circular_hierarchy_and_seed_categories
+customer_support/tests/test_categories_and_forms.py::test_internal_visibility_inactive_preservation_and_delete_protection
+customer_support/tests/test_categories_and_forms.py::test_dynamic_form_security_and_conditional_required_validation
+customer_support/tests/test_queues_and_routing.py::test_queue_membership_availability_capacity_and_fail_closed
+customer_support/tests/test_queues_and_routing.py::test_deterministic_routing_safety_precedence_conflicts_fallback_and_simulation
+customer_support/tests/test_assignments_concurrency.py::test_concurrent_claims_on_temp_sqlite_file_yield_exactly_one_winner
+customer_support/tests/test_assignments_concurrency.py::test_stale_version_reassignment_history_availability_and_atomic_rollback
+customer_support/tests/test_assignments_concurrency.py::test_concurrent_relationship_cycle_prevention_on_temp_sqlite_file
+customer_support/tests/test_partner_cases.py::test_fail_closed_partner_registry_and_adapter_guards
+customer_support/tests/test_partner_cases.py::test_multi_partner_subcases_isolation_blocking_history_and_attribution
+customer_support/tests/test_relationships_and_participants.py::test_relationship_cycles_cross_customer_and_duplicates
+customer_support/tests/test_relationships_and_participants.py::test_participants_canonical_validation_immediate_revocation_and_inr_safety
+customer_support/tests/test_phase1b_api.py::test_phase1b_api_end_to_end_flows_and_rbac
+customer_support/tests/test_phase2a_bridges.py::test_connector_bridges_historical_draining_and_stale_fallback
+customer_support/tests/test_phase2a_bridges.py::test_partner_resolver_preserves_attribution_and_fails_closed_on_missing
+customer_support/tests/test_phase2a_bridges.py::test_phase2a_fail_closed_defaults_and_reference_adapter_guards
+customer_support/tests/test_phase2a_context_and_api.py::test_phase2a_customer_bootstrap_contexts_and_self_service_api
+customer_support/tests/test_phase2a_context_and_api.py::test_phase2a_admin_connector_context_link_entity_reclassify_and_security
+customer_support/tests/test_phase2b_calendars_and_policies.py::test_business_calendar_timezones_weekends_holidays_exceptions_and_dst
+customer_support/tests/test_phase2b_calendars_and_policies.py::test_sla_policy_draft_immutability_pinning_rbac_and_simulation
+customer_support/tests/test_phase2b_sla_and_escalation.py::test_independent_clocks_pause_resume_internal_notes_reassignment_partner_and_reopen
+customer_support/tests/test_phase2b_sla_and_escalation.py::test_simultaneous_breaches_idempotent_worker_concurrency_rollback_and_http
+customer_support/tests/test_phase2b_sla_and_escalation.py::test_rev_checks_production_wiring_recovery_messages_concurrency_rbac_and_p0
+
+41 tests collected in 0.19s
+
+
+================================================================================
+2. ALLOWLISTED CUSTOMER SUPPORT REGRESSION SUITE
+================================================================================
+Command: /Users/nirmalapanchole/health-tribe-integrations/shopify/.venv/bin/python customer_support/run_support_regression.py
+Exit Code: 0
+STDOUT:
+Running explicitly allowlisted customer_support tests only.
+.........................................                                [100%]
+41 passed in 1.20s
+STDERR:
+
+
+================================================================================
+3. ALLOWLISTED SHOPIFY CONNECTOR REGRESSION SUITE
+================================================================================
+Command: /Users/nirmalapanchole/health-tribe-integrations/shopify/.venv/bin/python shopify/run_regression.py
+Exit Code: 0
+STDOUT:
+Running explicitly allowlisted tests only.
+........................................................................ [ 19%]
+........................................................................ [ 39%]
+........................................................................ [ 59%]
+........................................................................ [ 79%]
+........................................................................ [ 98%]
+....                                                                     [100%]
+364 passed in 6.29s
+STDERR:
+
+
+================================================================================
+4. PYREFLY STATIC ANALYSIS
+================================================================================
+Command: /Users/nirmalapanchole/.antigravity-ide/extensions/meta.pyrefly-1.5.3-darwin-arm64/bin/pyrefly check customer_support
+Exit Code: 0
+STDOUT:
+WARN Unnecessary `str()` call; argument is already of type `str` [unnecessary-type-conversion]
+   --> customer_support/persistence/sqlite_reference.py:226:23
+    |
+226 |         path_str = str(db_path)
+    |                       ^^^^^^^^^
+STDERR:
+WARN /Users/nirmalapanchole/health-tribe-integrations/pyrefly.toml: Python version 3.9.6 is older than the oldest version described by the bundled typeshed stubs (3.10.0). The bundled stubs no longer include the version-specific branches and guards for older versions, so the standard library may be modeled inaccurately for this target. If the project must keep targeting 3.9.6, provide compatible custom stubs with `typeshed-path`; otherwise raise `python-version` to 3.10.0 or newer.
+ INFO 0 errors (1 warning)

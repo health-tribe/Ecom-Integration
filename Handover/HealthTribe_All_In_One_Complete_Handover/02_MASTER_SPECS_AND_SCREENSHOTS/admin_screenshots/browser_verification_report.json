@@ -1,0 +1,62 @@
+{
+  "ok": true,
+  "pageErrors": [],
+  "httpErrors": [],
+  "results": [
+    {
+      "screen": "dashboard",
+      "heading": "Master Issue Intelligence Dashboard",
+      "rawPreCount": 0
+    },
+    {
+      "screen": "tickets_drilldown_filters",
+      "heading": "Issue Queue & Bucket Workspace · P0 Safety Escalations"
+    },
+    {
+      "screen": "brand_buckets",
+      "heading": "Issue Queue & Bucket Workspace · P0 Safety Escalations"
+    },
+    {
+      "screen": "partners",
+      "heading": "Partner Cases & Attribution (Admin Partner View)",
+      "finalizedPcCount": 1
+    },
+    {
+      "screen": "finance",
+      "heading": "Financial Resolution & Maker-Checker Centre"
+    },
+    {
+      "screen": "callbacks",
+      "heading": "Centralized Callback Operations Queue (CS19–CS23)",
+      "finalizedCbCount": 1,
+      "launchLockCount": 1,
+      "policyButtonCount": 1
+    },
+    {
+      "screen": "configuration_chat_sim",
+      "heading": "Configuration, Automation, DLQ & Conversational Admin"
+    },
+    {
+      "screen": "reports",
+      "heading": "Operational, Brand, Safety, Financial & CSAT Reports",
+      "rawPreCount": 0
+    },
+    {
+      "screen": "downloads",
+      "heading": "Authorized Data Download Centre",
+      "readyExportCount": 1
+    },
+    {
+      "screen": "partner_restricted",
+      "sidebarButtons": [
+        "Partner Cases (PTR)"
+      ]
+    },
+    {
+      "screen": "tablet_responsive",
+      "viewport": "1024x768",
+      "sidebarHeight": 77,
+      "heading": "Centralized Callback Operations Queue (CS19–CS23)"
+    }
+  ]
+}

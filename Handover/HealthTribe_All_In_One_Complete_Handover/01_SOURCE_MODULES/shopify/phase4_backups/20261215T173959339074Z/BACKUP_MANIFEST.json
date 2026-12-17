@@ -1,0 +1,24 @@
+{
+  "original": {
+    "connector/admin_api.py": "2bae48767721d8c914e64795ef292eaf4f187758e5f26c04d5df2864325d217f",
+    "connector/api_trail.py": "bcd094a1f3f11d6054c20c920d1af628f03d5d636efe1e9e126e084327c83e14",
+    "connector/client.py": "17f25e46ff44c823ad2155ad871d6e1009c58359d16ff78f5cb9397f8787a012",
+    "connector/commerce.py": "d157166426dd01f094a3646c89d21c2fda7b5b21db5d1965abc3c46a33314bd3",
+    "connector/merchant_auth.py": "105baf116309f4828d89cd1902803b5f850a0001a7edeccf62169e57b5e96d3b",
+    "run_regression.py": "1dc739884af38736820cdd6cbec4e05ba7acdb2ac4eb89f21c0b7893740a9007"
+  },
+  "added": [
+    "connector/phase4.py",
+    "connector/phase4_recovery.py",
+    "phase4_docs/API_REGISTRY.md",
+    "phase4_docs/CHANGELOG.md",
+    "phase4_docs/DATABASE_CONTRACTS.md",
+    "phase4_docs/FUNCTIONAL_RULES.md",
+    "phase4_docs/IMPLEMENTATION_STATUS.md",
+    "phase4_docs/KNOWN_LIMITATIONS.md",
+    "phase4_docs/LOCAL_REGRESSION_OUTPUT.txt",
+    "phase4_docs/PROJECT_MEMORY.md",
+    "phase4_docs/TEST_REPORT.md",
+    "test_phase4.py"
+  ]
+}

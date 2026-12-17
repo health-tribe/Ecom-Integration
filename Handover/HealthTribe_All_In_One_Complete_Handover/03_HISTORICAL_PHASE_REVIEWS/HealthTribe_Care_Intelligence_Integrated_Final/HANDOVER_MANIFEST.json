@@ -1,0 +1,59 @@
+{
+  "bundle": "HealthTribe_Care_Intelligence_Integrated_Final",
+  "generated_at_utc": "2026-12-16T14:27:06Z",
+  "flutter_sdk": "3.44.6",
+  "dart_sdk": "3.12.2",
+  "feature_flags_default": {
+    "CareIntelligenceFeatureFlags.masterEnabled": false,
+    "EngagementCoordinator.isMasterEnabled": false,
+    "SharedRuntimeFlags": "allEnabled (independent shared runtime)"
+  },
+  "verified_upstream_preservation": {
+    "shopify_files_matched": "270/270",
+    "customer_support_files_matched": "176/176"
+  },
+  "packages": [
+    {
+      "package": "HealthTribe_Care_Intelligence_Integrated_Source.zip",
+      "entries": 278,
+      "bytes": 498493,
+      "sha256": "de436f4c41defdeddfb309ab9153550b2db19c20ac84a626e45ebab72aa0eff0"
+    },
+    {
+      "package": "HealthTribe_Integrated_Host_Diff_Bundle.zip",
+      "entries": 26,
+      "bytes": 96523,
+      "sha256": "420538e0b3bdcdbad9f5f55c00381a23c3f7e5eca308181abb960d5f2a8d692c"
+    }
+  ],
+  "docs": {
+    "ALL_RELEVANT_PATHS.md": {
+      "bytes": 2406,
+      "sha256": "5027f39246d7d38454dd30f18e31fa08ea078d9acd6a21ac86f69c2ebe4d307a"
+    },
+    "API_AND_PRIVACY_CONTRACTS.md": {
+      "bytes": 3001,
+      "sha256": "d0c51e1509bcd11d1c18a545e23c00a35155e610240be74e68905405d11db157"
+    },
+    "FINAL_ACCEPTANCE_REPORT.md": {
+      "bytes": 5811,
+      "sha256": "81ed2464d046680923aaab4dc652dcb9ab536e41eaa56109fd81e3d7456aead3"
+    },
+    "MASTER_HANDOVER.md": {
+      "bytes": 3360,
+      "sha256": "b8004c0885d366b52f2e76f758cb6cbb82637240983dd8d66b63c9d397ee7cfb"
+    },
+    "RELEASE_READINESS_AND_NATIVE_GATES.md": {
+      "bytes": 3306,
+      "sha256": "430958d232e76aad228983397d4359f181e258710a95d9b3a41c35f720f4c1c6"
+    },
+    "ROLLBACK_GUIDE.md": {
+      "bytes": 1699,
+      "sha256": "897d31b68e3e2724a33260e6994a16dc473784c0a9b439dea759fa91f7d02ead"
+    },
+    "SHARED_ML_AND_HOST_INTEGRATION_REPORT.md": {
+      "bytes": 5545,
+      "sha256": "890d55d3fd57d4d59a4ddeb567933c5a03ee56299a6b3e3fa65ae65641f2fcdc"
+    }
+  }
+}

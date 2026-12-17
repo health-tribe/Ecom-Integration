@@ -1,0 +1,303 @@
+HEALTH TRIBE - SHOPIFY CONNECTOR
+FINAL INTEGRATION AUDIT
+======================================================================
+
+FILE: connector/__init__.py
+
+FILE: connector/admin_api.py
+  CLASS: AdminPrincipal
+  CLASS: RegistrationBody
+  CLASS: ActionBody
+  CLASS: RetryBody
+  FUNCTION: deny_access()
+  FUNCTION: create_admin_router(partners, connections, oauth, incidents, recovery, admin_dependency=deny_access, assignee_validator=None)
+
+FILE: connector/after_sales.py
+  CLASS: ShopifyAfterSales
+    __init__(self, executor, commerce)
+    validate_identity(operation_id, reference)
+    validate_quantity(quantity)
+    validate_amount(amount)
+    async verify_test_order(self, order_id, reference)
+    async get_payment(self, order_id)
+    async create_refund(self, operation_id, order_id, reference, line_item_id, quantity, amount)
+    async create_return(self, operation_id, order_id, reference, fulfillment_line_item_id, quantity)
+
+FILE: connector/cancellation.py
+  CLASS: ShopifyCancellation
+    __init__(self, executor, commerce)
+    async cancel_order(self, operation_id, order_id, reference, restock=False, refund=False, reason='OTHER')
+    async verify_cancellation(self, order_id)
+
+FILE: connector/client.py
+  CLASS: ShopifyError
+  CLASS: AuthenticationError
+  CLASS: APIError
+  CLASS: ReadRetriesExhausted
+  CLASS: UncertainWriteError
+  CLASS: ClientCredentialsAuth
+    __init__(self, shop, client_id, client_secret)
+    async get_token(self, http)
+    async invalidate(self, rejected_token)
+  CLASS: ShopifyClient
+    __init__(self, auth, api_version='2026-10', transport=None)
+    async __aenter__(self)
+    async __aexit__(self, *args)
+    async graphql(self, query, variables=None)
+
+FILE: connector/commerce.py
+  CLASS: ShopifyCommerce
+    __init__(self, client)
+    async get_shop(self)
+    async get_catalogue_page(self, first=50, cursor=None)
+    async get_inventory(self, variant_id)
+    async get_order(self, order_id)
+    async get_shipments(self, order_id)
+    async get_returns(self, order_id)
+
+FILE: connector/event_hydration.py
+  CLASS: EventHydrationError
+  CLASS: ShopifyEventHydrator
+    __init__(self, client)
+    resource_id(topic, payload)
+    async hydrate(self, topic, payload)
+
+FILE: connector/event_normalizer.py
+  CLASS: EventNormalizationError
+  CLASS: ShopifyEventNormalizer
+    money(value)
+    verify_id(value, resource_type)
+    normalize(self, hydrated, event_id, partner_id, received_at, parent=None)
+    attach_order(self, result, order)
+
+FILE: connector/event_worker.py
+  CLASS: WorkerAlreadyRunning
+  CLASS: RetryQueue
+    __init__(self, db_path)
+    connect(self)
+    due(self, now=None, store_id=None)
+    record_failure(self, row_id, now=None)
+  CLASS: LocalWorkerLock
+    __init__(self, path)
+    __enter__(self)
+    __exit__(self, *args)
+  CLASS: AutomaticLifecycleWorker
+    __init__(self, *args, **kwargs)
+    pending(self)
+    async run_once(self)
+    async _run_once(self)
+    async run_forever(self, poll_seconds=5)
+
+FILE: connector/financial_recovery.py
+  CLASS: RecoveryError
+  CLASS: FinancialRecovery
+    __init__(self, operation_db, incident_db)
+    connect(self)
+    now()
+    register(self, partner_id, operation_id, store_id, order_reference, external_order_id=None, expected_amount=None, expected_currency='INR')
+    get(self, partner_id, operation_id)
+    sync_incidents(self, partner_id, store_id)
+    save_evidence(self, partner_id, operation_id, status, evidence)
+    async inspect_order_creation(self, partner_id, operation_id, reconciliation)
+    async verify_cancellation(self, partner_id, operation_id, commerce)
+
+FILE: connector/incident_recovery.py
+  CLASS: IncidentRecovery
+    __init__(self, db_path)
+    retry_webhook(self, incident_id, actor_id, role, partner_id, remarks)
+
+FILE: connector/incident_sync.py
+  CLASS: IncidentSynchronizer
+    __init__(self, db_path, partner_id, store_id)
+    connect(self)
+    sync(self)
+    reopen_if_required(self, incident_id)
+
+FILE: connector/incidents.py
+  CLASS: IncidentError
+  CLASS: IncidentManager
+    __init__(self, db_path)
+    connect(self)
+    now()
+    audit(self, conn, incident_id, actor_id, action, previous, current, remarks=None)
+    create(self, provider, partner_id, store_id, source_type, source_id, incident_type, error_code, order_reference=None)
+    get(self, incident_id)
+    list_open(self, provider=None, partner_id=None)
+    perform_action(self, incident_id, actor_id, action, remarks=None, assigned_to=None)
+    source_status(self, conn, incident)
+    history(self, incident_id)
+
+FILE: connector/integration_contracts.py
+  CLASS: IntegrationContractError
+  CLASS: PartnerIdentity
+  CLASS: IntegrationConnection
+  CLASS: RegistrationRequest
+  CLASS: PartnerRepository
+    async get_partner(self, partner_id: str)
+  CLASS: ConnectionRepository
+    async get_active_connections(self, partner_id: str)
+    async register_pending(self, request: RegistrationRequest, actor_id: str)
+  CLASS: CommerceProvider
+    async get_shop(self)
+    async get_catalogue_page(self, first=50, cursor=None)
+    async get_inventory(self, variant_id)
+    async get_order(self, order_id)
+    async get_shipments(self, order_id)
+    async get_returns(self, order_id)
+    async create_order(self, **kwargs)
+    async cancel_order(self, **kwargs)
+    async create_refund(self, **kwargs)
+    async create_return(self, **kwargs)
+  CLASS: RegistrationService
+    __init__(self, partner_repository, connection_repository)
+    async register(self, request, actor_id)
+  CLASS: IntegrationRouter
+    __init__(self, partner_repository, connection_repository, factories)
+    async resolve(self, partner_id)
+
+FILE: connector/lifecycle_processor.py
+  CLASS: LifecycleProcessor
+    __init__(self, client, db_path, partner_id, allowed_orders)
+    connect(self)
+    pending(self)
+    acknowledge(self, row_id, status)
+    verify_ownership(self, order)
+    async resolve_delivery_parent(self, event_id)
+    async process(self)
+
+FILE: connector/lifecycle_projection.py
+  CLASS: ProjectionError
+  CLASS: LifecycleProjection
+    __init__(self, db_path)
+    connect(self)
+    encode(value)
+    timestamp(value)
+    apply(self, event)
+    get(self, provider, partner_id, store_id, event_type, resource_id)
+
+FILE: connector/merchant_auth.py
+  CLASS: MerchantAuthError
+  FUNCTION: valid_shop(shop)
+  FUNCTION: digest(value)
+  FUNCTION: scope_set(value)
+  CLASS: MerchantCredentialStore
+    __init__(self, db_path, encryption_key)
+    connect(self)
+    create_session(self, connection_id, partner_id, shop, phase)
+    consume_session(self, nonce, phase, shop=None)
+    save(self, connection_id, partner_id, shop, credentials)
+    load(self, connection_id, partner_id, shop)
+  CLASS: MerchantOAuth
+    __init__(self, client_id, client_secret, public_base_url, required_scopes, store, transport=None)
+    lock(self, shop)
+    invite(self, connection)
+    start(self, ticket)
+    validate_callback(self, pairs, browser_state)
+    parse_tokens(self, response)
+    async token_request(self, shop, params)
+    async callback(self, pairs, browser_state, connection_loader)
+    async access_token(self, connection_id, partner_id, shop, rejected_token=None)
+  CLASS: MerchantOfflineAuth
+    __init__(self, oauth, connection)
+    async get_token(self, http)
+    async invalidate(self, rejected_token)
+
+FILE: connector/operations.py
+  CLASS: OperationConflict
+  CLASS: OperationLedger
+    __init__(self, db_path)
+    connect(self)
+    now()
+    fingerprint(payload)
+    claim(self, partner_id, provider, operation_id, operation_type, payload)
+    transition(self, partner_id, provider, operation_id, status, external_id=None)
+
+FILE: connector/order_writer.py
+  CLASS: ShopifyOrderWriter
+    __init__(self, executor, test_mode=True)
+    async create_order(self, operation_id, order_reference, order, inventory_behaviour=None)
+
+FILE: connector/reconciliation.py
+  CLASS: ShopifyReconciliation
+    __init__(self, client)
+    async inspect_order(self, reference, expected_amount, expected_currency='INR')
+
+FILE: connector/shopify_adapter.py
+  CLASS: ShopifyAdapter
+    __init__(self, client, ledger, connection)
+    async get_shop(self)
+    async get_catalogue_page(self, first=50, cursor=None)
+    async get_inventory(self, variant_id)
+    async get_order(self, order_id)
+    async get_shipments(self, order_id)
+    async get_returns(self, order_id)
+    async create_order(self, **kwargs)
+    async cancel_order(self, **kwargs)
+    async create_refund(self, **kwargs)
+    async create_return(self, **kwargs)
+    async close(self)
+
+FILE: connector/write_executor.py
+  CLASS: WriteOutcomeUncertain
+  CLASS: ProtectedWriteExecutor
+    __init__(self, client, ledger, partner_id)
+    async execute(self, operation_id, operation_type, mutation, variables, result_field, resource_field)
+
+AVAILABLE TEST FILES
+test_after_sales.py
+test_auth_debug.py
+test_cancel_order.py
+test_cancel_restock.py
+test_cancellation_live.py
+test_catalogue.py
+test_commerce_connector_live.py
+test_common_client.py
+test_common_client_live.py
+test_complete_delivery.py
+test_connection.py
+test_create_order.py
+test_create_return.py
+test_create_return_corrected.py
+test_custom_price.py
+test_delivery_tracking.py
+test_delivery_webhook.py
+test_event_hydration_live.py
+test_event_normalizer.py
+test_event_parent_live.py
+test_event_worker.py
+test_financial_recovery.py
+test_fix_tracking_webhook.py
+test_fulfilment.py
+test_incident_recovery.py
+test_incident_sync.py
+test_incidents.py
+test_inclusive_tax.py
+test_integration_contracts.py
+test_inventory_order.py
+test_inventory_processor.py
+test_lifecycle_projection.py
+test_merchant_admin.py
+test_multi_product.py
+test_operation_ledger.py
+test_order_writer.py
+test_order_writer_live.py
+test_orders.py
+test_partial_refund.py
+test_partial_shipment.py
+test_prepaid_order.py
+test_reconciliation.py
+test_reconciliation_service.py
+test_refund_recheck.py
+test_register_lifecycle.py
+test_register_webhook.py
+test_return_eligibility.py
+test_reverse_logistics.py
+test_simulate_delivery.py
+test_verify_inclusive.py
+test_verify_multi.py
+test_verify_partial_refund.py
+test_verify_prepaid.py
+test_verify_restock.py
+test_webhook_audit.py
+test_webhook_receiver.py
+test_write_executor.py

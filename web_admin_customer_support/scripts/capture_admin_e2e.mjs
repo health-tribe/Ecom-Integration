@@ -73,17 +73,29 @@ async function main() {
   await page.screenshot({ path: resolve(OUT_DIR, 'admin_04_financial_resolution.png'), fullPage: true });
   results.push({ screen: 'finance', heading: await page.locator('h2').textContent() });
 
-  // 5. Callbacks & Channels (Verify completed callback history lock & LIVE_AGENT_CHAT Launch Policy Locked)
+  // 5. Callbacks & Channels (Verify centralized queue KPIs, completed callback lock & LIVE_AGENT_CHAT Launch Policy Locked)
   await page.getByLabel('Dev RBAC Persona').selectOption({ label: 'OPERATIONS_ADMIN (ops-1)' });
   await page.getByRole('button', { name: /Callbacks & Channels/i }).click();
   await page.waitForTimeout(450);
-  const finalizedCbCount = await page.getByText('Finalized — History Locked').count();
   const launchLockCount = await page.getByText('Launch Policy Locked (Disabled at Launch)').count();
-  if (finalizedCbCount < 1 || launchLockCount < 1) {
-    throw new Error(`Expected finalized callback lock (${finalizedCbCount}) & LIVE_AGENT_CHAT launch lock (${launchLockCount})`);
+  const policyButtonCount = await page.getByRole('button', { name: /Configure Hours, Holidays & Slots/i }).count();
+  const istCount = await page.getByText(/Asia\/Kolkata/).count();
+  if (launchLockCount < 1 || policyButtonCount < 1 || istCount < 1) {
+    throw new Error(
+      `Expected launch lock (${launchLockCount}), policy button (${policyButtonCount}), and Asia/Kolkata (${istCount})`,
+    );
   }
   await page.screenshot({ path: resolve(OUT_DIR, 'admin_05_callbacks_channels.png'), fullPage: true });
-  results.push({ screen: 'callbacks', heading: await page.locator('h2').textContent(), finalizedCbCount, launchLockCount });
+  await page.getByRole('button', { name: /^Completed/i }).click();
+  await page.waitForTimeout(400);
+  const finalizedCbCount = await page.getByText('Finalized — History Locked').count();
+  if (finalizedCbCount < 1) {
+    throw new Error(`Expected finalized callback lock in Completed view, got ${finalizedCbCount}`);
+  }
+  await page.screenshot({ path: resolve(OUT_DIR, 'admin_05b_callbacks_completed.png'), fullPage: true });
+  await page.getByRole('button', { name: /^All Open/i }).click();
+  await page.waitForTimeout(300);
+  results.push({ screen: 'callbacks', heading: await page.locator('h2').textContent(), finalizedCbCount, launchLockCount, policyButtonCount });
 
   // 6. Configuration & Conversational EN/HI/Hinglish Simulator (TECHNICAL_ADMIN owns DLQ & Chat config)
   await page.getByLabel('Dev RBAC Persona').selectOption({ label: 'TECHNICAL_ADMIN (tech-1)' });
@@ -138,6 +150,9 @@ async function main() {
     throw new Error(`Expected compact tablet top-bar sidebar <= 150px, got ${sidebarBox?.height}`);
   }
   await page.screenshot({ path: resolve(OUT_DIR, 'admin_10_tablet_responsive.png'), fullPage: true });
+  await page.getByRole('button', { name: /Callbacks & Channels/i }).click();
+  await page.waitForTimeout(450);
+  await page.screenshot({ path: resolve(OUT_DIR, 'admin_10b_tablet_callbacks.png'), fullPage: true });
   results.push({
     screen: 'tablet_responsive',
     viewport: '1024x768',

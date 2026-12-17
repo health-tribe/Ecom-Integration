@@ -1,16 +1,31 @@
-# Large backup archive exceeding GitHub's 100 MiB file size limit
+# Large backup archives exceeding GitHub's 100 MiB file size limit
 backups/Health-Tribe-App_c9d403f_pre_integration_20261216_145758.tar.gz
+backups/pre_discover_product_journey_20261216T183043Z/Health-Tribe-App-integration_20261216T183043Z.tar.gz
 
-# Dart / Flutter build and tool caches
+# Dart / Flutter / CocoaPods build and tool caches
 healthtribe_engagement/.dart_tool/
 healthtribe_engagement/build/
 healthtribe_engagement/**/.dart_tool/
 healthtribe_engagement/**/build/
+healthtribe_care_intelligence/.dart_tool/
+healthtribe_care_intelligence/build/
+healthtribe_care_intelligence/**/.dart_tool/
+healthtribe_care_intelligence/**/build/
+healthtribe_care_intelligence/**/ios/Pods/
 Health-Tribe-App-integration/.dart_tool/
 Health-Tribe-App-integration/build/
 Health-Tribe-App-integration/**/.dart_tool/
 Health-Tribe-App-integration/**/build/
+Health-Tribe-App-integration/**/ios/Pods/
+Health-Tribe-App-device-qa/.dart_tool/
+Health-Tribe-App-device-qa/build/
+Health-Tribe-App-device-qa/**/.dart_tool/
+Health-Tribe-App-device-qa/**/build/
+Health-Tribe-App-device-qa/ios/Pods/
+Health-Tribe-App-device-qa/macos/Pods/
+Health-Tribe-App-device-qa/**/ios/Pods/
 Handover/**/.dart_tool/
+Handover/**/build/
 
 # Node / Web build artifacts and dependencies
 web_admin_customer_support/node_modules/

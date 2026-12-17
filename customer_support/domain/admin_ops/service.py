@@ -208,7 +208,10 @@ class AdminOpsService:
     ) -> Dict[str, Any]:
         verified = require_roles(principal, ADMIN_SEARCH_ROLES)
         scope = self._partner_scope(verified, [partner_id] if partner_id else None)
-        return await self.repo.compute_dashboard_intelligence(partner_scope_ids=scope)
+        return await self.repo.compute_dashboard_intelligence(
+            partner_scope_ids=scope,
+            now_utc=self.clock(),
+        )
 
     async def get_issue_buckets(
         self,

@@ -1,0 +1,12 @@
+test_id,category,scenario,expected_result,status
+W2-01,Running,Daily cumulative and both targets,R-S shows daily; R-M shows daily + overall summary,AUTOMATED_TEST_VERIFIED
+W2-02,Running,Rejected activity exclusion,Rejected runs excluded from confirmed/local distance,AUTOMATED_TEST_VERIFIED
+W2-03,Running,Offline pending sync,Shows offlinePending lifecycle and pending sync state,AUTOMATED_TEST_VERIFIED
+W2-04,Running,Genuine streak vs currentDay,Non-consecutive days yield streakDays=0 while currentDay=6,AUTOMATED_TEST_VERIFIED
+W2-05,Meal,Zero-log enrolled and 1/3/5+ targets,Enrolled zero-log distinct from unenrolled; completion overrides reminders,AUTOMATED_TEST_VERIFIED
+W2-06,Migration,Legacy v1 to v2 migration,fromLegacyJson migrates v1 without breaking existing widgets,AUTOMATED_TEST_VERIFIED
+W2-07,Multi-Instance,4 independent widget instances,WidgetInstanceRegistry isolates 4 instances by appWidgetId and accountId,AUTOMATED_TEST_VERIFIED
+W2-08,Content,Invalid fallback removal,No Unlock Rs 500 or You got this !; green #05A64B for Running,AUTOMATED_TEST_VERIFIED
+W2-09,Combined,Explicit activity selection,widgetActivityPreferenceProvider overrides meal-only default,AUTOMATED_TEST_VERIFIED
+W2-10,Regression,Existing Steps and Meal widget tests,17/17 existing Steps & Meal tests pass,AUTOMATED_TEST_VERIFIED
+W2-11,Native,Android launcher 2x2 and 4x2 rendering,Requires physical Android launcher verification,DEVICE_VERIFICATION_PENDING

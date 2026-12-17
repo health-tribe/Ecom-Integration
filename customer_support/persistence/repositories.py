@@ -1,7 +1,7 @@
 """Repository Protocols for Customer Support Phase 1A persistence (Python 3.9)."""
 from typing import Any, Dict, List, Optional, Protocol, Tuple
 
-from customer_support.domain.enums import Priority, TicketStatus
+from customer_support.domain.enums import Priority, Severity, TicketStatus
 from customer_support.domain.models import (
     AuditLogEntry,
     PolicyVersionRef,
@@ -119,6 +119,8 @@ class TicketRepository(Protocol):
         audit_entry: AuditLogEntry,
         outbox_payload: Dict[str, Any],
         classification: Optional[Dict[str, Any]] = None,
+        severity: Optional[Severity] = None,
+        safety_critical: Optional[bool] = None,
     ) -> Ticket:
         ...
 

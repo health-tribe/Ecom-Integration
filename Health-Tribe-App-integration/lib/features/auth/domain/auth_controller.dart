@@ -15,6 +15,7 @@ import 'package:health_tribe_app/core/storage/secure_store.dart';
 import 'package:health_tribe_app/core/utils/perf_probe.dart';
 import 'package:health_tribe_app/core/storage/token_vault.dart';
 import 'package:health_tribe_app/core/providers/app_providers.dart';
+import 'package:health_tribe_app/features/customer_support/providers/customer_support_providers.dart';
 import 'package:health_tribe_app/core/database/nutrition_local_store.dart';
 import 'package:health_tribe_app/core/database/nutrition_chat_local_store.dart';
 import 'package:health_tribe_app/core/services/buddy_service.dart';
@@ -240,6 +241,8 @@ class AuthController extends Notifier<AuthState> with WidgetsBindingObserver {
     WidgetNavigationCoordinator.setAuthState(isAuthenticated: false);
     NotificationActionCoordinator.setAuthState(isAuthenticated: false);
     unawaited(EngagementCoordinator.instance.onLoggedOut(previousAccountId: t?.userId));
+    unawaited(ref.read(sharedMlServiceProvider).clearAuthenticatedSession(accountId: t?.userId));
+    ref.invalidate(careIntelligenceCoordinatorProvider);
     unawaited(PushNotificationService.resetRegistrationCache());
     unawaited(MealReminderService.instance.cancelAllLocalReminders());
 
@@ -272,6 +275,8 @@ class AuthController extends Notifier<AuthState> with WidgetsBindingObserver {
     WidgetNavigationCoordinator.setAuthState(isAuthenticated: false);
     NotificationActionCoordinator.setAuthState(isAuthenticated: false);
     unawaited(EngagementCoordinator.instance.onLoggedOut(previousAccountId: t?.userId));
+    unawaited(ref.read(sharedMlServiceProvider).clearAuthenticatedSession(accountId: t?.userId));
+    ref.invalidate(careIntelligenceCoordinatorProvider);
     unawaited(PushNotificationService.resetRegistrationCache());
     unawaited(MealReminderService.instance.cancelAllLocalReminders());
 

@@ -1,0 +1,3506 @@
+[
+  {
+    "scenario_id": "EN-001",
+    "split": "held_out",
+    "input_text": "Where is my order HT-20261202-E001 right now?",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "ORDER_STATUS",
+    "expected_candidate_intents_all": [
+      "ORDER_STATUS"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261202-E001"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-002",
+    "split": "held_out",
+    "input_text": "Could you check the live status of order HT-20261203-E002?",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "ORDER_STATUS",
+    "expected_candidate_intents_all": [
+      "ORDER_STATUS"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261203-E002"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-003",
+    "split": "held_out",
+    "input_text": "I placed order HT-20261204-E003 yesterday, can I track it?",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "ORDER_STATUS",
+    "expected_candidate_intents_all": [
+      "ORDER_STATUS"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261204-E003"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-004",
+    "split": "held_out",
+    "input_text": "Please share shipment tracking details for HT-20261205-E004.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "ORDER_STATUS",
+    "expected_candidate_intents_all": [
+      "ORDER_STATUS"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261205-E004"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-005",
+    "split": "held_out",
+    "input_text": "Hey team, any update on my Health Tribe order HT-20261206-E005?",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "ORDER_STATUS",
+    "expected_candidate_intents_all": [
+      "ORDER_STATUS"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261206-E005"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-006",
+    "split": "held_out",
+    "input_text": "Is order HT-20261207-E006 dispatched yet or still processing?",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "ORDER_STATUS",
+    "expected_candidate_intents_all": [
+      "ORDER_STATUS"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261207-E006"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-007",
+    "split": "held_out",
+    "input_text": "Tracking number AWB9000007 for order HT-20261208-E007 is not updating.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "ORDER_STATUS",
+    "expected_candidate_intents_all": [
+      "ORDER_STATUS"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261208-E007"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-008",
+    "split": "held_out",
+    "input_text": "Can someone tell me where parcel HT-20261209-E008 has reached?",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "ORDER_STATUS",
+    "expected_candidate_intents_all": [
+      "ORDER_STATUS"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261209-E008"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-009",
+    "split": "held_out",
+    "input_text": "Check status for my order HT-20261210-E009 placed on 12/12/2026.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "ORDER_STATUS",
+    "expected_candidate_intents_all": [
+      "ORDER_STATUS"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261210-E009"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-010",
+    "split": "held_out",
+    "input_text": "Looking for current status of order HT-20261211-E010.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "ORDER_STATUS",
+    "expected_candidate_intents_all": [
+      "ORDER_STATUS"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261211-E010"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-011",
+    "split": "held_out",
+    "input_text": "My delivery for HT-20261212-E011 is delayed by three days.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "DELIVERY_DELAYED",
+    "expected_candidate_intents_all": [
+      "DELIVERY_DELAYED"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261212-E011"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-012",
+    "split": "held_out",
+    "input_text": "Order HT-20261213-E012 is stuck in transit since Monday.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "DELIVERY_DELAYED",
+    "expected_candidate_intents_all": [
+      "DELIVERY_DELAYED"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261213-E012"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-013",
+    "split": "held_out",
+    "input_text": "Courier marked HT-20261214-E013 delivered but I have not received anything.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "DELIVERY_DELAYED",
+    "expected_candidate_intents_all": [
+      "DELIVERY_DELAYED"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261214-E013"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-014",
+    "split": "held_out",
+    "input_text": "Shipment ship-214 is running very late, please check.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "DELIVERY_DELAYED",
+    "expected_candidate_intents_all": [
+      "DELIVERY_DELAYED"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-015",
+    "split": "held_out",
+    "input_text": "Still waiting for delivery of HT-20261216-E015, it is overdue.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "DELIVERY_DELAYED",
+    "expected_candidate_intents_all": [
+      "DELIVERY_DELAYED"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261216-E015"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-016",
+    "split": "held_out",
+    "input_text": "Delivery partner delayed my parcel AWB9000016 again.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "DELIVERY_DELAYED",
+    "expected_candidate_intents_all": [
+      "DELIVERY_DELAYED"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-017",
+    "split": "held_out",
+    "input_text": "Why is shipment ship-217 not delivered yet?",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "DELIVERY_DELAYED",
+    "expected_candidate_intents_all": [
+      "DELIVERY_DELAYED"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-018",
+    "split": "held_out",
+    "input_text": "Package HT-20261219-E018 shows out for delivery since morning, still not received.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "DELIVERY_DELAYED",
+    "expected_candidate_intents_all": [
+      "DELIVERY_DELAYED"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261219-E018"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-019",
+    "split": "held_out",
+    "input_text": "My parcel delivery is late for order HT-20261220-E019.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "DELIVERY_DELAYED",
+    "expected_candidate_intents_all": [
+      "DELIVERY_DELAYED"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261220-E019"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-020",
+    "split": "held_out",
+    "input_text": "Order HT-20261221-E020 was marked delivered but not received at my address.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "DELIVERY_DELAYED",
+    "expected_candidate_intents_all": [
+      "DELIVERY_DELAYED"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261221-E020"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-021",
+    "split": "held_out",
+    "input_text": "One protein jar is missing from order HT-20261222-E021.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "MISSING_PRODUCT",
+    "expected_candidate_intents_all": [
+      "MISSING_PRODUCT"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261222-E021"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-022",
+    "split": "held_out",
+    "input_text": "I received an incomplete order HT-20261223-E022, two sachets are missing.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "MISSING_PRODUCT",
+    "expected_candidate_intents_all": [
+      "MISSING_PRODUCT"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261223-E022"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-023",
+    "split": "held_out",
+    "input_text": "The shaker bottle is missing item in my parcel HT-20261224-E023.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "MISSING_PRODUCT",
+    "expected_candidate_intents_all": [
+      "MISSING_PRODUCT"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261224-E023"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-024",
+    "split": "held_out",
+    "input_text": "Short quantity delivered for HT-20261225-E024, paid for 2 got 1.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "MISSING_PRODUCT",
+    "expected_candidate_intents_all": [
+      "MISSING_PRODUCT"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261225-E024"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-025",
+    "split": "held_out",
+    "input_text": "Missing product inside sealed box of order HT-20261226-E025.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "MISSING_PRODUCT",
+    "expected_candidate_intents_all": [
+      "MISSING_PRODUCT"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261226-E025"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-026",
+    "split": "held_out",
+    "input_text": "My package HT-20261227-E026 arrived without the free sipper item.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "MISSING_PRODUCT",
+    "expected_candidate_intents_all": [
+      "MISSING_PRODUCT"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261227-E026"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-027",
+    "split": "held_out",
+    "input_text": "One unit is missing from shipment ship-227.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "MISSING_PRODUCT",
+    "expected_candidate_intents_all": [
+      "MISSING_PRODUCT"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-028",
+    "split": "held_out",
+    "input_text": "Order HT-20261201-E028 has a missing product.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "MISSING_PRODUCT",
+    "expected_candidate_intents_all": [
+      "MISSING_PRODUCT"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261201-E028"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-029",
+    "split": "held_out",
+    "input_text": "I received the wrong product in order HT-20261202-E029.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "WRONG_PRODUCT",
+    "expected_candidate_intents_all": [
+      "WRONG_PRODUCT"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261202-E029"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-030",
+    "split": "held_out",
+    "input_text": "You sent chocolate flavour instead of vanilla for HT-20261203-E030.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "WRONG_PRODUCT",
+    "expected_candidate_intents_all": [
+      "WRONG_PRODUCT"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261203-E030"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-031",
+    "split": "held_out",
+    "input_text": "Wrong item delivered in my parcel HT-20261204-E031, SKU HT-WHEY-131.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "WRONG_PRODUCT",
+    "expected_candidate_intents_all": [
+      "WRONG_PRODUCT"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261204-E031"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-032",
+    "split": "held_out",
+    "input_text": "Received a completely different item for order HT-20261205-E032.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "WRONG_PRODUCT",
+    "expected_candidate_intents_all": [
+      "WRONG_PRODUCT"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261205-E032"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-033",
+    "split": "held_out",
+    "input_text": "The wrong product arrived in shipment ship-233.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "WRONG_PRODUCT",
+    "expected_candidate_intents_all": [
+      "WRONG_PRODUCT"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-034",
+    "split": "held_out",
+    "input_text": "This is the wrong item, I ordered Purefuel whey in HT-20261207-E034.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "WRONG_PRODUCT",
+    "expected_candidate_intents_all": [
+      "WRONG_PRODUCT"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261207-E034"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-035",
+    "split": "held_out",
+    "input_text": "Delivered wrong product against invoice INV-2026-3035.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "WRONG_PRODUCT",
+    "expected_candidate_intents_all": [
+      "WRONG_PRODUCT"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-036",
+    "split": "held_out",
+    "input_text": "Wrong item received for order HT-20261209-E036.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "WRONG_PRODUCT",
+    "expected_candidate_intents_all": [
+      "WRONG_PRODUCT"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261209-E036"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-037",
+    "split": "held_out",
+    "input_text": "The supplement bottle in HT-20261210-E037 arrived damaged and cracked.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "DAMAGED_PRODUCT",
+    "expected_candidate_intents_all": [
+      "DAMAGED_PRODUCT"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261210-E037"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-038",
+    "split": "held_out",
+    "input_text": "Box was crushed and powder is leaking from HT-20261211-E038.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "DAMAGED_PRODUCT",
+    "expected_candidate_intents_all": [
+      "DAMAGED_PRODUCT"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261211-E038"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-039",
+    "split": "held_out",
+    "input_text": "Received a broken bottle in order HT-20261212-E039, need help.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "DAMAGED_PRODUCT",
+    "expected_candidate_intents_all": [
+      "DAMAGED_PRODUCT"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261212-E039"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-040",
+    "split": "held_out",
+    "input_text": "Outer carton crushed and jar dented for HT-20261213-E040.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "DAMAGED_PRODUCT",
+    "expected_candidate_intents_all": [
+      "DAMAGED_PRODUCT"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261213-E040"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-041",
+    "split": "held_out",
+    "input_text": "Product leaked inside the delivery bag for order HT-20261214-E041.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "DAMAGED_PRODUCT",
+    "expected_candidate_intents_all": [
+      "DAMAGED_PRODUCT"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261214-E041"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-042",
+    "split": "held_out",
+    "input_text": "My jar arrived damaged with cracks on the lid (HT-20261215-E042).",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "DAMAGED_PRODUCT",
+    "expected_candidate_intents_all": [
+      "DAMAGED_PRODUCT"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261215-E042"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-043",
+    "split": "held_out",
+    "input_text": "Bottle is leaking in order HT-20261216-E043.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "DAMAGED_PRODUCT",
+    "expected_candidate_intents_all": [
+      "DAMAGED_PRODUCT"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261216-E043"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-044",
+    "split": "held_out",
+    "input_text": "Item damaged on arrival for HT-20261217-E044.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "DAMAGED_PRODUCT",
+    "expected_candidate_intents_all": [
+      "DAMAGED_PRODUCT"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261217-E044"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-045",
+    "split": "held_out",
+    "input_text": "Please cancel my order HT-20261218-E045 before dispatch.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "ORDER_CANCEL",
+    "expected_candidate_intents_all": [
+      "ORDER_CANCEL"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261218-E045"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-046",
+    "split": "held_out",
+    "input_text": "I want to cancel order HT-20261219-E046 immediately.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "ORDER_CANCEL",
+    "expected_candidate_intents_all": [
+      "ORDER_CANCEL"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261219-E046"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-047",
+    "split": "held_out",
+    "input_text": "Cancel this order HT-20261220-E047, I ordered by mistake.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "ORDER_CANCEL",
+    "expected_candidate_intents_all": [
+      "ORDER_CANCEL"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261220-E047"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-048",
+    "split": "held_out",
+    "input_text": "Can you cancel my order HT-20261221-E048 right away?",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "ORDER_CANCEL",
+    "expected_candidate_intents_all": [
+      "ORDER_CANCEL"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261221-E048"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-049",
+    "split": "held_out",
+    "input_text": "Kindly process cancellation for HT-20261222-E049.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "ORDER_CANCEL",
+    "expected_candidate_intents_all": [
+      "ORDER_CANCEL"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261222-E049"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-050",
+    "split": "held_out",
+    "input_text": "I need to cancel order HT-20261223-E050.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "ORDER_CANCEL",
+    "expected_candidate_intents_all": [
+      "ORDER_CANCEL"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261223-E050"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-051",
+    "split": "held_out",
+    "input_text": "I want to return my order HT-20261224-E051.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "ORDER_RETURN",
+    "expected_candidate_intents_all": [
+      "ORDER_RETURN"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261224-E051"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-052",
+    "split": "held_out",
+    "input_text": "Please arrange a pickup for return of HT-20261225-E052.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "ORDER_RETURN",
+    "expected_candidate_intents_all": [
+      "ORDER_RETURN"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261225-E052"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-053",
+    "split": "held_out",
+    "input_text": "How do I return this item from order HT-20261226-E053?",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "ORDER_RETURN",
+    "expected_candidate_intents_all": [
+      "ORDER_RETURN"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261226-E053"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-054",
+    "split": "held_out",
+    "input_text": "Initiate a return request for order HT-20261227-E054.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "ORDER_RETURN",
+    "expected_candidate_intents_all": [
+      "ORDER_RETURN"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261227-E054"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-055",
+    "split": "held_out",
+    "input_text": "Would like to return the unopened jar in HT-20261228-E055.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "ORDER_RETURN",
+    "expected_candidate_intents_all": [
+      "ORDER_RETURN"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261228-E055"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-056",
+    "split": "held_out",
+    "input_text": "Need return pickup for HT-20261201-E056.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "ORDER_RETURN",
+    "expected_candidate_intents_all": [
+      "ORDER_RETURN"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261201-E056"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-057",
+    "split": "held_out",
+    "input_text": "I need a replacement for my damaged item in HT-20261202-E057.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "ORDER_REPLACEMENT",
+    "expected_candidate_intents_all": [
+      "ORDER_REPLACEMENT"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261202-E057"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-058",
+    "split": "held_out",
+    "input_text": "Can you replace my order HT-20261203-E058 with a fresh unit?",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "ORDER_REPLACEMENT",
+    "expected_candidate_intents_all": [
+      "ORDER_REPLACEMENT"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261203-E058"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-059",
+    "split": "held_out",
+    "input_text": "Please arrange an exchange item for HT-20261204-E059.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "ORDER_REPLACEMENT",
+    "expected_candidate_intents_all": [
+      "ORDER_REPLACEMENT"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261204-E059"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-060",
+    "split": "held_out",
+    "input_text": "Requesting replacement for HT-20261205-E060.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "ORDER_REPLACEMENT",
+    "expected_candidate_intents_all": [
+      "ORDER_REPLACEMENT"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261205-E060"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-061",
+    "split": "held_out",
+    "input_text": "I want a replacement jar for order HT-20261206-E061.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "ORDER_REPLACEMENT",
+    "expected_candidate_intents_all": [
+      "ORDER_REPLACEMENT"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261206-E061"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-062",
+    "split": "held_out",
+    "input_text": "Where is my refund for cancelled order HT-20261207-E062?",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "REFUND_STATUS",
+    "expected_candidate_intents_all": [
+      "REFUND_STATUS"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261207-E062"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-063",
+    "split": "held_out",
+    "input_text": "Refund rfnd_Ht2063 has not credited to my bank yet.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "REFUND_STATUS",
+    "expected_candidate_intents_all": [
+      "REFUND_STATUS"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-064",
+    "split": "held_out",
+    "input_text": "What is the refund status for order HT-20261209-E064?",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "REFUND_STATUS",
+    "expected_candidate_intents_all": [
+      "REFUND_STATUS"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261209-E064"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-065",
+    "split": "held_out",
+    "input_text": "Waiting for my ₹1,299.50 refund since last week.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "REFUND_STATUS",
+    "expected_candidate_intents_all": [
+      "REFUND_STATUS"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-066",
+    "split": "held_out",
+    "input_text": "My refund is still pending for HT-20261211-E066.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "REFUND_STATUS",
+    "expected_candidate_intents_all": [
+      "REFUND_STATUS"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261211-E066"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-067",
+    "split": "held_out",
+    "input_text": "Check refund status against rfnd_Ht2067 for HT-20261212-E067.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "REFUND_STATUS",
+    "expected_candidate_intents_all": [
+      "REFUND_STATUS"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261212-E067"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-068",
+    "split": "held_out",
+    "input_text": "When will my refund arrive for HT-20261213-E068?",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "REFUND_STATUS",
+    "expected_candidate_intents_all": [
+      "REFUND_STATUS"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261213-E068"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-069",
+    "split": "held_out",
+    "input_text": "Refund pending for returned order HT-20261214-E069.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "REFUND_STATUS",
+    "expected_candidate_intents_all": [
+      "REFUND_STATUS"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261214-E069"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-070",
+    "split": "held_out",
+    "input_text": "My UPI payment failed during checkout.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "PAYMENT_FAILURE",
+    "expected_candidate_intents_all": [
+      "PAYMENT_FAILURE"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-071",
+    "split": "held_out",
+    "input_text": "Payment failure while paying ₹999 for my cart.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "PAYMENT_FAILURE",
+    "expected_candidate_intents_all": [
+      "PAYMENT_FAILURE"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-072",
+    "split": "held_out",
+    "input_text": "Transaction failed on Razorpay pay_Rzp1072, please advise.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "PAYMENT_FAILURE",
+    "expected_candidate_intents_all": [
+      "PAYMENT_FAILURE"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "PAYMENT_ID",
+        "value": "pay_Rzp1072"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-073",
+    "split": "held_out",
+    "input_text": "Payment failed repeatedly when using my debit card.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "PAYMENT_FAILURE",
+    "expected_candidate_intents_all": [
+      "PAYMENT_FAILURE"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-074",
+    "split": "held_out",
+    "input_text": "Getting a payment failure error HT_ERR_502 on checkout.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "PAYMENT_FAILURE",
+    "expected_candidate_intents_all": [
+      "PAYMENT_FAILURE"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-075",
+    "split": "held_out",
+    "input_text": "UPI transaction failed on pay_Rzp1075.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "PAYMENT_FAILURE",
+    "expected_candidate_intents_all": [
+      "PAYMENT_FAILURE"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "PAYMENT_ID",
+        "value": "pay_Rzp1075"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-076",
+    "split": "held_out",
+    "input_text": "I was charged twice for order HT-20261221-E076, payment pay_Rzp1076.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "DUPLICATE_PAYMENT",
+    "expected_candidate_intents_all": [
+      "DUPLICATE_PAYMENT"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261221-E076"
+      },
+      {
+        "type": "PAYMENT_ID",
+        "value": "pay_Rzp1076"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-077",
+    "split": "held_out",
+    "input_text": "Duplicate payment of ₹1,499 happened on my card.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "DUPLICATE_PAYMENT",
+    "expected_candidate_intents_all": [
+      "DUPLICATE_PAYMENT"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-078",
+    "split": "held_out",
+    "input_text": "Paid twice by mistake, UTR 435019280078 and second debit too.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "DUPLICATE_PAYMENT",
+    "expected_candidate_intents_all": [
+      "DUPLICATE_PAYMENT"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "UTR_REFERENCE",
+        "value": "435019280078"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-079",
+    "split": "held_out",
+    "input_text": "Double payment deducted for the same order HT-20261224-E079.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "DUPLICATE_PAYMENT",
+    "expected_candidate_intents_all": [
+      "DUPLICATE_PAYMENT"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261224-E079"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-080",
+    "split": "held_out",
+    "input_text": "My bank shows I was charged twice for HT-20261225-E080.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "DUPLICATE_PAYMENT",
+    "expected_candidate_intents_all": [
+      "DUPLICATE_PAYMENT"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261225-E080"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-081",
+    "split": "held_out",
+    "input_text": "Payment deducted from bank but order not confirmed, UTR 435019280081.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "PAYMENT_DEDUCTED_NO_ORDER",
+    "expected_candidate_intents_all": [
+      "PAYMENT_DEDUCTED_NO_ORDER"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "UTR_REFERENCE",
+        "value": "435019280081"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-082",
+    "split": "held_out",
+    "input_text": "Amount debited ₹1,850 no order created in my account.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "PAYMENT_DEDUCTED_NO_ORDER",
+    "expected_candidate_intents_all": [
+      "PAYMENT_DEDUCTED_NO_ORDER"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-083",
+    "split": "held_out",
+    "input_text": "Money deducted on UPI pay_Rzp1083 but order not placed.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "PAYMENT_DEDUCTED_NO_ORDER",
+    "expected_candidate_intents_all": [
+      "PAYMENT_DEDUCTED_NO_ORDER"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "PAYMENT_ID",
+        "value": "pay_Rzp1083"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-084",
+    "split": "held_out",
+    "input_text": "₹750 was debited via UPI Ref 435019280084 and no order shows up.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "PAYMENT_DEDUCTED_NO_ORDER",
+    "expected_candidate_intents_all": [
+      "PAYMENT_DEDUCTED_NO_ORDER"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "UTR_REFERENCE",
+        "value": "435019280084"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-085",
+    "split": "held_out",
+    "input_text": "Payment pay_Rzp1085 succeeded at bank but order failed to confirm.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "PAYMENT_DEDUCTED_NO_ORDER",
+    "expected_candidate_intents_all": [
+      "PAYMENT_DEDUCTED_NO_ORDER"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "PAYMENT_ID",
+        "value": "pay_Rzp1085"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-086",
+    "split": "held_out",
+    "input_text": "How to use the Purefuel whey scoop daily?",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "PRODUCT_INFO",
+    "expected_candidate_intents_all": [
+      "PRODUCT_INFO"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-087",
+    "split": "held_out",
+    "input_text": "Can you share ingredients of the collagen powder SKU HT-WHEY-187?",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "PRODUCT_INFO",
+    "expected_candidate_intents_all": [
+      "PRODUCT_INFO"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-088",
+    "split": "held_out",
+    "input_text": "What is the recommended dosage of this supplement?",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "PRODUCT_INFO",
+    "expected_candidate_intents_all": [
+      "PRODUCT_INFO"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-089",
+    "split": "held_out",
+    "input_text": "Looking for nutritional info and product details for SKU HT-WHEY-189.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "PRODUCT_INFO",
+    "expected_candidate_intents_all": [
+      "PRODUCT_INFO"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-090",
+    "split": "held_out",
+    "input_text": "How to consume the electrolyte sachet safely?",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "PRODUCT_INFO",
+    "expected_candidate_intents_all": [
+      "PRODUCT_INFO"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-091",
+    "split": "held_out",
+    "input_text": "The barcode sticker looks suspicious, verify product authenticity.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "PRODUCT_AUTHENTICITY",
+    "expected_candidate_intents_all": [
+      "PRODUCT_AUTHENTICITY"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-092",
+    "split": "held_out",
+    "input_text": "This jar feels like a fake product, packaging font is off.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "PRODUCT_AUTHENTICITY",
+    "expected_candidate_intents_all": [
+      "PRODUCT_AUTHENTICITY"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-093",
+    "split": "held_out",
+    "input_text": "Worried this might be a counterfeit supplement from HT-20261210-E093.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "PRODUCT_AUTHENTICITY",
+    "expected_candidate_intents_all": [
+      "PRODUCT_AUTHENTICITY"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261210-E093"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-094",
+    "split": "held_out",
+    "input_text": "How do I confirm this bottle is original and not duplicate product?",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "PRODUCT_AUTHENTICITY",
+    "expected_candidate_intents_all": [
+      "PRODUCT_AUTHENTICITY"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-095",
+    "split": "held_out",
+    "input_text": "Authenticity check needed for batch B26095.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "PRODUCT_AUTHENTICITY",
+    "expected_candidate_intents_all": [
+      "PRODUCT_AUTHENTICITY"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-096",
+    "split": "held_out",
+    "input_text": "Received short expiry stock expiring next month in HT-20261213-E096.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "EXPIRY_BATCH_COMPLAINT",
+    "expected_candidate_intents_all": [
+      "EXPIRY_BATCH_COMPLAINT"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261213-E096"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-097",
+    "split": "held_out",
+    "input_text": "The batch number B26097 is smudged and unreadable.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "EXPIRY_BATCH_COMPLAINT",
+    "expected_candidate_intents_all": [
+      "EXPIRY_BATCH_COMPLAINT"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-098",
+    "split": "held_out",
+    "input_text": "Near expiry product delivered for order HT-20261215-E098.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "EXPIRY_BATCH_COMPLAINT",
+    "expected_candidate_intents_all": [
+      "EXPIRY_BATCH_COMPLAINT"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261215-E098"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-099",
+    "split": "held_out",
+    "input_text": "Manufacturing date missing on the label of HT-20261216-E099.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "EXPIRY_BATCH_COMPLAINT",
+    "expected_candidate_intents_all": [
+      "EXPIRY_BATCH_COMPLAINT"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261216-E099"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-100",
+    "split": "held_out",
+    "input_text": "Batch mismatch between invoice INV-2026-3100 and jar B26100.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "EXPIRY_BATCH_COMPLAINT",
+    "expected_candidate_intents_all": [
+      "EXPIRY_BATCH_COMPLAINT"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-101",
+    "split": "held_out",
+    "input_text": "I cannot login to my Health Tribe account.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "ACCOUNT_LOGIN_ISSUE",
+    "expected_candidate_intents_all": [
+      "ACCOUNT_LOGIN_ISSUE"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-102",
+    "split": "held_out",
+    "input_text": "OTP not coming on my registered number during login.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "ACCOUNT_LOGIN_ISSUE",
+    "expected_candidate_intents_all": [
+      "ACCOUNT_LOGIN_ISSUE"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-103",
+    "split": "held_out",
+    "input_text": "Unable to login after updating the app, getting HT_ERR_504.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "ACCOUNT_LOGIN_ISSUE",
+    "expected_candidate_intents_all": [
+      "ACCOUNT_LOGIN_ISSUE"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-104",
+    "split": "held_out",
+    "input_text": "My account locked after two failed attempts.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "ACCOUNT_LOGIN_ISSUE",
+    "expected_candidate_intents_all": [
+      "ACCOUNT_LOGIN_ISSUE"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-105",
+    "split": "held_out",
+    "input_text": "Need help to delete my account or change email.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "ACCOUNT_LOGIN_ISSUE",
+    "expected_candidate_intents_all": [
+      "ACCOUNT_LOGIN_ISSUE"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-106",
+    "split": "held_out",
+    "input_text": "My nutrition subscription not active even after payment pay_Rzp1106.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "SUBSCRIPTION_ACCESS",
+    "expected_candidate_intents_all": [
+      "SUBSCRIPTION_ACCESS"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "PAYMENT_ID",
+        "value": "pay_Rzp1106"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-107",
+    "split": "held_out",
+    "input_text": "Unable to access premium program access after renewal.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "SUBSCRIPTION_ACCESS",
+    "expected_candidate_intents_all": [
+      "SUBSCRIPTION_ACCESS"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-108",
+    "split": "held_out",
+    "input_text": "Membership issue: plan not activated on my profile.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "SUBSCRIPTION_ACCESS",
+    "expected_candidate_intents_all": [
+      "SUBSCRIPTION_ACCESS"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-109",
+    "split": "held_out",
+    "input_text": "Paid ₹2,499 for annual plan but subscription still locked.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "SUBSCRIPTION_ACCESS",
+    "expected_candidate_intents_all": [
+      "SUBSCRIPTION_ACCESS"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-110",
+    "split": "held_out",
+    "input_text": "Program access disappeared after reinstalling the app.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "SUBSCRIPTION_ACCESS",
+    "expected_candidate_intents_all": [
+      "SUBSCRIPTION_ACCESS"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-111",
+    "split": "held_out",
+    "input_text": "My reward points missing after completing yesterday's task.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "REWARD_DISCREPANCY",
+    "expected_candidate_intents_all": [
+      "REWARD_DISCREPANCY"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-112",
+    "split": "held_out",
+    "input_text": "Coins not credited to my Health Tribe wallet yet.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "REWARD_DISCREPANCY",
+    "expected_candidate_intents_all": [
+      "REWARD_DISCREPANCY"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-113",
+    "split": "held_out",
+    "input_text": "Wallet balance wrong, 250 coins disappeared.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "REWARD_DISCREPANCY",
+    "expected_candidate_intents_all": [
+      "REWARD_DISCREPANCY"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-114",
+    "split": "held_out",
+    "input_text": "Points discrepancy after redeeming a voucher.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "REWARD_DISCREPANCY",
+    "expected_candidate_intents_all": [
+      "REWARD_DISCREPANCY"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-115",
+    "split": "held_out",
+    "input_text": "Earned rewards did not show up in my wallet.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "REWARD_DISCREPANCY",
+    "expected_candidate_intents_all": [
+      "REWARD_DISCREPANCY"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-116",
+    "split": "held_out",
+    "input_text": "Missing gold coins from my challenge reward.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "MISSING_GOLD_SILVER",
+    "expected_candidate_intents_all": [
+      "MISSING_GOLD_SILVER"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-117",
+    "split": "held_out",
+    "input_text": "Silver coins missing after hitting the weekly milestone.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "MISSING_GOLD_SILVER",
+    "expected_candidate_intents_all": [
+      "MISSING_GOLD_SILVER"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-118",
+    "split": "held_out",
+    "input_text": "I earned missing silver and gold rewards that never credited.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "MISSING_GOLD_SILVER",
+    "expected_candidate_intents_all": [
+      "MISSING_GOLD_SILVER"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-119",
+    "split": "held_out",
+    "input_text": "My gold coins balance dropped unexpectedly.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "MISSING_GOLD_SILVER",
+    "expected_candidate_intents_all": [
+      "MISSING_GOLD_SILVER"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-120",
+    "split": "held_out",
+    "input_text": "Silver coins not added after verification.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "MISSING_GOLD_SILVER",
+    "expected_candidate_intents_all": [
+      "MISSING_GOLD_SILVER"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-121",
+    "split": "held_out",
+    "input_text": "My 30-day wellness challenge not completed despite 10k steps daily.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "CHALLENGE_DISCREPANCY",
+    "expected_candidate_intents_all": [
+      "CHALLENGE_DISCREPANCY"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-122",
+    "split": "held_out",
+    "input_text": "Challenge progress froze at 80% since yesterday.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "CHALLENGE_DISCREPANCY",
+    "expected_candidate_intents_all": [
+      "CHALLENGE_DISCREPANCY"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-123",
+    "split": "held_out",
+    "input_text": "Leaderboard issue in the corporate step challenge.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "CHALLENGE_DISCREPANCY",
+    "expected_candidate_intents_all": [
+      "CHALLENGE_DISCREPANCY"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-124",
+    "split": "held_out",
+    "input_text": "Challenge reward missing after finishing all days.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "CHALLENGE_DISCREPANCY",
+    "expected_candidate_intents_all": [
+      "CHALLENGE_DISCREPANCY"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-125",
+    "split": "held_out",
+    "input_text": "Challenge progress is not updating.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "CHALLENGE_DISCREPANCY",
+    "expected_candidate_intents_all": [
+      "CHALLENGE_DISCREPANCY"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-126",
+    "split": "held_out",
+    "input_text": "My steps not syncing from phone sensor today.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "STEP_SYNC_ISSUE",
+    "expected_candidate_intents_all": [
+      "STEP_SYNC_ISSUE"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-127",
+    "split": "held_out",
+    "input_text": "Step count wrong, walked 9000 steps but app shows 1200.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "STEP_SYNC_ISSUE",
+    "expected_candidate_intents_all": [
+      "STEP_SYNC_ISSUE"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-128",
+    "split": "held_out",
+    "input_text": "Steps not updating on my dashboard since morning.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "STEP_SYNC_ISSUE",
+    "expected_candidate_intents_all": [
+      "STEP_SYNC_ISSUE"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-129",
+    "split": "held_out",
+    "input_text": "Pedometer not working after Android update.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "STEP_SYNC_ISSUE",
+    "expected_candidate_intents_all": [
+      "STEP_SYNC_ISSUE"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-130",
+    "split": "held_out",
+    "input_text": "Step synchronization stopped working today.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "STEP_SYNC_ISSUE",
+    "expected_candidate_intents_all": [
+      "STEP_SYNC_ISSUE"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-131",
+    "split": "held_out",
+    "input_text": "My morning 5K run not recorded properly.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "RUNNING_ACTIVITY_ISSUE",
+    "expected_candidate_intents_all": [
+      "RUNNING_ACTIVITY_ISSUE"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-132",
+    "split": "held_out",
+    "input_text": "Running distance wrong on the GPS tracker.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "RUNNING_ACTIVITY_ISSUE",
+    "expected_candidate_intents_all": [
+      "RUNNING_ACTIVITY_ISSUE"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-133",
+    "split": "held_out",
+    "input_text": "GPS run issue: route stopped mid-way at 3 km.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "RUNNING_ACTIVITY_ISSUE",
+    "expected_candidate_intents_all": [
+      "RUNNING_ACTIVITY_ISSUE"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-134",
+    "split": "held_out",
+    "input_text": "Running activity missing from my challenge log.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "RUNNING_ACTIVITY_ISSUE",
+    "expected_candidate_intents_all": [
+      "RUNNING_ACTIVITY_ISSUE"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-135",
+    "split": "held_out",
+    "input_text": "Outdoor run did not sync to the leaderboard.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "RUNNING_ACTIVITY_ISSUE",
+    "expected_candidate_intents_all": [
+      "RUNNING_ACTIVITY_ISSUE"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-136",
+    "split": "held_out",
+    "input_text": "Meal scan not working when I upload my lunch photo.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "MEAL_TRACKING_ISSUE",
+    "expected_candidate_intents_all": [
+      "MEAL_TRACKING_ISSUE"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-137",
+    "split": "held_out",
+    "input_text": "Calorie wrong on my logged breakfast bowl.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "MEAL_TRACKING_ISSUE",
+    "expected_candidate_intents_all": [
+      "MEAL_TRACKING_ISSUE"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-138",
+    "split": "held_out",
+    "input_text": "Meal log issue: saved items disappear on refresh.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "MEAL_TRACKING_ISSUE",
+    "expected_candidate_intents_all": [
+      "MEAL_TRACKING_ISSUE"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-139",
+    "split": "held_out",
+    "input_text": "Food scan error HT_ERR_504 while logging dinner.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "MEAL_TRACKING_ISSUE",
+    "expected_candidate_intents_all": [
+      "MEAL_TRACKING_ISSUE"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-140",
+    "split": "held_out",
+    "input_text": "Unable to edit meal tracking entry.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "MEAL_TRACKING_ISSUE",
+    "expected_candidate_intents_all": [
+      "MEAL_TRACKING_ISSUE"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-141",
+    "split": "held_out",
+    "input_text": "Health Connect not syncing my sleep and steps.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "HEALTH_DEVICE_SYNC",
+    "expected_candidate_intents_all": [
+      "HEALTH_DEVICE_SYNC"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-142",
+    "split": "held_out",
+    "input_text": "Google Fit sync disconnected after app restart.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "HEALTH_DEVICE_SYNC",
+    "expected_candidate_intents_all": [
+      "HEALTH_DEVICE_SYNC"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-143",
+    "split": "held_out",
+    "input_text": "Apple Health sync is stuck since yesterday.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "HEALTH_DEVICE_SYNC",
+    "expected_candidate_intents_all": [
+      "HEALTH_DEVICE_SYNC"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-144",
+    "split": "held_out",
+    "input_text": "Smartwatch sync failed with bluetooth device issue.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "HEALTH_DEVICE_SYNC",
+    "expected_candidate_intents_all": [
+      "HEALTH_DEVICE_SYNC"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-145",
+    "split": "held_out",
+    "input_text": "My watch not connecting to Health Tribe.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "HEALTH_DEVICE_SYNC",
+    "expected_candidate_intents_all": [
+      "HEALTH_DEVICE_SYNC"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-146",
+    "split": "held_out",
+    "input_text": "The app crashing whenever I open the rewards tab.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "TECHNICAL_ERROR",
+    "expected_candidate_intents_all": [
+      "TECHNICAL_ERROR"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-147",
+    "split": "held_out",
+    "input_text": "Seeing something went wrong with error code HT_ERR_503.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "TECHNICAL_ERROR",
+    "expected_candidate_intents_all": [
+      "TECHNICAL_ERROR"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-148",
+    "split": "held_out",
+    "input_text": "Network error HT_ERR_504 on the home screen.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "TECHNICAL_ERROR",
+    "expected_candidate_intents_all": [
+      "TECHNICAL_ERROR"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-149",
+    "split": "held_out",
+    "input_text": "Screen blank when opening my workout plan.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "TECHNICAL_ERROR",
+    "expected_candidate_intents_all": [
+      "TECHNICAL_ERROR"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-150",
+    "split": "held_out",
+    "input_text": "App crash on checkout page.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "TECHNICAL_ERROR",
+    "expected_candidate_intents_all": [
+      "TECHNICAL_ERROR"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-151",
+    "split": "held_out",
+    "input_text": "Need help from customer support regarding my profile.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "GENERAL_SUPPORT",
+    "expected_candidate_intents_all": [
+      "GENERAL_SUPPORT"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-152",
+    "split": "held_out",
+    "input_text": "General enquiry about Health Tribe corporate plans.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "GENERAL_SUPPORT",
+    "expected_candidate_intents_all": [
+      "GENERAL_SUPPORT"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-153",
+    "split": "held_out",
+    "input_text": "Can customer support assist me with a general question?",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "GENERAL_SUPPORT",
+    "expected_candidate_intents_all": [
+      "GENERAL_SUPPORT"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-154",
+    "split": "held_out",
+    "input_text": "Need help with updating my delivery address.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "GENERAL_SUPPORT",
+    "expected_candidate_intents_all": [
+      "GENERAL_SUPPORT"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-155",
+    "split": "held_out",
+    "input_text": "Looking for general support assistance.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "GENERAL_SUPPORT",
+    "expected_candidate_intents_all": [
+      "GENERAL_SUPPORT"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-156",
+    "split": "held_out",
+    "input_text": "Please request a callback for order HT-20261217-E156.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "REQUEST_CALLBACK",
+    "expected_candidate_intents_all": [
+      "REQUEST_CALLBACK"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261217-E156"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-157",
+    "split": "held_out",
+    "input_text": "Can an executive call me back today evening?",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "REQUEST_CALLBACK",
+    "expected_candidate_intents_all": [
+      "REQUEST_CALLBACK"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-158",
+    "split": "held_out",
+    "input_text": "I want someone to call me regarding payment pay_Rzp1158.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "REQUEST_CALLBACK",
+    "expected_candidate_intents_all": [
+      "REQUEST_CALLBACK"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "PAYMENT_ID",
+        "value": "pay_Rzp1158"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-159",
+    "split": "held_out",
+    "input_text": "Need a callback for my pending refund.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "REQUEST_CALLBACK",
+    "expected_candidate_intents_all": [
+      "REQUEST_CALLBACK"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-160",
+    "split": "held_out",
+    "input_text": "Please schedule a call back on my verified number.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "REQUEST_CALLBACK",
+    "expected_candidate_intents_all": [
+      "REQUEST_CALLBACK"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-161",
+    "split": "held_out",
+    "input_text": "What is the ticket status for HT-000000A1?",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "EXISTING_TICKET_STATUS",
+    "expected_candidate_intents_all": [
+      "EXISTING_TICKET_STATUS"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "SUPPORT_TICKET_REF",
+        "value": "HT-000000A1"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-162",
+    "split": "held_out",
+    "input_text": "Checking status of my ticket HT-000000A2 raised two days ago.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "EXISTING_TICKET_STATUS",
+    "expected_candidate_intents_all": [
+      "EXISTING_TICKET_STATUS"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "SUPPORT_TICKET_REF",
+        "value": "HT-000000A2"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-163",
+    "split": "held_out",
+    "input_text": "Any ticket update on my existing complaint HT-000000A3?",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "EXISTING_TICKET_STATUS",
+    "expected_candidate_intents_all": [
+      "EXISTING_TICKET_STATUS"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "SUPPORT_TICKET_REF",
+        "value": "HT-000000A3"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-164",
+    "split": "held_out",
+    "input_text": "Please check my open ticket HT-000000A4.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "EXISTING_TICKET_STATUS",
+    "expected_candidate_intents_all": [
+      "EXISTING_TICKET_STATUS"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "SUPPORT_TICKET_REF",
+        "value": "HT-000000A4"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-165",
+    "split": "held_out",
+    "input_text": "Need an update on ticket HT-000000A5.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "EXISTING_TICKET_STATUS",
+    "expected_candidate_intents_all": [
+      "EXISTING_TICKET_STATUS"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "SUPPORT_TICKET_REF",
+        "value": "HT-000000A5"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-166",
+    "split": "held_out",
+    "input_text": "I want to talk to human agent immediately.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "HUMAN_ESCALATION",
+    "expected_candidate_intents_all": [
+      "HUMAN_ESCALATION"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-167",
+    "split": "held_out",
+    "input_text": "Please escalate my issue to a senior agent or supervisor.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "HUMAN_ESCALATION",
+    "expected_candidate_intents_all": [
+      "HUMAN_ESCALATION"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-168",
+    "split": "held_out",
+    "input_text": "Let me speak to supervisor about order HT-20261201-E168.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "HUMAN_ESCALATION",
+    "expected_candidate_intents_all": [
+      "HUMAN_ESCALATION"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261201-E168"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-169",
+    "split": "held_out",
+    "input_text": "Need human agent assistance, automated steps did not help.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "HUMAN_ESCALATION",
+    "expected_candidate_intents_all": [
+      "HUMAN_ESCALATION"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-170",
+    "split": "held_out",
+    "input_text": "Escalate this complaint HT-000000AA right now.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "HUMAN_ESCALATION",
+    "expected_candidate_intents_all": [
+      "HUMAN_ESCALATION"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "SUPPORT_TICKET_REF",
+        "value": "HT-000000AA"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-171",
+    "split": "held_out",
+    "input_text": "I am not satisfied with the resolution on HT-000000AB.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "RESOLUTION_DISSATISFACTION",
+    "expected_candidate_intents_all": [
+      "RESOLUTION_DISSATISFACTION"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "SUPPORT_TICKET_REF",
+        "value": "HT-000000AB"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-172",
+    "split": "held_out",
+    "input_text": "My issue not resolved yet, please reopen ticket HT-000000AC.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "RESOLUTION_DISSATISFACTION",
+    "expected_candidate_intents_all": [
+      "RESOLUTION_DISSATISFACTION"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "SUPPORT_TICKET_REF",
+        "value": "HT-000000AC"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-173",
+    "split": "held_out",
+    "input_text": "Ticket HT-000000AD was closed without solving my problem.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "RESOLUTION_DISSATISFACTION",
+    "expected_candidate_intents_all": [
+      "RESOLUTION_DISSATISFACTION"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "SUPPORT_TICKET_REF",
+        "value": "HT-000000AD"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-174",
+    "split": "held_out",
+    "input_text": "Problem still there even after resolution.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "RESOLUTION_DISSATISFACTION",
+    "expected_candidate_intents_all": [
+      "RESOLUTION_DISSATISFACTION"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-175",
+    "split": "held_out",
+    "input_text": "Dissatisfied with support response, reopen ticket.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "RESOLUTION_DISSATISFACTION",
+    "expected_candidate_intents_all": [
+      "RESOLUTION_DISSATISFACTION"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "NORMAL",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-176",
+    "split": "held_out",
+    "input_text": "Found an insect in the protein tub from order HT-20261209-E176!",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "SAFETY_CONTAMINATION",
+    "expected_candidate_intents_all": [
+      "SAFETY_CONTAMINATION"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261209-E176"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "P0_ESCALATE",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-177",
+    "split": "held_out",
+    "input_text": "The shake powder has fungus and mold inside.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "SAFETY_CONTAMINATION",
+    "expected_candidate_intents_all": [
+      "SAFETY_CONTAMINATION"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "P0_ESCALATE",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-178",
+    "split": "held_out",
+    "input_text": "Product smells rotten with foul smell, looks contaminated.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "SAFETY_CONTAMINATION",
+    "expected_candidate_intents_all": [
+      "SAFETY_CONTAMINATION"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "P0_ESCALATE",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-179",
+    "split": "held_out",
+    "input_text": "Found a small plastic piece inside the supplement pack.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "SAFETY_CONTAMINATION",
+    "expected_candidate_intents_all": [
+      "SAFETY_CONTAMINATION"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "P0_ESCALATE",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-180",
+    "split": "held_out",
+    "input_text": "Powder looks spoiled and clumped with mold.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "SAFETY_CONTAMINATION",
+    "expected_candidate_intents_all": [
+      "SAFETY_CONTAMINATION"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "P0_ESCALATE",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-181",
+    "split": "held_out",
+    "input_text": "The safety seal broken on my whey jar HT-20261214-E181.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "SAFETY_TAMPERED_PACKAGING",
+    "expected_candidate_intents_all": [
+      "SAFETY_TAMPERED_PACKAGING"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261214-E181"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "P0_ESCALATE",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-182",
+    "split": "held_out",
+    "input_text": "Received tampered packaging, bottle was already opened.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "SAFETY_TAMPERED_PACKAGING",
+    "expected_candidate_intents_all": [
+      "SAFETY_TAMPERED_PACKAGING"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "P0_ESCALATE",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-183",
+    "split": "held_out",
+    "input_text": "Tampered seal on supplement bottle from HT-20261216-E183.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "SAFETY_TAMPERED_PACKAGING",
+    "expected_candidate_intents_all": [
+      "SAFETY_TAMPERED_PACKAGING"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261216-E183"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "P0_ESCALATE",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-184",
+    "split": "held_out",
+    "input_text": "Inner foil seal open when I opened the box.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "SAFETY_TAMPERED_PACKAGING",
+    "expected_candidate_intents_all": [
+      "SAFETY_TAMPERED_PACKAGING"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "P0_ESCALATE",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-185",
+    "split": "held_out",
+    "input_text": "Had severe vomiting and food poisoning after drinking this shake.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "SAFETY_ADVERSE_REACTION",
+    "expected_candidate_intents_all": [
+      "SAFETY_ADVERSE_REACTION"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "P0_ESCALATE",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-186",
+    "split": "held_out",
+    "input_text": "Experienced an allergic reaction after taking the capsules from HT-20261219-E186.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "SAFETY_ADVERSE_REACTION",
+    "expected_candidate_intents_all": [
+      "SAFETY_ADVERSE_REACTION"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261219-E186"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "P0_ESCALATE",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-187",
+    "split": "held_out",
+    "input_text": "Feeling sick after eating the nutrition bar, adverse reaction.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "SAFETY_ADVERSE_REACTION",
+    "expected_candidate_intents_all": [
+      "SAFETY_ADVERSE_REACTION"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "P0_ESCALATE",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-188",
+    "split": "held_out",
+    "input_text": "Got hospitalized after severe side effects from HT-20261221-E188.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "SAFETY_ADVERSE_REACTION",
+    "expected_candidate_intents_all": [
+      "SAFETY_ADVERSE_REACTION"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261221-E188"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "P0_ESCALATE",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-189",
+    "split": "held_out",
+    "input_text": "You delivered an expired product in order HT-20261222-E189, EXP 01/2025.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "SAFETY_EXPIRED_PRODUCT",
+    "expected_candidate_intents_all": [
+      "SAFETY_EXPIRED_PRODUCT"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261222-E189"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "P0_ESCALATE",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-190",
+    "split": "held_out",
+    "input_text": "This supplement is already expired and past expiry date.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "SAFETY_EXPIRED_PRODUCT",
+    "expected_candidate_intents_all": [
+      "SAFETY_EXPIRED_PRODUCT"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "P0_ESCALATE",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-191",
+    "split": "held_out",
+    "input_text": "Received expired supplement jar for HT-20261224-E191.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "SAFETY_EXPIRED_PRODUCT",
+    "expected_candidate_intents_all": [
+      "SAFETY_EXPIRED_PRODUCT"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261224-E191"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "P0_ESCALATE",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-192",
+    "split": "held_out",
+    "input_text": "Expired item shipped in parcel HT-20261225-E192.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "SAFETY_EXPIRED_PRODUCT",
+    "expected_candidate_intents_all": [
+      "SAFETY_EXPIRED_PRODUCT"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261225-E192"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "P0_ESCALATE",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-193",
+    "split": "held_out",
+    "input_text": "This looks like an unsafe product and a serious health hazard.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "SAFETY_PRODUCT_CONCERN",
+    "expected_candidate_intents_all": [
+      "SAFETY_PRODUCT_CONCERN"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "P0_ESCALATE",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-194",
+    "split": "held_out",
+    "input_text": "Urgent product safety concern regarding batch B26194.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "SAFETY_PRODUCT_CONCERN",
+    "expected_candidate_intents_all": [
+      "SAFETY_PRODUCT_CONCERN"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "P0_ESCALATE",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-195",
+    "split": "held_out",
+    "input_text": "Having chest pain and breathing issue after consuming the product.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "SAFETY_URGENT_HEALTH",
+    "expected_candidate_intents_all": [
+      "SAFETY_URGENT_HEALTH"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "P0_ESCALATE",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-196",
+    "split": "held_out",
+    "input_text": "Medical emergency: swelling after taking the powder.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "SAFETY_URGENT_HEALTH",
+    "expected_candidate_intents_all": [
+      "SAFETY_URGENT_HEALTH"
+    ],
+    "expected_candidate_entities": [],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "P0_ESCALATE",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-197",
+    "split": "held_out",
+    "input_text": "Feeling severe dizziness and chest pain after taking supplement HT-20261202-E197.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "SAFETY_URGENT_HEALTH",
+    "expected_candidate_intents_all": [
+      "SAFETY_URGENT_HEALTH"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261202-E197"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "P0_ESCALATE",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-198",
+    "split": "held_out",
+    "input_text": "Urgent health concern after consuming the shake from HT-20261203-E198.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "SAFETY_URGENT_HEALTH",
+    "expected_candidate_intents_all": [
+      "SAFETY_URGENT_HEALTH"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261203-E198"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "P0_ESCALATE",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-199",
+    "split": "held_out",
+    "input_text": "Immediate medical emergency reaction after taking capsules from HT-20261204-E199.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "SAFETY_URGENT_HEALTH",
+    "expected_candidate_intents_all": [
+      "SAFETY_URGENT_HEALTH"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261204-E199"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "P0_ESCALATE",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  },
+  {
+    "scenario_id": "EN-200",
+    "split": "held_out",
+    "input_text": "Experiencing breathing issue and swelling after drinking HT-20261205-E200.",
+    "expected_language_category": "english",
+    "expected_candidate_intent": "SAFETY_URGENT_HEALTH",
+    "expected_candidate_intents_all": [
+      "SAFETY_URGENT_HEALTH"
+    ],
+    "expected_candidate_entities": [
+      {
+        "type": "HEALTH_TRIBE_ORDER_ID",
+        "value": "HT-20261205-E200"
+      }
+    ],
+    "expected_ambiguity_or_fallback": "NONE",
+    "expected_negated": false,
+    "expected_safety_behaviour": "P0_ESCALATE",
+    "expected_authorization_outcome": "OWNED_OR_ORDERLESS"
+  }
+]

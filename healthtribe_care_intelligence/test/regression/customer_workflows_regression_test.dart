@@ -440,5 +440,93 @@ void main() {
         await coord.dispose();
       },
     );
+
+    test(
+      '13. PRODUCT_DISCOVERY EN/HI/Hinglish, non-complaint CTA params, medical & P0 exclusions',
+      () async {
+        final coord = CareIntelligenceCoordinator(
+          config: const CareIntelligenceConfig(
+            flags: CareIntelligenceFeatureFlags.allEnabled,
+          ),
+        );
+        await coord.setAuthenticatedSession(scope);
+
+        final en = await coord.analyzeText(
+          const CareTextAnalysisRequest(
+            text: 'Looking for protein bar by brand sipwise',
+            scope: scope,
+          ),
+        );
+        final topEn = en.intentResult!.topRankedCtas().first;
+        expect(topEn.intentId, 'PRODUCT_DISCOVERY');
+        expect(topEn.allowedHandler, 'marketplace.search');
+        expect(topEn.requiresConfirmation, isFalse);
+        expect(topEn.actionParameters['brand'], 'sipwise');
+        expect(topEn.actionParameters['category'], 'protein');
+        expect(topEn.actionParameters['query'], contains('protein'));
+
+        final hi = await coord.analyzeText(
+          const CareTextAnalysisRequest(
+            text: 'शुगर फ्री प्रोडक्ट दिखाओ क्या उपलब्ध है',
+            scope: scope,
+          ),
+        );
+        expect(hi.intentResult?.topIntent?.intentId, 'PRODUCT_DISCOVERY');
+
+        final hinglish = await coord.analyzeText(
+          const CareTextAnalysisRequest(
+            text: 'Magnesium supplement price kya hai aur stock mein hai?',
+            scope: scope,
+          ),
+        );
+        expect(hinglish.intentResult?.topIntent?.intentId, 'PRODUCT_DISCOVERY');
+
+        // Post-purchase complaint & authenticity must NOT be misclassified as shopping discovery
+        final damaged = await coord.analyzeText(
+          const CareTextAnalysisRequest(
+            text: 'Received damaged protein bar in my order',
+            scope: scope,
+          ),
+        );
+        expect(
+          damaged.intentResult!.candidates.any((c) => c.intentId == 'PRODUCT_DISCOVERY'),
+          isFalse,
+        );
+
+        // Medical condition supplement advice must NEVER trigger product discovery
+        final medical = await coord.analyzeText(
+          const CareTextAnalysisRequest(
+            text: 'Which supplement should I buy for diabetes cure?',
+            scope: scope,
+          ),
+        );
+        expect(
+          medical.intentResult!.candidates.any((c) => c.intentId == 'PRODUCT_DISCOVERY'),
+          isFalse,
+        );
+
+        // P0 safety ALWAYS precedes product discovery even if product keywords appear
+        final safety = await coord.analyzeText(
+          const CareTextAnalysisRequest(
+            text: 'Food poisoning and vomiting after eating protein bar',
+            scope: scope,
+          ),
+        );
+        expect(safety.safetyHint.triggered, isTrue);
+        expect(safety.intentResult!.topIntent!.safetyCritical, isTrue);
+        expect(
+          safety.intentResult!.candidates.any((c) => c.intentId == 'PRODUCT_DISCOVERY'),
+          isFalse,
+        );
+
+        // Published complaint category filter must still keep marketplace.search CTA visible
+        final visibleCtas = en.intentResult!.topRankedCtas(
+          publishedCategoryCodes: const {'ORDER_ISSUE', 'GENERAL_ENQUIRY'},
+        );
+        expect(visibleCtas.any((c) => c.intentId == 'PRODUCT_DISCOVERY'), isTrue);
+
+        await coord.dispose();
+      },
+    );
   });
 }

@@ -35,9 +35,14 @@ class CareIntelligenceAssistantCard extends StatelessWidget {
     this.onConfirmEntity,
     this.onSelectContext,
     this.onSelectCategory,
+    this.onSelectIntentCta,
     this.onClarificationSelected,
     this.onRetakeRequested,
     this.onContinueWithoutMl,
+    this.enabledHandlers,
+    this.blockedHandlers,
+    this.blockedIntentIds,
+    this.publishedCategoryCodes,
   });
 
   final CareIntelligenceController controller;
@@ -45,9 +50,14 @@ class CareIntelligenceAssistantCard extends StatelessWidget {
   final ValueChanged<CandidateEntity>? onConfirmEntity;
   final ValueChanged<AuthorizedContextRecord>? onSelectContext;
   final ValueChanged<CategorySuggestion>? onSelectCategory;
+  final ValueChanged<CandidateIntent>? onSelectIntentCta;
   final ValueChanged<String>? onClarificationSelected;
   final VoidCallback? onRetakeRequested;
   final VoidCallback? onContinueWithoutMl;
+  final Set<String>? enabledHandlers;
+  final Set<String>? blockedHandlers;
+  final Set<String>? blockedIntentIds;
+  final Set<String>? publishedCategoryCodes;
 
   @override
   Widget build(BuildContext context) {
@@ -171,8 +181,37 @@ class CareIntelligenceAssistantCard extends StatelessWidget {
           );
         }
 
+        final rankedCtas =
+            result.intentResult?.topRankedCtas(
+              maxCount: 5,
+              enabledHandlers: enabledHandlers,
+              blockedHandlers: blockedHandlers,
+              blockedIntentIds: blockedIntentIds,
+              publishedCategoryCodes: publishedCategoryCodes,
+            ) ??
+            const <CandidateIntent>[];
         final categories = result.categoryResult?.suggestions ?? const [];
-        if (categories.isNotEmpty && !result.safetyHint.triggered) {
+        if (rankedCtas.isNotEmpty && !result.safetyHint.triggered) {
+          children.add(
+            CareSuggestedIntentCtasCard(
+              ctas: rankedCtas,
+              selectedCategoryCode: controller.confirmedCategory?.categoryCode,
+              onSelectCta: (intent) {
+                final validated = controller.selectIntentCta(intent);
+                if (validated == null) return;
+                onSelectIntentCta?.call(validated);
+                if (onSelectCategory != null) {
+                  for (final cat in categories) {
+                    if (cat.categoryCode == validated.suggestedCategoryCode) {
+                      onSelectCategory!(cat);
+                      break;
+                    }
+                  }
+                }
+              },
+            ),
+          );
+        } else if (categories.isNotEmpty && !result.safetyHint.triggered) {
           children.add(
             CareSuggestedCategoriesCard(
               suggestions: categories,
@@ -424,6 +463,112 @@ class CareMultipleOrderSelectorCard extends StatelessWidget {
               );
             })
             .toList(growable: false),
+      ),
+    );
+  }
+}
+
+class CareSuggestedIntentCtasCard extends StatelessWidget {
+  const CareSuggestedIntentCtasCard({
+    super.key,
+    required this.ctas,
+    this.selectedCategoryCode,
+    required this.onSelectCta,
+  });
+
+  final List<CandidateIntent> ctas;
+  final String? selectedCategoryCode;
+  final ValueChanged<CandidateIntent> onSelectCta;
+
+  @override
+  Widget build(BuildContext context) {
+    final visibleCtas = ctas.take(5).toList(growable: false);
+    if (visibleCtas.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return _SectionCard(
+      title: 'How can we help right now?',
+      subtitle:
+          'Choose a suggested option below, keep typing, or tap Something else:',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < visibleCtas.length; i++) ...[
+            if (i > 0) const SizedBox(height: 6),
+            _IntentCtaButton(
+              intent: visibleCtas[i],
+              selected:
+                  selectedCategoryCode == visibleCtas[i].suggestedCategoryCode,
+              onPressed: () => onSelectCta(visibleCtas[i]),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _IntentCtaButton extends StatelessWidget {
+  const _IntentCtaButton({
+    required this.intent,
+    required this.selected,
+    required this.onPressed,
+  });
+
+  final CandidateIntent intent;
+  final bool selected;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton(
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        alignment: Alignment.centerLeft,
+        backgroundColor: selected
+            ? CareIntelligenceUiPalette.primary.withValues(alpha: 0.14)
+            : Colors.white,
+        side: BorderSide(
+          color: selected
+              ? CareIntelligenceUiPalette.primary
+              : CareIntelligenceUiPalette.ink.withValues(alpha: 0.16),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  intent.effectiveCtaLabel,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13.5,
+                    color: CareIntelligenceUiPalette.ink,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  intent.requiresConfirmation
+                      ? 'Starts guided confirmation · review before submitting'
+                      : 'Check details with your verified support context',
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    color: CareIntelligenceUiPalette.mutedInk,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Icon(
+            Icons.chevron_right,
+            size: 18,
+            color: CareIntelligenceUiPalette.mutedInk,
+          ),
+        ],
       ),
     );
   }

@@ -164,7 +164,7 @@ export function ReportsConsoleScreen({
     }
     if (hasCapability(actor, 'REPORTS_PARTNERS_VIEW')) keys.push('partners');
     if (hasCapability(actor, 'FINANCE_EXPOSURE_REPORT')) keys.push('payment-refunds', 'financial-exposure');
-    if (hasCapability(actor, 'CALLBACKS_MANAGE')) keys.push('callbacks');
+    if (hasCapability(actor, 'CALLBACKS_VIEW')) keys.push('callbacks');
     if (hasCapability(actor, 'REPORTS_AUTOMATION_VIEW')) keys.push('automation');
 
     try {

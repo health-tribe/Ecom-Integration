@@ -179,21 +179,32 @@ def main() -> int:
             )
             assert exec_res.status_code == 200
 
-            # 5. Callback Request -> Assign -> Attempt History -> Cross-customer 404
+            # 5. Callback Request -> IST 09:00-18:00 Channels -> Assign -> Attempt History -> Cross-customer 404
+            ch_res = client.get("/api/v1/support/customer/human-channels", headers=c1)
+            assert ch_res.status_code == 200
+            cb_ch = ch_res.json()["channels"]["CALLBACK_REQUEST"]
+            assert cb_ch["operating_timezone"] == "Asia/Kolkata"
+            assert cb_ch["opening_time"] == "09:00" and cb_ch["closing_time"] == "18:00"
+            assert len(cb_ch["eligible_slots"]) >= 3
+            avail_slots = [s for s in cb_ch["eligible_slots"] if s.get("available")]
+            assert len(avail_slots) >= 2
             contacts = client.get("/api/v1/support/customer/contact-references", headers=c1).json()
             assert contacts["items"][0]["contact_ref"] == "cref-cust-demo-1"
-            cb = client.post(
+            r_cb = client.post(
                 "/api/v1/support/customer/callbacks",
                 headers=c1,
                 json={
                     "contact_ref": "cref-cust-demo-1",
                     "explicit_consent_confirmed": True,
+                    "preferred_slot_id": avail_slots[0]["slot_id"],
                     "domain_category": "DELIVERY",
                     "priority": "P2",
                     "issue_summary": "Call about delivery ord-deliv-1",
                     "idempotency_key": "e2e-int-cb-1",
                 },
-            ).json()["callback"]
+            )
+            assert r_cb.status_code == 201, f"callback create failed {r_cb.status_code}: {r_cb.text}"
+            cb = r_cb.json()["callback"]
             assert client.get(f"/api/v1/support/customer/callbacks/{cb['id']}", headers=c2).status_code == 404
             r_asg = client.post(
                 f"/api/v1/support/admin/callbacks/{cb['id']}/assign",
@@ -207,16 +218,56 @@ def main() -> int:
                 headers=ops,
                 json={"outcome": "COMPLETED", "expected_row_version": assigned_cb["row_version"], "notes": "Resolved via call"},
             )
-            assert r_att.status_code == 200, f"attempt failed {r_att.status_code}: {r_att.text}"
-            att_cb = r_att.json()
-            assert att_cb["status"] == "COMPLETED"
+            if cb_ch.get("within_operating_hours"):
+                assert r_att.status_code == 200, f"attempt failed {r_att.status_code}: {r_att.text}"
+                assert r_att.json()["status"] == "COMPLETED"
+            else:
+                assert r_att.status_code == 422, f"expected out-of-hours restriction 422, got {r_att.status_code}: {r_att.text}"
+                p0_cb = client.post(
+                    "/api/v1/support/customer/callbacks",
+                    headers=c1,
+                    json={
+                        "contact_ref": "cref-cust-demo-1",
+                        "explicit_consent_confirmed": True,
+                        "domain_category": "FOOD_SAFETY",
+                        "priority": "P0",
+                        "is_safety_urgent": True,
+                        "issue_summary": "Urgent P0 safety callback unblocked out-of-hours",
+                        "idempotency_key": "e2e-int-cb-p0",
+                    },
+                ).json()["callback"]
+                p0_asg = client.post(
+                    f"/api/v1/support/admin/callbacks/{p0_cb['id']}/assign",
+                    headers=ops,
+                    json={"assigned_agent_id": "care-1", "expected_row_version": p0_cb["row_version"]},
+                ).json()
+                r_p0_att = client.post(
+                    f"/api/v1/support/admin/callbacks/{p0_cb['id']}/attempts",
+                    headers=ops,
+                    json={"outcome": "COMPLETED", "expected_row_version": p0_asg["row_version"], "notes": "Urgent P0 callback completed out-of-hours"},
+                )
+                assert r_p0_att.status_code == 200, f"P0 attempt failed {r_p0_att.status_code}: {r_p0_att.text}"
+                assert r_p0_att.json()["status"] == "COMPLETED"
 
-            # 6. Resolve & Close BOTH customer tickets -> Suppression recovers to CLEAR + CSAT 5
-            for t_row in (safe_t.json(), deliv):
-                ver = t_row["row_version"]
-                for st, extra in [("TRIAGED", {}), ("IN_PROGRESS", {}), ("RESOLVED", {"resolution_code": "EXPLAINED"}), ("CLOSED", {})]:
+            # 6. Resolve & Close ALL open customer tickets from Flutter E2E (incl. CARE-E2E-07 auto P0) -> Suppression recovers to CLEAR + CSAT 5
+            cust_tickets = client.get("/api/v1/support/customer/tickets", headers=c1).json()
+            for t_sum in cust_tickets:
+                st_cur = t_sum["status"]
+                if st_cur == "CLOSED":
+                    continue
+                detail = client.get(f"/api/v1/support/customer/tickets/{t_sum['id']}", headers=c1).json()
+                ver = detail["row_version"]
+                steps = {
+                    "NEW": [("TRIAGED", {}), ("IN_PROGRESS", {}), ("RESOLVED", {"resolution_code": "EXPLAINED"}), ("CLOSED", {})],
+                    "TRIAGED": [("IN_PROGRESS", {}), ("RESOLVED", {"resolution_code": "EXPLAINED"}), ("CLOSED", {})],
+                    "IN_PROGRESS": [("RESOLVED", {"resolution_code": "EXPLAINED"}), ("CLOSED", {})],
+                    "WAITING_CUSTOMER": [("IN_PROGRESS", {}), ("RESOLVED", {"resolution_code": "EXPLAINED"}), ("CLOSED", {})],
+                    "WAITING_PARTNER": [("IN_PROGRESS", {}), ("RESOLVED", {"resolution_code": "EXPLAINED"}), ("CLOSED", {})],
+                    "RESOLVED": [("CLOSED", {})],
+                }.get(st_cur, [])
+                for st, extra in steps:
                     r_tr = client.post(
-                        f"/api/v1/support/admin/tickets/{t_row['id']}/transition",
+                        f"/api/v1/support/admin/tickets/{t_sum['id']}/transition",
                         headers=ops,
                         json={"to_status": st, "expected_row_version": ver, "reason": "Resolved cleanly", **extra},
                     )
@@ -301,6 +352,7 @@ def main() -> int:
                 json={
                     "contact_ref": "cref-cust-demo-1",
                     "explicit_consent_confirmed": True,
+                    "preferred_slot_id": avail_slots[1]["slot_id"],
                     "domain_category": "DELIVERY",
                     "priority": "P1",
                     "issue_summary": "Customer waiting for delivery callback",

@@ -11,6 +11,7 @@
 4. **Tier 4 (Heuristic Fallback):** Recent orders surfaced strictly as `suggestion_only=True` without auto-selecting consequential actions.
 - **Dynamic Quick Actions:** Driven by `CanonicalCapabilityRegistry` (`DEFAULT_CAPABILITY_REGISTRY`) and verified entity state:
   - `PAID`/`PACKED` orders expose full cancel request; `SHIPPED`/`DELIVERED` orders hide cancel and surface shipment tracking / return review.
+  - General product/brand/category discovery (`PRODUCT_DISCOVERY` / `R_PRODUCT_DISCOVERY`) routes strictly to read-only `marketplace.search` (`commerce.catalog_search` -> `GET /api/commerce/products`), never creates a support ticket, blocks medical diagnosis/recommendations, and always yields to `P0` safety or complaint handling (`DAMAGED_PRODUCT`, `PRODUCT_AUTHENTICITY`, `EXPIRY_BATCH_COMPLAINT`).
   - Missing canonical capabilities (`GAP-02`, `GAP-03`, `GAP-04` Diagnostics, `GAP-05` Devices, `GAP-06` Partial Cancel/Replacement) degrade honestly to `MANUAL_REVIEW_ONLY` support ticket flows.
 
 ## 3. Safety, Confirmation & Security Guarantees

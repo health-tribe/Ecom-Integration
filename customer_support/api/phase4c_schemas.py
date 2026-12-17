@@ -16,7 +16,7 @@ class ChatMessageSubmitBody(BaseModel):
     client_message_id: str = Field(..., min_length=1, max_length=128)
     locale: Optional[str] = None
     selected_quick_action: Optional[str] = None
-    ml_kit_candidates: Optional[Dict[str, Any]] = None
+    ml_kit_candidates: Optional[Any] = None
     expected_row_version: Optional[int] = Field(None, ge=1)
 
 

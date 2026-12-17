@@ -64,65 +64,51 @@ void main() {
           ),
         );
 
-        // Default call without explicit confirmation must transmit ZERO entities
+        // Unconfirmed call must emit ONLY detected_language + empty candidate_tokens
         final unconfirmedPayload = result.toBackendCandidatePayload(
           customerConfirmed: false,
         );
-        expect(unconfirmedPayload['schema_version'], '1.0');
-        expect(unconfirmedPayload['session_epoch'], 2);
-        expect(unconfirmedPayload['customer_confirmed'], isFalse);
-        expect(
-          ((unconfirmedPayload['entities'] as Map<String, dynamic>)['entities']
-              as List),
-          isEmpty,
-        );
+        expect(unconfirmedPayload.keys.toSet(), {
+          'detected_language',
+          'candidate_tokens',
+        });
         expect(unconfirmedPayload['candidate_tokens'], isEmpty);
 
-        // Selecting context/category without confirming entities must still transmit ZERO entities
+        // Selecting context/category without confirming entities never leaks unconfirmed entities
         final catOnlyPayload = result.toBackendCandidatePayload(
           customerConfirmed: true,
           selectedCategory: result.categoryResult!.suggestions.first,
         );
+        expect(catOnlyPayload.keys.toSet(), {
+          'detected_language',
+          'candidate_tokens',
+        });
+        final catTokens = (catOnlyPayload['candidate_tokens'] as List)
+            .cast<String>();
         expect(
-          ((catOnlyPayload['entities'] as Map<String, dynamic>)['entities']
-              as List),
-          isEmpty,
+          catTokens.any((t) => t.contains('3746')),
+          isFalse,
+          reason: 'Unconfirmed UTR must not leak when only category selected',
         );
 
-        // Explicit confirmation serializes redacted confirmed entities & safe tokens
+        // Explicit confirmation emits strictly redacted tokens + detected_language ONLY
         final payload = result.toBackendCandidatePayload(
           customerConfirmed: true,
           onlyConfirmedEntities: result.entityResult!.entities,
         );
-        expect(payload['schema_version'], '1.0');
-        expect(payload['session_epoch'], 2);
-        expect(payload['customer_confirmed'], isTrue);
+        expect(payload.keys.toSet(), {'detected_language', 'candidate_tokens'});
         expect(payload['detected_language'], isNotEmpty);
-        expect(payload['candidate_tokens'], isNotEmpty);
+        final tokens = (payload['candidate_tokens'] as List).cast<String>();
+        expect(tokens, contains('********3746'));
+        expect(tokens.any((t) => t.contains('435019283746')), isFalse);
 
-        // Verify deterministic candidates keep native_model_confidence == null
-        final topIntentJson =
-            ((payload['intents'] as Map<String, dynamic>)['candidates'] as List)
-                    .first
-                as Map<String, dynamic>;
-        expect(
-          (topIntentJson['confidence']
-              as Map<String, dynamic>)['native_model_confidence'],
-          isNull,
-        );
-        expect(
-          (topIntentJson['confidence']
-              as Map<String, dynamic>)['deterministic_score'],
-          isNotNull,
-        );
-
-        // Verify UTR is redacted in serialized payload
-        final entities =
-            (payload['entities'] as Map<String, dynamic>)['entities'] as List;
-        final utrJson = entities.cast<Map<String, dynamic>>().firstWhere(
-          (e) => e['entity_type'] == 'UTR_REFERENCE',
-        );
-        expect(utrJson['normalized_value'], '********3746');
+        // Diagnostic confidence/confidentiality check in local summary only
+        final diag = result.toLocalDiagnosticSummaryJson();
+        expect(diag['schema_version'], '1.0');
+        expect(diag['session_epoch'], 2);
+        final topIntent = result.intentResult!.candidates.first;
+        expect(topIntent.confidence.nativeModelConfidence, isNull);
+        expect(topIntent.confidence.deterministicScore, isNotNull);
         await coord.dispose();
       },
     );

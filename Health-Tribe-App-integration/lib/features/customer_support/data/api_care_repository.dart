@@ -265,6 +265,7 @@ class ApiCareRepository implements CareRepository {
     String text,
     String clientId, {
     String? actionId,
+    Map<String, dynamic>? mlKitCandidates,
   }) async {
     final data =
         await _post('/customer/chat/sessions/${_id(session.id)}/messages', {
@@ -272,6 +273,7 @@ class ApiCareRepository implements CareRepository {
           'client_message_id': clientId,
           'expected_row_version': session.rowVersion,
           if (actionId != null) 'selected_quick_action': actionId,
+          if (mlKitCandidates != null) 'ml_kit_candidates': mlKitCandidates,
         });
     return _history(session, objectOf(data['session']));
   }
@@ -417,13 +419,41 @@ class ApiCareRepository implements CareRepository {
     if (!caps.callbackEnabled && !draft.isSafetyUrgent) {
       throw const CareException('Callback service is currently unavailable.');
     }
-    final (startIso, endIso) = draft.preference.toIsoWindow();
+    var chosenSlotId = draft.slotId;
+    var startIso = draft.windowStartIso;
+    var endIso = draft.windowEndIso;
+    if (chosenSlotId == null && (startIso == null || endIso == null)) {
+      final pool = draft.preference == CallbackPreference.anyTime
+          ? caps.anyAvailableOptions
+          : caps.eligibleSlots
+                .where((s) => s.slotCode == draft.preference.slotCode)
+                .toList();
+      final avail = pool.where((s) => s.available).firstOrNull;
+      if (avail != null) {
+        chosenSlotId = avail.slotId;
+        startIso = avail.startIso;
+        endIso = avail.endIso;
+      } else if (!draft.isSafetyUrgent && caps.eligibleSlots.isNotEmpty) {
+        throw const CareException(
+          'No eligible callback windows are available for your selection. Choose another date or time.',
+        );
+      } else if (draft.isSafetyUrgent) {
+        // Urgent P0 safety intake proceeds unblocked even if no normal slot is open.
+        startIso = null;
+        endIso = null;
+      } else {
+        final fallback = draft.preference.toIsoWindow();
+        startIso = fallback.$1;
+        endIso = fallback.$2;
+      }
+    }
     final res = await _post('/customer/callbacks', {
       'contact_ref': draft.contact.reference,
       'contact_masked_hint': draft.contact.maskedNumber,
       'explicit_consent_confirmed': draft.consent,
-      'preferred_window_start': startIso,
-      'preferred_window_end': endIso,
+      if (chosenSlotId != null) 'preferred_slot_id': chosenSlotId,
+      if (startIso != null) 'preferred_window_start': startIso,
+      if (endIso != null) 'preferred_window_end': endIso,
       'customer_timezone': draft.timezone,
       if (draft.ticketId != null && draft.ticketId!.isNotEmpty)
         'ticket_id': draft.ticketId,
@@ -460,6 +490,7 @@ class ApiCareRepository implements CareRepository {
   Future<CareCallback> rescheduleCallback(
     CareCallback callback, {
     required CallbackPreference preference,
+    CareCallbackSlot? slot,
     String? reason,
   }) async {
     final override = callbackAdapter;
@@ -467,13 +498,30 @@ class ApiCareRepository implements CareRepository {
       return override.reschedule(
         callback,
         preference: preference,
+        slot: slot,
         reason: reason,
       );
     }
-    final (startIso, endIso) = preference.toIsoWindow();
+    var chosenSlot = slot;
+    if (chosenSlot == null) {
+      final caps = await capabilities();
+      final pool = preference == CallbackPreference.anyTime
+          ? caps.anyAvailableOptions
+          : caps.eligibleSlots.where((s) => s.slotCode == preference.slotCode);
+      chosenSlot = pool.where((s) => s.available).firstOrNull;
+      if (chosenSlot == null && caps.eligibleSlots.isNotEmpty) {
+        throw const CareException(
+          'No eligible callback windows are available for this selection.',
+        );
+      }
+    }
+    final (startIso, endIso) = chosenSlot != null
+        ? (chosenSlot.startIso, chosenSlot.endIso)
+        : preference.toIsoWindow();
     final res = await _post(
       '/customer/callbacks/${_id(callback.id)}/reschedule',
       {
+        if (chosenSlot != null) 'preferred_slot_id': chosenSlot.slotId,
         'preferred_window_start': startIso,
         'preferred_window_end': endIso,
         'customer_timezone': callback.timezone,

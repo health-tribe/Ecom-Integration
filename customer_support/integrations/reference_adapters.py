@@ -47,6 +47,12 @@ class InMemoryReferenceIdentityProvider:
             return False, None
         return True, masked
 
+    async def resolve_contact_for_authorized_agent(
+        self, customer_id: str, contact_ref: str
+    ) -> Optional[str]:
+        raw = self._contacts.get((customer_id, contact_ref))
+        return raw.strip() if isinstance(raw, str) and raw.strip() else None
+
     async def list_verified_contacts(self, customer_id: str) -> List[Dict[str, Any]]:
         out: List[Dict[str, Any]] = []
         for (cid, cref), raw_or_masked in sorted(self._contacts.items()):

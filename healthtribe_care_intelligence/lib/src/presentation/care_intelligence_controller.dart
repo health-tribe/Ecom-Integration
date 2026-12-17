@@ -521,8 +521,35 @@ class CareIntelligenceController extends ChangeNotifier {
 
   void selectCategory(CategorySuggestion category) {
     if (_disposed || !isMasterEnabled || _latestResult == null) return;
+    if (_resultRevision != _messageRevision ||
+        _resultAttachmentId != _activeAttachmentId) {
+      return;
+    }
     _confirmedCategory = category;
     _notifySafely();
+  }
+
+  /// Validates and records a customer-selected ranked intent CTA ONLY when
+  /// tied to the current active message revision and attachment fence.
+  CandidateIntent? selectIntentCta(CandidateIntent intent) {
+    if (_disposed ||
+        !isMasterEnabled ||
+        _mlAssistDismissed ||
+        _latestResult == null) {
+      return null;
+    }
+    if (_resultRevision != _messageRevision ||
+        _resultAttachmentId != _activeAttachmentId) {
+      return null;
+    }
+    final catMatch = (_latestResult?.categoryResult?.suggestions ?? const [])
+        .where((c) => c.categoryCode == intent.suggestedCategoryCode)
+        .toList(growable: false);
+    if (catMatch.isNotEmpty) {
+      _confirmedCategory = catMatch.first;
+      _notifySafely();
+    }
+    return intent;
   }
 
   void continueWithoutMlAssistance() {

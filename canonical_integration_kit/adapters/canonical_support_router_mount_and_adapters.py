@@ -189,7 +189,7 @@ def build_support_fastapi_router(
     services: Dict[str, Any],
     verify_cognito_bearer_fn: Callable[[str], Awaitable[SupportPrincipal]],
 ) -> APIRouter:
-    """Assemble the complete 163-operation Customer Support router with strict production SLA guard."""
+    """Assemble the complete 189-operation Customer Support router with strict production SLA guard."""
     return create_support_router(
         services["ticket_service"],
         principal_dependency=make_canonical_principal_dependency(verify_cognito_bearer_fn),
@@ -215,6 +215,7 @@ def build_support_fastapi_router(
         reporting_service=services["reporting_service"],
         chat_service=services["chat_service"],
         human_support_service=services["human_support_service"],
+        admin_ops_service=services.get("admin_ops_service"),
         require_sla=True,
         allow_isolated_reference_mode=False,
     )

@@ -17,29 +17,71 @@ class CommerceShopScreen extends ConsumerStatefulWidget {
     this.onChallenge,
     this.title,
     this.productIds,
+    this.initialQuery,
+    this.initialBrand,
+    this.initialCategory,
+    this.onReturnToSupport,
   });
 
   final void Function(ChallengeLink challenge)? onChallenge;
   final String? title;
   final List<String>? productIds;
+  final String? initialQuery;
+  final String? initialBrand;
+  final String? initialCategory;
+  final VoidCallback? onReturnToSupport;
 
   @override
   ConsumerState<CommerceShopScreen> createState() => _CommerceShopScreenState();
 }
 
 class _CommerceShopScreenState extends ConsumerState<CommerceShopScreen> {
-  String _search = '';
+  late String _search;
+  late String? _brandFilter;
+  late String? _categoryFilter;
+  late final TextEditingController _searchController;
 
   @override
   void initState() {
     super.initState();
+    _search = (widget.initialQuery ?? '').trim();
+    _brandFilter = (widget.initialBrand?.trim().isEmpty ?? true)
+        ? null
+        : widget.initialBrand!.trim();
+    _categoryFilter = (widget.initialCategory?.trim().isEmpty ?? true)
+        ? null
+        : widget.initialCategory!.trim();
+    _searchController = TextEditingController(text: _search);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final ctrl = ref.read(commerceControllerProvider);
-      if (widget.productIds != null || ctrl.products == null) {
-        ctrl.loadCatalog();
+      final hasInitialDiscoveryFilter =
+          _search.isNotEmpty || _brandFilter != null || _categoryFilter != null;
+      if (widget.productIds != null ||
+          ctrl.products == null ||
+          hasInitialDiscoveryFilter) {
+        final backendQuery = _search.isNotEmpty
+            ? _search
+            : (_brandFilter ?? _categoryFilter);
+        ctrl.loadCatalog(query: backendQuery);
       }
     });
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _clearDiscoveryFilters() {
+    setState(() {
+      _search = '';
+      _brandFilter = null;
+      _categoryFilter = null;
+      _searchController.clear();
+    });
+    ref.read(commerceControllerProvider).loadCatalog();
   }
 
   void _openCart() {
@@ -128,14 +170,24 @@ class _CommerceShopScreenState extends ConsumerState<CommerceShopScreen> {
   Widget build(BuildContext context) {
     final controller = ref.watch(commerceControllerProvider);
     final allowedIds = widget.productIds?.toSet();
+    final q = _search.trim().toLowerCase();
+    final bf = _brandFilter?.trim().toLowerCase();
+    final cf = _categoryFilter?.trim().toLowerCase();
     final items = (controller.products ?? <Product>[])
         .where((item) => allowedIds == null || allowedIds.contains(item.id))
-        .where(
-          (item) =>
-              '${item.title} ${item.brand} ${item.listings.map((l) => l.variant).join(' ')}'
-                  .toLowerCase()
-                  .contains(_search.trim().toLowerCase()),
-        )
+        .where((item) {
+          final haystack =
+              '${item.title} ${item.brand} ${item.listings.map((l) => l.variant).join(' ')} ${item.sections.values.join(' ')}'
+                  .toLowerCase();
+          if (q.isNotEmpty && !haystack.contains(q)) return false;
+          if (bf != null && bf.isNotEmpty && !item.brand.toLowerCase().contains(bf)) {
+            return false;
+          }
+          if (cf != null && cf.isNotEmpty && !haystack.contains(cf)) {
+            return false;
+          }
+          return true;
+        })
         .toList();
 
     return ShopPage(
@@ -170,6 +222,7 @@ class _CommerceShopScreenState extends ConsumerState<CommerceShopScreen> {
       ],
       body: shopList([
         TextField(
+          controller: _searchController,
           onChanged: (value) => setState(() => _search = value),
           decoration: InputDecoration(
             hintText: 'Search products',
@@ -199,8 +252,23 @@ class _CommerceShopScreenState extends ConsumerState<CommerceShopScreen> {
           Failure(controller.catalogError!, controller.loadCatalog),
         if (items.isEmpty &&
             !controller.catalogBusy &&
-            controller.catalogError == null)
+            controller.catalogError == null) ...[
           const Label('No products found.', color: muted),
+          if (_search.isNotEmpty || _brandFilter != null || _categoryFilter != null) ...[
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: _clearDiscoveryFilters,
+              child: const Text('Show all products'),
+            ),
+          ],
+          if (widget.onReturnToSupport != null) ...[
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: widget.onReturnToSupport,
+              child: const Text('Ask Customer Care'),
+            ),
+          ],
+        ],
         for (final item in items)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),

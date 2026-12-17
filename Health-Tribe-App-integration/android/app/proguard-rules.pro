@@ -37,3 +37,8 @@
     public static int ic_stat_healthtribe;
     public static int ic_stat_onesignal_default;
 }
+
+# Google ML Kit Text Recognition, Language ID & Barcode Scanning Keep Rules
+-keep class com.google.mlkit.** { *; }
+-dontwarn com.google.mlkit.**
+-keep class com.google.android.gms.internal.mlkit_** { *; }

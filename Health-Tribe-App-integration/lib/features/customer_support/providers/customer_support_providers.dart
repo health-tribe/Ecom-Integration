@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:healthtribe_care_intelligence/healthtribe_care_intelligence.dart';
 import 'package:health_tribe_app/core/network/api_client.dart';
 import 'package:health_tribe_app/core/network/dio_client.dart';
 import 'package:health_tribe_app/core/providers/app_providers.dart';
@@ -110,3 +112,57 @@ ValueNotifier<CareScope?> createCareScopeNotifier(
 }
 
 TextTheme customerCareDmSansTextTheme() => GoogleFonts.dmSansTextTheme();
+
+/// Customer Care feature coordinator consuming the single shared ML runtime.
+/// Session ownership is controlled exclusively by `customerCareScopeProvider`.
+final careIntelligenceCoordinatorProvider =
+    Provider<CareIntelligenceCoordinator>((ref) {
+      final sharedMl = ref.watch(sharedMlServiceProvider);
+      final flags = ref.watch(careIntelligenceFeatureFlagsProvider);
+      final scope = ref.watch(customerCareScopeProvider);
+      final repo = ref.watch(customerCareRepositoryProvider);
+
+      if (scope != null) {
+        unawaited(
+          sharedMl.setAuthenticatedSession(
+            CareSessionScope(
+              accountId: scope.accountId,
+              sessionEpoch: scope.epoch,
+            ),
+          ),
+        );
+      } else {
+        unawaited(sharedMl.clearAuthenticatedSession());
+      }
+
+      final coordinator = CareIntelligenceCoordinator(
+        config: CareIntelligenceConfig(flags: flags),
+        sharedMlService: sharedMl,
+        contextValidationAdapter: repo == null
+            ? null
+            : AuthorizedRecordContextValidator(
+                fetchCustomerRecords: (intelScope) async {
+                  final activeScope = ref.read(customerCareScopeProvider);
+                  if (activeScope == null ||
+                      activeScope.accountId != intelScope.accountId ||
+                      activeScope.epoch != intelScope.sessionEpoch) {
+                    return const [];
+                  }
+                  final items = await repo.contexts();
+                  return items
+                      .map(
+                        (c) => AuthorizedContextRecord(
+                          entityType: c.entityType,
+                          entityId: c.entityId,
+                          accountId: activeScope.accountId,
+                          displayLabel: c.display,
+                          statusLabel: c.status,
+                        ),
+                      )
+                      .toList(growable: false);
+                },
+              ),
+      );
+      ref.onDispose(coordinator.dispose);
+      return coordinator;
+    });

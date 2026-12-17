@@ -53,6 +53,14 @@
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>
 	<string>Main</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Health Tribe Care Intelligence uses the microphone for voice customer care messages.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Health Tribe Care Intelligence uses speech recognition to transcribe your voice into text.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Health Tribe Care Intelligence uses the camera to scan product labels, batches, and order receipts.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Health Tribe Care Intelligence accesses photos to scan receipts, barcodes, and product issues.</string>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>

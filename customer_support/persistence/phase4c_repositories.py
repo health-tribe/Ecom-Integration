@@ -151,10 +151,22 @@ class Phase4CRepository(Protocol):
         validated_context: Optional[Dict[str, Any]] = None,
         collected_fields: Optional[Dict[str, Any]] = None,
         pending_action: Optional[Dict[str, Any]] = None,
+        clear_pending_action: bool = False,
         confirmation_state: Optional[Dict[str, Any]] = None,
+        clear_confirmation_state: bool = False,
+        handoff_payload: Optional[Dict[str, Any]] = None,
         updated_at: str = "",
         audit_entry: Optional[Union[AuditLogEntry, Dict[str, Any]]] = None,
+        outbox_entry: Optional[Dict[str, Any]] = None,
     ) -> Tuple[ChatSession, ChatMessage, bool]:
+        ...
+
+    async def list_pending_p0_escalations(self, *, limit: int = 50) -> List[Dict[str, Any]]:
+        ...
+
+    async def ack_p0_escalation_outbox(
+        self, dedupe_key: str, *, consumer_name: str = "P0_ESCALATION_RECOVERY", acked_at: str = ""
+    ) -> None:
         ...
 
     async def list_messages(

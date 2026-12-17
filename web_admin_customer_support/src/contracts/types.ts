@@ -32,7 +32,9 @@ export type AdminCapability =
   | 'FINANCE_EXECUTE'
   | 'FINANCE_RECONCILE'
   | 'FINANCE_EXPOSURE_REPORT'
+  | 'CALLBACKS_VIEW'
   | 'CALLBACKS_MANAGE'
+  | 'CALLBACKS_ASSIGN'
   | 'CHANNELS_CONFIGURE'
   | 'COMPLIANCE_LEGAL_HOLD'
   | 'COMPLIANCE_ERASURE_CHECK'
@@ -52,6 +54,7 @@ export const ROLE_CAPABILITIES: Record<SupportRole, readonly AdminCapability[]> 
     'TICKETS_WRITE',
     'TICKETS_ASSIGN',
     'TICKETS_INTERNAL_NOTES',
+    'CALLBACKS_VIEW',
     'CALLBACKS_MANAGE',
     'FINANCE_PROPOSE',
   ],
@@ -64,7 +67,9 @@ export const ROLE_CAPABILITIES: Record<SupportRole, readonly AdminCapability[]> 
     'PARTNERS_MANAGE',
     'FINANCE_PROPOSE',
     'FINANCE_APPROVE',
+    'CALLBACKS_VIEW',
     'CALLBACKS_MANAGE',
+    'CALLBACKS_ASSIGN',
     'CONFIG_MANAGE',
     'CONVERSATIONAL_CONFIG',
     'REPORTS_OPS_VIEW',
@@ -80,7 +85,9 @@ export const ROLE_CAPABILITIES: Record<SupportRole, readonly AdminCapability[]> 
     'FINANCE_PROPOSE',
     'FINANCE_EXECUTE',
     'FINANCE_RECONCILE',
+    'CALLBACKS_VIEW',
     'CALLBACKS_MANAGE',
+    'CALLBACKS_ASSIGN',
     'CHANNELS_CONFIGURE',
     'CONFIG_MANAGE',
     'AUTOMATION_KILL_SWITCH',
@@ -108,6 +115,7 @@ export const ROLE_CAPABILITIES: Record<SupportRole, readonly AdminCapability[]> 
     'TICKETS_INTERNAL_NOTES',
     'COMPLIANCE_LEGAL_HOLD',
     'COMPLIANCE_ERASURE_CHECK',
+    'CALLBACKS_VIEW',
     'REPORTS_OPS_VIEW',
     'REPORTS_SKU_VIEW',
   ],
@@ -134,7 +142,9 @@ export const ROLE_CAPABILITIES: Record<SupportRole, readonly AdminCapability[]> 
     'FINANCE_EXECUTE',
     'FINANCE_RECONCILE',
     'FINANCE_EXPOSURE_REPORT',
+    'CALLBACKS_VIEW',
     'CALLBACKS_MANAGE',
+    'CALLBACKS_ASSIGN',
     'CHANNELS_CONFIGURE',
     'COMPLIANCE_LEGAL_HOLD',
     'COMPLIANCE_ERASURE_CHECK',
@@ -184,7 +194,31 @@ export interface DashboardIntelligenceDto {
     unassigned_tickets: number;
     pending_partner_responses: number;
     pending_callbacks: number;
+    unassigned_callbacks?: number;
+    due_today_callbacks?: number;
+    overdue_callbacks?: number;
+    p0_safety_callbacks?: number;
+    follow_up_callbacks?: number;
+    exhausted_callbacks?: number;
     financial_approvals_and_uncertain: number;
+  };
+  callback_operations_summary?: {
+    open_callbacks: number;
+    unassigned_callbacks: number;
+    due_today_callbacks: number;
+    overdue_callbacks: number;
+    p0_safety_callbacks: number;
+    follow_up_callbacks: number;
+    exhausted_callbacks: number;
+    completed_callbacks: number;
+    slot_workload: Array<{ slot_id?: string | null; slot_code: string; booked_count: number }>;
+    executive_workload: Array<{
+      agent_id?: string | null;
+      open_count: number;
+      overdue_count: number;
+      completed_count: number;
+      attempts_total: number;
+    }>;
   };
   priority_buckets: Array<{
     bucket_id: string;
@@ -337,6 +371,19 @@ export interface AdminTicketDto {
   resolved_at?: string | null;
   closed_at?: string | null;
   entity_links: TicketEntityLinkDto[];
+  related_callbacks?: Array<{
+    id: string;
+    callback_number: string;
+    status: string;
+    priority: string;
+    is_safety_urgent?: boolean;
+    attempt_count: number;
+    last_attempt_outcome?: string | null;
+    assigned_agent_id?: string | null;
+    is_overdue?: boolean;
+    next_action?: string | null;
+    sla_due_at?: string | null;
+  }>;
 }
 
 export interface TicketMessageDto {
@@ -410,6 +457,14 @@ export interface ResolutionActionDto {
   created_at: string;
 }
 
+export interface CallbackWindowConfigDto {
+  code: string;
+  label?: string;
+  start: string;
+  end: string;
+  capacity?: number | null;
+}
+
 export interface CallbackRequestDto {
   id: string;
   callback_number: string;
@@ -424,30 +479,91 @@ export interface CallbackRequestDto {
   is_safety_urgent: boolean;
   preferred_window_start?: string | null;
   preferred_window_end?: string | null;
+  preferred_slot_id?: string | null;
+  preferred_slot_code?: string | null;
+  scheduled_slot_id?: string | null;
+  scheduled_slot_code?: string | null;
   preferred_window_is_advisory: boolean;
+  confirmed_appointment_guaranteed?: boolean;
+  legacy_out_of_hours?: boolean;
+  reschedule_recommended?: boolean;
+  legacy_reason?: string | null;
   customer_timezone: string;
   issue_summary?: string | null;
   explicit_consent_confirmed: boolean;
   assigned_queue_id?: string | null;
+  assigned_team_id?: string | null;
   assigned_agent_id?: string | null;
+  assignment_reason?: string | null;
   attempt_count: number;
   last_attempt_outcome?: string | null;
+  last_call_mode?: string | null;
+  last_duration_seconds?: number | null;
+  last_disposition?: string | null;
+  source_surface?: string | null;
+  next_action?: string | null;
+  is_overdue?: boolean;
+  is_due_today?: boolean;
+  sla_remaining_seconds?: number | null;
+  enquiry_closed_without_ticket?: boolean;
   sla_due_at?: string | null;
   row_version: number;
   created_at: string;
   updated_at: string;
+  completed_at?: string | null;
+  cancelled_at?: string | null;
+  cancel_reason?: string | null;
+  linked_ticket?: {
+    id: string;
+    ticket_number: string;
+    status: string;
+    priority: string;
+    domain_category: string;
+    subject: string;
+    assigned_queue_id?: string | null;
+    assigned_agent_id?: string | null;
+  } | null;
   history?: Array<{
     id: string;
     event_type: string;
-    actor_id: string;
+    actor_id?: string | null;
     actor_role: string;
     from_status?: string | null;
     to_status?: string | null;
     attempt_number?: number | null;
     attempt_outcome?: string | null;
+    duration_seconds?: number | null;
+    disposition?: string | null;
+    next_action?: string | null;
+    call_mode?: string | null;
+    linked_ticket_id?: string | null;
     notes_sanitized?: string | null;
     occurred_at: string;
   }>;
+}
+
+export interface CallbackQueueResponseDto {
+  items: CallbackRequestDto[];
+  total: number;
+  limit: number;
+  offset: number;
+  kpis: Record<string, number>;
+  executive_workload: Array<{
+    agent_id?: string | null;
+    label: string;
+    open_count: number;
+    overdue_count: number;
+    completed_count: number;
+    attempts_total: number;
+  }>;
+  slot_workload: Array<{
+    slot_id?: string | null;
+    slot_code: string;
+    date_local: string;
+    booked_count: number;
+    safety_urgent_count: number;
+  }>;
+  computed_at: string;
 }
 
 export interface HumanChannelConfigDto {
@@ -456,6 +572,7 @@ export interface HumanChannelConfigDto {
   operating_timezone: string;
   operating_hours: Record<string, Array<[string, string]>>;
   holidays: string[];
+  callback_windows?: CallbackWindowConfigDto[];
   sla_target_seconds: number;
   max_attempts: number;
   row_version: number;

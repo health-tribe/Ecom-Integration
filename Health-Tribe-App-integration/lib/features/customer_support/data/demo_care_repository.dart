@@ -114,12 +114,83 @@ class DemoCareRepository implements CareRepository {
   bool get isDemo => true;
 
   @override
-  Future<CareCapabilities> capabilities({bool isSafetyUrgent = false}) async =>
-      const CareCapabilities(
-        callbackEnabled: true,
-        liveAgentEnabled: false,
-        liveAgentAvailable: false,
-      );
+  Future<CareCapabilities> capabilities({bool isSafetyUrgent = false}) async {
+    final nextDay = _nextWorkingDayIso();
+    return CareCapabilities(
+      callbackEnabled: true,
+      callbackOperatingTimezone: 'Asia/Kolkata',
+      callbackOpeningTime: '09:00',
+      callbackClosingTime: '18:00',
+      nextWorkingDayIso: nextDay,
+      eligibleSlots: [
+        CareCallbackSlot(
+          slotId: '$nextDay:09_12',
+          slotCode: '09_12',
+          label: '9 AM–12 PM',
+          dateLocal: nextDay,
+          startLocal: '09:00',
+          endLocal: '12:00',
+          startIso: CallbackPreference.morning.toIsoWindow().$1,
+          endIso: CallbackPreference.morning.toIsoWindow().$2,
+          capacity: 20,
+          remainingCapacity: 20,
+          available: true,
+        ),
+        CareCallbackSlot(
+          slotId: '$nextDay:12_15',
+          slotCode: '12_15',
+          label: '12 PM–3 PM',
+          dateLocal: nextDay,
+          startLocal: '12:00',
+          endLocal: '15:00',
+          startIso: CallbackPreference.afternoon.toIsoWindow().$1,
+          endIso: CallbackPreference.afternoon.toIsoWindow().$2,
+          capacity: 20,
+          remainingCapacity: 20,
+          available: true,
+        ),
+        CareCallbackSlot(
+          slotId: '$nextDay:15_18',
+          slotCode: '15_18',
+          label: '3 PM–6 PM',
+          dateLocal: nextDay,
+          startLocal: '15:00',
+          endLocal: '18:00',
+          startIso: CallbackPreference.evening.toIsoWindow().$1,
+          endIso: CallbackPreference.evening.toIsoWindow().$2,
+          capacity: 20,
+          remainingCapacity: 20,
+          available: true,
+        ),
+      ],
+      anyAvailableOptions: [
+        CareCallbackSlot(
+          slotId: '$nextDay:ANY_AVAILABLE',
+          slotCode: 'ANY_AVAILABLE',
+          label: 'Any available window',
+          dateLocal: nextDay,
+          startLocal: '09:00',
+          endLocal: '18:00',
+          startIso: CallbackPreference.anyTime.toIsoWindow().$1,
+          endIso: CallbackPreference.anyTime.toIsoWindow().$2,
+          available: true,
+          advisoryOnly: true,
+          isSchedulingSlot: false,
+        ),
+      ],
+      liveAgentEnabled: false,
+      liveAgentAvailable: false,
+    );
+  }
+
+  static String _nextWorkingDayIso() {
+    final istNow = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30));
+    var d = DateTime.utc(istNow.year, istNow.month, istNow.day + 1);
+    while (d.weekday == DateTime.saturday || d.weekday == DateTime.sunday) {
+      d = d.add(const Duration(days: 1));
+    }
+    return d.toIso8601String().split('T').first;
+  }
 
   @override
   Future<CareBootstrap> bootstrap({bool requireLiveOrders = false}) async =>
@@ -352,6 +423,7 @@ class DemoCareRepository implements CareRepository {
     String text,
     String clientId, {
     String? actionId,
+    Map<String, dynamic>? mlKitCandidates,
   }) async {
     final current = await chat(session.id);
     if (!_sent.add('${session.id}:$clientId')) return current;
@@ -482,7 +554,10 @@ class DemoCareRepository implements CareRepository {
     }
     final old = _callbackKeys[draft.idempotencyKey];
     if (old != null) return old;
-    final (startIso, endIso) = draft.preference.toIsoWindow();
+    final (startIso, endIso) =
+        (draft.windowStartIso != null && draft.windowEndIso != null)
+        ? (draft.windowStartIso!, draft.windowEndIso!)
+        : draft.preference.toIsoWindow();
     final nowIso = DateTime.now().toUtc().toIso8601String();
     final c = CareCallback(
       id: _uuid.v4(),
@@ -497,6 +572,8 @@ class DemoCareRepository implements CareRepository {
       chatSessionId: draft.chatId,
       preferredWindowStart: startIso,
       preferredWindowEnd: endIso,
+      preferredSlotId: draft.slotId,
+      preferredSlotCode: draft.preference.slotCode,
       preferredWindowIsAdvisory: true,
       explicitConsentConfirmed: draft.consent,
       rowVersion: 1,
@@ -527,6 +604,7 @@ class DemoCareRepository implements CareRepository {
   Future<CareCallback> rescheduleCallback(
     CareCallback cb, {
     required CallbackPreference preference,
+    CareCallbackSlot? slot,
     String? reason,
   }) async {
     final existing = await callback(cb.id);
@@ -536,13 +614,15 @@ class DemoCareRepository implements CareRepository {
         code: 'STALE_VERSION',
       );
     }
-    final (startIso, endIso) = preference.toIsoWindow();
+    final (startIso, endIso) = slot != null
+        ? (slot.startIso, slot.endIso)
+        : preference.toIsoWindow();
     final updated = CareCallback(
       id: existing.id,
       reference: existing.reference,
       status: existing.status,
       statusLabel: existing.statusLabel,
-      preference: preference,
+      preference: slot?.asPreference ?? preference,
       maskedContact: existing.maskedContact,
       contactRef: existing.contactRef,
       timezone: existing.timezone,
@@ -550,6 +630,8 @@ class DemoCareRepository implements CareRepository {
       chatSessionId: existing.chatSessionId,
       preferredWindowStart: startIso,
       preferredWindowEnd: endIso,
+      preferredSlotId: slot?.slotId,
+      preferredSlotCode: slot?.slotCode,
       preferredWindowIsAdvisory: true,
       rowVersion: existing.rowVersion + 1,
       history: [

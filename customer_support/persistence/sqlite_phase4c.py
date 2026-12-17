@@ -1,4 +1,5 @@
 """SQLite Reference Repository for Phase 4C Conversational Support (5 physical tables, Python 3.9)."""
+from datetime import datetime, timezone
 import json
 import sqlite3
 from typing import Any, Dict, List, Optional, Tuple, Union
@@ -820,9 +821,13 @@ class SQLitePhase4CRepository:
         validated_context: Optional[Dict[str, Any]] = None,
         collected_fields: Optional[Dict[str, Any]] = None,
         pending_action: Optional[Dict[str, Any]] = None,
+        clear_pending_action: bool = False,
         confirmation_state: Optional[Dict[str, Any]] = None,
+        clear_confirmation_state: bool = False,
+        handoff_payload: Optional[Dict[str, Any]] = None,
         updated_at: str = "",
         audit_entry: Optional[Union[AuditLogEntry, Dict[str, Any]]] = None,
+        outbox_entry: Optional[Dict[str, Any]] = None,
     ) -> Tuple[ChatSession, ChatMessage, bool]:
         cust_hash = (
             canonical_json_hash(
@@ -918,6 +923,20 @@ class SQLitePhase4CRepository:
                 ),
             )
 
+            if clear_pending_action:
+                pending_sql: Optional[str] = None
+            elif pending_action is not None:
+                pending_sql = json.dumps(pending_action, sort_keys=True)
+            else:
+                pending_sql = cur["pending_action_json"]
+
+            if clear_confirmation_state:
+                conf_sql: Optional[str] = None
+            elif confirmation_state is not None:
+                conf_sql = json.dumps(confirmation_state, sort_keys=True)
+            else:
+                conf_sql = cur["confirmation_state_json"]
+
             upd = conn.execute(
                 """
                 UPDATE chat_sessions
@@ -929,6 +948,7 @@ class SQLitePhase4CRepository:
                        collected_fields_json = COALESCE(?, collected_fields_json),
                        pending_action_json = ?,
                        confirmation_state_json = ?,
+                       handoff_payload_json = COALESCE(?, handoff_payload_json),
                        last_activity_at = ?,
                        updated_at = ?,
                        row_version = row_version + 1
@@ -941,8 +961,9 @@ class SQLitePhase4CRepository:
                     (1 if safety_escalated else 0) if safety_escalated is not None else None,
                     json.dumps(validated_context, sort_keys=True) if validated_context is not None else None,
                     json.dumps(collected_fields, sort_keys=True) if collected_fields is not None else None,
-                    json.dumps(pending_action, sort_keys=True) if pending_action is not None else cur["pending_action_json"],
-                    json.dumps(confirmation_state, sort_keys=True) if confirmation_state is not None else cur["confirmation_state_json"],
+                    pending_sql,
+                    conf_sql,
+                    json.dumps(handoff_payload, sort_keys=True) if handoff_payload is not None else None,
                     updated_at,
                     updated_at,
                     session_id,
@@ -954,11 +975,122 @@ class SQLitePhase4CRepository:
                 raise ConcurrencyConflictError("Concurrent session update conflicted")
             if audit_entry is not None:
                 self._insert_audit(conn, audit_entry)
+            if outbox_entry is not None:
+                conn.execute(
+                    """
+                    INSERT OR IGNORE INTO event_outbox (
+                        id, aggregate_type, aggregate_id, event_type,
+                        dedupe_key, correlation_id, payload_json, created_at, published_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)
+                    """,
+                    (
+                        outbox_entry["id"],
+                        outbox_entry["aggregate_type"],
+                        outbox_entry["aggregate_id"],
+                        outbox_entry["event_type"],
+                        outbox_entry["dedupe_key"],
+                        outbox_entry["correlation_id"],
+                        json.dumps(outbox_entry.get("payload", {}), sort_keys=True),
+                        outbox_entry["created_at"],
+                    ),
+                )
             conn.commit()
             s_row = conn.execute("SELECT * FROM chat_sessions WHERE id = ?", (session_id,)).fetchone()
             b_row = conn.execute("SELECT * FROM chat_messages WHERE id = ?", (bot_msg.id,)).fetchone()
             assert s_row is not None and b_row is not None
             return self._row_to_session(s_row), self._row_to_msg(b_row), True
+
+    async def list_pending_p0_escalations(self, *, limit: int = 50) -> List[Dict[str, Any]]:
+        with self._connect() as conn:
+            has_consumers = (
+                conn.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'event_outbox_consumers'"
+                ).fetchone()
+                is not None
+            )
+            if has_consumers:
+                rows = conn.execute(
+                    """
+                    SELECT cs.id AS session_id, cs.customer_id, eo.dedupe_key, eo.correlation_id, eo.payload_json
+                      FROM chat_sessions cs
+                      LEFT JOIN event_outbox eo
+                        ON eo.aggregate_type = 'CHAT_SESSION'
+                       AND eo.aggregate_id = cs.id
+                       AND eo.event_type = 'CHAT_P0_ESCALATION_PENDING'
+                      LEFT JOIN event_outbox_consumers eoc
+                        ON eoc.outbox_id = eo.id
+                       AND eoc.consumer_name = 'P0_ESCALATION_RECOVERY'
+                     WHERE cs.safety_escalated = 1
+                       AND (
+                           (eo.id IS NOT NULL AND (eoc.state IS NULL OR eoc.state != 'PROCESSED'))
+                           OR (eo.id IS NULL AND cs.linked_ticket_id IS NULL)
+                       )
+                     ORDER BY cs.created_at ASC, COALESCE(eo.created_at, cs.created_at) ASC
+                     LIMIT ?
+                    """,
+                    (min(200, max(1, limit)),),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    """
+                    SELECT cs.id AS session_id, cs.customer_id, eo.dedupe_key, eo.correlation_id, eo.payload_json
+                      FROM chat_sessions cs
+                      LEFT JOIN event_outbox eo
+                        ON eo.aggregate_type = 'CHAT_SESSION'
+                       AND eo.aggregate_id = cs.id
+                       AND eo.event_type = 'CHAT_P0_ESCALATION_PENDING'
+                     WHERE cs.safety_escalated = 1
+                       AND cs.linked_ticket_id IS NULL
+                     ORDER BY cs.created_at ASC
+                     LIMIT ?
+                    """,
+                    (min(200, max(1, limit)),),
+                ).fetchall()
+            out: List[Dict[str, Any]] = []
+            for r in rows:
+                payload = json.loads(r["payload_json"]) if r["payload_json"] else {}
+                out.append(
+                    {
+                        "session_id": r["session_id"],
+                        "customer_id": r["customer_id"],
+                        "dedupe_key": r["dedupe_key"] or f"CHAT_P0_ESC:{r['session_id']}",
+                        "correlation_id": r["correlation_id"],
+                        "payload": payload,
+                    }
+                )
+            return out
+
+    async def ack_p0_escalation_outbox(
+        self, dedupe_key: str, *, consumer_name: str = "P0_ESCALATION_RECOVERY", acked_at: str = ""
+    ) -> None:
+        with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            has_consumers = (
+                conn.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'event_outbox_consumers'"
+                ).fetchone()
+                is not None
+            )
+            now_str = acked_at or datetime.now(timezone.utc).isoformat()
+            if has_consumers:
+                row = conn.execute(
+                    "SELECT id FROM event_outbox WHERE dedupe_key = ?", (dedupe_key,)
+                ).fetchone()
+                if row is not None:
+                    outbox_id = row["id"]
+                    conn.execute(
+                        """
+                        INSERT INTO event_outbox_consumers (
+                            outbox_id, consumer_name, state, attempts, updated_at, processed_at
+                        ) VALUES (?, ?, 'PROCESSED', 1, ?, ?)
+                        ON CONFLICT (outbox_id, consumer_name) DO UPDATE SET
+                            state = 'PROCESSED',
+                            processed_at = COALESCE(processed_at, excluded.processed_at),
+                            updated_at = excluded.updated_at
+                        """,
+                        (outbox_id, consumer_name, now_str, now_str),
+                    )
+            conn.commit()
 
     async def list_messages(
         self, session_id: str, *, limit: int = 100

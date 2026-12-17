@@ -39,6 +39,7 @@ abstract interface class CareRepository {
     String text,
     String clientId, {
     String? actionId,
+    Map<String, dynamic>? mlKitCandidates,
   });
   Future<CareChat> selectContext(CareChat session, CareContext context);
   Future<CareChat> confirmChat(CareChat session, {required bool confirmed});
@@ -62,6 +63,7 @@ abstract interface class CareRepository {
   Future<CareCallback> rescheduleCallback(
     CareCallback callback, {
     required CallbackPreference preference,
+    CareCallbackSlot? slot,
     String? reason,
   });
   Future<CareCallback> cancelCallback(
@@ -80,6 +82,7 @@ abstract interface class CareCallbackAdapter {
   Future<CareCallback> reschedule(
     CareCallback callback, {
     required CallbackPreference preference,
+    CareCallbackSlot? slot,
     String? reason,
   });
   Future<CareCallback> cancel(

@@ -44,6 +44,191 @@ class DeterministicIntentEngine {
     'confused',
   ];
 
+  static const List<String> _productDiscoveryComplaintGuardTokens = [
+    'damaged',
+    'damage',
+    'broken',
+    'defective',
+    'leaking',
+    'missing',
+    'wrong',
+    'refund',
+    'cancel',
+    'cancelled',
+    'canceled',
+    'fake',
+    'counterfeit',
+    'nakli',
+    'expired',
+    'expiry',
+    'tampered',
+    'spoiled',
+    'fungus',
+    'worm',
+    'insect',
+    'complaint',
+    'ticket',
+    'delayed',
+    'return',
+    'replacement',
+    'order',
+    'orders',
+    'delivery',
+    'shipment',
+    'parcel',
+    'package',
+    'payment',
+    'transaction',
+    'upi',
+    'wallet',
+    'challenge',
+    'coins',
+    'courier',
+    'invoice',
+    'tracking',
+    'support',
+    'assistance',
+    'address',
+    'plan',
+    'plans',
+  ];
+
+  static const List<String> _medicalAdviceGuardTokens = [
+    'diabetes',
+    'diabetic',
+    'hypertension',
+    'pregnancy',
+    'pregnant',
+    'pcod',
+    'pcos',
+    'thyroid',
+    'kidney',
+    'liver',
+    'disease',
+    'illness',
+    'symptom',
+    'symptoms',
+    'fever',
+    'pain',
+    'cure',
+    'treat',
+    'treatment',
+    'medicine',
+    'prescribe',
+    'prescription',
+    'dosage',
+    'bimari',
+    'ilaj',
+    'dawai',
+  ];
+
+  static const List<String> _medicalAdviceGuardPhrases = [
+    'blood pressure',
+    'blood sugar',
+    'medical condition',
+    'for my condition',
+    'health condition',
+    'side effect',
+    'side effects',
+  ];
+
+  static const List<String> _discoveryCategoryTerms = [
+    'protein',
+    'supplements',
+    'supplement',
+    'hydration',
+    'snacks',
+    'bars',
+    'electrolytes',
+    'vitamins',
+    'bottle',
+    'sipper',
+  ];
+
+  static const Set<String> _discoveryFillerTokens = {
+    'hi',
+    'hello',
+    'please',
+    'can',
+    'you',
+    'show',
+    'me',
+    'find',
+    'a',
+    'an',
+    'the',
+    'product',
+    'products',
+    'search',
+    'browse',
+    'shop',
+    'marketplace',
+    'looking',
+    'for',
+    'want',
+    'to',
+    'buy',
+    'where',
+    'is',
+    'are',
+    'in',
+    'stock',
+    'available',
+    'availability',
+    'price',
+    'of',
+    'brand',
+    'category',
+    'dikhao',
+    'kya',
+    'hai',
+    'kaunse',
+    'kaun',
+    'se',
+    'mein',
+    'kimat',
+    'khareedna',
+    'kharidna',
+    'milega',
+  };
+
+  /// Extracts read-only marketplace search filters (`query`, optional `brand`,
+  /// optional `category`) without guessing medical diagnoses or mutating state.
+  static Map<String, String> extractProductDiscoveryParameters(String rawText) {
+    final norm = TextNormalizer.normalizeForIntentMatching(rawText);
+    if (norm.isEmpty) return const {};
+    final tokens = norm.split(' ').where((t) => t.isNotEmpty).toList();
+    String? brand;
+    String? category;
+
+    for (var i = 0; i < tokens.length - 1; i++) {
+      if (tokens[i] == 'brand' && !_discoveryFillerTokens.contains(tokens[i + 1])) {
+        brand = tokens[i + 1];
+        break;
+      }
+    }
+    for (final cat in _discoveryCategoryTerms) {
+      if (tokens.contains(cat)) {
+        category = cat;
+        break;
+      }
+    }
+    final meaningful = tokens
+        .where((t) => !_discoveryFillerTokens.contains(t))
+        .take(6)
+        .join(' ')
+        .trim();
+    final query = meaningful.isNotEmpty
+        ? meaningful
+        : (brand ?? category ?? norm.trim());
+    final truncated = query.length > 120 ? query.substring(0, 120).trim() : query;
+    return <String, String>{
+      if (truncated.isNotEmpty) 'query': truncated,
+      if (brand != null && brand.isNotEmpty) 'brand': brand,
+      if (category != null && category.isNotEmpty) 'category': category,
+    };
+  }
+
   IntentSuggestionResult suggestIntents(String rawText) {
     final original = rawText;
     final norm = TextNormalizer.normalizeForIntentMatching(rawText);
@@ -82,6 +267,19 @@ class DeterministicIntentEngine {
         continue;
       }
 
+      // Protect against treating post-purchase complaints, P0 safety, or medical-condition
+      // queries as marketplace shopping discovery.
+      if (rule.allowedHandler == 'marketplace.search') {
+        final hasMedicalOrComplaintGuard =
+            safetyHint.triggered ||
+            _productDiscoveryComplaintGuardTokens.any(tokens.contains) ||
+            _medicalAdviceGuardTokens.any(tokens.contains) ||
+            _medicalAdviceGuardPhrases.any((p) => padded.contains(' $p '));
+        if (hasMedicalOrComplaintGuard) {
+          continue;
+        }
+      }
+
       final matchedPhrases = <String>[];
       final matchedKeywords = <String>[];
       var score = 0.0;
@@ -118,6 +316,7 @@ class DeterministicIntentEngine {
           CandidateIntent(
             intentId: rule.intentId,
             ruleCode: rule.ruleCode,
+            displayLabel: IntentTaxonomy.ctaLabelFor(rule),
             domainCategory: rule.domainCategory,
             suggestedCategoryCode: rule.suggestedCategoryCode,
             allowedHandler: rule.allowedHandler,
@@ -134,6 +333,9 @@ class DeterministicIntentEngine {
             matchedKeywords: matchedKeywords,
             negated: globalNegated && rule.intentId == 'ORDER_CANCEL',
             clarificationQuestion: rule.clarificationQuestion,
+            actionParameters: rule.allowedHandler == 'marketplace.search'
+                ? extractProductDiscoveryParameters(rawText)
+                : const {},
           ),
         );
       }
@@ -147,6 +349,9 @@ class DeterministicIntentEngine {
         CandidateIntent(
           intentId: 'SAFETY_PRODUCT_CONCERN',
           ruleCode: 'BUILTIN_SAFETY_OVERRIDE',
+          displayLabel:
+              IntentTaxonomy.customerCtaLabels['SAFETY_PRODUCT_CONCERN'] ??
+              'Report Urgent Product Safety Issue',
           domainCategory: SupportDomainCategory.foodSafety,
           suggestedCategoryCode: 'FOOD_SAFETY_ALERT',
           allowedHandler: 'safety.immediate_escalate',

@@ -139,6 +139,14 @@ ALLOWLISTED_CHAT_HANDLERS: Dict[str, Dict[str, Any]] = {
         "requires_confirmation": False,
         "canonical_api": "GET /api/v1/support/customer/tickets/{ticket_id}",
     },
+    "marketplace.search": {
+        "handler_id": "marketplace.search",
+        "classification": "READ_ONLY",
+        "required_entity": None,
+        "capability_id": "commerce.catalog_search",
+        "requires_confirmation": False,
+        "canonical_api": "GET /api/commerce/products",
+    },
     "complaint.create_confirmed": {
         "handler_id": "complaint.create_confirmed",
         "classification": "CONSEQUENTIAL",
@@ -180,6 +188,67 @@ _DEVANAGARI_TO_LATIN: Tuple[Tuple[str, str], ...] = (
     ("चैलेंज", "challenge"),
     ("मिला", "mila"),
     ("खराब", "spoiled"),
+    ("प्रोडक्ट", "product"),
+    ("प्रॉडक्ट", "product"),
+    ("दिखाओ", "dikhao"),
+    ("दाम", "price"),
+    ("कीमत", "price"),
+    ("खरीदना", "buy"),
+    ("उपलब्ध", "available"),
+    ("मिलेगा", "milega"),
+)
+
+_DISCOVERY_COMPLAINT_GUARD_TOKENS: Tuple[str, ...] = (
+    "damaged",
+    "damage",
+    "broken",
+    "defective",
+    "missing",
+    "wrong",
+    "refund",
+    "cancel",
+    "cancelled",
+    "canceled",
+    "fake",
+    "counterfeit",
+    "nakli",
+    "expired",
+    "expiry",
+    "tampered",
+    "spoiled",
+    "complaint",
+    "delayed",
+    "return",
+    "replacement",
+)
+
+_MEDICAL_ADVICE_GUARD_TOKENS: Tuple[str, ...] = (
+    "diabetes",
+    "diabetic",
+    "hypertension",
+    "pregnancy",
+    "pregnant",
+    "pcod",
+    "pcos",
+    "thyroid",
+    "kidney",
+    "liver",
+    "disease",
+    "illness",
+    "symptom",
+    "symptoms",
+    "fever",
+    "pain",
+    "cure",
+    "treat",
+    "treatment",
+    "medicine",
+    "prescribe",
+    "prescription",
+    "dosage",
+    "bimari",
+    "ilaj",
+    "dawai",
 )
 
 _NEGATION_PHRASES: Tuple[str, ...] = (
@@ -206,23 +275,171 @@ _SAFETY_TERMS: Tuple[str, ...] = (
     "food poisoning",
     "poisoning",
     "allergic reaction",
+    "allergic",
+    "allergy",
+    "allergies",
     "adverse reaction",
     "contaminated",
+    "contamination",
+    "chemical smell",
+    "chemical taste",
+    "foul smell",
+    "weird smell",
     "insect in",
+    "worm in",
+    "glass piece",
+    "plastic piece",
+    "metal piece",
+    "foreign object",
     "fungus",
+    "faphundi",
     "mold",
+    "mould",
     "spoiled",
-    "expired product",
-    "sick after eating",
-    "vomiting",
     "spoilt",
+    "rotten",
+    "expired product",
+    "expired medicine",
+    "expired supplement",
+    "already expired",
+    "sick after eating",
+    "sick after drinking",
+    "sick after taking",
+    "rash",
+    "rashes",
+    "hive",
+    "hives",
+    "blister",
+    "blisters",
+    "itching",
+    "khujli",
+    "swelling",
+    "sujan",
+    "breathing difficulty",
+    "shortness of breath",
+    "saans lene mein dikkat",
+    "chest tightness",
+    "dizziness",
+    "fainting",
+    "palpitations",
+    "chakkar",
+    "seene mein dard",
+    "चक्कर",
+    "choking",
+    "hospitalized",
+    "er visit",
+    "vomit",
+    "vomits",
+    "vomited",
+    "vomiting",
+    "puked",
+    "puking",
+    "nausea",
+    "diarrhea",
+    "diarrhoea",
+    "loose motions",
+    "ulti",
+    "ultiyan",
+    "dast",
+    "tampered",
+    "unsealed",
+    "resealed",
+    "seal broken",
+    "seal cut",
+    "seal tooti",
+    "seal tuti",
     "खराब",
+    "उल्टी",
+    "दस्त",
+    "एलर्जी",
+    "सूजन",
+    "एक्सपायर्ड",
+)
+
+_SAFETY_CLAUSE_SPLIT_RE = re.compile(
+    r"(?:[.,;!?।\n]+|\b(?:but|and|however|yet|though|although|except|now|later|afterwards|lekin|par|magar)\b)",
+    re.IGNORECASE,
+)
+_PEDIATRIC_OR_CAREGIVER_TOKENS = frozenset(
+    {"baby", "infant", "toddler", "child", "kid", "kids", "son", "daughter", "bacha", "baccha", "bachcha"}
+)
+_DISTRESS_TOKENS = frozenset(
+    {
+        "rash",
+        "rashes",
+        "hive",
+        "hives",
+        "vomit",
+        "vomited",
+        "vomiting",
+        "fever",
+        "swelling",
+        "sick",
+        "crying",
+        "diarrhea",
+        "diarrhoea",
+        "allergy",
+        "allergic",
+    }
 )
 
 
+def _is_signal_negated_in_clause(clause_norm: str, clause_raw: str, signal: str) -> bool:
+    escaped = re.escape(signal)
+    if re.search(
+        rf"\b(?:no|not|without|nahi|koi\s+nahi|never|zero|none)\s+(?:any\s+|severe\s+|major\s+)?{escaped}\b",
+        clause_norm,
+    ):
+        return True
+    if re.search(rf"\b{escaped}\s+(?:nahi|nhi|nai)\b", clause_norm):
+        return True
+    if signal in {"mold", "mould", "fungus"} and f"no {signal}" in clause_norm:
+        return True
+    if signal == "खराब" and ("kharab nahi" in clause_norm or "खराब नहीं" in clause_raw.lower()):
+        return True
+    if signal.startswith("seal") and any(
+        g in clause_norm
+        for g in ("seal is intact", "seal intact", "seal not broken", "seal sahi hai", "not tampered")
+    ):
+        return True
+    if "expir" in signal and any(g in clause_norm for g in ("not expired", "not past expiry", "expire nahi")):
+        return True
+    if signal in {"allergic reaction", "allergic", "allergy"} and any(
+        g in clause_norm for g in ("no allergic reaction", "no allergy", "no adverse reaction")
+    ):
+        return True
+    return False
+
+
+def has_deterministic_safety_signal(raw_text: str) -> bool:
+    """Clause-aware, per-signal P0 safety check covering the full 4,000-char API message."""
+    bounded = (raw_text or "")[:4000]
+    for clause_raw in _SAFETY_CLAUSE_SPLIT_RE.split(bounded):
+        c_raw = clause_raw.strip()
+        if not c_raw:
+            continue
+        c_norm = normalize_chat_utterance(c_raw)
+        c_tokens = set(c_norm.split())
+        padded = f" {c_norm} "
+        for term in _SAFETY_TERMS:
+            is_ascii = all(ord(ch) < 128 for ch in term)
+            if is_ascii:
+                present = (term in c_tokens) if " " not in term else (f" {term} " in padded)
+            else:
+                present = term in c_raw.lower()
+            if present and not _is_signal_negated_in_clause(c_norm, c_raw, term):
+                return True
+        if (_PEDIATRIC_OR_CAREGIVER_TOKENS & c_tokens) and any(
+            d in c_tokens and not _is_signal_negated_in_clause(c_norm, c_raw, d)
+            for d in _DISTRESS_TOKENS
+        ):
+            return True
+    return False
+
+
 def normalize_chat_utterance(text: str) -> str:
-    """Safely normalize English, Hinglish & Hindi text without ML or destructive modification."""
-    bounded = (text or "").strip()[:2000]
+    """Safely normalize English, Hinglish & Hindi text over full accepted message without ML."""
+    bounded = (text or "").strip()[:4000]
     for dev, lat in _DEVANAGARI_TO_LATIN:
         if dev in bounded:
             bounded = bounded.replace(dev, f" {lat} ")
@@ -437,7 +654,7 @@ def match_deterministic_intent(
     if not norm:
         return {"matched": False, "reason": "EMPTY", "safety_triggered": False, "ambiguous": False}
 
-    if any(term in norm for term in _SAFETY_TERMS):
+    if has_deterministic_safety_signal(raw_text):
         return {
             "matched": True,
             "intent_id": "SAFETY_COMPLIANCE",
@@ -466,6 +683,15 @@ def match_deterministic_intent(
     for r in sorted(rules, key=lambda x: (x.priority, x.rule_code)):
         if r.status != ChatIntentRuleStatus.PUBLISHED:
             continue
+        if r.allowed_handler == "marketplace.search":
+            if (
+                any(tok in tokens for tok in _DISCOVERY_COMPLAINT_GUARD_TOKENS)
+                or any(tok in tokens for tok in _MEDICAL_ADVICE_GUARD_TOKENS)
+                or "blood pressure" in norm
+                or "blood sugar" in norm
+                or "medical condition" in norm
+            ):
+                continue
         pats = r.locale_patterns or {}
         phrases = [str(p).lower().strip() for p in pats.get("phrases", []) if str(p).strip()]
         keywords = [str(k).lower().strip() for k in pats.get("keywords", []) if str(k).strip()]

@@ -589,3 +589,101 @@ def test_phase4c_flow_version_immutability_simulation_and_handoff_rbac(tmp_path:
     )
     assert client.get("/api/v1/support/admin/chat/handoffs", headers=sup).status_code == 200
     assert client.get("/api/v1/support/admin/chat/handoffs", headers=partner).status_code == 403
+
+
+def test_product_discovery_read_only_no_ticket_and_p0_safety_precedence(tmp_path: Path) -> None:
+    import asyncio
+
+    client, _clock, repo = _setup_phase4c_app(tmp_path)
+    sup = {"x-actor-id": "sup-1"}
+    c1 = {"x-actor-id": "cust-1"}
+
+    r_disc = client.post(
+        "/api/v1/support/admin/chat/intent-rules",
+        headers=sup,
+        json={
+            "rule_code": "R_PRODUCT_DISCOVERY",
+            "intent_id": "PRODUCT_DISCOVERY",
+            "locale_patterns": {
+                "locales": ["en", "hi", "hinglish"],
+                "phrases": [
+                    "looking for",
+                    "show products",
+                    "protein bar",
+                    "available hai kya",
+                    "product dikhao",
+                ],
+                "keywords": ["protein", "magnesium", "available", "price", "catalog", "shop"],
+            },
+            "allowed_handler": "marketplace.search",
+            "required_entity_type": None,
+            "priority": 15,
+        },
+    )
+    assert r_disc.status_code == 200
+    assert (
+        client.post(
+            f"/api/v1/support/admin/chat/intent-rules/{r_disc.json()['id']}/publish",
+            headers=sup,
+            json={"expected_row_version": 1},
+        ).status_code
+        == 200
+    )
+
+    sess = client.post(
+        "/api/v1/support/customer/chat/sessions",
+        headers=c1,
+        json={"idempotency_key": "disc-s-1", "locale": "en"},
+    ).json()["session"]
+
+    m1 = client.post(
+        f"/api/v1/support/customer/chat/sessions/{sess['id']}/messages",
+        headers=c1,
+        json={
+            "raw_text": "Show me protein bar options",
+            "client_message_id": "disc-m-1",
+            "expected_row_version": sess["row_version"],
+        },
+    )
+    assert m1.status_code == 200
+    body1 = m1.json()
+    assert body1["session"]["linked_ticket_id"] is None
+    assert body1["session"]["status"] == "ACTIVE"
+    sr1 = body1["bot_message"]["structured_response"]
+    assert sr1["intent"]["intent_id"] == "PRODUCT_DISCOVERY"
+    assert sr1["intent"]["allowed_handler"] == "marketplace.search"
+    assert sr1["marketplace_search"]["route"] == "/api/commerce/products"
+    assert sr1["marketplace_search"]["read_only"] is True
+    assert sr1["marketplace_search"]["creates_ticket"] is False
+    assert "protein" in sr1["marketplace_search"]["query"]
+
+    # Medical query must NEVER return marketplace.search
+    m_med = client.post(
+        f"/api/v1/support/customer/chat/sessions/{sess['id']}/messages",
+        headers=c1,
+        json={
+            "raw_text": "Which supplement available for diabetes cure?",
+            "client_message_id": "disc-m-2",
+            "expected_row_version": body1["session"]["row_version"],
+        },
+    )
+    assert m_med.status_code == 200
+    assert m_med.json()["bot_message"]["structured_response"].get("marketplace_search") is None
+
+    # P0 safety complaint mentioning a product ALWAYS precedes discovery and creates durable P0 ticket
+    m_safe = client.post(
+        f"/api/v1/support/customer/chat/sessions/{sess['id']}/messages",
+        headers=c1,
+        json={
+            "raw_text": "Food poisoning after eating protein bar",
+            "client_message_id": "disc-m-3",
+            "expected_row_version": m_med.json()["session"]["row_version"],
+        },
+    )
+    assert m_safe.status_code == 200
+    sr_safe = m_safe.json()["bot_message"]["structured_response"]
+    assert sr_safe["intent"]["safety_triggered"] is True
+    assert sr_safe.get("marketplace_search") is None
+    assert m_safe.json()["session"]["linked_ticket_id"] is not None
+    assert asyncio.run(repo.list_pending_p0_escalations()) == []
+

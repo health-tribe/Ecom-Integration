@@ -82,6 +82,7 @@ class CustomerTicketDetailView(CustomerTicketSummaryView):
     row_version: int
     created_at: str
     entity_links: List[Dict[str, Any]]
+    related_callbacks: List[Dict[str, Any]] = Field(default_factory=list)
 
 
 class AdminTicketView(BaseModel):
@@ -107,6 +108,7 @@ class AdminTicketView(BaseModel):
     resolved_at: Optional[str] = None
     closed_at: Optional[str] = None
     entity_links: List[Dict[str, Any]]
+    related_callbacks: List[Dict[str, Any]] = Field(default_factory=list)
 
 
 class MessageView(BaseModel):

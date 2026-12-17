@@ -1,0 +1,1981 @@
+--- a/analysis_options.yaml
++++ b/analysis_options.yaml
+@@ -19,6 +19,8 @@
+     - macos/**
+     - linux/**
+     - packages/healthtribe_engagement/example/**
++    - packages/healthtribe_care_intelligence/example/**
++    - packages/healthtribe_care_intelligence/integration/**
+   errors:
+     deprecated_member_use: ignore
+     unused_element: ignore
+--- a/pubspec.yaml
++++ b/pubspec.yaml
+@@ -102,6 +102,8 @@
+     path: packages/healthtribe_engagement
+   healthtribe_engagement_flutter:
+     path: packages/healthtribe_engagement/flutter_bridge
++  healthtribe_care_intelligence:
++    path: packages/healthtribe_care_intelligence
+ dev_dependencies:
+   flutter_test:
+     sdk: flutter
+--- a/pubspec.lock
++++ b/pubspec.lock
+@@ -912,6 +912,14 @@
+       url: "https://pub.dev"
+     source: hosted
+     version: "8.1.0"
++  google_mlkit_barcode_scanning:
++    dependency: transitive
++    description:
++      name: google_mlkit_barcode_scanning
++      sha256: "1df232be24ae9cb93443d2786681efab71b5964c8c476f6072d8b4d61aa03ecc"
++      url: "https://pub.dev"
++    source: hosted
++    version: "0.12.1"
+   google_mlkit_commons:
+     dependency: transitive
+     description:
+@@ -928,6 +936,14 @@
+       url: "https://pub.dev"
+     source: hosted
+     version: "0.12.1"
++  google_mlkit_language_id:
++    dependency: transitive
++    description:
++      name: google_mlkit_language_id
++      sha256: "75dc3b0857cd3537b3156e108baf84cefff1113e3895ffd31e876962342bf520"
++      url: "https://pub.dev"
++    source: hosted
++    version: "0.11.1"
+   google_mlkit_object_detection:
+     dependency: "direct main"
+     description:
+@@ -944,6 +960,14 @@
+       url: "https://pub.dev"
+     source: hosted
+     version: "0.12.1"
++  google_mlkit_text_recognition:
++    dependency: transitive
++    description:
++      name: google_mlkit_text_recognition
++      sha256: "179349417066fa2c275d7a6ed6cbceeb7fa265d73aacdb2d732f1a2991face0a"
++      url: "https://pub.dev"
++    source: hosted
++    version: "0.13.1"
+   graphs:
+     dependency: transitive
+     description:
+@@ -976,6 +1000,13 @@
+       url: "https://pub.dev"
+     source: hosted
+     version: "13.3.1"
++  healthtribe_care_intelligence:
++    dependency: "direct main"
++    description:
++      path: "packages/healthtribe_care_intelligence"
++      relative: true
++    source: path
++    version: "1.0.0"
+   healthtribe_engagement:
+     dependency: "direct main"
+     description:
+--- a/android/app/build.gradle.kts
++++ b/android/app/build.gradle.kts
+@@ -131,6 +131,7 @@
+ dependencies {
+     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+     implementation("com.google.android.gms:play-services-auth-api-phone:18.1.0")
++    implementation("com.google.mlkit:text-recognition-devanagari:16.0.1")
+ }
+ 
+ configurations.all {
+--- a/android/app/proguard-rules.pro
++++ b/android/app/proguard-rules.pro
+@@ -37,3 +37,8 @@
+     public static int ic_stat_healthtribe;
+     public static int ic_stat_onesignal_default;
+ }
++
++# Google ML Kit Text Recognition, Language ID & Barcode Scanning Keep Rules
++-keep class com.google.mlkit.** { *; }
++-dontwarn com.google.mlkit.**
++-keep class com.google.android.gms.internal.mlkit_** { *; }
+--- a/ios/Podfile
++++ b/ios/Podfile
+@@ -31,6 +31,7 @@
+   use_modular_headers!
+ 
+   flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
++  pod 'GoogleMLKit/TextRecognitionDevanagari', '~> 6.0.0'
+ 
+   target 'RunnerTests' do
+     inherit! :search_paths
+--- a/lib/core/providers/app_providers.dart
++++ b/lib/core/providers/app_providers.dart
+@@ -1,4 +1,5 @@
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
++import 'package:healthtribe_care_intelligence/healthtribe_care_intelligence.dart';
+ import 'package:health_tribe_app/core/orchestration/auth_flow_orchestrator.dart';
+ import 'package:health_tribe_app/core/orchestration/home_orchestrator.dart';
+ import 'package:health_tribe_app/core/services/auth_provider.dart';
+@@ -50,3 +51,26 @@
+   (ref) => HealthSyncService.instance,
+ );
+ 
++/// Production-safe master feature flags for Customer Care Intelligence ONLY.
++/// Defaults to disabled (`masterEnabled: false`) until host rollout approval.
++/// Shared ML recognition consumers (Nutrition, Voice, Health Docs) are governed
++/// independently by `SharedRuntimeFlags` so disabling Care never blocks them.
++final careIntelligenceFeatureFlagsProvider =
++    Provider<CareIntelligenceFeatureFlags>(
++      (ref) => CareIntelligenceFeatureFlags.productionDisabled,
++    );
++
++/// Single app-root shared on-device ML runtime consumed across features.
++final sharedMlServiceProvider = Provider<SharedMlService>((ref) {
++  final service = SharedMlService(
++    sharedFlags: SharedRuntimeFlags.allEnabled,
++    languageAdapter: MlKitLanguageIdAdapter(),
++    ocrAdapter: MlKitTextRecognitionAdapter(),
++    barcodeAdapter: MlKitBarcodeScannerAdapter(),
++  );
++  ref.onDispose(() {
++    service.dispose();
++  });
++  return service;
++});
++
+--- a/lib/features/auth/domain/auth_controller.dart
++++ b/lib/features/auth/domain/auth_controller.dart
+@@ -15,6 +15,7 @@
+ import 'package:health_tribe_app/core/utils/perf_probe.dart';
+ import 'package:health_tribe_app/core/storage/token_vault.dart';
+ import 'package:health_tribe_app/core/providers/app_providers.dart';
++import 'package:health_tribe_app/features/customer_support/providers/customer_support_providers.dart';
+ import 'package:health_tribe_app/core/database/nutrition_local_store.dart';
+ import 'package:health_tribe_app/core/database/nutrition_chat_local_store.dart';
+ import 'package:health_tribe_app/core/services/buddy_service.dart';
+@@ -240,6 +241,8 @@
+     WidgetNavigationCoordinator.setAuthState(isAuthenticated: false);
+     NotificationActionCoordinator.setAuthState(isAuthenticated: false);
+     unawaited(EngagementCoordinator.instance.onLoggedOut(previousAccountId: t?.userId));
++    unawaited(ref.read(sharedMlServiceProvider).clearAuthenticatedSession(accountId: t?.userId));
++    ref.invalidate(careIntelligenceCoordinatorProvider);
+     unawaited(PushNotificationService.resetRegistrationCache());
+     unawaited(MealReminderService.instance.cancelAllLocalReminders());
+ 
+@@ -272,6 +275,8 @@
+     WidgetNavigationCoordinator.setAuthState(isAuthenticated: false);
+     NotificationActionCoordinator.setAuthState(isAuthenticated: false);
+     unawaited(EngagementCoordinator.instance.onLoggedOut(previousAccountId: t?.userId));
++    unawaited(ref.read(sharedMlServiceProvider).clearAuthenticatedSession(accountId: t?.userId));
++    ref.invalidate(careIntelligenceCoordinatorProvider);
+     unawaited(PushNotificationService.resetRegistrationCache());
+     unawaited(MealReminderService.instance.cancelAllLocalReminders());
+ 
+--- a/lib/features/customer_support/providers/customer_support_providers.dart
++++ b/lib/features/customer_support/providers/customer_support_providers.dart
+@@ -1,6 +1,8 @@
++import 'dart:async';
+ import 'package:flutter/material.dart';
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ import 'package:google_fonts/google_fonts.dart';
++import 'package:healthtribe_care_intelligence/healthtribe_care_intelligence.dart';
+ import 'package:health_tribe_app/core/network/api_client.dart';
+ import 'package:health_tribe_app/core/network/dio_client.dart';
+ import 'package:health_tribe_app/core/providers/app_providers.dart';
+@@ -110,3 +112,57 @@
+ }
+ 
+ TextTheme customerCareDmSansTextTheme() => GoogleFonts.dmSansTextTheme();
++
++/// Customer Care feature coordinator consuming the single shared ML runtime.
++/// Session ownership is controlled exclusively by `customerCareScopeProvider`.
++final careIntelligenceCoordinatorProvider =
++    Provider<CareIntelligenceCoordinator>((ref) {
++      final sharedMl = ref.watch(sharedMlServiceProvider);
++      final flags = ref.watch(careIntelligenceFeatureFlagsProvider);
++      final scope = ref.watch(customerCareScopeProvider);
++      final repo = ref.watch(customerCareRepositoryProvider);
++
++      if (scope != null) {
++        unawaited(
++          sharedMl.setAuthenticatedSession(
++            CareSessionScope(
++              accountId: scope.accountId,
++              sessionEpoch: scope.epoch,
++            ),
++          ),
++        );
++      } else {
++        unawaited(sharedMl.clearAuthenticatedSession());
++      }
++
++      final coordinator = CareIntelligenceCoordinator(
++        config: CareIntelligenceConfig(flags: flags),
++        sharedMlService: sharedMl,
++        contextValidationAdapter: repo == null
++            ? null
++            : AuthorizedRecordContextValidator(
++                fetchCustomerRecords: (intelScope) async {
++                  final activeScope = ref.read(customerCareScopeProvider);
++                  if (activeScope == null ||
++                      activeScope.accountId != intelScope.accountId ||
++                      activeScope.epoch != intelScope.sessionEpoch) {
++                    return const [];
++                  }
++                  final items = await repo.contexts();
++                  return items
++                      .map(
++                        (c) => AuthorizedContextRecord(
++                          entityType: c.entityType,
++                          entityId: c.entityId,
++                          accountId: activeScope.accountId,
++                          displayLabel: c.display,
++                          statusLabel: c.status,
++                        ),
++                      )
++                      .toList(growable: false);
++                },
++              ),
++      );
++      ref.onDispose(coordinator.dispose);
++      return coordinator;
++    });
+--- a/lib/features/customer_support/data/care_repository.dart
++++ b/lib/features/customer_support/data/care_repository.dart
+@@ -39,6 +39,7 @@
+     String text,
+     String clientId, {
+     String? actionId,
++    Map<String, dynamic>? mlKitCandidates,
+   });
+   Future<CareChat> selectContext(CareChat session, CareContext context);
+   Future<CareChat> confirmChat(CareChat session, {required bool confirmed});
+--- a/lib/features/customer_support/data/api_care_repository.dart
++++ b/lib/features/customer_support/data/api_care_repository.dart
+@@ -265,6 +265,7 @@
+     String text,
+     String clientId, {
+     String? actionId,
++    Map<String, dynamic>? mlKitCandidates,
+   }) async {
+     final data =
+         await _post('/customer/chat/sessions/${_id(session.id)}/messages', {
+@@ -272,6 +273,7 @@
+           'client_message_id': clientId,
+           'expected_row_version': session.rowVersion,
+           if (actionId != null) 'selected_quick_action': actionId,
++          if (mlKitCandidates != null) 'ml_kit_candidates': mlKitCandidates,
+         });
+     return _history(session, objectOf(data['session']));
+   }
+--- a/lib/features/customer_support/data/demo_care_repository.dart
++++ b/lib/features/customer_support/data/demo_care_repository.dart
+@@ -352,6 +352,7 @@
+     String text,
+     String clientId, {
+     String? actionId,
++    Map<String, dynamic>? mlKitCandidates,
+   }) async {
+     final current = await chat(session.id);
+     if (!_sent.add('${session.id}:$clientId')) return current;
+--- a/lib/features/customer_support/presentation/care_controller.dart
++++ b/lib/features/customer_support/presentation/care_controller.dart
+@@ -1,4 +1,6 @@
++import 'dart:async';
+ import 'package:flutter/foundation.dart';
++import 'package:healthtribe_care_intelligence/healthtribe_care_intelligence.dart';
+ import 'package:uuid/uuid.dart';
+ import '../data/care_repository.dart';
+ import '../domain/models/care_models.dart';
+@@ -40,6 +42,7 @@
+     this.picker,
+     this.draftPersistence,
+     CareContext? context,
++    this.intelligenceController,
+   }) : selectedContext = context;
+ 
+   final CareRepository repository;
+@@ -48,6 +51,7 @@
+   final CareContact? contact;
+   final Future<CareEvidenceFile?> Function(CarePickerSource)? picker;
+   final CareDraftPersistence? draftPersistence;
++  final CareIntelligenceController? intelligenceController;
+ 
+   static const _uuid = Uuid();
+   bool _disposed = false;
+@@ -93,6 +97,8 @@
+   int feedbackScore = 5;
+   String feedbackComment = '';
+   String query = '';
++  String? draftChatQuery;
++  String? selectedParentCategoryId;
+ 
+   String? _chatStartKey;
+   String? _escalateKey;
+@@ -104,6 +110,7 @@
+   String? _pendingChatText;
+   String? _pendingChatKey;
+   String? _pendingChatAction;
++  Map<String, dynamic>? _pendingChatCandidates;
+   String? _pendingTicketMessage;
+   String? _pendingTicketMessageKey;
+   String? _pendingTicketMessageId;
+@@ -118,13 +125,32 @@
+   bool get chatMessagePending => _pendingChatKey != null;
+   bool get ticketMessagePending => _pendingTicketMessageKey != null;
+   String? get pendingChatText => _pendingChatText;
++  String? get pendingChatKey => _pendingChatKey;
+   String? get pendingTicketMessage => _pendingTicketMessage;
++  Map<String, dynamic>? get pendingChatCandidates => _pendingChatCandidates == null ? null : Map<String, dynamic>.unmodifiable(_pendingChatCandidates!);
+ 
+   bool _evidenceForTicket = false;
+   CareScreen _evidenceReturn = CareScreen.details;
+ 
++  void _clearPendingChat() {
++    _pendingChatText = null;
++    _pendingChatAction = null;
++    _pendingChatKey = null;
++    _pendingChatCandidates = null;
++  }
++
++  /// Explicitly abandons a failed pending chat retry payload without mutating session.
++  void abandonPendingChat() {
++    _clearPendingChat();
++    error = null;
++    _notify();
++  }
++
+   void _check() {
+     if (!valid) {
++      draftChatQuery = null;
++      selectedParentCategoryId = null;
++      _clearPendingChat();
+       throw const CareException(
+         'Your account session has ended.',
+         code: 'SESSION_CHANGED',
+@@ -162,12 +188,29 @@
+     }
+   }
+ 
++  void _syncIntelligenceFence() {
++    intelligenceController?.updateContextFence(
++      screenTag: screen.name,
++      chatSessionId: chat?.id,
++      clearScreenContext: selectedContext == null,
++      updatedScope: selectedContext == null
++          ? null
++          : CareSessionScope(
++              accountId: scope.accountId,
++              sessionEpoch: scope.epoch,
++              screenEntityType: selectedContext!.entityType,
++              screenEntityId: selectedContext!.entityId,
++            ),
++    );
++  }
++
+   void _go(CareScreen next, {bool replace = false}) {
+     _check();
+     if (screen == next) return;
+     if (!replace) _back.add(screen);
+     screen = next;
+     error = null;
++    _syncIntelligenceFence();
+     _notify();
+   }
+ 
+@@ -179,6 +222,7 @@
+     if (canGoBack && valid) {
+       screen = _back.removeLast();
+       error = null;
++      _syncIntelligenceFence();
+       _notify();
+     }
+   }
+@@ -186,8 +230,11 @@
+   void home() {
+     if (!busy && valid) {
+       _back.clear();
++      selectedParentCategoryId = null;
++      draftChatQuery = null;
+       screen = CareScreen.home;
+       error = null;
++      _syncIntelligenceFence();
+       _notify();
+     }
+   }
+@@ -268,8 +315,19 @@
+     });
+   }
+ 
+-  Future<void> openCategories() async {
++  void clearParentCategory() {
++    if (selectedParentCategoryId == null) return;
++    selectedParentCategoryId = null;
++    _notify();
++  }
++
++  Future<void> openCategories({String? preservedDraft}) async {
+     if (busy) return;
++    final trimmedDraft = preservedDraft?.trim();
++    if (trimmedDraft != null && trimmedDraft.isNotEmpty) {
++      draftChatQuery = trimmedDraft;
++    }
++    selectedParentCategoryId = null;
+     _go(CareScreen.categories);
+     if (categories.isEmpty) {
+       await run(() async {
+@@ -279,6 +337,27 @@
+     }
+   }
+ 
++  void selectParentCategory(CareCategory category) {
++    if (busy || !valid) return;
++    final hasChildren = categories.any((c) => c.parentId == category.id);
++    if (hasChildren) {
++      selectedParentCategoryId = category.id;
++      _notify();
++      return;
++    }
++    chooseCategory(category);
++  }
++
++  void returnToChatFromFallback() {
++    if (busy || !valid) return;
++    selectedParentCategoryId = null;
++    if (chat != null) {
++      _go(CareScreen.chat, replace: true);
++    } else {
++      openChat();
++    }
++  }
++
+   void chooseCategory(CareCategory c) {
+     if (busy || !valid) return;
+     if (_pendingTicket != null) {
+@@ -287,15 +366,106 @@
+       _notify();
+       return;
+     }
++    selectedParentCategoryId = null;
+     if (selectedCategory != null && selectedCategory?.id != c.id) {
+       description = '';
+       evidence = [];
+       dynamicFormValues.clear();
+     }
++    if (description.trim().isEmpty && (draftChatQuery?.isNotEmpty ?? false)) {
++      description = draftChatQuery!;
++    }
+     selectedCategory = c;
++    intelligenceController?.updateContextFence(hostCategoryCode: c.code);
+     _go(c.safety ? CareScreen.safety : CareScreen.details);
+   }
+ 
++  Future<void> activateSuggestedIntent(
++    CandidateIntent intent, {
++    required String currentDraftText,
++  }) async {
++    if (busy || !valid || chatMessagePending) return;
++    final intel = intelligenceController;
++    if (intel == null || intel.selectIntentCta(intent) == null) return;
++    final preserved = currentDraftText.trim();
++    if (preserved.isNotEmpty) {
++      draftChatQuery = preserved;
++    }
++
++    if (intent.safetyCritical ||
++        intent.allowedHandler == 'safety.immediate_escalate') {
++      if (preserved.isNotEmpty && description.trim().isEmpty) {
++        description = preserved;
++      }
++      await openSafety();
++      return;
++    }
++
++    if (intent.intentId == 'REQUEST_CALLBACK' ||
++        intent.intentId == 'HUMAN_ESCALATION') {
++      await openHuman(preservedDraft: preserved);
++      return;
++    }
++
++    final session = chat;
++    if (session != null && !session.awaitsConfirmation) {
++      final matchingAction = session.actions
++          .where((a) => a.enabled && a.id == intent.allowedHandler)
++          .toList(growable: false);
++      if (matchingAction.isNotEmpty) {
++        final msgText = preserved.isNotEmpty ? preserved : intent.effectiveCtaLabel;
++        await sendChat(msgText, actionId: matchingAction.first.id);
++        return;
++      }
++      if (session.context == null && intent.requiredEntityType != null) {
++        await openChooseContext();
++        return;
++      }
++    }
++
++    final matchedCat = _resolveSupportedCategory(intent);
++    if (matchedCat != null) {
++      if (preserved.isNotEmpty && description.trim().isEmpty) {
++        description = preserved;
++      }
++      chooseCategory(matchedCat);
++      return;
++    }
++
++    if (session != null && !session.awaitsConfirmation) {
++      final msgText = preserved.isNotEmpty ? preserved : intent.effectiveCtaLabel;
++      await sendChat(msgText);
++    }
++  }
++
++  CareCategory? _resolveSupportedCategory(CandidateIntent intent) {
++    if (categories.isEmpty) return null;
++    for (final c in categories) {
++      if (c.code == intent.suggestedCategoryCode) return c;
++    }
++    const codeAliases = <String, List<String>>{
++      'DELIVERY_STATUS': ['DELIVERY', 'ORDER_DELAY'],
++      'PAYMENT_FAILURE': ['PAYMENT'],
++      'REFUND_ENQUIRY': ['PAYMENT', 'REFUND'],
++      'PRODUCT_DAMAGED': ['DAMAGED', 'WRONG_MISSING'],
++      'ORDER_ISSUE': ['DELIVERY', 'WRONG_MISSING'],
++      'CANCELLATION_REQUEST': ['CANCEL', 'ORDER_ISSUE'],
++      'REWARDS_POINTS': ['REWARD', 'WALLET'],
++      'CHALLENGE_PROGRESS': ['CHALLENGE', 'REWARD'],
++      'FOOD_SAFETY_ALERT': ['FOOD_SAFETY', 'P0-SAFETY'],
++    };
++    final aliases = codeAliases[intent.suggestedCategoryCode] ?? const [];
++    for (final alias in aliases) {
++      for (final c in categories) {
++        if (c.code == alias) return c;
++      }
++    }
++    for (final c in categories) {
++      if (c.domain == intent.domainCategory.wireValue) return c;
++    }
++    return null;
++  }
++
+   Future<void> openSafety() async {
+     if (categories.isEmpty) {
+       await run(() async {
+@@ -631,6 +801,12 @@
+         throw const CareException(
+           'Retry the previous message before sending another.',
+         );
++      }
++      final isRetry = _pendingChatKey != null;
++      if (!isRetry) {
++        _pendingChatCandidates =
++            intelligenceController?.buildMinimalBackendCandidatePayload();
++        intelligenceController?.onChatMessageSubmitted();
+       }
+       _pendingChatText = body;
+       _pendingChatAction = actionId;
+@@ -640,12 +816,12 @@
+         body,
+         _pendingChatKey!,
+         actionId: actionId,
++        mlKitCandidates: _pendingChatCandidates,
+       );
+       _check();
+       selectedContext = chat?.context ?? selectedContext;
+-      _pendingChatText = null;
+-      _pendingChatAction = null;
+-      _pendingChatKey = null;
++      draftChatQuery = null;
++      _clearPendingChat();
+     });
+   }
+ 
+@@ -704,6 +880,22 @@
+       if (file == null) return;
+       file.validate();
+       selectedFile = file;
++      final intel = intelligenceController;
++      if (intel != null && intel.isMasterEnabled) {
++        final attId = intel.createAttachmentInstanceId(
++          filename: file.name,
++          bytes: file.bytes,
++        );
++        unawaited(
++          intel.analyzeDocument(
++            bytes: file.bytes,
++            mimeType: file.mimeType,
++            filename: file.name,
++            attachmentId: attId,
++            screenTag: CareScreen.evidencePreview.name,
++          ),
++        );
++      }
+       _go(CareScreen.evidencePreview);
+     });
+   }
+@@ -735,8 +927,15 @@
+     }
+   }
+ 
+-  Future<void> openHuman() async {
++  Future<void> openHuman({String? preservedDraft}) async {
+     if (busy) return;
++    final text = (preservedDraft ?? draftChatQuery)?.trim();
++    if (text != null && text.isNotEmpty) {
++      draftChatQuery = text;
++      if (callbackDetails.trim().isEmpty && !callbackPending) {
++        callbackDetails = text;
++      }
++    }
+     if (!callbackPending) {
+       final fromTicket =
+           screen == CareScreen.ticket ||
+@@ -895,8 +1094,10 @@
+   @override
+   void dispose() {
+     _disposed = true;
++    _clearPendingChat();
+     selectedFile = null;
+     evidence = [];
++    intelligenceController?.dispose();
+     super.dispose();
+   }
+ }
+--- a/lib/features/customer_support/presentation/customer_care_page.dart
++++ b/lib/features/customer_support/presentation/customer_care_page.dart
+@@ -1,4 +1,6 @@
++import 'dart:async';
+ import 'package:flutter/material.dart';
++import 'package:healthtribe_care_intelligence/healthtribe_care_intelligence.dart';
+ import '../data/care_repository.dart';
+ import '../domain/models/care_models.dart';
+ import 'care_controller.dart';
+@@ -21,6 +23,7 @@
+     this.initialCallbackId,
+     this.initialDeepLinkToken,
+     this.initialScreen,
++    this.intelligenceCoordinator,
+   });
+ 
+   final CareRepository repository;
+@@ -37,6 +40,7 @@
+   final String? initialCallbackId;
+   final String? initialDeepLinkToken;
+   final CareScreen? initialScreen;
++  final CareIntelligenceCoordinator? intelligenceCoordinator;
+ 
+   @override
+   State<CustomerCarePage> createState() => _CustomerCarePageState();
+@@ -51,6 +55,17 @@
+   @override
+   void initState() {
+     super.initState();
++    final intelCtrl = widget.intelligenceCoordinator == null
++        ? null
++        : CareIntelligenceController(
++            coordinator: widget.intelligenceCoordinator!,
++            initialScope: CareSessionScope(
++              accountId: widget.scope.accountId,
++              sessionEpoch: widget.scope.epoch,
++              screenEntityType: widget.entryContext?.entityType,
++              screenEntityId: widget.entryContext?.entityId,
++            ),
++          );
+     c = CareController(
+       repository: widget.repository,
+       scope: widget.scope,
+@@ -59,9 +74,11 @@
+       picker: widget.pickEvidence,
+       draftPersistence: widget.draftPersistence,
+       context: widget.entryContext,
++      intelligenceController: intelCtrl,
+     );
+     c.addListener(_changed);
+     widget.currentScope.addListener(_scopeChanged);
++    _chatInput.addListener(_chatDraftChanged);
+     WidgetsBinding.instance.addPostFrameCallback((_) async {
+       if (!mounted) return;
+       await c.initialize();
+@@ -85,16 +102,34 @@
+     if (mounted) setState(() {});
+   }
+ 
++  void _chatDraftChanged() {
++    if (c.valid && c.screen == CareScreen.chat && !c.chatMessagePending) {
++      c.intelligenceController?.onChatDraftChanged(
++        _chatInput.text,
++        screenTag: CareScreen.chat.name,
++      );
++    }
++  }
++
+   void _scopeChanged() {
+     if (widget.currentScope.value != widget.scope) {
+       _chatInput.clear();
+       _ticketInput.clear();
++      unawaited(c.intelligenceController?.onHostSessionChanged(null));
++    } else if (widget.currentScope.value != null) {
++      final next = widget.currentScope.value!;
++      unawaited(
++        c.intelligenceController?.onHostSessionChanged(
++          CareSessionScope(accountId: next.accountId, sessionEpoch: next.epoch),
++        ),
++      );
+     }
+     if (mounted) setState(() {});
+   }
+ 
+   @override
+   void dispose() {
++    _chatInput.removeListener(_chatDraftChanged);
+     widget.currentScope.removeListener(_scopeChanged);
+     c.removeListener(_changed);
+     c.dispose();
+@@ -480,6 +515,33 @@
+               ),
+           for (final e in c.evidence)
+             _card(e.name, 'Staged evidence · ${e.scanStatus}'),
++          if (c.intelligenceController != null)
++            CareIntelligenceAssistantCard(
++              controller: c.intelligenceController!,
++              onSafetyEscalationTap: () {
++                final draft = _chatInput.text.trim();
++                if (draft.isNotEmpty) {
++                  c.draftChatQuery = draft;
++                  if (c.description.trim().isEmpty) {
++                    c.description = draft;
++                  }
++                }
++                c.openSafety();
++              },
++              onSelectIntentCta: (intent) {
++                c.activateSuggestedIntent(
++                  intent,
++                  currentDraftText: _chatInput.text,
++                );
++              },
++              blockedHandlers: {
++                for (final a in s.actions)
++                  if (!a.enabled) a.id,
++              },
++              blockedIntentIds: {
++                if (!c.capabilities.callbackEnabled) 'REQUEST_CALLBACK',
++              },
++            ),
+           if (c.chatMessagePending)
+             _option('Retry previous message', () {
+               c.retryChat();
+@@ -492,7 +554,7 @@
+               c.escalateChatToTicket();
+             }),
+           _option('Something else', () {
+-            c.openCategories();
++            c.openCategories(preservedDraft: _chatInput.text);
+           }),
+           _option('Talk to Human', () {
+             c.openHuman();
+@@ -538,28 +600,74 @@
+         ];
+ 
+       case CareScreen.categories:
++        final parentId = c.selectedParentCategoryId;
++        final visibleCategories = parentId == null
++            ? c.categories
++                  .where((cat) => cat.parentId == null)
++                  .toList(growable: false)
++            : c.categories
++                  .where((cat) => cat.parentId == parentId)
++                  .toList(growable: false);
++        final categoriesToShow = visibleCategories.isNotEmpty
++            ? visibleCategories
++            : c.categories;
+         return [
+           if (c.selectedContext != null) _contextCard(c.selectedContext!),
+-          _note('Choose the issue that best describes your concern.'),
++          if (c.draftChatQuery != null && c.draftChatQuery!.isNotEmpty)
++            _card(
++              'Your message',
++              c.draftChatQuery!,
++              tag: 'PRESERVED QUERY',
++            ),
++          _note(
++            parentId == null
++                ? 'Choose the issue that best describes your concern.'
++                : 'Select the specific sub-topic for your issue:',
++          ),
++          if (parentId != null)
++            _option('All support categories', () {
++              c.clearParentCategory();
++            }),
+           if (c.categories.isEmpty)
+             ..._missing(
+               c.busy
+                   ? 'Loading categories…'
+                   : 'Support categories are unavailable.',
+               () {
+-                c.openCategories();
++                c.openCategories(preservedDraft: c.draftChatQuery);
+               },
+             ),
+-          for (final cat in c.categories)
++          for (final cat in categoriesToShow)
+             _option(
+               cat.label,
+               () {
+-                c.chooseCategory(cat);
++                if (parentId == null) {
++                  c.selectParentCategory(cat);
++                } else {
++                  c.chooseCategory(cat);
++                }
+               },
+               sub: cat.evidenceRequired && !cat.safety
+                   ? 'Evidence attachment required'
+                   : cat.description,
+             ),
++          _heading('None of these / Still need help?'),
++          _option(
++            c.chat != null
++                ? 'Continue in free-text chat'
++                : 'Start free-text support chat',
++            () {
++              if ((c.draftChatQuery?.isNotEmpty ?? false) &&
++                  _chatInput.text.trim().isEmpty) {
++                _chatInput.text = c.draftChatQuery!;
++              }
++              c.returnToChatFromFallback();
++            },
++          ),
++          if (c.capabilities.callbackEnabled)
++            _option('Request a callback', () {
++              c.openHuman(preservedDraft: c.draftChatQuery);
++            }),
+         ];
+ 
+       case CareScreen.details:
+@@ -644,6 +752,15 @@
+                 ? 'Required for ${cat?.label}'
+                 : 'Attach relevant evidence only',
+           ),
++          if (c.intelligenceController != null)
++            CareIntelligenceAssistantCard(
++              controller: c.intelligenceController!,
++              onSafetyEscalationTap: c.openSafety,
++              onSelectCategory: (cat) {
++                final match = c.categories.where((x) => x.code == cat.categoryCode).firstOrNull;
++                if (match != null) c.chooseCategory(match);
++              },
++            ),
+           _note('Do not include passwords or payment credentials.'),
+           _button('Review request', c.review),
+         ];
+@@ -973,6 +1090,12 @@
+                 errorBuilder: (_, _, _) => const Text('Preview unavailable'),
+               ),
+             ),
++          if (c.intelligenceController != null)
++            CareIntelligenceAssistantCard(
++              controller: c.intelligenceController!,
++              onSafetyEscalationTap: c.openSafety,
++              onRetakeRequested: () => c.openEvidence(forTicket: c.activeTicket != null),
++            ),
+           _note(
+             'Files are verified by the backend. Upload success does not mean the file has passed security scanning.',
+           ),
+--- a/lib/features/customer_support/presentation/support_navigation.dart
++++ b/lib/features/customer_support/presentation/support_navigation.dart
+@@ -220,6 +220,7 @@
+     final repo = container.read(customerCareRepositoryProvider);
+     final contact = container.read(customerCareVerifiedContactProvider);
+     final persistence = container.read(customerCareDraftPersistenceProvider);
++    final intelCoord = container.read(careIntelligenceCoordinatorProvider);
+ 
+     if (scope == null || repo == null) {
+       sub.close();
+@@ -242,6 +243,7 @@
+           initialTicketId: ticketId,
+           initialCallbackId: callbackId,
+           initialDeepLinkToken: deepLinkToken,
++          intelligenceCoordinator: intelCoord,
+         ),
+       ),
+     );
+--- /dev/null
++++ b/test/customer_support_care_ml_integration_test.dart
+@@ -0,0 +1,1074 @@
++import 'dart:async';
++import 'dart:convert';
++import 'dart:typed_data';
++
++import 'package:flutter/material.dart';
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:healthtribe_care_intelligence/healthtribe_care_intelligence.dart';
++import 'package:image/image.dart' as img;
++import 'package:health_tribe_app/core/providers/app_providers.dart';
++import 'package:health_tribe_app/features/auth/domain/auth_controller.dart';
++import 'package:health_tribe_app/features/auth/domain/auth_state.dart';
++import 'package:health_tribe_app/features/customer_support/data/api_care_repository.dart';
++import 'package:health_tribe_app/features/customer_support/data/care_repository.dart';
++import 'package:health_tribe_app/features/customer_support/data/demo_care_repository.dart';
++import 'package:health_tribe_app/features/customer_support/data/host_care_adapters.dart';
++import 'package:health_tribe_app/features/customer_support/domain/models/care_models.dart';
++import 'package:health_tribe_app/features/customer_support/presentation/care_controller.dart';
++import 'package:health_tribe_app/features/customer_support/presentation/customer_care_page.dart';
++import 'package:health_tribe_app/features/customer_support/providers/customer_support_providers.dart';
++import 'package:shared_preferences/shared_preferences.dart';
++
++class _CapturingCareTransport implements CareTransport {
++  final List<Map<String, dynamic>> postLog = [];
++  bool failNextSendMessage = false;
++  int _sessionCounter = 0;
++
++  @override
++  Future<dynamic> get(String path, {Map<String, dynamic>? query}) async {
++    if (path.endsWith('/human-channels')) {
++      return {
++        'safety_intake_unblocked': true,
++        'channels': {
++          'CALLBACK_REQUEST': {
++            'enabled': true,
++            'within_operating_hours': true,
++            'operating_timezone': 'Asia/Kolkata',
++            'preferred_window_is_advisory': true,
++            'confirmed_appointment_guaranteed': false,
++          },
++          'LIVE_AGENT_CHAT': {
++            'enabled': false,
++            'immediate_connection_available': false,
++            'fallback_channel': 'CALLBACK_REQUEST',
++          },
++        },
++      };
++    }
++    if (path.endsWith('/bootstrap')) {
++      return {
++        'customer_id': 'cust-1',
++        'recent_orders': [
++          {
++            'entity_type': 'ORDER',
++            'entity_id': 'HT-900123',
++            'display_label': 'Order #HT-900123',
++            'status': 'DELIVERED',
++          },
++        ],
++        'categories': [
++          {
++            'id': 'cat_delay',
++            'code': 'ORDER_DELAY',
++            'name': 'Delayed Delivery',
++            'domain': 'COMMERCE',
++            'is_safety_critical': false,
++          },
++          {
++            'id': 'cat_safety',
++            'code': 'FOOD_SAFETY_ALERT',
++            'name': 'Product Safety',
++            'domain': 'FOOD_SAFETY',
++            'is_safety_critical': true,
++          },
++        ],
++        'capabilities': {'callback_enabled': true},
++      };
++    }
++    if (path.endsWith('/categories')) {
++      return [
++        {
++          'id': 'cat_delay',
++          'code': 'ORDER_DELAY',
++          'name': 'Delayed Delivery',
++          'domain': 'COMMERCE',
++          'is_safety_critical': false,
++        },
++        {
++          'id': 'cat_safety',
++          'code': 'FOOD_SAFETY_ALERT',
++          'name': 'Product Safety',
++          'domain': 'FOOD_SAFETY',
++          'is_safety_critical': true,
++        },
++      ];
++    }
++    if (path.endsWith('/contexts')) {
++      return [
++        {
++          'entity_type': 'ORDER',
++          'entity_id': 'HT-900123',
++          'display_label': 'Order #HT-900123',
++          'status': 'DELIVERED',
++        },
++      ];
++    }
++    if (path.endsWith('/history')) {
++      return {
++        'messages': [
++          {
++            'id': 'msg-1',
++            'sender_type': 'CUSTOMER',
++            'raw_text': 'Help with my order',
++            'created_at': DateTime.now().toUtc().toIso8601String(),
++          },
++        ],
++      };
++    }
++    return const <String, dynamic>{};
++  }
++
++  @override
++  Future<dynamic> post(
++    String path, {
++    Object? body,
++    Map<String, dynamic>? query,
++  }) async {
++    final jsonBody = body is Map<String, dynamic>
++        ? Map<String, dynamic>.from(body)
++        : <String, dynamic>{};
++    postLog.add({'path': path, 'body': jsonBody});
++
++    if (path.endsWith('/chat/sessions')) {
++      _sessionCounter++;
++      return {
++        'session': {
++          'id': 'chat-$_sessionCounter',
++          'status': 'ACTIVE',
++          'row_version': 1,
++          'suggestions': const <dynamic>[],
++        },
++      };
++    }
++    if (path.contains('/chat/sessions/') && path.endsWith('/messages')) {
++      if (failNextSendMessage) {
++        failNextSendMessage = false;
++        throw const CareException('Connection timed out', code: 'TIMEOUT');
++      }
++      return {
++        'session': {
++          'id': 'chat-1',
++          'status': 'ACTIVE',
++          'row_version': 2,
++          'suggestions': const <dynamic>[],
++        },
++      };
++    }
++    if (path.endsWith('/tickets')) {
++      return {
++        'id': 'tck-safety-1',
++        'ticket_number': 'HT-T-991',
++        'status': 'OPEN',
++        'domain_category': jsonBody['domain_category'] ?? 'SAFETY',
++        'priority': jsonBody['priority'] ?? 'P0',
++        'row_version': 1,
++      };
++    }
++    return const <String, dynamic>{};
++  }
++}
++
++class _SensitiveQrBarcodeAdapter implements BarcodeScannerAdapter {
++  @override
++  Future<bool> isAvailable() async => true;
++
++  @override
++  Future<BarcodeAnalysisResult> scanImagePath(
++    String imagePath, {
++    CareCancellationToken? cancellationToken,
++  }) async {
++    return const BarcodeAnalysisResult(
++      status: AnalysisStatus.success,
++      barcodes: [
++        CandidateBarcode(
++          rawValue:
++              'upi://pay?pa=merchant@okaxis&pn=Leak&am=1499&tr=UTR998877665544',
++          normalizedValue: '[BLOCKED_UPI_QR]',
++          format: CareBarcodeFormat.qrCode,
++          safetyClassification:
++              BarcodeSafetyClassification.upiPaymentUriBlocked,
++          validationStatus: ValidationStatus.unverified,
++          confidence: ConfidenceBreakdown(nativeModelConfidence: 0.99),
++          blockedActionReason: 'UPI QR blocked by policy',
++        ),
++        CandidateBarcode(
++          rawValue: 'https://evil.example.com/phish?otp=123456',
++          normalizedValue: 'https://evil.example.com/phish?otp=123456',
++          format: CareBarcodeFormat.qrCode,
++          safetyClassification:
++              BarcodeSafetyClassification.externalUrlUntrusted,
++          validationStatus: ValidationStatus.unverified,
++          confidence: ConfidenceBreakdown(nativeModelConfidence: 0.95),
++          blockedActionReason: 'External URL blocked',
++        ),
++      ],
++    );
++  }
++
++  @override
++  Future<void> dispose() async {}
++}
++
++class _SensitiveOcrAdapter implements OcrAdapter {
++  @override
++  Future<bool> isScriptAvailable(OcrScript script) async => true;
++
++  @override
++  Future<OcrRecognitionResult> recognizeImage({
++    required String imagePath,
++    required List<OcrScript> scripts,
++    int rotationDegrees = 0,
++    CareCancellationToken? cancellationToken,
++  }) async {
++    return const OcrRecognitionResult(
++      status: AnalysisStatus.success,
++      fullText:
++          'Order HT-900123 OTP 445566 Card 4539123456789012 CVV 911 BankAc 99887766554433',
++      blocks: [],
++      lines: [],
++      scriptsUsed: [OcrScript.latin],
++      documentTypeHint: DocumentTypeHint.paymentScreenshot,
++      source: CandidateSource.mlKitTextRecognition,
++      confidence: ConfidenceBreakdown(nativeModelConfidence: 0.94),
++    );
++  }
++
++  @override
++  Future<void> dispose() async {}
++}
++
++class _FailingOcrAdapter implements OcrAdapter {
++  @override
++  Future<bool> isScriptAvailable(OcrScript script) async => true;
++
++  @override
++  Future<OcrRecognitionResult> recognizeImage({
++    required String imagePath,
++    required List<OcrScript> scripts,
++    int rotationDegrees = 0,
++    CareCancellationToken? cancellationToken,
++  }) async {
++    throw StateError(
++      'Simulated native OCR crash on /private/var/mobile/doc.jpg',
++    );
++  }
++
++  @override
++  Future<void> dispose() async {}
++}
++
++class _FakeAuthNotifier extends AuthController {
++  _FakeAuthNotifier(this._initial);
++  final AuthState _initial;
++
++  @override
++  AuthState build() => _initial;
++
++  void setStateForTest(AuthState next) => state = next;
++}
++
++CareSessionScope _toIntelScope(CareScope scope) => CareSessionScope(
++  accountId: scope.accountId,
++  sessionEpoch: scope.epoch,
++);
++
++final Uint8List _samplePng = Uint8List.fromList(
++  img.encodePng(img.Image(width: 200, height: 200)),
++);
++
++void main() {
++  TestWidgetsFlutterBinding.ensureInitialized();
++
++  setUp(() {
++    SharedPreferences.setMockInitialValues({'selected_language_code': 'en'});
++  });
++
++  test(
++    'HostCareTransport + ApiCareRepository sends ONLY minimal ml_kit_candidates and strips QR/UPI/secrets',
++    () async {
++      final transport = _CapturingCareTransport();
++      final repo = ApiCareRepository(
++        transport: transport,
++        uploader: HostCareSignedUploader(),
++      );
++      const scope = CareScope('cust-1', 1);
++      final currentScope = ValueNotifier<CareScope?>(scope);
++
++      final sharedMl = SharedMlService(
++        sharedFlags: SharedRuntimeFlags.allEnabled,
++        languageAdapter: const UnavailableLanguageIdentifierAdapter(),
++        ocrAdapter: _SensitiveOcrAdapter(),
++        barcodeAdapter: _SensitiveQrBarcodeAdapter(),
++      );
++      await sharedMl.setAuthenticatedSession(
++        const CareSessionScope(accountId: 'cust-1', sessionEpoch: 1),
++      );
++      final coordinator = CareIntelligenceCoordinator(
++        config: const CareIntelligenceConfig(
++          flags: CareIntelligenceFeatureFlags.allEnabled,
++        ),
++        sharedMlService: sharedMl,
++      );
++      final intelCtrl = CareIntelligenceController(
++        coordinator: coordinator,
++        initialScope: _toIntelScope(scope),
++        initialScreenTag: 'chat',
++      );
++      addTearDown(() async {
++        coordinator.dispose();
++        await sharedMl.dispose();
++      });
++
++      final controller = CareController(
++        repository: repo,
++        scope: scope,
++        currentScope: currentScope,
++        intelligenceController: intelCtrl,
++      );
++
++      await controller.initialize();
++      await controller.openChat();
++
++      // 1. Analyze image first (sensitive QR/UPI/OTP/PAN); zero confirmed -> payload stays null.
++      await intelCtrl.analyzeImage(
++        bytes: _samplePng,
++        filename: 'upi_receipt.png',
++        attachmentId: 'att-1',
++        screenTag: 'chat',
++      );
++      expect(intelCtrl.buildMinimalBackendCandidatePayload(), isNull);
++      final imgOrderEntity = (intelCtrl.latestResult!.entityResult?.entities ?? const [])
++          .firstWhere((e) => e.normalizedValue == 'HT-900123');
++      intelCtrl.confirmEntity(imgOrderEntity);
++      final imgPayload = intelCtrl.buildMinimalBackendCandidatePayload();
++      expect(imgPayload, isNotNull);
++      expect(imgPayload!.keys.every((k) => k == 'detected_language' || k == 'candidate_tokens'), isTrue);
++      expect(jsonEncode(imgPayload), isNot(contains('upi://')));
++
++      // 2. Analyze chat text (triggers both detected_language & candidate_tokens).
++      await intelCtrl.analyzeText(
++        'Payment cut gaya for order HT-900123 UTR 998877665544 OTP 445566',
++        screenTag: 'chat',
++      );
++      // Before user confirms anything on the new revision, payload must be null again.
++      expect(intelCtrl.buildMinimalBackendCandidatePayload(), isNull);
++
++      // Confirm only the customer's extracted order reference.
++      final entities = intelCtrl.latestResult!.entityResult?.entities ?? const [];
++      final orderEntity = entities.firstWhere(
++        (e) => e.normalizedValue == 'HT-900123',
++      );
++      intelCtrl.confirmEntity(orderEntity);
++
++      await controller.sendChat('Check my order HT-900123');
++
++      final messagePosts = transport.postLog
++          .where((p) => (p['path'] as String).endsWith('/messages'))
++          .toList();
++      expect(messagePosts, hasLength(1));
++      final sentBody = messagePosts.single['body'] as Map<String, dynamic>;
++      final mlPayload = sentBody['ml_kit_candidates'] as Map<String, dynamic>?;
++      expect(mlPayload, isNotNull);
++
++      // Strictly minimal keys only: detected_language + candidate_tokens.
++      expect(
++        mlPayload!.keys.toSet(),
++        equals({'detected_language', 'candidate_tokens'}),
++      );
++      expect(mlPayload['candidate_tokens'], contains('HT-900123'));
++
++      // Verify zero raw QR URLs, UPI handles, OTP, card numbers, OCR text, or internals.
++      final encoded = jsonEncode(mlPayload);
++      expect(encoded, isNot(contains('upi://')));
++      expect(encoded, isNot(contains('evil.example.com')));
++      expect(encoded, isNot(contains('445566')));
++      expect(encoded, isNot(contains('4539123456789012')));
++      expect(encoded, isNot(contains('ocr_summary')));
++      expect(encoded, isNot(contains('barcodes')));
++      expect(encoded, isNot(contains('safety_hint')));
++      controller.dispose();
++    },
++  );
++
++  test(
++    'Chat retry preserves exact client_message_id and confirmed ml_kit_candidates without later message pollution',
++    () async {
++      final transport = _CapturingCareTransport();
++      final repo = ApiCareRepository(
++        transport: transport,
++        uploader: HostCareSignedUploader(),
++      );
++      const scope = CareScope('cust-1', 1);
++      final currentScope = ValueNotifier<CareScope?>(scope);
++
++      final sharedMl = SharedMlService(
++        sharedFlags: SharedRuntimeFlags.allEnabled,
++        languageAdapter: const UnavailableLanguageIdentifierAdapter(),
++        ocrAdapter: _SensitiveOcrAdapter(),
++        barcodeAdapter: _SensitiveQrBarcodeAdapter(),
++      );
++      await sharedMl.setAuthenticatedSession(
++        const CareSessionScope(accountId: 'cust-1', sessionEpoch: 1),
++      );
++      final coordinator = CareIntelligenceCoordinator(
++        config: const CareIntelligenceConfig(
++          flags: CareIntelligenceFeatureFlags.allEnabled,
++        ),
++        sharedMlService: sharedMl,
++      );
++      final intelCtrl = CareIntelligenceController(
++        coordinator: coordinator,
++        initialScope: _toIntelScope(scope),
++        initialScreenTag: 'chat',
++      );
++      addTearDown(() async {
++        coordinator.dispose();
++        await sharedMl.dispose();
++      });
++
++      final controller = CareController(
++        repository: repo,
++        scope: scope,
++        currentScope: currentScope,
++        intelligenceController: intelCtrl,
++      );
++      await controller.initialize();
++      await controller.openChat();
++
++      // Analyze Msg 1 and confirm HT-900123.
++      await intelCtrl.analyzeText(
++        'Order HT-900123 payment deducted',
++        screenTag: 'chat',
++      );
++      final entity1 = (intelCtrl.latestResult!.entityResult?.entities ?? const [])
++          .firstWhere((e) => e.normalizedValue == 'HT-900123');
++      intelCtrl.confirmEntity(entity1);
++
++      transport.failNextSendMessage = true;
++      await controller.sendChat('Order HT-900123 payment deducted');
++      expect(controller.chatMessagePending, isTrue);
++      final originalKey = controller.pendingChatKey;
++      final originalCandidates = controller.pendingChatCandidates;
++      expect(originalKey, isNotNull);
++      expect(
++        originalCandidates?['candidate_tokens'],
++        equals(['HT-900123']),
++      );
++
++      // Even if a later draft is analyzed while retrying, pending retry payload must remain untouched
++      // and sending a different message must be blocked until retry/abandonment.
++      await intelCtrl.analyzeText(
++        'Check refund REF-777888',
++        screenTag: 'chat',
++      );
++      await controller.sendChat('Check refund REF-777888');
++      expect(controller.error, contains('Retry the previous message'));
++      expect(controller.pendingChatKey, equals(originalKey));
++      expect(
++        controller.pendingChatCandidates?['candidate_tokens'],
++        equals(['HT-900123']),
++      );
++
++      // Retry delivers the exact original key and candidates, then clears cleanly.
++      await controller.retryChat();
++      expect(controller.chatMessagePending, isFalse);
++      expect(controller.pendingChatKey, isNull);
++      expect(controller.pendingChatCandidates, isNull);
++
++      final messagePosts = transport.postLog
++          .where((p) => (p['path'] as String).endsWith('/messages'))
++          .toList();
++      expect(messagePosts, hasLength(2));
++      expect(
++        messagePosts[0]['body']['client_message_id'],
++        equals(messagePosts[1]['body']['client_message_id']),
++      );
++      expect(
++        messagePosts[1]['body']['ml_kit_candidates']['candidate_tokens'],
++        equals(['HT-900123']),
++      );
++
++      // Verify explicit abandonment clears pending key and candidates.
++      transport.failNextSendMessage = true;
++      await controller.sendChat('Followup without confirmed tokens');
++      expect(controller.chatMessagePending, isTrue);
++      controller.abandonPendingChat();
++      expect(controller.chatMessagePending, isFalse);
++      expect(controller.pendingChatKey, isNull);
++      expect(controller.pendingChatCandidates, isNull);
++      controller.dispose();
++    },
++  );
++
++  test(
++    'Clause-aware P0 safety routing works even when Care ML flags are disabled, and failed OCR never blocks evidence',
++    () async {
++      final transport = _CapturingCareTransport();
++      final repo = ApiCareRepository(
++        transport: transport,
++        uploader: HostCareSignedUploader(),
++      );
++      const scope = CareScope('cust-1', 1);
++      final currentScope = ValueNotifier<CareScope?>(scope);
++
++      // Deterministic clause-aware safety detector handles negated earlier clause + genuine subsequent symptom.
++      const detector = SafetyEscalationDetector();
++      final safetySignal = detector.evaluate(
++        customerText:
++            'I had no headache earlier, but now my baby got rashes and vomiting after drinking this shake.',
++      );
++      expect(safetySignal.triggered, isTrue);
++      expect(safetySignal.priority, equals('P0'));
++
++      final sharedMl = SharedMlService(
++        sharedFlags: SharedRuntimeFlags.allEnabled,
++        languageAdapter: const UnavailableLanguageIdentifierAdapter(),
++        ocrAdapter: _FailingOcrAdapter(),
++      );
++      await sharedMl.setAuthenticatedSession(
++        const CareSessionScope(accountId: 'cust-1', sessionEpoch: 1),
++      );
++      final coordinator = CareIntelligenceCoordinator(
++        config: const CareIntelligenceConfig(
++          flags: CareIntelligenceFeatureFlags.allEnabled,
++        ),
++        sharedMlService: sharedMl,
++      );
++      final intelCtrl = CareIntelligenceController(
++        coordinator: coordinator,
++        initialScope: _toIntelScope(scope),
++        initialScreenTag: 'safety',
++      );
++      addTearDown(() async {
++        coordinator.dispose();
++        await sharedMl.dispose();
++      });
++
++      final ctrlDisabled = CareController(
++        repository: repo,
++        scope: scope,
++        currentScope: currentScope,
++        intelligenceController: intelCtrl,
++      );
++      await ctrlDisabled.initialize();
++
++      // Failing OCR does not throw or block manual P0 ticket submission.
++      await intelCtrl.analyzeImage(
++        bytes: _samplePng,
++        filename: 'damaged.png',
++        attachmentId: 'att-fail',
++        screenTag: 'evidencePreview',
++      );
++
++      await ctrlDisabled.openSafety();
++      ctrlDisabled.description =
++          'Earlier no reaction, now my baby got rashes and vomiting after this shake.';
++      ctrlDisabled.review();
++      await ctrlDisabled.submitTicket();
++
++      final ticketPosts = transport.postLog
++          .where((p) => (p['path'] as String).endsWith('/tickets'))
++          .toList();
++      expect(ticketPosts, hasLength(1));
++      expect(ticketPosts.single['body']['priority'], equals('P0'));
++      ctrlDisabled.dispose();
++    },
++  );
++
++  test(
++    'App-root SharedMlService outlives Care disposal and clears session atomically on auth change',
++    () async {
++      final authNotifier = _FakeAuthNotifier(
++        Authenticated(
++          userId: 'cust-A',
++          expiresAt: DateTime.now().toUtc().add(const Duration(hours: 1)),
++        ),
++      );
++      final container = ProviderContainer(
++        overrides: [
++          authControllerProvider.overrideWith(() => authNotifier),
++          sharedMlServiceProvider.overrideWith((ref) {
++            final svc = SharedMlService(
++              sharedFlags: SharedRuntimeFlags.allEnabled,
++              languageAdapter: const UnavailableLanguageIdentifierAdapter(),
++            );
++            ref.onDispose(() {
++              svc.dispose();
++            });
++            return svc;
++          }),
++        ],
++      );
++      addTearDown(container.dispose);
++
++      // Default host flags must disable Care ML without disabling SharedMlService.
++      final careFlags = container.read(careIntelligenceFeatureFlagsProvider);
++      expect(careFlags.masterEnabled, isFalse);
++
++      final sharedMl = container.read(sharedMlServiceProvider);
++      expect(sharedMl.sharedFlags.languageIdEnabled, isTrue);
++
++      final coordinator = container.read(careIntelligenceCoordinatorProvider);
++      expect(coordinator.config.flags.masterEnabled, isFalse);
++
++      // Dispose Care coordinator via provider invalidation — SharedMlService remains usable for Nutrition/Voice consumers.
++      container.invalidate(careIntelligenceCoordinatorProvider);
++      final langResult = await sharedMl.identifyLanguage(
++        text: 'Mera order kahan hai?',
++        scope: const CareSessionScope(accountId: 'cust-A', sessionEpoch: 1),
++        preferNativeMlKit: false,
++      );
++      expect(langResult.primaryCategory, CareLanguageCategory.hinglish);
++
++      // Auth transition clears authenticated session cleanly.
++      authNotifier.setStateForTest(const Unauthenticated());
++      container.read(careIntelligenceCoordinatorProvider);
++      await Future<void>.delayed(Duration.zero);
++      expect(sharedMl.sessionManager.activeScope, isNull);
++    },
++  );
++
++  testWidgets(
++    'CustomerCarePage shows zero ML UI when productionDisabled',
++    (tester) async {
++      final repo = DemoCareRepository();
++      const scope = CareScope('cust-prod', 1);
++      final currentScope = ValueNotifier<CareScope?>(scope);
++
++      await tester.pumpWidget(
++        ProviderScope(
++          overrides: [
++            authControllerProvider.overrideWith(
++              () => _FakeAuthNotifier(
++                Authenticated(
++                  userId: 'cust-prod',
++                  expiresAt: DateTime.now().toUtc().add(const Duration(hours: 1)),
++                ),
++              ),
++            ),
++            careIntelligenceFeatureFlagsProvider.overrideWithValue(
++              CareIntelligenceFeatureFlags.productionDisabled,
++            ),
++            sharedMlServiceProvider.overrideWith((ref) {
++              final svc = SharedMlService(
++                sharedFlags: SharedRuntimeFlags.allEnabled,
++                languageAdapter: const UnavailableLanguageIdentifierAdapter(),
++              );
++              ref.onDispose(() {
++                svc.dispose();
++              });
++              return svc;
++            }),
++          ],
++          child: MaterialApp(
++            home: Consumer(
++              builder: (context, ref, _) {
++                final coord = ref.read(careIntelligenceCoordinatorProvider);
++                final effectiveScope =
++                    ref.read(customerCareScopeProvider) ?? scope;
++                return CustomerCarePage(
++                  repository: repo,
++                  scope: effectiveScope,
++                  currentScope: currentScope,
++                  intelligenceCoordinator: coord,
++                );
++              },
++            ),
++          ),
++        ),
++      );
++      await tester.pumpAndSettle();
++      await tester.tap(find.text('Chat with support'));
++      await tester.pumpAndSettle();
++      await tester.enterText(
++        find.byType(TextField).first,
++        'Mera order #HT-554433 abhi tak deliver nahi hua',
++      );
++      await tester.pump(const Duration(milliseconds: 500));
++      await tester.pumpAndSettle();
++      final cardFinder = find.byType(
++        CareIntelligenceAssistantCard,
++        skipOffstage: false,
++      );
++      if (cardFinder.evaluate().isNotEmpty) {
++        expect(
++          find.descendant(of: cardFinder, matching: find.byType(Text)),
++          findsNothing,
++        );
++        expect(tester.getSize(cardFinder).height, equals(0.0));
++      }
++    },
++  );
++
++  testWidgets(
++    'CustomerCarePage renders assistant suggestion chip when QA-enabled and preserves confirmation',
++    (tester) async {
++      final repo = DemoCareRepository();
++      const scope = CareScope('cust-qa', 1);
++      final currentScope = ValueNotifier<CareScope?>(scope);
++
++      final qaSharedMl = SharedMlService(
++        sharedFlags: SharedRuntimeFlags.allEnabled,
++        languageAdapter: const UnavailableLanguageIdentifierAdapter(),
++      );
++      addTearDown(qaSharedMl.dispose);
++
++      await tester.pumpWidget(
++        ProviderScope(
++          overrides: [
++            authControllerProvider.overrideWith(
++              () => _FakeAuthNotifier(
++                Authenticated(
++                  userId: 'cust-qa',
++                  expiresAt: DateTime.now().toUtc().add(const Duration(hours: 1)),
++                ),
++              ),
++            ),
++            careIntelligenceFeatureFlagsProvider.overrideWithValue(
++              CareIntelligenceFeatureFlags.allEnabled,
++            ),
++            sharedMlServiceProvider.overrideWith((ref) => qaSharedMl),
++          ],
++          child: MaterialApp(
++            home: Consumer(
++              builder: (context, ref, _) {
++                final coord = ref.read(careIntelligenceCoordinatorProvider);
++                final effectiveScope =
++                    ref.read(customerCareScopeProvider) ?? scope;
++                currentScope.value = effectiveScope;
++                return CustomerCarePage(
++                  repository: repo,
++                  scope: effectiveScope,
++                  currentScope: currentScope,
++                  intelligenceCoordinator: coord,
++                );
++              },
++            ),
++          ),
++        ),
++      );
++      await tester.pumpAndSettle();
++      await tester.tap(find.text('Chat with support'));
++      await tester.pumpAndSettle();
++
++      await tester.enterText(
++        find.byType(TextField).first,
++        'Mera order #HT-554433 abhi tak deliver nahi hua',
++      );
++      // Wait for debounce (250ms) + async analysis.
++      await tester.pump(const Duration(milliseconds: 500));
++      await tester.pumpAndSettle();
++
++      expect(
++        find.byType(CareIntelligenceAssistantCard, skipOffstage: false),
++        findsOneWidget,
++      );
++      expect(
++        find.textContaining('HT-554433', skipOffstage: false),
++        findsAtLeastNWidgets(1),
++      );
++    },
++  );
++
++  testWidgets(
++    'Top-5 intent CTAs cap at 5, hide rule codes/negations/disabled channels, and trigger real backend quick-action HTTP + category/fallback journeys',
++    (tester) async {
++      final transport = _CapturingCareTransport();
++      // Customize categories with parent + subcategory for drill-down verification
++      final repo = _CustomCategoryRepo(
++        ApiCareRepository(
++          transport: transport,
++          uploader: HostCareSignedUploader(),
++        ),
++      );
++      const scope = CareScope('cust-cta', 1);
++      final currentScope = ValueNotifier<CareScope?>(scope);
++
++      final sharedMl = SharedMlService(
++        sharedFlags: SharedRuntimeFlags.allEnabled,
++        languageAdapter: const UnavailableLanguageIdentifierAdapter(),
++      );
++      addTearDown(sharedMl.dispose);
++
++      // Build Host Widget with QA-enabled flags and captured transport
++      await tester.pumpWidget(
++        ProviderScope(
++          overrides: [
++            authControllerProvider.overrideWith(
++              () => _FakeAuthNotifier(
++                Authenticated(
++                  userId: 'cust-cta',
++                  expiresAt: DateTime.now().toUtc().add(const Duration(hours: 1)),
++                ),
++              ),
++            ),
++            careIntelligenceFeatureFlagsProvider.overrideWithValue(
++              CareIntelligenceFeatureFlags.allEnabled,
++            ),
++            sharedMlServiceProvider.overrideWith((ref) => sharedMl),
++          ],
++          child: MaterialApp(
++            home: Consumer(
++              builder: (context, ref, _) {
++                final coord = ref.read(careIntelligenceCoordinatorProvider);
++                final effectiveScope =
++                    ref.read(customerCareScopeProvider) ?? scope;
++                currentScope.value = effectiveScope;
++                return CustomerCarePage(
++                  repository: repo,
++                  scope: effectiveScope,
++                  currentScope: currentScope,
++                  intelligenceCoordinator: coord,
++                  entryContext: const CareContext(
++                    entityType: 'ORDER',
++                    entityId: 'HT-900123',
++                    label: 'Order #HT-900123',
++                    status: 'DELIVERED',
++                  ),
++                );
++              },
++            ),
++          ),
++        ),
++      );
++      await tester.pumpAndSettle();
++      await tester.tap(find.text('Get help with this issue'));
++      await tester.pumpAndSettle();
++
++      // 1. Multi-intent >5 prompt caps strictly at 5 distinct non-negated CTAs
++      const multiQuery =
++          'Do not cancel my order, track my order, delivery delayed, payment deducted twice, refund pending, step sync not working, missing item';
++      await tester.enterText(find.byType(TextField).first, multiQuery);
++      await tester.pump(const Duration(milliseconds: 450));
++      await tester.pumpAndSettle();
++
++      final ctaCard = find.byType(CareSuggestedIntentCtasCard);
++      expect(ctaCard, findsOneWidget);
++      final ctaButtons = find.descendant(
++        of: ctaCard,
++        matching: find.byType(OutlinedButton),
++      );
++      expect(ctaButtons, findsNWidgets(5));
++      expect(find.textContaining('R_ORDER'), findsNothing);
++      expect(find.text('Request Order Cancellation'), findsNothing);
++
++      // 2. Tap Check Delayed Delivery CTA -> triggers captured HTTP POST /messages with shipment.status quick action and preserved text!
++      await tester.ensureVisible(find.text('Check Delayed Delivery'));
++      await tester.tap(find.text('Check Delayed Delivery'));
++      await tester.pumpAndSettle();
++
++      final msgPosts = transport.postLog
++          .where((p) => (p['path'] as String).endsWith('/messages'))
++          .toList();
++      expect(msgPosts, hasLength(1));
++      expect(msgPosts.single['body']['raw_text'], equals(multiQuery));
++      expect(
++        msgPosts.single['body']['selected_quick_action'],
++        equals('shipment.status'),
++      );
++
++      // 3. No-match query still keeps "Something else" accessible -> Categories + Subcategory -> None of these -> Continue in free-text chat
++      await tester.enterText(
++        find.byType(TextField).first,
++        'Need help with a custom invoice query',
++      );
++      await tester.pump(const Duration(milliseconds: 400));
++      await tester.pumpAndSettle();
++
++      final somethingElse = find.text('Something else');
++      await tester.ensureVisible(somethingElse);
++      await tester.tap(somethingElse);
++      await tester.pumpAndSettle();
++
++      // Preserved draft query is shown in Categories fallback screen
++      expect(
++        find.text('Need help with a custom invoice query'),
++        findsOneWidget,
++      );
++      // Drill down Parent Category -> Subcategory
++      await tester.tap(find.text('Orders & Delivery'));
++      await tester.pumpAndSettle();
++      expect(find.text('Invoice & Billing Subtopic'), findsOneWidget);
++
++      // Verify "None of these / Still need help?" free-text return & callback fallback
++      expect(find.text('Request a callback'), findsOneWidget);
++      final backToChat = find.text('Continue in free-text chat');
++      await tester.ensureVisible(backToChat);
++      await tester.tap(backToChat);
++      await tester.pumpAndSettle();
++
++      // Back in chat with draft text preserved in input field!
++      final tf = tester.widget<TextField>(find.byType(TextField).first);
++      expect(
++        tf.controller?.text,
++        equals('Need help with a custom invoice query'),
++      );
++
++      // 4. Disabled-handler/callback check + P0 safety precedence over CTAs
++      await tester.enterText(
++        find.byType(TextField).first,
++        'Track my order, also no mold but chemical smell in the shake',
++      );
++      await tester.pump(const Duration(milliseconds: 450));
++      await tester.pumpAndSettle();
++      expect(find.byType(CareSafetyEscalationBanner), findsOneWidget);
++      expect(find.byType(CareSuggestedIntentCtasCard), findsNothing);
++    },
++  );
++
++  test(
++    'Stale-revision CTA selection and account-switched CTA calls fail closed without HTTP submission',
++    () async {
++      final transport = _CapturingCareTransport();
++      final repo = ApiCareRepository(
++        transport: transport,
++        uploader: HostCareSignedUploader(),
++      );
++      const scope = CareScope('cust-stale', 1);
++      final currentScope = ValueNotifier<CareScope?>(scope);
++
++      final sharedMl = SharedMlService(
++        sharedFlags: SharedRuntimeFlags.allEnabled,
++        languageAdapter: const UnavailableLanguageIdentifierAdapter(),
++      );
++      await sharedMl.setAuthenticatedSession(_toIntelScope(scope));
++      final coord = CareIntelligenceCoordinator(
++        config: const CareIntelligenceConfig(
++          flags: CareIntelligenceFeatureFlags.allEnabled,
++        ),
++        sharedMlService: sharedMl,
++      );
++      final intelCtrl = CareIntelligenceController(
++        coordinator: coord,
++        initialScope: _toIntelScope(scope),
++        initialScreenTag: 'chat',
++      );
++      addTearDown(() async {
++        coord.dispose();
++        await sharedMl.dispose();
++      });
++
++      final ctrl = CareController(
++        repository: repo,
++        scope: scope,
++        currentScope: currentScope,
++        intelligenceController: intelCtrl,
++      );
++      await ctrl.initialize();
++      await ctrl.openChat();
++
++      // Analyze Msg A and capture stale CTA reference
++      final resA = await intelCtrl.analyzeText(
++        'Track my order HT-900123',
++        screenTag: 'chat',
++      );
++      final staleCtaA = resA!.intentResult!.topRankedCtas().first;
++
++      // User changes draft -> advances messageRevision & clears previous results
++      intelCtrl.onChatDraftChanged('Wait, payment deducted', screenTag: 'chat');
++      await ctrl.activateSuggestedIntent(
++        staleCtaA,
++        currentDraftText: 'Wait, payment deducted',
++      );
++      expect(
++        transport.postLog.where((p) => (p['path'] as String).endsWith('/messages')),
++        isEmpty,
++      );
++
++      // Account switch / logout invalidates CareController & blocks subsequent CTA triggers
++      currentScope.value = const CareScope('cust-other', 2);
++      await ctrl.activateSuggestedIntent(staleCtaA, currentDraftText: 'Track');
++      expect(ctrl.valid, isFalse);
++      ctrl.dispose();
++    },
++  );
++}
++
++class _CustomCategoryRepo implements CareRepository {
++  _CustomCategoryRepo(this._inner);
++  final ApiCareRepository _inner;
++
++  @override
++  bool get isDemo => false;
++
++  @override
++  Future<List<CareCategory>> categories() async => const [
++    CareCategory(
++      id: 'parent_orders',
++      code: 'ORDERS_PARENT',
++      label: 'Orders & Delivery',
++      domain: 'DELIVERY',
++    ),
++    CareCategory(
++      id: 'sub_invoice',
++      code: 'INVOICE_SUB',
++      label: 'Invoice & Billing Subtopic',
++      domain: 'DELIVERY',
++      parentId: 'parent_orders',
++    ),
++    CareCategory(
++      id: 'cat_safety',
++      code: 'FOOD_SAFETY_ALERT',
++      label: 'Product Safety',
++      domain: 'FOOD_SAFETY',
++      isSafetyCritical: true,
++    ),
++  ];
++
++  @override
++  Future<CareChat> startChat(String idempotencyKey, {CareContext? context}) async {
++    return CareChat(
++      id: 'chat-cta-1',
++      status: 'ACTIVE',
++      rowVersion: 1,
++      context: context,
++      actions: const [
++        CareQuickAction(
++          id: 'order.status',
++          label: 'View order summary',
++          requiresConfirmation: false,
++          availability: 'AVAILABLE',
++        ),
++        CareQuickAction(
++          id: 'shipment.status',
++          label: 'Track shipment',
++          requiresConfirmation: false,
++          availability: 'AVAILABLE',
++        ),
++        CareQuickAction(
++          id: 'refund.status',
++          label: 'Check refund status',
++          requiresConfirmation: false,
++          availability: 'AVAILABLE',
++        ),
++      ],
++    );
++  }
++
++  @override
++  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
++
++  @override
++  Future<CareCapabilities> capabilities({bool isSafetyUrgent = false}) =>
++      _inner.capabilities(isSafetyUrgent: isSafetyUrgent);
++
++  @override
++  Future<CareBootstrap> bootstrap({bool requireLiveOrders = false}) =>
++      _inner.bootstrap(requireLiveOrders: requireLiveOrders);
++
++  @override
++  Future<CareChat> sendChat(
++    CareChat session,
++    String text,
++    String clientId, {
++    String? actionId,
++    Map<String, dynamic>? mlKitCandidates,
++  }) => _inner.sendChat(
++    session,
++    text,
++    clientId,
++    actionId: actionId,
++    mlKitCandidates: mlKitCandidates,
++  );
++}

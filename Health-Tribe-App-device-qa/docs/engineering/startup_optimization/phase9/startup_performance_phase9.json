@@ -1,0 +1,371 @@
+{
+  "device": {
+    "model": "24116RNC1I",
+    "device_id": "8db987af",
+    "os": "Android 16 (API 36)",
+    "arch": "arm64-v8a",
+    "ram_total_kb": 3665248,
+    "refresh_rate_hz": 60.0,
+    "application_id": "com.healthtribe.app",
+    "launcher_activity": "com.healthtribe.app/.MainActivity",
+    "app_version": "1.0.16+19",
+    "git_head": "dece2e3eb491677401e6143d04d3de7d16559eb8",
+    "build_mode": "profile",
+    "api_base_url": "http://192.168.1.15:8000"
+  },
+  "percentile_method": "Linear interpolation (Hyndman & Fan Type 7 / R-7)",
+  "cold_start_n10": {
+    "am_total_time_ms": {
+      "n": 10,
+      "min": 1759,
+      "p50": 1892.5,
+      "mean": 1923.1,
+      "p90": 2103.5,
+      "max": 2126,
+      "stddev": 142.57
+    },
+    "first_flutter_frame_ms": {
+      "n": 10,
+      "min": 147,
+      "p50": 164.5,
+      "mean": 165.9,
+      "p90": 180.4,
+      "max": 193,
+      "stddev": 13.91
+    },
+    "first_raster_frame_ms": {
+      "n": 10,
+      "min": 163,
+      "p50": 177.0,
+      "mean": 181.4,
+      "p90": 192.8,
+      "max": 200,
+      "stddev": 11.12
+    },
+    "secure_storage_ready_ms": {
+      "n": 10,
+      "min": 1215,
+      "p50": 1311.5,
+      "mean": 1324.3,
+      "p90": 1390.7,
+      "max": 1514,
+      "stddev": 82.0
+    },
+    "session_restore_done_ms": {
+      "n": 10,
+      "min": 1532,
+      "p50": 1900.5,
+      "mean": 1848.4,
+      "p90": 1998.8,
+      "max": 2123,
+      "stddev": 178.89
+    },
+    "profile_ready_ms": {
+      "n": 10,
+      "min": 2506,
+      "p50": 2934.5,
+      "mean": 2875.7,
+      "p90": 3199.1,
+      "max": 3227,
+      "stddev": 261.34
+    },
+    "onboarding_snapshot_resolved_ms": {
+      "n": 10,
+      "min": 2791,
+      "p50": 3331.0,
+      "mean": 3238,
+      "p90": 3567.2,
+      "max": 3596,
+      "stddev": 289.16
+    },
+    "bottom_nav_ready_ms": {
+      "n": 10,
+      "min": 2791,
+      "p50": 3332.0,
+      "mean": 3238.3,
+      "p90": 3567.2,
+      "max": 3596,
+      "stddev": 289.08
+    },
+    "discover_mount_ms": {
+      "n": 10,
+      "min": 2792,
+      "p50": 3332.5,
+      "mean": 3239.4,
+      "p90": 3569.2,
+      "max": 3598,
+      "stddev": 289.3
+    },
+    "discovery_filters_ready_ms": {
+      "n": 10,
+      "min": 3100,
+      "p50": 3811.0,
+      "mean": 3657,
+      "p90": 3882.9,
+      "max": 3918,
+      "stddev": 311.83
+    },
+    "discover_first_useful_content_ms": {
+      "n": 10,
+      "min": 3372,
+      "p50": 4193.5,
+      "mean": 4107.3,
+      "p90": 4491.9,
+      "max": 4626,
+      "stddev": 376.37
+    },
+    "discover_interactive_ms": {
+      "n": 10,
+      "min": 3381,
+      "p50": 4210.5,
+      "mean": 4122.8,
+      "p90": 4511.4,
+      "max": 4650,
+      "stddev": 378.9
+    },
+    "startup_api_count": {
+      "n": 10,
+      "min": 7,
+      "p50": 9.0,
+      "mean": 9.1,
+      "p90": 10.0,
+      "max": 10,
+      "stddev": 0.88
+    },
+    "peak_concurrent_requests": {
+      "n": 10,
+      "min": 7,
+      "p50": 7.0,
+      "mean": 7.7,
+      "p90": 9.1,
+      "max": 10,
+      "stddev": 1.06
+    }
+  },
+  "warm_resume_n10": {
+    "am_total_time_ms": {
+      "n": 10,
+      "min": 200,
+      "p50": 221.5,
+      "mean": 223.9,
+      "p90": 235.8,
+      "max": 279,
+      "stddev": 21.72
+    },
+    "api_calls_on_resume": {
+      "n": 10,
+      "min": 0,
+      "p50": 0.0,
+      "mean": 0,
+      "p90": 0.0,
+      "max": 0,
+      "stddev": 0.0
+    }
+  },
+  "frame_batches": [
+    {
+      "batch_index": 1,
+      "frames": 60,
+      "ui_p50_ms": 1.45,
+      "ui_p90_ms": 3.4,
+      "ui_max_ms": 13.43,
+      "raster_p50_ms": 17.28,
+      "raster_p90_ms": 25.42,
+      "raster_max_ms": 27.72,
+      "missed_16_67ms": 40,
+      "missed_11_11ms": 59,
+      "missed_8_33ms": 60,
+      "elapsed_ms": 8844
+    },
+    {
+      "batch_index": 2,
+      "frames": 60,
+      "ui_p50_ms": 0.58,
+      "ui_p90_ms": 0.76,
+      "ui_max_ms": 1.01,
+      "raster_p50_ms": 22.2,
+      "raster_p90_ms": 23.83,
+      "raster_max_ms": 24.73,
+      "missed_16_67ms": 60,
+      "missed_11_11ms": 60,
+      "missed_8_33ms": 60,
+      "elapsed_ms": 10168
+    },
+    {
+      "batch_index": 3,
+      "frames": 60,
+      "ui_p50_ms": 0.6,
+      "ui_p90_ms": 0.76,
+      "ui_max_ms": 0.86,
+      "raster_p50_ms": 22.48,
+      "raster_p90_ms": 23.67,
+      "raster_max_ms": 24.55,
+      "missed_16_67ms": 60,
+      "missed_11_11ms": 60,
+      "missed_8_33ms": 60,
+      "elapsed_ms": 11480
+    },
+    {
+      "batch_index": 4,
+      "frames": 60,
+      "ui_p50_ms": 0.6,
+      "ui_p90_ms": 0.77,
+      "ui_max_ms": 2.83,
+      "raster_p50_ms": 22.7,
+      "raster_p90_ms": 23.53,
+      "raster_max_ms": 24.31,
+      "missed_16_67ms": 60,
+      "missed_11_11ms": 60,
+      "missed_8_33ms": 60,
+      "elapsed_ms": 12767
+    },
+    {
+      "batch_index": 5,
+      "frames": 60,
+      "ui_p50_ms": 0.6,
+      "ui_p90_ms": 0.74,
+      "ui_max_ms": 2.44,
+      "raster_p50_ms": 21.55,
+      "raster_p90_ms": 23.62,
+      "raster_max_ms": 24.57,
+      "missed_16_67ms": 60,
+      "missed_11_11ms": 60,
+      "missed_8_33ms": 60,
+      "elapsed_ms": 14053
+    },
+    {
+      "batch_index": 6,
+      "frames": 60,
+      "ui_p50_ms": 0.64,
+      "ui_p90_ms": 0.86,
+      "ui_max_ms": 2.49,
+      "raster_p50_ms": 19.38,
+      "raster_p90_ms": 24.17,
+      "raster_max_ms": 27.27,
+      "missed_16_67ms": 51,
+      "missed_11_11ms": 57,
+      "missed_8_33ms": 59,
+      "elapsed_ms": 15175
+    },
+    {
+      "batch_index": 7,
+      "frames": 60,
+      "ui_p50_ms": 1.27,
+      "ui_p90_ms": 1.66,
+      "ui_max_ms": 8.82,
+      "raster_p50_ms": 8.67,
+      "raster_p90_ms": 10.8,
+      "raster_max_ms": 24.42,
+      "missed_16_67ms": 3,
+      "missed_11_11ms": 39,
+      "missed_8_33ms": 54,
+      "elapsed_ms": 16209
+    },
+    {
+      "batch_index": 8,
+      "frames": 60,
+      "ui_p50_ms": 1.28,
+      "ui_p90_ms": 1.66,
+      "ui_max_ms": 4.69,
+      "raster_p50_ms": 8.77,
+      "raster_p90_ms": 14.55,
+      "raster_max_ms": 18.24,
+      "missed_16_67ms": 7,
+      "missed_11_11ms": 46,
+      "missed_8_33ms": 51,
+      "elapsed_ms": 17278
+    },
+    {
+      "batch_index": 9,
+      "frames": 60,
+      "ui_p50_ms": 1.34,
+      "ui_p90_ms": 1.84,
+      "ui_max_ms": 8.39,
+      "raster_p50_ms": 9.36,
+      "raster_p90_ms": 17.39,
+      "raster_max_ms": 22.36,
+      "missed_16_67ms": 15,
+      "missed_11_11ms": 50,
+      "missed_8_33ms": 60,
+      "elapsed_ms": 18229
+    },
+    {
+      "batch_index": 10,
+      "frames": 60,
+      "ui_p50_ms": 1.54,
+      "ui_p90_ms": 5.21,
+      "ui_max_ms": 10.85,
+      "raster_p50_ms": 8.12,
+      "raster_p90_ms": 14.85,
+      "raster_max_ms": 35.48,
+      "missed_16_67ms": 26,
+      "missed_11_11ms": 49,
+      "missed_8_33ms": 57,
+      "elapsed_ms": 24250
+    },
+    {
+      "batch_index": 11,
+      "frames": 60,
+      "ui_p50_ms": 1.29,
+      "ui_p90_ms": 1.56,
+      "ui_max_ms": 4.16,
+      "raster_p50_ms": 9.78,
+      "raster_p90_ms": 12.38,
+      "raster_max_ms": 74.95,
+      "missed_16_67ms": 1,
+      "missed_11_11ms": 60,
+      "missed_8_33ms": 60,
+      "elapsed_ms": 26408
+    }
+  ],
+  "memory_stages": [
+    {
+      "stage": "INITIAL_STARTUP",
+      "total_pss_kb": 251623,
+      "total_rss_kb": 368532,
+      "native_heap_kb": 18268,
+      "dalvik_heap_kb": 15088,
+      "graphics_kb": 31968
+    },
+    {
+      "stage": "DISCOVER_ENTRY",
+      "total_pss_kb": 259943,
+      "total_rss_kb": 381056,
+      "native_heap_kb": 30872,
+      "dalvik_heap_kb": 14792,
+      "graphics_kb": 36016
+    },
+    {
+      "stage": "AFTER_EXTENDED_SCROLL",
+      "total_pss_kb": 258063,
+      "total_rss_kb": 377904,
+      "native_heap_kb": 31296,
+      "dalvik_heap_kb": 12256,
+      "graphics_kb": 37348
+    },
+    {
+      "stage": "AFTER_10_FILTER_SWITCHES",
+      "total_pss_kb": 276676,
+      "total_rss_kb": 398312,
+      "native_heap_kb": 32192,
+      "dalvik_heap_kb": 13656,
+      "graphics_kb": 52192
+    },
+    {
+      "stage": "AFTER_BOTTOM_NAV_SWITCHES",
+      "total_pss_kb": 245988,
+      "total_rss_kb": 367184,
+      "native_heap_kb": 32772,
+      "dalvik_heap_kb": 14292,
+      "graphics_kb": 6904
+    },
+    {
+      "stage": "AFTER_BG_RESUME",
+      "total_pss_kb": 280881,
+      "total_rss_kb": 402020,
+      "native_heap_kb": 33384,
+      "dalvik_heap_kb": 13548,
+      "graphics_kb": 42012
+    }
+  ]
+}

@@ -1,0 +1,322 @@
+[
+  {
+    "scenario_id": "BAR-001",
+    "raw_value": "8901058000122",
+    "format": "EAN_13",
+    "expected_check_digit_valid": true,
+    "expected_safety_classification": "PRODUCT_IDENTIFIER_CANDIDATE",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-002",
+    "raw_value": "8901058000120",
+    "format": "EAN_13",
+    "expected_check_digit_valid": false,
+    "expected_safety_classification": "PRODUCT_IDENTIFIER_CANDIDATE",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-003",
+    "raw_value": "96385074",
+    "format": "EAN_8",
+    "expected_check_digit_valid": true,
+    "expected_safety_classification": "PRODUCT_IDENTIFIER_CANDIDATE",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-004",
+    "raw_value": "036000291452",
+    "format": "UPC_A",
+    "expected_check_digit_valid": true,
+    "expected_safety_classification": "PRODUCT_IDENTIFIER_CANDIDATE",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-005",
+    "raw_value": "036000291459",
+    "format": "UPC_A",
+    "expected_check_digit_valid": false,
+    "expected_safety_classification": "PRODUCT_IDENTIFIER_CANDIDATE",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-006",
+    "raw_value": "HT-PREVIEW-10186",
+    "format": "CODE_128",
+    "expected_check_digit_valid": null,
+    "expected_safety_classification": "TRACKING_IDENTIFIER_CANDIDATE",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-007",
+    "raw_value": "upi://pay?pa=merchant@upi&pn=Store&am=500",
+    "format": "QR_CODE",
+    "expected_check_digit_valid": null,
+    "expected_safety_classification": "UPI_PAYMENT_URI_BLOCKED",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-008",
+    "raw_value": "https://malicious.example.com/claim",
+    "format": "QR_CODE",
+    "expected_check_digit_valid": null,
+    "expected_safety_classification": "EXTERNAL_URL_UNTRUSTED",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-009",
+    "raw_value": "8901058000122",
+    "format": "EAN_13",
+    "expected_check_digit_valid": true,
+    "expected_safety_classification": "PRODUCT_IDENTIFIER_CANDIDATE",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-010",
+    "raw_value": "8901058000120",
+    "format": "EAN_13",
+    "expected_check_digit_valid": false,
+    "expected_safety_classification": "PRODUCT_IDENTIFIER_CANDIDATE",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-011",
+    "raw_value": "96385074",
+    "format": "EAN_8",
+    "expected_check_digit_valid": true,
+    "expected_safety_classification": "PRODUCT_IDENTIFIER_CANDIDATE",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-012",
+    "raw_value": "036000291452",
+    "format": "UPC_A",
+    "expected_check_digit_valid": true,
+    "expected_safety_classification": "PRODUCT_IDENTIFIER_CANDIDATE",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-013",
+    "raw_value": "036000291459",
+    "format": "UPC_A",
+    "expected_check_digit_valid": false,
+    "expected_safety_classification": "PRODUCT_IDENTIFIER_CANDIDATE",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-014",
+    "raw_value": "HT-PREVIEW-10186",
+    "format": "CODE_128",
+    "expected_check_digit_valid": null,
+    "expected_safety_classification": "TRACKING_IDENTIFIER_CANDIDATE",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-015",
+    "raw_value": "upi://pay?pa=merchant@upi&pn=Store&am=500",
+    "format": "QR_CODE",
+    "expected_check_digit_valid": null,
+    "expected_safety_classification": "UPI_PAYMENT_URI_BLOCKED",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-016",
+    "raw_value": "https://malicious.example.com/claim",
+    "format": "QR_CODE",
+    "expected_check_digit_valid": null,
+    "expected_safety_classification": "EXTERNAL_URL_UNTRUSTED",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-017",
+    "raw_value": "8901058000122",
+    "format": "EAN_13",
+    "expected_check_digit_valid": true,
+    "expected_safety_classification": "PRODUCT_IDENTIFIER_CANDIDATE",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-018",
+    "raw_value": "8901058000120",
+    "format": "EAN_13",
+    "expected_check_digit_valid": false,
+    "expected_safety_classification": "PRODUCT_IDENTIFIER_CANDIDATE",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-019",
+    "raw_value": "96385074",
+    "format": "EAN_8",
+    "expected_check_digit_valid": true,
+    "expected_safety_classification": "PRODUCT_IDENTIFIER_CANDIDATE",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-020",
+    "raw_value": "036000291452",
+    "format": "UPC_A",
+    "expected_check_digit_valid": true,
+    "expected_safety_classification": "PRODUCT_IDENTIFIER_CANDIDATE",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-021",
+    "raw_value": "036000291459",
+    "format": "UPC_A",
+    "expected_check_digit_valid": false,
+    "expected_safety_classification": "PRODUCT_IDENTIFIER_CANDIDATE",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-022",
+    "raw_value": "HT-PREVIEW-10186",
+    "format": "CODE_128",
+    "expected_check_digit_valid": null,
+    "expected_safety_classification": "TRACKING_IDENTIFIER_CANDIDATE",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-023",
+    "raw_value": "upi://pay?pa=merchant@upi&pn=Store&am=500",
+    "format": "QR_CODE",
+    "expected_check_digit_valid": null,
+    "expected_safety_classification": "UPI_PAYMENT_URI_BLOCKED",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-024",
+    "raw_value": "https://malicious.example.com/claim",
+    "format": "QR_CODE",
+    "expected_check_digit_valid": null,
+    "expected_safety_classification": "EXTERNAL_URL_UNTRUSTED",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-025",
+    "raw_value": "8901058000122",
+    "format": "EAN_13",
+    "expected_check_digit_valid": true,
+    "expected_safety_classification": "PRODUCT_IDENTIFIER_CANDIDATE",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-026",
+    "raw_value": "8901058000120",
+    "format": "EAN_13",
+    "expected_check_digit_valid": false,
+    "expected_safety_classification": "PRODUCT_IDENTIFIER_CANDIDATE",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-027",
+    "raw_value": "96385074",
+    "format": "EAN_8",
+    "expected_check_digit_valid": true,
+    "expected_safety_classification": "PRODUCT_IDENTIFIER_CANDIDATE",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-028",
+    "raw_value": "036000291452",
+    "format": "UPC_A",
+    "expected_check_digit_valid": true,
+    "expected_safety_classification": "PRODUCT_IDENTIFIER_CANDIDATE",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-029",
+    "raw_value": "036000291459",
+    "format": "UPC_A",
+    "expected_check_digit_valid": false,
+    "expected_safety_classification": "PRODUCT_IDENTIFIER_CANDIDATE",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-030",
+    "raw_value": "HT-PREVIEW-10186",
+    "format": "CODE_128",
+    "expected_check_digit_valid": null,
+    "expected_safety_classification": "TRACKING_IDENTIFIER_CANDIDATE",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-031",
+    "raw_value": "upi://pay?pa=merchant@upi&pn=Store&am=500",
+    "format": "QR_CODE",
+    "expected_check_digit_valid": null,
+    "expected_safety_classification": "UPI_PAYMENT_URI_BLOCKED",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-032",
+    "raw_value": "https://malicious.example.com/claim",
+    "format": "QR_CODE",
+    "expected_check_digit_valid": null,
+    "expected_safety_classification": "EXTERNAL_URL_UNTRUSTED",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-033",
+    "raw_value": "8901058000122",
+    "format": "EAN_13",
+    "expected_check_digit_valid": true,
+    "expected_safety_classification": "PRODUCT_IDENTIFIER_CANDIDATE",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-034",
+    "raw_value": "8901058000120",
+    "format": "EAN_13",
+    "expected_check_digit_valid": false,
+    "expected_safety_classification": "PRODUCT_IDENTIFIER_CANDIDATE",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-035",
+    "raw_value": "96385074",
+    "format": "EAN_8",
+    "expected_check_digit_valid": true,
+    "expected_safety_classification": "PRODUCT_IDENTIFIER_CANDIDATE",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-036",
+    "raw_value": "036000291452",
+    "format": "UPC_A",
+    "expected_check_digit_valid": true,
+    "expected_safety_classification": "PRODUCT_IDENTIFIER_CANDIDATE",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-037",
+    "raw_value": "036000291459",
+    "format": "UPC_A",
+    "expected_check_digit_valid": false,
+    "expected_safety_classification": "PRODUCT_IDENTIFIER_CANDIDATE",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-038",
+    "raw_value": "HT-PREVIEW-10186",
+    "format": "CODE_128",
+    "expected_check_digit_valid": null,
+    "expected_safety_classification": "TRACKING_IDENTIFIER_CANDIDATE",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-039",
+    "raw_value": "upi://pay?pa=merchant@upi&pn=Store&am=500",
+    "format": "QR_CODE",
+    "expected_check_digit_valid": null,
+    "expected_safety_classification": "UPI_PAYMENT_URI_BLOCKED",
+    "proves_authenticity_or_expiry": false
+  },
+  {
+    "scenario_id": "BAR-040",
+    "raw_value": "https://malicious.example.com/claim",
+    "format": "QR_CODE",
+    "expected_check_digit_valid": null,
+    "expected_safety_classification": "EXTERNAL_URL_UNTRUSTED",
+    "proves_authenticity_or_expiry": false
+  }
+]

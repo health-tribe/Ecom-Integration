@@ -344,6 +344,7 @@ class CareTicket {
     this.entityLinks = const [],
     this.financialStatus,
     this.canCancelOrder = false,
+    this.relatedCallbacks = const [],
   });
 
   final String id;
@@ -360,6 +361,7 @@ class CareTicket {
   final List<CareContext> entityLinks;
   final String? financialStatus;
   final bool canCancelOrder;
+  final List<CareRelatedCallbackSummary> relatedCallbacks;
 
   bool get resolved => status == 'RESOLVED' || status == 'CLOSED';
 
@@ -390,6 +392,11 @@ class CareTicket {
       financialStatus: optionalString(j, 'financial_status'),
       canCancelOrder:
           primaryOrder != null && st != 'CLOSED' && st != 'RESOLVED',
+      relatedCallbacks: j['related_callbacks'] is List
+          ? objectsOf(j['related_callbacks'])
+                .map(CareRelatedCallbackSummary.fromJson)
+                .toList(growable: false)
+          : const [],
     );
   }
 
@@ -411,7 +418,35 @@ class CareTicket {
         entityLinks.any((l) => l.entityType == 'ORDER') &&
         next != 'CLOSED' &&
         next != 'RESOLVED',
+    relatedCallbacks: relatedCallbacks,
   );
+}
+
+class CareRelatedCallbackSummary {
+  const CareRelatedCallbackSummary({
+    required this.id,
+    required this.callbackNumber,
+    required this.status,
+    required this.attemptCount,
+    this.lastAttemptOutcome,
+  });
+
+  final String id;
+  final String callbackNumber;
+  final String status;
+  final int attemptCount;
+  final String? lastAttemptOutcome;
+
+  String get statusLabel => CareCallback.statusDisplayLabel(status);
+
+  factory CareRelatedCallbackSummary.fromJson(Json j) =>
+      CareRelatedCallbackSummary(
+        id: requiredString(j, 'id'),
+        callbackNumber: requiredString(j, 'callback_number'),
+        status: requiredString(j, 'status'),
+        attemptCount: j['attempt_count'] is int ? j['attempt_count'] as int : 0,
+        lastAttemptOutcome: optionalString(j, 'last_attempt_outcome'),
+      );
 }
 
 class CareMessage {
@@ -650,29 +685,102 @@ enum CallbackPreference { anyTime, morning, afternoon, evening }
 
 extension CallbackPreferenceWindow on CallbackPreference {
   String get label => switch (this) {
-    CallbackPreference.anyTime => 'Any time',
-    CallbackPreference.morning => 'Morning · 09–12',
-    CallbackPreference.afternoon => 'Afternoon · 12–16',
-    CallbackPreference.evening => 'Evening · 16–20',
+    CallbackPreference.anyTime => 'Any available window',
+    CallbackPreference.morning => '9 AM–12 PM',
+    CallbackPreference.afternoon => '12 PM–3 PM',
+    CallbackPreference.evening => '3 PM–6 PM',
   };
 
-  /// Computes concrete future ISO-8601 UTC window timestamps for advisory request submission.
+  String get slotCode => switch (this) {
+    CallbackPreference.anyTime => 'ANY_AVAILABLE',
+    CallbackPreference.morning => '09_12',
+    CallbackPreference.afternoon => '12_15',
+    CallbackPreference.evening => '15_18',
+  };
+
+  /// Fallback window helper in Asia/Kolkata (09:00-18:00 IST) used only when no backend slot is supplied.
+  /// Production flows must consume authoritative `CareCapabilities.eligibleSlots` from GET /customer/human-channels.
   (String startIso, String endIso) toIsoWindow({DateTime? nowUtc}) {
-    final base = (nowUtc ?? DateTime.now().toUtc()).add(
-      const Duration(hours: 1),
-    );
-    final day = DateTime.utc(base.year, base.month, base.day + 1);
+    final utc = nowUtc ?? DateTime.now().toUtc();
+    final istNow = utc.add(const Duration(hours: 5, minutes: 30));
+    var istDay = DateTime.utc(istNow.year, istNow.month, istNow.day + 1);
+    while (istDay.weekday == DateTime.saturday || istDay.weekday == DateTime.sunday) {
+      istDay = istDay.add(const Duration(days: 1));
+    }
     final (startHour, endHour) = switch (this) {
-      CallbackPreference.anyTime => (9, 20),
+      CallbackPreference.anyTime => (9, 18),
       CallbackPreference.morning => (9, 12),
-      CallbackPreference.afternoon => (12, 16),
-      CallbackPreference.evening => (16, 20),
+      CallbackPreference.afternoon => (12, 15),
+      CallbackPreference.evening => (15, 18),
     };
     return (
-      day.add(Duration(hours: startHour)).toIso8601String(),
-      day.add(Duration(hours: endHour)).toIso8601String(),
+      istDay.add(Duration(hours: startHour, minutes: -330)).toIso8601String(),
+      istDay.add(Duration(hours: endHour, minutes: -330)).toIso8601String(),
     );
   }
+}
+
+class CareCallbackSlot {
+  const CareCallbackSlot({
+    required this.slotId,
+    required this.slotCode,
+    required this.label,
+    required this.dateLocal,
+    required this.startLocal,
+    required this.endLocal,
+    required this.startIso,
+    required this.endIso,
+    required this.available,
+    this.capacity,
+    this.bookedCount = 0,
+    this.remainingCapacity,
+    this.unavailableReason,
+    this.advisoryOnly = false,
+    this.isSchedulingSlot = true,
+  });
+
+  final String slotId;
+  final String slotCode;
+  final String label;
+  final String dateLocal;
+  final String startLocal;
+  final String endLocal;
+  final String startIso;
+  final String endIso;
+  final bool available;
+  final int? capacity;
+  final int bookedCount;
+  final int? remainingCapacity;
+  final String? unavailableReason;
+  final bool advisoryOnly;
+  final bool isSchedulingSlot;
+
+  CallbackPreference get asPreference => switch (slotCode) {
+    '09_12' => CallbackPreference.morning,
+    '12_15' => CallbackPreference.afternoon,
+    '15_18' => CallbackPreference.evening,
+    _ => CallbackPreference.anyTime,
+  };
+
+  factory CareCallbackSlot.fromJson(Json j) => CareCallbackSlot(
+    slotId: requiredString(j, 'slot_id'),
+    slotCode: optionalString(j, 'slot_code') ?? 'ANY_AVAILABLE',
+    label: optionalString(j, 'label') ?? requiredString(j, 'slot_id'),
+    dateLocal: optionalString(j, 'date_local') ?? '',
+    startLocal: optionalString(j, 'start_local') ?? '',
+    endLocal: optionalString(j, 'end_local') ?? '',
+    startIso: requiredString(j, 'start_iso'),
+    endIso: requiredString(j, 'end_iso'),
+    available: j['available'] == true,
+    capacity: j['capacity'] is int ? j['capacity'] as int : null,
+    bookedCount: j['booked_count'] is int ? j['booked_count'] as int : 0,
+    remainingCapacity: j['remaining_capacity'] is int
+        ? j['remaining_capacity'] as int
+        : null,
+    unavailableReason: optionalString(j, 'unavailable_reason'),
+    advisoryOnly: j['advisory_only'] == true,
+    isSchedulingSlot: j['is_scheduling_slot'] != false,
+  );
 }
 
 class CareCallbackHistoryEntry {
@@ -696,6 +804,37 @@ class CareCallbackHistoryEntry {
   final String? attemptOutcome;
   final String? notesSanitized;
 
+  bool get isCustomerVisible =>
+      eventType != 'CONTACT_REVEALED' &&
+      eventType != 'CONTACT_REF_LOOKUP' &&
+      eventType != 'ASSIGNED' &&
+      eventType != 'REASSIGNED';
+
+  String get customerDisplayTitle => switch (eventType) {
+    'CREATED' => 'Callback requested',
+    'RESCHEDULED' => 'Preferred window updated',
+    'CANCELLED' => 'Callback cancelled',
+    'ATTEMPT_RECORDED' =>
+      attemptNumber != null ? 'Call attempt #$attemptNumber' : 'Call update',
+    'TICKET_LINKED' || 'FOLLOW_UP_TICKET_CREATED' => 'Linked to support request',
+    'SAFETY_ESCALATED' => 'Urgent safety escalation',
+    _ => CareCallback.statusDisplayLabel(toStatus ?? eventType),
+  };
+
+  static String? safeOutcomeLabel(String? outcome) => switch (outcome) {
+    'CONNECTED' || 'ANSWERED' || 'COMPLETED' => 'Connected',
+    'NO_ANSWER' => 'No answer',
+    'BUSY' => 'Line busy',
+    'UNREACHABLE' => 'Number unreachable',
+    'VOICEMAIL' => 'Sent to voicemail',
+    'INVALID_CONTACT' => 'Contact unreachable',
+    'CALLBACK_LATER' || 'CUSTOMER_REQUESTED_ANOTHER_TIME' => 'Customer requested another time',
+    'CALL_DISCONNECTED' => 'Call disconnected',
+    'CUSTOMER_DECLINED_FURTHER_ASSISTANCE' => 'Closed at customer request',
+    'OTHER' => 'Follow-up recorded',
+    _ => outcome,
+  };
+
   factory CareCallbackHistoryEntry.fromJson(Json j) => CareCallbackHistoryEntry(
     id: requiredString(j, 'id'),
     eventType: requiredString(j, 'event_type'),
@@ -717,6 +856,9 @@ class CareCallbackDraft {
     required this.consent,
     required this.details,
     required this.idempotencyKey,
+    this.slotId,
+    this.windowStartIso,
+    this.windowEndIso,
     this.timezone = 'Asia/Kolkata',
     this.ticketId,
     this.chatId,
@@ -731,6 +873,9 @@ class CareCallbackDraft {
   final bool consent;
   final String details;
   final String idempotencyKey;
+  final String? slotId;
+  final String? windowStartIso;
+  final String? windowEndIso;
   final String timezone;
   final String? ticketId;
   final String? chatId;
@@ -754,7 +899,11 @@ class CareCallback {
     this.chatSessionId,
     this.preferredWindowStart,
     this.preferredWindowEnd,
+    this.preferredSlotId,
+    this.preferredSlotCode,
     this.preferredWindowIsAdvisory = true,
+    this.legacyOutOfHours = false,
+    this.rescheduleRecommended = false,
     this.explicitConsentConfirmed = true,
     this.assignedAgentId,
     this.assignedQueueId,
@@ -779,7 +928,11 @@ class CareCallback {
   final String? chatSessionId;
   final String? preferredWindowStart;
   final String? preferredWindowEnd;
+  final String? preferredSlotId;
+  final String? preferredSlotCode;
   final bool preferredWindowIsAdvisory;
+  final bool legacyOutOfHours;
+  final bool rescheduleRecommended;
   final bool explicitConsentConfirmed;
   final String? assignedAgentId;
   final String? assignedQueueId;
@@ -807,12 +960,13 @@ class CareCallback {
     final status = requiredString(j, 'status');
     final start = optionalString(j, 'preferred_window_start');
     final end = optionalString(j, 'preferred_window_end');
+    final slotCode = optionalString(j, 'preferred_slot_code');
     final histList = j['history'] is List
         ? objectsOf(
             j['history'],
           ).map(CareCallbackHistoryEntry.fromJson).toList(growable: false)
         : const <CareCallbackHistoryEntry>[];
-    final pref = _inferPreference(start);
+    final pref = _inferPreference(start, slotCode: slotCode);
     return CareCallback(
       id: requiredString(j, 'id'),
       reference: requiredString(j, 'callback_number'),
@@ -830,7 +984,11 @@ class CareCallback {
       chatSessionId: optionalString(j, 'chat_session_id'),
       preferredWindowStart: start,
       preferredWindowEnd: end,
+      preferredSlotId: optionalString(j, 'preferred_slot_id'),
+      preferredSlotCode: slotCode,
       preferredWindowIsAdvisory: j['preferred_window_is_advisory'] != false,
+      legacyOutOfHours: j['legacy_out_of_hours'] == true,
+      rescheduleRecommended: j['reschedule_recommended'] == true,
       assignedAgentId: optionalString(j, 'assigned_agent_id'),
       assignedQueueId: optionalString(j, 'assigned_queue_id'),
       attemptCount: j['attempt_count'] is int ? j['attempt_count'] as int : 0,
@@ -843,13 +1001,21 @@ class CareCallback {
     );
   }
 
-  static CallbackPreference _inferPreference(String? startIso) {
+  static CallbackPreference _inferPreference(
+    String? startIso, {
+    String? slotCode,
+  }) {
+    if (slotCode == '09_12') return CallbackPreference.morning;
+    if (slotCode == '12_15') return CallbackPreference.afternoon;
+    if (slotCode == '15_18') return CallbackPreference.evening;
+    if (slotCode == 'ANY_AVAILABLE') return CallbackPreference.anyTime;
     if (startIso == null) return CallbackPreference.anyTime;
-    final dt = DateTime.tryParse(startIso)?.toUtc();
-    if (dt == null) return CallbackPreference.anyTime;
-    if (dt.hour >= 9 && dt.hour < 12) return CallbackPreference.morning;
-    if (dt.hour >= 12 && dt.hour < 16) return CallbackPreference.afternoon;
-    if (dt.hour >= 16 && dt.hour <= 20) return CallbackPreference.evening;
+    final utc = DateTime.tryParse(startIso)?.toUtc();
+    if (utc == null) return CallbackPreference.anyTime;
+    final ist = utc.add(const Duration(hours: 5, minutes: 30));
+    if (ist.hour >= 9 && ist.hour < 12) return CallbackPreference.morning;
+    if (ist.hour >= 12 && ist.hour < 15) return CallbackPreference.afternoon;
+    if (ist.hour >= 15 && ist.hour < 18) return CallbackPreference.evening;
     return CallbackPreference.anyTime;
   }
 }
@@ -920,6 +1086,14 @@ class CareCapabilities {
     required this.callbackEnabled,
     this.callbackWithinOperatingHours = true,
     this.callbackOperatingTimezone = 'Asia/Kolkata',
+    this.callbackOpeningTime = '09:00',
+    this.callbackClosingTime = '18:00',
+    this.callbackWorkingDays = const ['mon', 'tue', 'wed', 'thu', 'fri'],
+    this.callbackHolidays = const [],
+    this.eligibleSlots = const [],
+    this.anyAvailableOptions = const [],
+    this.anyAvailableSupported = true,
+    this.nextWorkingDayIso,
     this.callbackSlaTargetSeconds,
     this.preferredWindowIsAdvisory = true,
     this.confirmedAppointmentGuaranteed = false,
@@ -932,6 +1106,14 @@ class CareCapabilities {
   final bool callbackEnabled;
   final bool callbackWithinOperatingHours;
   final String callbackOperatingTimezone;
+  final String callbackOpeningTime;
+  final String callbackClosingTime;
+  final List<String> callbackWorkingDays;
+  final List<String> callbackHolidays;
+  final List<CareCallbackSlot> eligibleSlots;
+  final List<CareCallbackSlot> anyAvailableOptions;
+  final bool anyAvailableSupported;
+  final String? nextWorkingDayIso;
   final int? callbackSlaTargetSeconds;
   final bool preferredWindowIsAdvisory;
   final bool confirmedAppointmentGuaranteed;
@@ -939,6 +1121,27 @@ class CareCapabilities {
   final bool liveAgentEnabled;
   final bool liveAgentAvailable;
   final String liveAgentFallbackChannel;
+
+  List<String> get availableDates {
+    final seen = <String>{};
+    final out = <String>[];
+    for (final s in eligibleSlots) {
+      if (s.dateLocal.isNotEmpty && seen.add(s.dateLocal)) {
+        out.add(s.dateLocal);
+      }
+    }
+    return out;
+  }
+
+  List<CareCallbackSlot> selectableOptionsForDate(String dateIso) {
+    final out = <CareCallbackSlot>[
+      ...eligibleSlots.where((s) => s.dateLocal == dateIso),
+    ];
+    if (anyAvailableSupported) {
+      out.addAll(anyAvailableOptions.where((s) => s.dateLocal == dateIso));
+    }
+    return out;
+  }
 
   factory CareCapabilities.fromHumanChannelsJson(Json j) {
     final channels = j['channels'] is Map
@@ -950,11 +1153,33 @@ class CareCapabilities {
     final live = channels['LIVE_AGENT_CHAT'] is Map
         ? objectOf(channels['LIVE_AGENT_CHAT'])
         : const <String, dynamic>{};
+    final rawSlots = cb['eligible_slots'];
+    final slots = rawSlots is List
+        ? objectsOf(rawSlots).map(CareCallbackSlot.fromJson).toList(growable: false)
+        : const <CareCallbackSlot>[];
+    final rawAny = cb['any_available_options'];
+    final anyOpts = rawAny is List
+        ? objectsOf(rawAny).map(CareCallbackSlot.fromJson).toList(growable: false)
+        : const <CareCallbackSlot>[];
+    final wDays = cb['working_days'] is List
+        ? (cb['working_days'] as List).map((e) => e.toString()).toList(growable: false)
+        : const ['mon', 'tue', 'wed', 'thu', 'fri'];
+    final hols = cb['holidays'] is List
+        ? (cb['holidays'] as List).map((e) => e.toString()).toList(growable: false)
+        : const <String>[];
     return CareCapabilities(
       callbackEnabled: cb['enabled'] == true,
       callbackWithinOperatingHours: cb['within_operating_hours'] != false,
       callbackOperatingTimezone:
           optionalString(cb, 'operating_timezone') ?? 'Asia/Kolkata',
+      callbackOpeningTime: optionalString(cb, 'opening_time') ?? '09:00',
+      callbackClosingTime: optionalString(cb, 'closing_time') ?? '18:00',
+      callbackWorkingDays: wDays,
+      callbackHolidays: hols,
+      eligibleSlots: slots,
+      anyAvailableOptions: anyOpts,
+      anyAvailableSupported: cb['any_available_supported'] != false,
+      nextWorkingDayIso: optionalString(cb, 'next_working_day_iso'),
       callbackSlaTargetSeconds: cb['sla_target_seconds'] is int
           ? cb['sla_target_seconds'] as int
           : null,

@@ -1,0 +1,569 @@
+{
+  "users": {
+    "cust-demo-2": {
+      "gold_balance": 250,
+      "silver_balance": 5000,
+      "cart": [],
+      "coupon_code": null,
+      "addresses": [
+        {
+          "id": "addr-default-cust-demo-2",
+          "full_name": "HealthTribe QA Member",
+          "mobile": "9876543210",
+          "house": "42, Greenview Enclave",
+          "street": "80 Feet Road, 4th Block",
+          "landmark": "Near Sony Signal",
+          "pin_code": "560034",
+          "locality": "Koramangala",
+          "city": "Bengaluru",
+          "state": "Karnataka",
+          "type": "HOME",
+          "is_default": true,
+          "formatted_display": "42, Greenview Enclave, 80 Feet Road, 4th Block, Near Sony Signal, Koramangala, Bengaluru, Karnataka, 560034"
+        }
+      ],
+      "selected_address_id": "addr-default-cust-demo-2",
+      "checkouts": {
+        "chk_3df380076b55": {
+          "id": "chk_3df380076b55",
+          "status": "CONFIRMED",
+          "payment_status": "CAPTURED",
+          "payment_provider": "RAZORPAY",
+          "payment_order_id": "order_QA_3cd19e917b",
+          "payment_failure_reason": null,
+          "order_id": "ord_690eb07ae9",
+          "remaining_seconds": 900,
+          "payable_paise": 306564,
+          "subtotal_paise": 259800,
+          "mrp_savings_paise": 80000,
+          "gross_savings_paise": 80000,
+          "coupon_discount_paise": 0,
+          "coin_discount_paise": 0,
+          "gc_redeemed": 0,
+          "bill": [
+            {
+              "label": "Item total",
+              "paise": 259800
+            },
+            {
+              "label": "GST & Taxes (18%)",
+              "paise": 46764
+            },
+            {
+              "label": "Delivery fee",
+              "paise": 0,
+              "original_paise": 4900
+            }
+          ],
+          "savings": [
+            {
+              "label": "Discount on MRP",
+              "paise": 80000
+            },
+            {
+              "label": "Free Delivery unlocked",
+              "paise": 4900
+            }
+          ],
+          "items": [
+            {
+              "id": "ci-9659a10d07",
+              "listing_id": "listing-cocoa-500g",
+              "sku_id": "sku-cocoa-500g",
+              "sku_code": "HT-CPP-500G",
+              "product_id": "prod-cocoa-protein-500g",
+              "product_name": "Cocoa Plant Protein Powder",
+              "variant_name": "500g Pack (15 Servings)",
+              "primary_media_url": "http://192.168.1.16:8765/qa-media/cocoa-plant-protein-500g.jpg",
+              "quantity": 2,
+              "available_stock": 24,
+              "selling_price_paise": 129900,
+              "mrp_paise": 169900,
+              "redeemable_gc": 100,
+              "redeemed_gc": 0,
+              "gc_applied_paise": 0,
+              "gc_reason": null,
+              "purchase_reward": {
+                "reward_type": "GOLD",
+                "estimated_coins": 50,
+                "summary_label": "Earn 50 Gold Coins"
+              }
+            }
+          ],
+          "delivery_address_snapshot": {
+            "id": "addr-default-cust-demo-2",
+            "full_name": "HealthTribe QA Member",
+            "mobile": "9876543210",
+            "house": "42, Greenview Enclave",
+            "street": "80 Feet Road, 4th Block",
+            "landmark": "Near Sony Signal",
+            "pin_code": "560034",
+            "locality": "Koramangala",
+            "city": "Bengaluru",
+            "state": "Karnataka",
+            "type": "HOME",
+            "is_default": true,
+            "formatted_display": "42, Greenview Enclave, 80 Feet Road, 4th Block, Near Sony Signal, Koramangala, Bengaluru, Karnataka, 560034"
+          },
+          "estimated_rewards": {
+            "gold_coins": 50,
+            "silver_coins": 0
+          },
+          "quote_hash": "a2bbcb80a71ae1f6",
+          "created_at": "2026-12-16T17:08:03Z",
+          "payment_order": {
+            "order_id": "order_QA_3cd19e917b",
+            "amount": 306564,
+            "currency": "INR",
+            "key_id": "rzp_test_healthtribe_qa",
+            "name": "HealthTribe Store (QA)",
+            "description": "Cocoa Plant Protein & Wellness Order"
+          }
+        },
+        "chk_d103d6495212": {
+          "id": "chk_d103d6495212",
+          "status": "CONFIRMED",
+          "payment_status": "CAPTURED",
+          "payment_provider": "RAZORPAY",
+          "payment_order_id": "order_QA_84d75c5c1c",
+          "payment_failure_reason": null,
+          "order_id": "ord_cfa40c7880",
+          "remaining_seconds": 900,
+          "payable_paise": 169566,
+          "subtotal_paise": 143700,
+          "mrp_savings_paise": 36000,
+          "gross_savings_paise": 36000,
+          "coupon_discount_paise": 0,
+          "coin_discount_paise": 0,
+          "gc_redeemed": 0,
+          "bill": [
+            {
+              "label": "Item total",
+              "paise": 143700
+            },
+            {
+              "label": "GST & Taxes (18%)",
+              "paise": 25866
+            },
+            {
+              "label": "Delivery fee",
+              "paise": 0,
+              "original_paise": 4900
+            }
+          ],
+          "savings": [
+            {
+              "label": "Discount on MRP",
+              "paise": 36000
+            },
+            {
+              "label": "Free Delivery unlocked",
+              "paise": 4900
+            }
+          ],
+          "items": [
+            {
+              "id": "ci-02074c732d",
+              "listing_id": "DEMO_FORME_BCAA_CL_300G",
+              "sku_id": "DEMO_FORME_BCAA_CL_300G",
+              "sku_code": "DEMO_FORME_BCAA_CL_300G",
+              "product_id": "DEMO_FORME_BCAA",
+              "product_name": "FORME Nutrition BCAA \u2013 Citrus Lime",
+              "variant_name": "Citrus Lime \u00b7 300 g (30 Servings)",
+              "primary_media_url": "http://192.168.1.16:8765/qa-media/forme_bcaa_product.webp",
+              "quantity": 1,
+              "available_stock": 100,
+              "selling_price_paise": 119900,
+              "mrp_paise": 149900,
+              "redeemable_gc": 50,
+              "redeemed_gc": 0,
+              "gc_applied_paise": 0,
+              "gc_reason": null,
+              "purchase_reward": {
+                "reward_type": "GOLD",
+                "estimated_coins": 20,
+                "summary_label": "Earn 20 Gold Coins"
+              }
+            },
+            {
+              "id": "ci-979e8573a7",
+              "listing_id": "DEMO_FORME_PB_DCC",
+              "sku_id": "DEMO_FORME_PB_DCC",
+              "sku_code": "DEMO_FORME_PB_DCC",
+              "product_id": "DEMO_FORME_PROTEIN_BAR",
+              "product_name": "FORME Nutrition Protein Bar \u2013 Dark Chocolate Crunch",
+              "variant_name": "Dark Chocolate Crunch \u00b7 Single bar",
+              "primary_media_url": "http://192.168.1.16:8765/qa-media/forme_protein_bar_product.webp",
+              "quantity": 2,
+              "available_stock": 200,
+              "selling_price_paise": 11900,
+              "mrp_paise": 14900,
+              "redeemable_gc": 20,
+              "redeemed_gc": 0,
+              "gc_applied_paise": 0,
+              "gc_reason": null,
+              "purchase_reward": {
+                "reward_type": "GOLD",
+                "estimated_coins": 10,
+                "summary_label": "Earn 10 Gold Coins"
+              }
+            }
+          ],
+          "delivery_address_snapshot": {
+            "id": "addr-default-cust-demo-2",
+            "full_name": "HealthTribe QA Member",
+            "mobile": "9876543210",
+            "house": "42, Greenview Enclave",
+            "street": "80 Feet Road, 4th Block",
+            "landmark": "Near Sony Signal",
+            "pin_code": "560034",
+            "locality": "Koramangala",
+            "city": "Bengaluru",
+            "state": "Karnataka",
+            "type": "HOME",
+            "is_default": true,
+            "formatted_display": "42, Greenview Enclave, 80 Feet Road, 4th Block, Near Sony Signal, Koramangala, Bengaluru, Karnataka, 560034"
+          },
+          "estimated_rewards": {
+            "gold_coins": 30,
+            "silver_coins": 0
+          },
+          "quote_hash": "c5ffb2260e6823cf",
+          "created_at": "2026-12-16T18:03:46Z",
+          "payment_order": {
+            "order_id": "order_QA_84d75c5c1c",
+            "amount": 169566,
+            "currency": "INR",
+            "key_id": "rzp_test_healthtribe_qa",
+            "name": "HealthTribe Store (QA)",
+            "description": "Cocoa Plant Protein & Wellness Order"
+          }
+        }
+      },
+      "active_checkout_id": null,
+      "orders": [
+        {
+          "id": "ord_cfa40c7880",
+          "number": "HT-QA-1002",
+          "order_number": "HT-QA-1002",
+          "status": "CONFIRMED",
+          "status_label": "Confirmed",
+          "paid_paise": 169566,
+          "payable_paise": 169566,
+          "gross_savings_paise": 36000,
+          "placed_at": "2026-12-16T18:03:46Z",
+          "updated_at": "2026-12-16T18:03:46Z",
+          "payment_provider": "RAZORPAY",
+          "payment_ref": "pay_QA_forme_1",
+          "delivery_address_display": "42, Greenview Enclave, 80 Feet Road, 4th Block, Near Sony Signal, Koramangala, Bengaluru, Karnataka, 560034",
+          "delivery_address_snapshot": {
+            "id": "addr-default-cust-demo-2",
+            "full_name": "HealthTribe QA Member",
+            "mobile": "9876543210",
+            "house": "42, Greenview Enclave",
+            "street": "80 Feet Road, 4th Block",
+            "landmark": "Near Sony Signal",
+            "pin_code": "560034",
+            "locality": "Koramangala",
+            "city": "Bengaluru",
+            "state": "Karnataka",
+            "type": "HOME",
+            "is_default": true,
+            "formatted_display": "42, Greenview Enclave, 80 Feet Road, 4th Block, Near Sony Signal, Koramangala, Bengaluru, Karnataka, 560034"
+          },
+          "payment_label": "Razorpay (QA Simulated)",
+          "items": [
+            {
+              "id": "oi-1",
+              "title": "FORME Nutrition BCAA \u2013 Citrus Lime",
+              "variant": "Citrus Lime \u00b7 300 g (30 Servings)",
+              "quantity": 1,
+              "unit_price_paise": 119900,
+              "image_url": "http://192.168.1.16:8765/qa-media/forme_bcaa_product.webp",
+              "can_request_return": false
+            },
+            {
+              "id": "oi-2",
+              "title": "FORME Nutrition Protein Bar \u2013 Dark Chocolate Crunch",
+              "variant": "Dark Chocolate Crunch \u00b7 Single bar",
+              "quantity": 2,
+              "unit_price_paise": 11900,
+              "image_url": "http://192.168.1.16:8765/qa-media/forme_protein_bar_product.webp",
+              "can_request_return": false
+            }
+          ],
+          "return_requests": [],
+          "timeline": [
+            {
+              "code": "PLACED",
+              "title": "Order Placed",
+              "state": "COMPLETED",
+              "at": "2026-12-16T18:03:46Z",
+              "subtitle": "Paid \u20b91695.66 via Razorpay Test"
+            },
+            {
+              "code": "CONFIRMED",
+              "title": "Order Confirmed",
+              "state": "CURRENT",
+              "at": "2026-12-16T18:03:46Z",
+              "subtitle": "Preparing your Cocoa Plant Protein order"
+            },
+            {
+              "code": "SHIPPED",
+              "title": "Shipped",
+              "state": "UPCOMING"
+            },
+            {
+              "code": "DELIVERED",
+              "title": "Delivered",
+              "state": "UPCOMING"
+            }
+          ],
+          "shipments": []
+        },
+        {
+          "id": "ord_690eb07ae9",
+          "number": "HT-QA-1001",
+          "order_number": "HT-QA-1001",
+          "status": "CONFIRMED",
+          "status_label": "Confirmed",
+          "paid_paise": 306564,
+          "payable_paise": 306564,
+          "gross_savings_paise": 80000,
+          "placed_at": "2026-12-16T17:08:03Z",
+          "updated_at": "2026-12-16T17:08:03Z",
+          "payment_provider": "RAZORPAY",
+          "payment_ref": "pay_QA_smoke_001",
+          "delivery_address_display": "42, Greenview Enclave, 80 Feet Road, 4th Block, Near Sony Signal, Koramangala, Bengaluru, Karnataka, 560034",
+          "delivery_address_snapshot": {
+            "id": "addr-default-cust-demo-2",
+            "full_name": "HealthTribe QA Member",
+            "mobile": "9876543210",
+            "house": "42, Greenview Enclave",
+            "street": "80 Feet Road, 4th Block",
+            "landmark": "Near Sony Signal",
+            "pin_code": "560034",
+            "locality": "Koramangala",
+            "city": "Bengaluru",
+            "state": "Karnataka",
+            "type": "HOME",
+            "is_default": true,
+            "formatted_display": "42, Greenview Enclave, 80 Feet Road, 4th Block, Near Sony Signal, Koramangala, Bengaluru, Karnataka, 560034"
+          },
+          "payment_label": "Razorpay (QA Simulated)",
+          "items": [
+            {
+              "id": "oi-1",
+              "title": "Cocoa Plant Protein Powder",
+              "variant": "500g Pack (15 Servings)",
+              "quantity": 2,
+              "unit_price_paise": 129900,
+              "image_url": "http://192.168.1.16:8765/qa-media/cocoa-plant-protein-500g.jpg",
+              "can_request_return": false
+            }
+          ],
+          "return_requests": [],
+          "timeline": [
+            {
+              "code": "PLACED",
+              "title": "Order Placed",
+              "state": "COMPLETED",
+              "at": "2026-12-16T17:08:03Z",
+              "subtitle": "Paid \u20b93065.64 via Razorpay Test"
+            },
+            {
+              "code": "CONFIRMED",
+              "title": "Order Confirmed",
+              "state": "CURRENT",
+              "at": "2026-12-16T17:08:03Z",
+              "subtitle": "Preparing your Cocoa Plant Protein order"
+            },
+            {
+              "code": "SHIPPED",
+              "title": "Shipped",
+              "state": "UPCOMING"
+            },
+            {
+              "code": "DELIVERED",
+              "title": "Delivered",
+              "state": "UPCOMING"
+            }
+          ],
+          "shipments": []
+        }
+      ]
+    },
+    "cust-demo-1": {
+      "gold_balance": 250,
+      "silver_balance": 5000,
+      "cart": [
+        {
+          "id": "ci-a6ef2a886b",
+          "product_id": "prod-cocoa-protein-500g",
+          "listing_id": "listing-cocoa-500g",
+          "sku_id": "sku-cocoa-500g",
+          "quantity": 5,
+          "use_gold_coins": true
+        },
+        {
+          "id": "ci-b8d588b44f",
+          "product_id": "prod-matcha-100",
+          "listing_id": "listing-matcha-100",
+          "sku_id": "sku-matcha-100",
+          "quantity": 1,
+          "use_gold_coins": true
+        }
+      ],
+      "coupon_code": "PROTEIN10",
+      "addresses": [
+        {
+          "id": "addr-default-cust-demo-1",
+          "full_name": "HealthTribe QA Member",
+          "mobile": "9876543210",
+          "house": "42, Greenview Enclave",
+          "street": "80 Feet Road, 4th Block",
+          "landmark": "Near Sony Signal",
+          "pin_code": "560034",
+          "locality": "Koramangala",
+          "city": "Bengaluru",
+          "state": "Karnataka",
+          "type": "HOME",
+          "is_default": true,
+          "formatted_display": "42, Greenview Enclave, 80 Feet Road, 4th Block, Near Sony Signal, Koramangala, Bengaluru, Karnataka, 560034"
+        }
+      ],
+      "selected_address_id": "addr-default-cust-demo-1",
+      "checkouts": {
+        "chk_c7a7c6dd3eb5": {
+          "id": "chk_c7a7c6dd3eb5",
+          "status": "REQUIRES_PAYMENT",
+          "payment_status": "NOT_STARTED",
+          "payment_provider": "RAZORPAY",
+          "payment_order_id": null,
+          "payment_failure_reason": null,
+          "order_id": null,
+          "remaining_seconds": 900,
+          "payable_paise": 755743,
+          "subtotal_paise": 739400,
+          "mrp_savings_paise": 230000,
+          "gross_savings_paise": 328940,
+          "coupon_discount_paise": 73940,
+          "coin_discount_paise": 25000,
+          "gc_redeemed": 250,
+          "bill": [
+            {
+              "label": "Item total",
+              "paise": 739400
+            },
+            {
+              "label": "Coupon (PROTEIN10)",
+              "paise": -73940
+            },
+            {
+              "label": "Gold Coins (250 GC)",
+              "paise": -25000
+            },
+            {
+              "label": "GST & Taxes (18%)",
+              "paise": 115283
+            },
+            {
+              "label": "Delivery fee",
+              "paise": 0,
+              "original_paise": 4900
+            }
+          ],
+          "savings": [
+            {
+              "label": "Discount on MRP",
+              "paise": 230000
+            },
+            {
+              "label": "Coupon PROTEIN10",
+              "paise": 73940
+            },
+            {
+              "label": "Gold Coins redeemed",
+              "paise": 25000
+            },
+            {
+              "label": "Free Delivery unlocked",
+              "paise": 4900
+            }
+          ],
+          "items": [
+            {
+              "id": "ci-a6ef2a886b",
+              "listing_id": "listing-cocoa-500g",
+              "sku_id": "sku-cocoa-500g",
+              "sku_code": "HT-CPP-500G",
+              "product_id": "prod-cocoa-protein-500g",
+              "product_name": "Cocoa Plant Protein Powder",
+              "variant_name": "500g Pack (15 Servings)",
+              "primary_media_url": "http://192.168.1.16:8765/qa-media/cocoa-plant-protein-500g.jpg",
+              "quantity": 5,
+              "available_stock": 24,
+              "selling_price_paise": 129900,
+              "mrp_paise": 169900,
+              "redeemable_gc": 250,
+              "redeemed_gc": 250,
+              "gc_applied_paise": 25000,
+              "gc_reason": null,
+              "purchase_reward": {
+                "reward_type": "GOLD",
+                "estimated_coins": 125,
+                "summary_label": "Earn 125 Gold Coins"
+              }
+            },
+            {
+              "id": "ci-b8d588b44f",
+              "listing_id": "listing-matcha-100",
+              "sku_id": "sku-matcha-100",
+              "sku_code": "HT-MAT-100",
+              "product_id": "prod-matcha-100",
+              "product_name": "Ceremonial Organic Matcha",
+              "variant_name": "100g Airtight Tin",
+              "primary_media_url": "http://192.168.1.16:8765/qa-media/matcha-tin.png",
+              "quantity": 1,
+              "available_stock": 18,
+              "selling_price_paise": 89900,
+              "mrp_paise": 119900,
+              "redeemable_gc": 40,
+              "redeemed_gc": 0,
+              "gc_applied_paise": 0,
+              "gc_reason": null,
+              "purchase_reward": {
+                "reward_type": "GOLD",
+                "estimated_coins": 18,
+                "summary_label": "Earn 18 Gold Coins"
+              }
+            }
+          ],
+          "delivery_address_snapshot": {
+            "id": "addr-default-cust-demo-1",
+            "full_name": "HealthTribe QA Member",
+            "mobile": "9876543210",
+            "house": "42, Greenview Enclave",
+            "street": "80 Feet Road, 4th Block",
+            "landmark": "Near Sony Signal",
+            "pin_code": "560034",
+            "locality": "Koramangala",
+            "city": "Bengaluru",
+            "state": "Karnataka",
+            "type": "HOME",
+            "is_default": true,
+            "formatted_display": "42, Greenview Enclave, 80 Feet Road, 4th Block, Near Sony Signal, Koramangala, Bengaluru, Karnataka, 560034"
+          },
+          "estimated_rewards": {
+            "gold_coins": 143,
+            "silver_coins": 0
+          },
+          "quote_hash": "37ccf328babb232e",
+          "created_at": "2026-12-17T04:15:50Z"
+        }
+      },
+      "active_checkout_id": "chk_c7a7c6dd3eb5",
+      "orders": []
+    }
+  }
+}

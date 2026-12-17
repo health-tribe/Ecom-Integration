@@ -1,0 +1,233 @@
+{
+  "total_destinations": 19,
+  "destinations": [
+    {
+      "category": "Onboarding",
+      "route_or_action": "OnboardingStage.goals",
+      "widget_class": "GoalsOnboardingPage",
+      "source_file": "lib/features/health_vitals/presentation/screens/goals_onboarding_page.dart",
+      "auth_required": true,
+      "navigation_method": "AuthSwitchGate declarative",
+      "deep_link": null,
+      "arguments": [],
+      "fallback": "BottomNavShell / Discover"
+    },
+    {
+      "category": "Onboarding",
+      "route_or_action": "OnboardingStage.tribeSelection",
+      "widget_class": "TribeSelectionScreen",
+      "source_file": "lib/features/auth/presentation/auth_switch_gate.dart",
+      "auth_required": true,
+      "navigation_method": "AuthSwitchGate declarative",
+      "deep_link": null,
+      "arguments": [],
+      "fallback": "BottomNavShell / Discover"
+    },
+    {
+      "category": "Profile",
+      "route_or_action": "Tab 4 / /user/{username}",
+      "widget_class": "ProfilePage / UserProfilePage",
+      "source_file": "lib/features/profile/presentation/screens/profile_page.dart",
+      "auth_required": true,
+      "navigation_method": "navigateToBottomNavTab(4) / MaterialPageRoute",
+      "deep_link": "https://healthtribe.app/user/{username}",
+      "arguments": [
+        "userId",
+        "userName"
+      ],
+      "fallback": "BottomNavShell / Discover"
+    },
+    {
+      "category": "Health Device",
+      "route_or_action": "Health sync from Klik/Hub",
+      "widget_class": "HealthDashboardScreen / KlikHealthPage",
+      "source_file": "lib/features/health_vitals/presentation/screens/health_dashboard_screen.dart",
+      "auth_required": true,
+      "navigation_method": "MaterialPageRoute",
+      "deep_link": null,
+      "arguments": [],
+      "fallback": "BottomNavShell / Discover"
+    },
+    {
+      "category": "Meal Tracking",
+      "route_or_action": "Tab 0 / snap_meal / voice_log / open_meal_logger",
+      "widget_class": "FullCameraScreen / NutritionPage / SearchMealsPage / VoiceLoggingSheet",
+      "source_file": "lib/features/nutrition/presentation/screens/nutritionpage.dart",
+      "auth_required": true,
+      "navigation_method": "openFullCameraScreen / NotificationActionCoordinator",
+      "deep_link": "healthtribe://camera | voice | log_meal",
+      "arguments": [],
+      "fallback": "BottomNavShell / Discover"
+    },
+    {
+      "category": "Steps",
+      "route_or_action": "step-challenge / ChallengeHubPage",
+      "widget_class": "ChallengeHubPage",
+      "source_file": "lib/features/challenges/presentation/screens/challenge_hub_page.dart",
+      "auth_required": true,
+      "navigation_method": "WidgetNavigationCoordinator / MaterialPageRoute",
+      "deep_link": "healthtribe://step-challenge?id={id}",
+      "arguments": [
+        "challengeId"
+      ],
+      "fallback": "BottomNavShell / Discover"
+    },
+    {
+      "category": "Running",
+      "route_or_action": "RunChallengePage / RunTrackingPage",
+      "widget_class": "RunChallengePage",
+      "source_file": "lib/features/challenges/presentation/screens/run_challenge_page.dart",
+      "auth_required": true,
+      "navigation_method": "NotificationActionCoordinator / MaterialPageRoute",
+      "deep_link": null,
+      "arguments": [
+        "challenge"
+      ],
+      "fallback": "BottomNavShell / Discover"
+    },
+    {
+      "category": "Challenges",
+      "route_or_action": "Tab 1 (Discover) / /challenges/{id}",
+      "widget_class": "DiscoverPage / ChallengeHubPage / OngoingChallengePage",
+      "source_file": "lib/features/challenges/presentation/screens/challenge_hub_page.dart",
+      "auth_required": true,
+      "navigation_method": "DeepLinkService / NotificationActionCoordinator",
+      "deep_link": "https://healthtribe.app/challenges/{id}",
+      "arguments": [
+        "challengeId"
+      ],
+      "fallback": "BottomNavShell / Discover"
+    },
+    {
+      "category": "Streak Recovery",
+      "route_or_action": "Unavailable (no dedicated screen)",
+      "widget_class": "N/A",
+      "source_file": "N/A",
+      "auth_required": true,
+      "navigation_method": "N/A (routes to ChallengeHubPage)",
+      "deep_link": null,
+      "arguments": [],
+      "fallback": "ChallengeHubPage"
+    },
+    {
+      "category": "Wallet",
+      "route_or_action": "WalletActivityScreen / SilverConversionScreen",
+      "widget_class": "WalletActivityScreen",
+      "source_file": "lib/features/rewards/screens/wallet_activity_screen.dart",
+      "auth_required": true,
+      "navigation_method": "WalletNavigation / MaterialPageRoute",
+      "deep_link": null,
+      "arguments": [],
+      "fallback": "BottomNavShell / Discover"
+    },
+    {
+      "category": "Rewards",
+      "route_or_action": "TribeRewardsScreen / DynamicClubProfileScreen",
+      "widget_class": "TribeRewardsScreen",
+      "source_file": "lib/features/rewards/screens/tribe_rewards_screen.dart",
+      "auth_required": true,
+      "navigation_method": "MaterialPageRoute",
+      "deep_link": null,
+      "arguments": [],
+      "fallback": "BottomNavShell / Discover"
+    },
+    {
+      "category": "Product Details",
+      "route_or_action": "openCommerceProduct",
+      "widget_class": "ProductScreen",
+      "source_file": "lib/features/commerce/presentation/screens/product_screen.dart",
+      "auth_required": true,
+      "navigation_method": "openCommerceProduct(context, id)",
+      "deep_link": null,
+      "arguments": [
+        "productId"
+      ],
+      "fallback": "BottomNavShell / Discover"
+    },
+    {
+      "category": "Cart",
+      "route_or_action": "openCommerceCart",
+      "widget_class": "HealthTribeCart",
+      "source_file": "lib/features/commerce/presentation/screens/cart_screen.dart",
+      "auth_required": true,
+      "navigation_method": "openCommerceCart(context)",
+      "deep_link": null,
+      "arguments": [],
+      "fallback": "BottomNavShell / Discover"
+    },
+    {
+      "category": "Checkout",
+      "route_or_action": "CheckoutScreen",
+      "widget_class": "CheckoutScreen",
+      "source_file": "lib/features/commerce/presentation/screens/order_screens.dart",
+      "auth_required": true,
+      "navigation_method": "Navigator.push from HealthTribeCart",
+      "deep_link": null,
+      "arguments": [],
+      "fallback": "BottomNavShell / Discover"
+    },
+    {
+      "category": "Payment Status",
+      "route_or_action": "RazorpayCheckoutPage",
+      "widget_class": "RazorpayCheckoutPage",
+      "source_file": "lib/features/commerce/presentation/widgets/razorpay_checkout_page.dart",
+      "auth_required": true,
+      "navigation_method": "Navigator.push<RazorpayCheckoutOutcome>",
+      "deep_link": null,
+      "arguments": [
+        "keyId",
+        "orderId",
+        "amountPaise"
+      ],
+      "fallback": "BottomNavShell / Discover"
+    },
+    {
+      "category": "Order Details",
+      "route_or_action": "openCommerceOrders / OrderDetailScreen",
+      "widget_class": "OrderHistoryScreen / OrderDetailScreen",
+      "source_file": "lib/features/commerce/presentation/screens/order_screens.dart",
+      "auth_required": true,
+      "navigation_method": "openCommerceOrders / MaterialPageRoute",
+      "deep_link": null,
+      "arguments": [
+        "orderId"
+      ],
+      "fallback": "BottomNavShell / Discover"
+    },
+    {
+      "category": "Customer Support",
+      "route_or_action": "ContactSupportPage / IssueReportingPage",
+      "widget_class": "ContactSupportPage",
+      "source_file": "lib/features/settings/presentation/screens/contact_support_page.dart",
+      "auth_required": true,
+      "navigation_method": "MaterialPageRoute",
+      "deep_link": null,
+      "arguments": [],
+      "fallback": "BottomNavShell / Discover"
+    },
+    {
+      "category": "Notification Preferences",
+      "route_or_action": "MealReminderSettingsPage / TaskReminder",
+      "widget_class": "MealReminderSettingsPage",
+      "source_file": "lib/features/nutrition/presentation/screens/meal_reminder_settings_page.dart",
+      "auth_required": true,
+      "navigation_method": "MaterialPageRoute",
+      "deep_link": null,
+      "arguments": [],
+      "fallback": "BottomNavShell / Discover"
+    },
+    {
+      "category": "Social Sharing",
+      "route_or_action": "/invite?ref={code}",
+      "widget_class": "FriendsSharePage",
+      "source_file": "lib/features/community/presentation/screens/mybuddy/friends_share_page.dart",
+      "auth_required": true,
+      "navigation_method": "DeepLinkService / ShareLinkService",
+      "deep_link": "https://healthtribe.app/invite?ref={code}",
+      "arguments": [
+        "referralCode"
+      ],
+      "fallback": "BottomNavShell / Discover"
+    }
+  ]
+}

@@ -35,7 +35,11 @@ String _resolveApiMediaUrl(String raw, {String? baseUrl}) {
 }
 
 abstract interface class CommerceRepository {
-  Future<List<Product>> catalog();
+  Future<List<Product>> catalog({
+    String? query,
+    String? brandId,
+    String? categoryId,
+  });
   Future<Product> product(String id);
   Future<CartQuote> cart();
   Future<CartQuote> updateCart(String quoteId, CartAction action);
@@ -248,8 +252,25 @@ class ApiCommerceRepository implements CommerceRepository {
   }
 
   @override
-  Future<List<Product>> catalog() async {
-    final data = await _call('GET', '$_base/products');
+  Future<List<Product>> catalog({
+    String? query,
+    String? brandId,
+    String? categoryId,
+  }) async {
+    final qp = <String, String>{};
+    if (query != null && query.trim().isNotEmpty) {
+      qp['q'] = query.trim();
+    }
+    if (brandId != null && brandId.trim().isNotEmpty) {
+      qp['brand_id'] = brandId.trim();
+    }
+    if (categoryId != null && categoryId.trim().isNotEmpty) {
+      qp['category_id'] = categoryId.trim();
+    }
+    final path = qp.isEmpty
+        ? '$_base/products'
+        : Uri(path: '$_base/products', queryParameters: qp).toString();
+    final data = await _call('GET', path);
     final rawItems = data['items'];
     if (rawItems is! List) return const [];
     final products = <Product>[];

@@ -319,13 +319,13 @@ def test_callback_lifecycle_privacy_idempotency_reschedule_attempts_and_isolatio
     assert c.get(f"/api/v1/support/customer/callbacks/{cb_id}", headers=c1_sw).status_code == 401
     assert c.get("/api/v1/support/admin/callbacks", headers=partner).status_code == 403
 
-    # Customer reschedules preferred window -> history preserves CREATED + RESCHEDULED
+    # Customer reschedules preferred window -> history preserves CREATED + RESCHEDULED (tomorrow 09:00-12:00 IST)
     resch = c.post(
         f"/api/v1/support/customer/callbacks/{cb_id}/reschedule",
         headers=c1,
         json={
-            "preferred_window_start": "2026-12-16T12:00:00Z",
-            "preferred_window_end": "2026-12-16T13:00:00Z",
+            "preferred_window_start": "2026-12-17T03:30:00Z",
+            "preferred_window_end": "2026-12-17T06:30:00Z",
             "customer_timezone": "Asia/Kolkata",
             "expected_row_version": 1,
             "reason": "In a meeting earlier",
@@ -334,14 +334,14 @@ def test_callback_lifecycle_privacy_idempotency_reschedule_attempts_and_isolatio
     assert resch.status_code == 200
     assert resch.json()["row_version"] == 2
 
-    # Supervisor assigns verified agent + scheduled window
+    # Supervisor assigns verified agent + scheduled window inside 09:00-18:00 IST
     assigned = c.post(
         f"/api/v1/support/admin/callbacks/{cb_id}/assign",
         headers=sup,
         json={
             "assigned_agent_id": "ag-1",
-            "scheduled_window_start": "2026-12-16T12:15:00Z",
-            "scheduled_window_end": "2026-12-16T12:45:00Z",
+            "scheduled_window_start": "2026-12-17T03:30:00Z",
+            "scheduled_window_end": "2026-12-17T06:30:00Z",
             "expected_row_version": 2,
         },
     )
@@ -363,15 +363,15 @@ def test_callback_lifecycle_privacy_idempotency_reschedule_attempts_and_isolatio
     assert att1.json()["status"] == CallbackStatus.ATTEMPTED.value
     assert att1.json()["attempt_count"] == 1
 
-    # Unsuccessful attempt #2 (CALLBACK_LATER + rescheduled window) -> status SCHEDULED, attempt_count=2
+    # Unsuccessful attempt #2 (CALLBACK_LATER + next valid IST window 12:00-15:00) -> status SCHEDULED, attempt_count=2
     att2 = c.post(
         f"/api/v1/support/admin/callbacks/{cb_id}/attempts",
         headers=ag,
         json={
             "outcome": CallbackAttemptOutcome.CALLBACK_LATER.value,
-            "notes": "Asked to call after 14:00 UTC",
-            "next_window_start": "2026-12-16T14:00:00Z",
-            "next_window_end": "2026-12-16T14:30:00Z",
+            "notes": "Asked to call tomorrow afternoon",
+            "next_window_start": "2026-12-17T06:30:00Z",
+            "next_window_end": "2026-12-17T09:30:00Z",
             "expected_row_version": 4,
         },
     )
@@ -595,11 +595,11 @@ def test_callback_concurrent_reschedule_vs_cancel_occ_and_audit(tmp_path: Path) 
             f"/api/v1/support/customer/callbacks/{cb_id}/reschedule",
             headers=c1,
             json={
-                "preferred_window_start": "2026-12-16T15:00:00Z",
-                "preferred_window_end": "2026-12-16T16:00:00Z",
+                "preferred_window_start": "2026-12-17T09:30:00Z",
+                "preferred_window_end": "2026-12-17T12:30:00Z",
                 "customer_timezone": "Asia/Kolkata",
                 "expected_row_version": 1,
-                "reason": "Evening slot",
+                "reason": "Evening IST slot 3-6 PM",
             },
         ).status_code
 
@@ -686,3 +686,341 @@ def test_callback_unsuccessful_attempts_max_limit_and_disabled_channel_safety(tm
         json={"chat_session_id": s_chat["id"], "reason": "Suspected spoilage", "is_safety_urgent": True},
     )
     assert safe.status_code == 200 and safe.json()["ticket_id"] is not None
+
+
+def test_authoritative_ist_callback_hours_slots_holidays_capacity_and_legacy_reschedule(tmp_path: Path) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+
+    env = _setup_callback_app(tmp_path)
+    c: TestClient = env["client"]
+    clock = env["clock"]
+    c1 = {"x-actor-id": "cust-1"}
+    c2 = {"x-actor-id": "cust-2"}
+    ops = {"x-actor-id": "ops-1"}
+    sup = {"x-actor-id": "sup-1"}
+    ag = {"x-actor-id": "ag-1"}
+
+    # 1. Verify default Asia/Kolkata 09:00-18:00 Mon-Fri policy, NO assumed Sat/Sun, and 3 concrete slots
+    ch = c.get("/api/v1/support/customer/human-channels", headers=c1).json()
+    cb_ch = ch["channels"]["CALLBACK_REQUEST"]
+    assert cb_ch["operating_timezone"] == "Asia/Kolkata"
+    assert cb_ch["opening_time"] == "09:00"
+    assert cb_ch["closing_time"] == "18:00"
+    assert cb_ch["working_days"] == ["mon", "tue", "wed", "thu", "fri"]
+    assert cb_ch["operating_hours"]["sat"] == []
+    assert cb_ch["operating_hours"]["sun"] == []
+    assert [w["slot_code"] for w in cb_ch["callback_windows"]] == ["09_12", "12_15", "15_18"]
+    assert all(s["slot_code"] in {"09_12", "12_15", "15_18"} for s in cb_ch["eligible_slots"])
+    assert all(o["is_scheduling_slot"] is False and o["advisory_only"] is True for o in cb_ch["any_available_options"])
+    # Saturday 2026-12-19 & Sunday 2026-12-20 must NOT appear in eligible_slots
+    assert all(s["date_local"] not in {"2026-12-19", "2026-12-20"} for s in cb_ch["eligible_slots"])
+
+    # 2. Boundary tests in IST: 17:59:59 IST inside, 18:00:00 IST outside, 08:59:59 IST outside
+    clock.now = datetime(2026, 12, 16, 12, 29, 59, tzinfo=timezone.utc)  # 17:59:59 IST
+    assert c.get("/api/v1/support/customer/human-channels", headers=c1).json()["channels"]["CALLBACK_REQUEST"]["within_operating_hours"] is True
+    clock.now = datetime(2026, 12, 16, 12, 30, 0, tzinfo=timezone.utc)  # 18:00:00 IST
+    assert c.get("/api/v1/support/customer/human-channels", headers=c1).json()["channels"]["CALLBACK_REQUEST"]["within_operating_hours"] is False
+    clock.now = datetime(2026, 12, 17, 3, 29, 59, tzinfo=timezone.utc)  # 08:59:59 IST Thu
+    assert c.get("/api/v1/support/customer/human-channels", headers=c1).json()["channels"]["CALLBACK_REQUEST"]["within_operating_hours"] is False
+
+    # 3. Admin adds holiday (2026-12-17) & tight capacity=2; verify Any Available rejected as scheduling slot
+    bad_cfg = c.put(
+        "/api/v1/support/admin/human-channels/CALLBACK_REQUEST",
+        headers=ops,
+        json={
+            "enabled": True,
+            "operating_timezone": "Asia/Kolkata",
+            "operating_hours": cb_ch["operating_hours"],
+            "holidays": ["2026-12-17"],
+            "callback_windows": [
+                {"slot_code": "ANY_AVAILABLE", "label": "Any", "start_local": "09:00", "end_local": "18:00", "capacity": 5}
+            ],
+            "expected_row_version": 1,
+        },
+    )
+    assert bad_cfg.status_code == 422
+
+    cfg_upd = c.put(
+        "/api/v1/support/admin/human-channels/CALLBACK_REQUEST",
+        headers=ops,
+        json={
+            "enabled": True,
+            "operating_timezone": "Asia/Kolkata",
+            "operating_hours": cb_ch["operating_hours"],
+            "holidays": ["2026-12-17"],
+            "callback_windows": [
+                {"slot_code": "09_12", "label": "9 AM–12 PM", "start_local": "09:00", "end_local": "12:00", "capacity": 2},
+                {"slot_code": "12_15", "label": "12 PM–3 PM", "start_local": "12:00", "end_local": "15:00", "capacity": 2},
+                {"slot_code": "15_18", "label": "3 PM–6 PM", "start_local": "15:00", "end_local": "18:00", "capacity": 2},
+            ],
+            "expected_row_version": 1,
+        },
+    )
+    assert cfg_upd.status_code == 200
+
+    # After closing hours on Wed 2026-12-16 19:00 IST with Thu 2026-12-17 a holiday, next_working_day_iso is Fri 2026-12-18!
+    clock.now = datetime(2026, 12, 16, 13, 30, 0, tzinfo=timezone.utc)  # 19:00 IST Wed
+    ch_ooh = c.get("/api/v1/support/customer/human-channels", headers=c1).json()["channels"]["CALLBACK_REQUEST"]
+    assert ch_ooh["within_operating_hours"] is False
+    assert ch_ooh["next_working_day_iso"] == "2026-12-18"
+    assert all(s["date_local"] != "2026-12-17" for s in ch_ooh["eligible_slots"])
+
+    # Invalid, holiday, weekend, out-of-hours (18:00-20:00 IST), and expired selections all fail with 422
+    for bad_slot, bad_st, bad_en in (
+        ("2026-12-17:09_12", None, None),
+        ("2026-12-19:09_12", None, None),
+        ("nonexistent:09_12", None, None),
+        (None, "2026-12-18T12:30:00Z", "2026-12-18T14:30:00Z"),  # 18:00-20:00 IST
+        (None, "2026-12-16T03:30:00Z", "2026-12-16T06:30:00Z"),  # expired morning
+    ):
+        payload: Dict[str, Any] = {
+            "contact_ref": "cref_cust1_primary",
+            "explicit_consent_confirmed": True,
+            "idempotency_key": f"bad-{bad_slot or bad_st}",
+        }
+        if bad_slot is not None:
+            payload["preferred_slot_id"] = bad_slot
+        else:
+            payload["preferred_window_start"] = bad_st
+            payload["preferred_window_end"] = bad_en
+        assert c.post("/api/v1/support/customer/callbacks", headers=c1, json=payload).status_code == 422
+
+    # Customer CAN submit out-of-hours for eligible future working slot 2026-12-18:09_12, AND Any Available preference
+    any_ok = c.post(
+        "/api/v1/support/customer/callbacks",
+        headers=c1,
+        json={
+            "contact_ref": "cref_cust1_primary",
+            "explicit_consent_confirmed": True,
+            "preferred_slot_id": "2026-12-18:ANY_AVAILABLE",
+            "idempotency_key": "cb-any-fri",
+        },
+    )
+    assert any_ok.status_code == 201 and any_ok.json()["callback"]["preferred_slot_code"] == "ANY_AVAILABLE"
+    any_cb_id = any_ok.json()["callback"]["id"]
+
+    # Admin CANNOT schedule into ANY_AVAILABLE (rejected 422), CAN schedule into concrete slot 2026-12-18:12_15
+    assert (
+        c.post(
+            f"/api/v1/support/admin/callbacks/{any_cb_id}/assign",
+            headers=sup,
+            json={"assigned_agent_id": "ag-1", "scheduled_slot_id": "2026-12-18:ANY_AVAILABLE", "expected_row_version": 1},
+        ).status_code
+        == 422
+    )
+    # Normal call execution blocked outside operating hours (19:00 IST Wed), succeeds during operating hours (Fri 10:00 IST)
+    assert (
+        c.post(
+            f"/api/v1/support/admin/callbacks/{any_cb_id}/attempts",
+            headers=ag,
+            json={"outcome": "NO_ANSWER", "expected_row_version": 1},
+        ).status_code
+        == 422
+    )
+
+    # 4. Concurrent capacity enforcement (capacity=2 for 2026-12-18:09_12)
+    def _book_slot(idx: int) -> int:
+        hdr = c1 if idx % 2 == 0 else c2
+        cref = "cref_cust1_primary" if idx % 2 == 0 else "cref_cust2_primary"
+        return c.post(
+            "/api/v1/support/customer/callbacks",
+            headers=hdr,
+            json={
+                "contact_ref": cref,
+                "explicit_consent_confirmed": True,
+                "preferred_slot_id": "2026-12-18:09_12",
+                "idempotency_key": f"cap-conc-{idx}",
+            },
+        ).status_code
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        cap_codes = sorted([pool.submit(_book_slot, i).result() for i in range(4)])
+    assert cap_codes == [201, 201, 409, 409]
+
+    ch_after = c.get("/api/v1/support/customer/human-channels", headers=c1).json()["channels"]["CALLBACK_REQUEST"]
+    s09 = [s for s in ch_after["eligible_slots"] if s["slot_id"] == "2026-12-18:09_12"][0]
+    assert s09["booked_count"] == 2 and s09["remaining_capacity"] == 0 and s09["available"] is False
+
+    # 5. Legacy pending callback outside 09:00-18:00 (e.g. booked 16:00-20:00 IST under prior policy): preserved & flagged for controlled reschedule
+    with env["core"]._connect() as conn:
+        conn.execute(
+            """
+            INSERT INTO callback_requests (
+                id, callback_number, customer_id, session_epoch, contact_ref, contact_masked,
+                status, domain_category, priority, is_safety_urgent,
+                preferred_window_start, preferred_window_end, customer_timezone,
+                issue_summary, explicit_consent_confirmed, attempt_count, idempotency_key,
+                payload_hash, row_version, created_at, updated_at
+            ) VALUES (
+                'cb_legacy_1', 'CB-LEGACY-1', 'cust-1', 'ep-1', 'cref_cust1_primary', '******3210',
+                'REQUESTED', 'GENERAL', 'P2', 0,
+                '2026-12-18T10:30:00+00:00', '2026-12-18T14:30:00+00:00', 'Asia/Kolkata',
+                'Booked under old 20:00 policy', 1, 0, 'legacy-k-1',
+                'hash-legacy', 1, '2026-12-16T08:00:00+00:00', '2026-12-16T08:00:00+00:00'
+            )
+            """
+        )
+        conn.commit()
+    leg_list = c.get("/api/v1/support/admin/callbacks?legacy_only=true", headers=sup).json()["items"]
+    assert any(item["id"] == "cb_legacy_1" and item["legacy_out_of_hours"] is True and item["reschedule_recommended"] is True for item in leg_list)
+    # Controlled reschedule moves legacy callback to valid slot without rewriting history
+    leg_resch = c.post(
+        "/api/v1/support/customer/callbacks/cb_legacy_1/reschedule",
+        headers=c1,
+        json={"preferred_slot_id": "2026-12-18:15_18", "expected_row_version": 1, "reason": "Updated to 3-6 PM IST"},
+    )
+    assert leg_resch.status_code == 200 and leg_resch.json()["legacy_out_of_hours"] is False
+
+
+def test_callback_capacity_above_200_records_reschedule_and_legacy_timestamps(tmp_path: Path) -> None:
+    env = _setup_callback_app(tmp_path)
+    env["clock"].now = datetime(2026, 12, 18, 4, 0, tzinfo=timezone.utc)  # 09:30 IST Friday
+    c: TestClient = env["client"]
+    c1 = {"x-actor-id": "cust-1"}
+    sup = {"x-actor-id": "sup-1"}
+    ops = {"x-actor-id": "ops-1"}
+
+    # Ensure 2026-12-21:09_12 capacity is explicitly 10 via admin channel update before verifying 215 rows
+    cfg_now = c.get("/api/v1/support/admin/human-channels", headers=ops).json()["items"][0]
+    wins10 = [{**w, "capacity": 10} for w in cfg_now["callback_windows"]]
+    assert (
+        c.put(
+            "/api/v1/support/admin/human-channels/CALLBACK_REQUEST",
+            headers=ops,
+            json={
+                "enabled": cfg_now["enabled"],
+                "operating_timezone": cfg_now["operating_timezone"],
+                "operating_hours": cfg_now["operating_hours"],
+                "holidays": cfg_now["holidays"],
+                "callback_windows": wins10,
+                "sla_target_seconds": cfg_now["sla_target_seconds"],
+                "max_attempts": cfg_now["max_attempts"],
+                "expected_row_version": cfg_now["row_version"],
+            },
+        ).status_code
+        == 200
+    )
+
+    # Seed 215 active callback records (>200) directly in SQLite:
+    # first 205 in older dates, and 10 active rows in '2026-12-21:09_12' (default capacity=10)
+    with env["core"]._connect() as conn:
+        for idx in range(215):
+            cb_id = f"cb-bulk-{idx}"
+            slot_id = "2026-12-21:09_12" if idx >= 205 else "2026-12-18:15_18"
+            slot_code = "09_12" if idx >= 205 else "15_18"
+            ws = "2026-12-21T03:30:00+00:00" if idx >= 205 else "2026-12-18T09:30:00+00:00"
+            we = "2026-12-21T06:30:00+00:00" if idx >= 205 else "2026-12-18T12:30:00+00:00"
+            conn.execute(
+                """
+                INSERT INTO callback_requests (
+                    id, callback_number, customer_id, session_epoch, contact_ref, contact_masked,
+                    status, domain_category, priority, is_safety_urgent,
+                    preferred_window_start, preferred_window_end, preferred_slot_id, preferred_slot_code,
+                    customer_timezone, issue_summary, explicit_consent_confirmed, attempt_count,
+                    idempotency_key, payload_hash, row_version, created_at, updated_at
+                ) VALUES (?, ?, 'cust-2', 'ep-2', 'cref_cust2_primary', '******4455',
+                          'REQUESTED', 'GENERAL', 'P2', 0, ?, ?, ?, ?, 'Asia/Kolkata',
+                          'Bulk seeded active callback', 1, 0, ?, ?, 1, '2026-12-18T03:00:00+00:00', '2026-12-18T03:00:00+00:00')
+                """,
+                (cb_id, f"CB-BULK-{idx}", ws, we, slot_id, slot_code, f"k-bulk-{idx}", f"h-bulk-{idx}"),
+            )
+        conn.commit()
+
+    # 1. GET /customer/human-channels accurately reflects 10/10 booked on 2026-12-21:09_12 despite >200 rows
+    ch_meta = c.get("/api/v1/support/customer/human-channels", headers=c1).json()["channels"]["CALLBACK_REQUEST"]
+    slot_mon = [s for s in ch_meta["eligible_slots"] if s["slot_id"] == "2026-12-21:09_12"][0]
+    assert slot_mon["booked_count"] == 10
+    assert slot_mon["remaining_capacity"] == 0
+    assert slot_mon["available"] is False
+
+    # Booking 2026-12-21:09_12 fails 409 Conflict
+    r_full = c.post(
+        "/api/v1/support/customer/callbacks",
+        headers=c1,
+        json={
+            "contact_ref": "cref_cust1_primary",
+            "explicit_consent_confirmed": True,
+            "preferred_slot_id": "2026-12-21:09_12",
+            "idempotency_key": "cb-over-200-full",
+        },
+    )
+    assert r_full.status_code == 409
+
+    # 2. Legacy timestamp inside full 09_12 (09:30-10:00 IST) cannot bypass capacity -> 409!
+    r_leg_full = c.post(
+        "/api/v1/support/customer/callbacks",
+        headers=c1,
+        json={
+            "contact_ref": "cref_cust1_primary",
+            "explicit_consent_confirmed": True,
+            "preferred_window_start": "2026-12-21T04:00:00+00:00",
+            "preferred_window_end": "2026-12-21T04:30:00+00:00",
+            "idempotency_key": "cb-leg-full",
+        },
+    )
+    assert r_leg_full.status_code == 409
+
+    # Cross-window timestamp (11:30-12:30 IST) and Sunday timestamp fail 422!
+    r_cross = c.post(
+        "/api/v1/support/customer/callbacks",
+        headers=c1,
+        json={
+            "contact_ref": "cref_cust1_primary",
+            "explicit_consent_confirmed": True,
+            "preferred_window_start": "2026-12-21T06:00:00+00:00",
+            "preferred_window_end": "2026-12-21T07:00:00+00:00",
+            "idempotency_key": "cb-leg-cross",
+        },
+    )
+    assert r_cross.status_code == 422
+    r_sun = c.post(
+        "/api/v1/support/customer/callbacks",
+        headers=c1,
+        json={
+            "contact_ref": "cref_cust1_primary",
+            "explicit_consent_confirmed": True,
+            "preferred_window_start": "2026-12-20T04:00:00+00:00",
+            "preferred_window_end": "2026-12-20T05:00:00+00:00",
+            "idempotency_key": "cb-leg-sun",
+        },
+    )
+    assert r_sun.status_code == 422
+
+    # Valid legacy timestamp inside 12_15 (12:30-13:00 IST) maps cleanly to 12_15 slot
+    r_leg_ok = c.post(
+        "/api/v1/support/customer/callbacks",
+        headers=c1,
+        json={
+            "contact_ref": "cref_cust1_primary",
+            "explicit_consent_confirmed": True,
+            "preferred_window_start": "2026-12-21T07:00:00+00:00",
+            "preferred_window_end": "2026-12-21T07:30:00+00:00",
+            "idempotency_key": "cb-leg-ok",
+        },
+    )
+    assert r_leg_ok.status_code == 201
+    assert r_leg_ok.json()["callback"]["preferred_slot_id"] == "2026-12-21:12_15"
+    assert r_leg_ok.json()["callback"]["preferred_slot_code"] == "12_15"
+
+    # 3. Admin reschedules one 2026-12-21:09_12 callback into 15_18 -> frees 09_12 slot capacity
+    r_move = c.post(
+        "/api/v1/support/admin/callbacks/cb-bulk-205/assign",
+        headers=sup,
+        json={"assigned_agent_id": "ag-1", "scheduled_slot_id": "2026-12-21:15_18", "expected_row_version": 1},
+    )
+    assert r_move.status_code == 200
+    ch_freed = c.get("/api/v1/support/customer/human-channels", headers=c1).json()["channels"]["CALLBACK_REQUEST"]
+    slot_mon_after = [s for s in ch_freed["eligible_slots"] if s["slot_id"] == "2026-12-21:09_12"][0]
+    assert slot_mon_after["remaining_capacity"] == 1 and slot_mon_after["available"] is True
+    r_book_freed = c.post(
+        "/api/v1/support/customer/callbacks",
+        headers=c1,
+        json={
+            "contact_ref": "cref_cust1_primary",
+            "explicit_consent_confirmed": True,
+            "preferred_slot_id": "2026-12-21:09_12",
+            "idempotency_key": "cb-freed-book",
+        },
+    )
+    assert r_book_freed.status_code == 201
+

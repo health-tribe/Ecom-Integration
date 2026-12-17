@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:healthtribe_care_intelligence/healthtribe_care_intelligence.dart';
 import '../data/care_repository.dart';
 import '../domain/models/care_models.dart';
 import 'care_controller.dart';
@@ -21,6 +23,8 @@ class CustomerCarePage extends StatefulWidget {
     this.initialCallbackId,
     this.initialDeepLinkToken,
     this.initialScreen,
+    this.intelligenceCoordinator,
+    this.onOpenMarketplace,
   });
 
   final CareRepository repository;
@@ -37,6 +41,12 @@ class CustomerCarePage extends StatefulWidget {
   final String? initialCallbackId;
   final String? initialDeepLinkToken;
   final CareScreen? initialScreen;
+  final CareIntelligenceCoordinator? intelligenceCoordinator;
+  final Future<void> Function({
+    String? query,
+    String? brand,
+    String? category,
+  })? onOpenMarketplace;
 
   @override
   State<CustomerCarePage> createState() => _CustomerCarePageState();
@@ -51,6 +61,17 @@ class _CustomerCarePageState extends State<CustomerCarePage> {
   @override
   void initState() {
     super.initState();
+    final intelCtrl = widget.intelligenceCoordinator == null
+        ? null
+        : CareIntelligenceController(
+            coordinator: widget.intelligenceCoordinator!,
+            initialScope: CareSessionScope(
+              accountId: widget.scope.accountId,
+              sessionEpoch: widget.scope.epoch,
+              screenEntityType: widget.entryContext?.entityType,
+              screenEntityId: widget.entryContext?.entityId,
+            ),
+          );
     c = CareController(
       repository: widget.repository,
       scope: widget.scope,
@@ -59,9 +80,12 @@ class _CustomerCarePageState extends State<CustomerCarePage> {
       picker: widget.pickEvidence,
       draftPersistence: widget.draftPersistence,
       context: widget.entryContext,
+      intelligenceController: intelCtrl,
+      onOpenMarketplace: widget.onOpenMarketplace,
     );
     c.addListener(_changed);
     widget.currentScope.addListener(_scopeChanged);
+    _chatInput.addListener(_chatDraftChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       await c.initialize();
@@ -85,16 +109,34 @@ class _CustomerCarePageState extends State<CustomerCarePage> {
     if (mounted) setState(() {});
   }
 
+  void _chatDraftChanged() {
+    if (c.valid && c.screen == CareScreen.chat && !c.chatMessagePending) {
+      c.intelligenceController?.onChatDraftChanged(
+        _chatInput.text,
+        screenTag: CareScreen.chat.name,
+      );
+    }
+  }
+
   void _scopeChanged() {
     if (widget.currentScope.value != widget.scope) {
       _chatInput.clear();
       _ticketInput.clear();
+      unawaited(c.intelligenceController?.onHostSessionChanged(null));
+    } else if (widget.currentScope.value != null) {
+      final next = widget.currentScope.value!;
+      unawaited(
+        c.intelligenceController?.onHostSessionChanged(
+          CareSessionScope(accountId: next.accountId, sessionEpoch: next.epoch),
+        ),
+      );
     }
     if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    _chatInput.removeListener(_chatDraftChanged);
     widget.currentScope.removeListener(_scopeChanged);
     c.removeListener(_changed);
     c.dispose();
@@ -350,6 +392,13 @@ class _CustomerCarePageState extends State<CustomerCarePage> {
           _option('Account, app & other issues', () {
             c.openCategories();
           }),
+          _option(
+            'Find a product',
+            () {
+              c.openProductDiscovery();
+            },
+            sub: 'Search available products, brands, or prices in Shop',
+          ),
           _option('Help articles', () {
             c.openKnowledge();
           }),
@@ -480,6 +529,33 @@ class _CustomerCarePageState extends State<CustomerCarePage> {
               ),
           for (final e in c.evidence)
             _card(e.name, 'Staged evidence · ${e.scanStatus}'),
+          if (c.intelligenceController != null)
+            CareIntelligenceAssistantCard(
+              controller: c.intelligenceController!,
+              onSafetyEscalationTap: () {
+                final draft = _chatInput.text.trim();
+                if (draft.isNotEmpty) {
+                  c.draftChatQuery = draft;
+                  if (c.description.trim().isEmpty) {
+                    c.description = draft;
+                  }
+                }
+                c.openSafety();
+              },
+              onSelectIntentCta: (intent) {
+                c.activateSuggestedIntent(
+                  intent,
+                  currentDraftText: _chatInput.text,
+                );
+              },
+              blockedHandlers: {
+                for (final a in s.actions)
+                  if (!a.enabled) a.id,
+              },
+              blockedIntentIds: {
+                if (!c.capabilities.callbackEnabled) 'REQUEST_CALLBACK',
+              },
+            ),
           if (c.chatMessagePending)
             _option('Retry previous message', () {
               c.retryChat();
@@ -492,7 +568,7 @@ class _CustomerCarePageState extends State<CustomerCarePage> {
               c.escalateChatToTicket();
             }),
           _option('Something else', () {
-            c.openCategories();
+            c.openCategories(preservedDraft: _chatInput.text);
           }),
           _option('Talk to Human', () {
             c.openHuman();
@@ -538,28 +614,86 @@ class _CustomerCarePageState extends State<CustomerCarePage> {
         ];
 
       case CareScreen.categories:
+        final parentId = c.selectedParentCategoryId;
+        final visibleCategories = parentId == null
+            ? c.categories
+                  .where((cat) => cat.parentId == null)
+                  .toList(growable: false)
+            : c.categories
+                  .where((cat) => cat.parentId == parentId)
+                  .toList(growable: false);
+        final categoriesToShow = visibleCategories.isNotEmpty
+            ? visibleCategories
+            : c.categories;
         return [
           if (c.selectedContext != null) _contextCard(c.selectedContext!),
-          _note('Choose the issue that best describes your concern.'),
+          if (c.draftChatQuery != null && c.draftChatQuery!.isNotEmpty)
+            _card(
+              'Your message',
+              c.draftChatQuery!,
+              tag: 'PRESERVED QUERY',
+            ),
+          _note(
+            parentId == null
+                ? 'Choose the issue that best describes your concern.'
+                : 'Select the specific sub-topic for your issue:',
+          ),
+          if (parentId != null)
+            _option('All support categories', () {
+              c.clearParentCategory();
+            }),
           if (c.categories.isEmpty)
             ..._missing(
               c.busy
                   ? 'Loading categories…'
                   : 'Support categories are unavailable.',
               () {
-                c.openCategories();
+                c.openCategories(preservedDraft: c.draftChatQuery);
               },
             ),
-          for (final cat in c.categories)
+          for (final cat in categoriesToShow)
             _option(
               cat.label,
               () {
-                c.chooseCategory(cat);
+                if (parentId == null) {
+                  c.selectParentCategory(cat);
+                } else {
+                  c.chooseCategory(cat);
+                }
               },
               sub: cat.evidenceRequired && !cat.safety
                   ? 'Evidence attachment required'
                   : cat.description,
             ),
+          _heading('None of these / Still need help?'),
+          _option(
+            'Find a product in Shop',
+            () {
+              final q = (c.draftChatQuery?.trim().isNotEmpty ?? false)
+                  ? c.draftChatQuery
+                  : (_chatInput.text.trim().isNotEmpty
+                        ? _chatInput.text.trim()
+                        : null);
+              c.openProductDiscovery(query: q);
+            },
+            sub: 'Browse products without creating a support request',
+          ),
+          _option(
+            c.chat != null
+                ? 'Continue in free-text chat'
+                : 'Start free-text support chat',
+            () {
+              if ((c.draftChatQuery?.isNotEmpty ?? false) &&
+                  _chatInput.text.trim().isEmpty) {
+                _chatInput.text = c.draftChatQuery!;
+              }
+              c.returnToChatFromFallback();
+            },
+          ),
+          if (c.capabilities.callbackEnabled)
+            _option('Request a callback', () {
+              c.openHuman(preservedDraft: c.draftChatQuery);
+            }),
         ];
 
       case CareScreen.details:
@@ -644,6 +778,15 @@ class _CustomerCarePageState extends State<CustomerCarePage> {
                 ? 'Required for ${cat?.label}'
                 : 'Attach relevant evidence only',
           ),
+          if (c.intelligenceController != null)
+            CareIntelligenceAssistantCard(
+              controller: c.intelligenceController!,
+              onSafetyEscalationTap: c.openSafety,
+              onSelectCategory: (cat) {
+                final match = c.categories.where((x) => x.code == cat.categoryCode).firstOrNull;
+                if (match != null) c.chooseCategory(match);
+              },
+            ),
           _note('Do not include passwords or payment credentials.'),
           _button('Review request', c.review),
         ];
@@ -768,6 +911,16 @@ class _CustomerCarePageState extends State<CustomerCarePage> {
             _note('No public messages are available.'),
           for (final msg in c.ticketMessages)
             _Bubble(text: msg.text, customer: msg.fromCustomer),
+          if (t.relatedCallbacks.isNotEmpty) ...[
+            _heading('Related callbacks'),
+            for (final rc in t.relatedCallbacks)
+              _card(
+                rc.callbackNumber,
+                '${rc.statusLabel} · Attempts: ${rc.attemptCount}',
+                tag: rc.status,
+                onTap: () => c.openCallback(rc.id),
+              ),
+          ],
           _option('Refresh request', () {
             c.refreshTicket();
           }),
@@ -973,6 +1126,12 @@ class _CustomerCarePageState extends State<CustomerCarePage> {
                 errorBuilder: (_, _, _) => const Text('Preview unavailable'),
               ),
             ),
+          if (c.intelligenceController != null)
+            CareIntelligenceAssistantCard(
+              controller: c.intelligenceController!,
+              onSafetyEscalationTap: c.openSafety,
+              onRetakeRequested: () => c.openEvidence(forTicket: c.activeTicket != null),
+            ),
           _note(
             'Files are verified by the backend. Upload success does not mean the file has passed security scanning.',
           ),
@@ -983,26 +1142,42 @@ class _CustomerCarePageState extends State<CustomerCarePage> {
         ];
 
       case CareScreen.human:
-        final cbDetail = c.capabilities.callbackEnabled
+        final nextDay = c.capabilities.nextWorkingDayIso;
+        final hrsLabel =
+            '${c.capabilities.callbackOpeningTime}–${c.capabilities.callbackClosingTime} ${c.capabilities.callbackOperatingTimezone}';
+        final cbDetail = c.capabilitiesLoadFailed
+            ? 'Unable to verify callback slot availability right now. Tap retry or continue with free-text support.'
+            : c.capabilities.callbackEnabled
             ? (c.capabilities.callbackWithinOperatingHours
-                  ? 'Leave your preferred callback window (${c.capabilities.callbackOperatingTimezone}). Preferred times are advisory.'
-                  : 'Currently outside callback hours (${c.capabilities.callbackOperatingTimezone}); requests remain queued for follow-up.')
+                  ? 'Operating hours: $hrsLabel. Preferred windows are advisory and not a confirmed appointment.'
+                  : 'Currently outside operating hours ($hrsLabel)${nextDay != null ? '; requests queue for $nextDay' : ''}. Urgent P0 safety remains unblocked.')
             : 'Callback requests are currently unavailable.';
         return [
           if (c.advisory != null) _Notice(c.advisory!),
+          if (c.capabilitiesLoadFailed)
+            const _Notice(
+              'Live callback availability failed to load. Retry below or continue in chat.',
+            ),
           _note('Choose how you would like to get assistance.'),
           _card(
             'Request a callback',
             cbDetail,
-            tag: c.capabilities.callbackEnabled
-                ? 'AVAILABLE'
-                : 'CURRENTLY UNAVAILABLE',
+            tag: c.capabilitiesLoadFailed
+                ? 'UNAVAILABLE'
+                : (c.capabilities.callbackEnabled
+                      ? 'AVAILABLE'
+                      : 'CURRENTLY UNAVAILABLE'),
             filled: true,
           ),
-          _button(
-            'Request a callback',
-            c.capabilities.callbackEnabled ? c.openCallbackForm : null,
-          ),
+          if (c.capabilitiesLoadFailed)
+            _button('Retry availability', () {
+              c.openHuman();
+            })
+          else
+            _button(
+              'Request a callback',
+              c.capabilities.callbackEnabled ? c.openCallbackForm : null,
+            ),
           _card(
             'Live chat with an agent',
             'Live-agent chat is not enabled at launch. Request a callback instead.',
@@ -1020,8 +1195,19 @@ class _CustomerCarePageState extends State<CustomerCarePage> {
         ];
 
       case CareScreen.callbackForm:
+        final dates = c.capabilities.availableDates;
+        final activeDate =
+            c.selectedCallbackDate ??
+            (dates.isNotEmpty ? dates.first : c.capabilities.nextWorkingDayIso);
+        final dateSlots = activeDate != null
+            ? c.capabilities.selectableOptionsForDate(activeDate)
+            : const <CareCallbackSlot>[];
         return [
           _note('We will use your verified account contact to follow up.'),
+          if (!c.capabilities.callbackWithinOperatingHours)
+            _Notice(
+              'Outside operating hours (${c.capabilities.callbackOpeningTime}–${c.capabilities.callbackClosingTime} ${c.capabilities.callbackOperatingTimezone}). Choose an upcoming eligible date${c.capabilities.nextWorkingDayIso != null ? ' starting ${c.capabilities.nextWorkingDayIso}' : ''}.',
+            ),
           _card(
             'Contact number',
             c.contact?.maskedNumber ??
@@ -1029,22 +1215,63 @@ class _CustomerCarePageState extends State<CustomerCarePage> {
             tag: 'VERIFIED CONTACT',
             filled: true,
           ),
+          if (dates.isNotEmpty) ...[
+            _heading('Eligible working date (${c.capabilities.callbackOperatingTimezone})'),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: dates
+                  .map(
+                    (d) => ChoiceChip(
+                      label: Text(d),
+                      selected: activeDate == d,
+                      onSelected: c.busy || c.callbackPending
+                          ? null
+                          : (_) => setState(() => c.selectCallbackDate(d)),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ],
           _heading('Preferred callback window (${c.callbackTimezone})'),
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            children: CallbackPreference.values
-                .map(
-                  (p) => ChoiceChip(
-                    label: Text(p.label),
-                    selected: c.callbackPreference == p,
-                    onSelected: c.busy || c.callbackPending
-                        ? null
-                        : (_) => setState(() => c.callbackPreference = p),
-                  ),
-                )
-                .toList(),
-          ),
+          if (dateSlots.isNotEmpty)
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: dateSlots
+                  .map(
+                    (slot) => ChoiceChip(
+                      label: Text(
+                        slot.available
+                            ? slot.label
+                            : '${slot.label} (${slot.unavailableReason == 'CAPACITY_FULL' ? 'Full' : 'Unavailable'})',
+                      ),
+                      selected: c.selectedCallbackSlot?.slotId == slot.slotId,
+                      onSelected: (c.busy || c.callbackPending || !slot.available)
+                          ? null
+                          : (_) => setState(() => c.selectCallbackSlot(slot)),
+                    ),
+                  )
+                  .toList(),
+            )
+          else
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: CallbackPreference.values
+                  .map(
+                    (p) => ChoiceChip(
+                      label: Text(p.label),
+                      selected: c.callbackPreference == p,
+                      onSelected: c.busy || c.callbackPending
+                          ? null
+                          : (_) => setState(() => c.callbackPreference = p),
+                    ),
+                  )
+                  .toList(),
+            ),
+          if (c.capabilities.callbackHolidays.isNotEmpty)
+            _note('Holidays excluded: ${c.capabilities.callbackHolidays.join(', ')}'),
           if (c.callbackContext != null) _contextCard(c.callbackContext!),
           if (c.callbackTicketId != null)
             _card('Existing request', c.callbackTicketId!),
@@ -1067,7 +1294,7 @@ class _CustomerCarePageState extends State<CustomerCarePage> {
                 ? null
                 : (v) => setState(() => c.callbackConsent = v ?? false),
           ),
-          _note('Your preferred time window is not a confirmed appointment.'),
+          _note('Your preferred time window is advisory and is not a confirmed appointment.'),
           if (c.callbackPending)
             const _Notice('Retry uses the same callback request identity.'),
           _button(
@@ -1115,23 +1342,27 @@ class _CustomerCarePageState extends State<CustomerCarePage> {
             cb.confirmedAppointment != null
                 ? 'Confirmed appointment: ${cb.confirmedAppointment}'
                 : cb.assignedAgentId != null
-                ? 'Assigned to support agent · Preferred window remains advisory.'
+                ? 'Assigned to support team · Preferred window remains advisory.'
                 : 'No confirmed callback appointment yet.',
             tag: cb.status,
             filled: true,
           ),
+          if (cb.legacyOutOfHours && cb.canModify)
+            const _Notice(
+              'This callback was booked under previous operating hours. Please reschedule into an active 9 AM–6 PM IST window.',
+            ),
           _card(
             'Contact & preference',
-            '${cb.maskedContact} · ${cb.preference.label} (${cb.timezone})\nAttempts recorded: ${cb.attemptCount}${cb.lastAttemptOutcome != null ? ' (Last: ${cb.lastAttemptOutcome})' : ''}',
+            '${cb.maskedContact} · ${cb.preference.label} (${cb.timezone})\nAttempts recorded: ${cb.attemptCount}${cb.lastAttemptOutcome != null ? ' (Last: ${CareCallbackHistoryEntry.safeOutcomeLabel(cb.lastAttemptOutcome)})' : ''}',
           ),
           if (cb.nextUpdate != null)
             _card('Target follow-up SLA', cb.nextUpdate!),
-          if (cb.history.isNotEmpty) ...[
+          if (cb.history.any((h) => h.isCustomerVisible)) ...[
             _heading('Attempt & status history'),
-            for (final h in cb.history)
+            for (final h in cb.history.where((h) => h.isCustomerVisible))
               _card(
-                h.eventType,
-                '${h.occurredAt}${h.attemptOutcome != null ? ' · ${h.attemptOutcome}' : ''}${h.notesSanitized != null ? '\n${h.notesSanitized}' : ''}',
+                h.customerDisplayTitle,
+                '${h.occurredAt}${h.attemptOutcome != null ? ' · ${CareCallbackHistoryEntry.safeOutcomeLabel(h.attemptOutcome)}' : ''}',
                 tag: h.toStatus,
               ),
           ],
@@ -1265,6 +1496,58 @@ class _CustomerCarePageState extends State<CustomerCarePage> {
   }
 
   Future<void> _rescheduleCallbackDialog(CareCallback cb) async {
+    final liveSlots = [
+      ...c.capabilities.eligibleSlots.where((s) => s.available),
+      if (c.capabilities.anyAvailableSupported)
+        ...c.capabilities.anyAvailableOptions.where((s) => s.available),
+    ];
+    if (liveSlots.isNotEmpty) {
+      var pickedSlot =
+          liveSlots
+              .where((s) => s.slotId == cb.preferredSlotId)
+              .firstOrNull ??
+          liveSlots.first;
+      final confirmedSlot = await showDialog<CareCallbackSlot>(
+        context: context,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setLocal) => AlertDialog(
+            title: const Text('Reschedule callback window'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final slot in liveSlots.take(12))
+                    RadioListTile<String>(
+                      value: slot.slotId,
+                      groupValue: pickedSlot.slotId,
+                      title: Text('${slot.dateLocal} · ${slot.label}'),
+                      onChanged: (_) => setLocal(() => pickedSlot = slot),
+                    ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, pickedSlot),
+                child: const Text('Save window'),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (mounted && confirmedSlot != null) {
+        await c.rescheduleActiveCallback(
+          confirmedSlot.asPreference,
+          slot: confirmedSlot,
+        );
+      }
+      return;
+    }
+
     var picked = cb.preference;
     final confirmed = await showDialog<CallbackPreference>(
       context: context,

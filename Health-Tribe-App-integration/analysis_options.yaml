@@ -19,6 +19,8 @@ analyzer:
     - macos/**
     - linux/**
     - packages/healthtribe_engagement/example/**
+    - packages/healthtribe_care_intelligence/example/**
+    - packages/healthtribe_care_intelligence/integration/**
   errors:
     deprecated_member_use: ignore
     unused_element: ignore

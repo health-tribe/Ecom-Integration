@@ -773,6 +773,20 @@ export function TicketsWorkspaceScreen({
                         </div>
                       </div>
                     )}
+                    {detail.related_callbacks && detail.related_callbacks.length > 0 && (
+                      <div style={{ marginTop: 10 }}>
+                        <strong style={{ fontSize: 12 }}>Related Callbacks ({detail.related_callbacks.length})</strong>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+                          {detail.related_callbacks.map((rc) => (
+                            <span key={rc.id} className={`ht-sa-badge ${rc.is_overdue ? 'critical' : rc.is_safety_urgent ? 'warn' : 'info'}`}>
+                              {rc.callback_number} · {rc.status} · {rc.attempt_count} try{rc.attempt_count === 1 ? '' : 's'}
+                              {rc.last_attempt_outcome ? ` (${rc.last_attempt_outcome})` : ''}
+                              {rc.assigned_agent_id ? ` · ${rc.assigned_agent_id}` : ''}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <div className="ht-sa-card">

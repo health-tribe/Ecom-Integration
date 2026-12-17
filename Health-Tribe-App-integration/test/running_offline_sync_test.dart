@@ -583,15 +583,30 @@ void main() {
           connectivity: connectivity,
         );
 
+        Future<void> waitUntil(
+          bool Function() cond, {
+          Duration timeout = const Duration(seconds: 2),
+        }) async {
+          final deadline = DateTime.now().add(timeout);
+          while (!cond()) {
+            if (DateTime.now().isAfter(deadline)) {
+              break;
+            }
+            await Future<void>.delayed(const Duration(milliseconds: 5));
+          }
+        }
+
         // User A starts sync (in-flight on idA).
         coordinator.setAuthState(isAuthenticated: true, accountId: 'user-a');
-        await Future<void>.delayed(const Duration(milliseconds: 20));
+        await waitUntil(() => transport.completeCalls >= 1);
         expect(transport.completeCalls, 1);
 
         // Switch to User B while A is still in flight.
         coordinator.setAuthState(isAuthenticated: false);
         coordinator.setAuthState(isAuthenticated: true, accountId: 'user-b');
-        await Future<void>.delayed(const Duration(milliseconds: 30));
+        await waitUntil(
+          () => coordinator.status.phase == RunningSyncPhase.synced,
+        );
 
         // User B must NOT wait for User A and must sync idB immediately!
         expect(coordinator.status.phase, RunningSyncPhase.synced);
@@ -618,12 +633,14 @@ void main() {
         transport.perSessionHoldComplete = {idA: holdA2};
         coordinator.setAuthState(isAuthenticated: false);
         coordinator.setAuthState(isAuthenticated: true, accountId: 'user-a');
-        await Future<void>.delayed(const Duration(milliseconds: 20));
+        await waitUntil(() => transport.completeCalls >= 3);
 
         coordinator.setAuthState(isAuthenticated: false);
         transport.perSessionHoldComplete = {};
         coordinator.setAuthState(isAuthenticated: true, accountId: 'user-a');
-        await Future<void>.delayed(const Duration(milliseconds: 30));
+        await waitUntil(
+          () => coordinator.status.phase == RunningSyncPhase.synced,
+        );
         expect(
           (await storeA.sessionHeader(idA))?['state'],
           RunState.synced.name,

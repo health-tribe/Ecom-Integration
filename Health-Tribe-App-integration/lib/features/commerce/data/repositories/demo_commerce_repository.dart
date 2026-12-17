@@ -156,9 +156,20 @@ class DemoCommerceRepository implements CommerceRepository {
   }
 
   @override
-  Future<List<Product>> catalog() async {
+  Future<List<Product>> catalog({
+    String? query,
+    String? brandId,
+    String? categoryId,
+  }) async {
+    final qp = <String, String>{};
+    if (query != null && query.trim().isNotEmpty) qp['q'] = query.trim();
+    if (brandId != null && brandId.trim().isNotEmpty) qp['brand_id'] = brandId.trim();
+    if (categoryId != null && categoryId.trim().isNotEmpty) qp['category_id'] = categoryId.trim();
     try {
-      final response = await DioClient.instance.dio.get<dynamic>('/api/commerce/products');
+      final response = await DioClient.instance.dio.get<dynamic>(
+        '/api/commerce/products',
+        queryParameters: qp.isEmpty ? null : qp,
+      );
       final data = response.data;
       if (data is Map && data['items'] is List) {
         final live = <Product>[];
@@ -195,7 +206,17 @@ class DemoCommerceRepository implements CommerceRepository {
     } catch (e) {
       debugPrint('[DemoCommerceRepository] Live catalog fallback: $e');
     }
-    return [sipper];
+    final q = (query ?? '').trim().toLowerCase();
+    final fallback = [sipper];
+    if (q.isEmpty) return fallback;
+    return fallback
+        .where(
+          (item) =>
+              '${item.title} ${item.brand} ${item.listings.map((l) => l.variant).join(' ')}'
+                  .toLowerCase()
+                  .contains(q),
+        )
+        .toList(growable: false);
   }
 
   @override

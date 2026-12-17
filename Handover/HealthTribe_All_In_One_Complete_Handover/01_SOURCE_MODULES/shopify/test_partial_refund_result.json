@@ -1,0 +1,20 @@
+{
+  "id": "gid://shopify/Refund/1124460625954",
+  "totalRefundedSet": {
+    "shopMoney": {
+      "amount": "944.0",
+      "currencyCode": "INR"
+    }
+  },
+  "transactions": {
+    "nodes": [
+      {
+        "id": "gid://shopify/OrderTransaction/21120284426274",
+        "kind": "REFUND",
+        "status": "SUCCESS",
+        "gateway": "Health Tribe Test",
+        "test": true
+      }
+    ]
+  }
+}

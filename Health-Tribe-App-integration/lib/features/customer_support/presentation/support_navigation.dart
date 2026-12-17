@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../commerce/presentation/commerce_routes.dart';
 import '../data/care_repository.dart';
 import '../data/host_care_adapters.dart';
 import '../domain/models/care_models.dart';
@@ -220,6 +221,7 @@ class CustomerSupportNavigator {
     final repo = container.read(customerCareRepositoryProvider);
     final contact = container.read(customerCareVerifiedContactProvider);
     final persistence = container.read(customerCareDraftPersistenceProvider);
+    final intelCoord = container.read(careIntelligenceCoordinatorProvider);
 
     if (scope == null || repo == null) {
       sub.close();
@@ -229,7 +231,7 @@ class CustomerSupportNavigator {
 
     await nav.push<void>(
       MaterialPageRoute(
-        builder: (_) => CustomerCarePage(
+        builder: (careCtx) => CustomerCarePage(
           key: ValueKey(scope),
           repository: repo,
           scope: scope,
@@ -242,6 +244,16 @@ class CustomerSupportNavigator {
           initialTicketId: ticketId,
           initialCallbackId: callbackId,
           initialDeepLinkToken: deepLinkToken,
+          intelligenceCoordinator: intelCoord,
+          onOpenMarketplace: ({query, brand, category}) async {
+            openCommerceShop(
+              careCtx,
+              initialQuery: query,
+              initialBrand: brand,
+              initialCategory: category,
+              onReturnToSupport: () => Navigator.of(careCtx).pop(),
+            );
+          },
         ),
       ),
     );
@@ -274,7 +286,7 @@ class CustomerSupportNavigator {
     }
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (_) => CustomerCarePage(
+        builder: (careCtx) => CustomerCarePage(
           key: ValueKey(scope),
           repository: repo,
           scope: scope,
@@ -287,6 +299,15 @@ class CustomerSupportNavigator {
           initialTicketId: ticketId,
           initialCallbackId: callbackId,
           initialDeepLinkToken: deepLinkToken,
+          onOpenMarketplace: ({query, brand, category}) async {
+            openCommerceShop(
+              careCtx,
+              initialQuery: query,
+              initialBrand: brand,
+              initialCategory: category,
+              onReturnToSupport: () => Navigator.of(careCtx).pop(),
+            );
+          },
         ),
       ),
     );

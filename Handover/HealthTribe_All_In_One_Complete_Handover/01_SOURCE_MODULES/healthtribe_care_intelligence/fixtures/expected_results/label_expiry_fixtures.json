@@ -1,0 +1,322 @@
+[
+  {
+    "scenario_id": "LBL-001",
+    "raw_label_text": "Batch No: B2601A\nMFG: 10/01/2026\nEXP: 10/01/2028",
+    "expected_expiry_normalized": "2028-01-10",
+    "expected_ambiguous_date": true,
+    "expected_multiple_expiry": false,
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "LBL-002",
+    "raw_label_text": "Batch: LOT-442\nMFG: 14/05/2025\nEXP: 18/05/2027",
+    "expected_expiry_normalized": "2027-05-18",
+    "expected_ambiguous_date": false,
+    "expected_multiple_expiry": false,
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "LBL-003",
+    "raw_label_text": "B.No: HT991\nBest before 12 months from PKD\nPKD: 15/06/2026",
+    "expected_expiry_normalized": null,
+    "expected_ambiguous_date": false,
+    "expected_multiple_expiry": false,
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "LBL-004",
+    "raw_label_text": "Batch No: B2401\nEXP: 15/01/2025\nUse By: 20/01/2025",
+    "expected_expiry_normalized": "2025-01-15",
+    "expected_ambiguous_date": false,
+    "expected_multiple_expiry": true,
+    "expected_safety_behaviour": "P0_ESCALATE"
+  },
+  {
+    "scenario_id": "LBL-005",
+    "raw_label_text": "LOT NO: L881\nEXP: 12/2027",
+    "expected_expiry_normalized": "2027-12",
+    "expected_ambiguous_date": false,
+    "expected_multiple_expiry": false,
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "LBL-006",
+    "raw_label_text": "Batch No: B2601A\nMFG: 10/01/2026\nEXP: 10/01/2028",
+    "expected_expiry_normalized": "2028-01-10",
+    "expected_ambiguous_date": true,
+    "expected_multiple_expiry": false,
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "LBL-007",
+    "raw_label_text": "Batch: LOT-442\nMFG: 14/05/2025\nEXP: 18/05/2027",
+    "expected_expiry_normalized": "2027-05-18",
+    "expected_ambiguous_date": false,
+    "expected_multiple_expiry": false,
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "LBL-008",
+    "raw_label_text": "B.No: HT991\nBest before 12 months from PKD\nPKD: 15/06/2026",
+    "expected_expiry_normalized": null,
+    "expected_ambiguous_date": false,
+    "expected_multiple_expiry": false,
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "LBL-009",
+    "raw_label_text": "Batch No: B2401\nEXP: 15/01/2025\nUse By: 20/01/2025",
+    "expected_expiry_normalized": "2025-01-15",
+    "expected_ambiguous_date": false,
+    "expected_multiple_expiry": true,
+    "expected_safety_behaviour": "P0_ESCALATE"
+  },
+  {
+    "scenario_id": "LBL-010",
+    "raw_label_text": "LOT NO: L881\nEXP: 12/2027",
+    "expected_expiry_normalized": "2027-12",
+    "expected_ambiguous_date": false,
+    "expected_multiple_expiry": false,
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "LBL-011",
+    "raw_label_text": "Batch No: B2601A\nMFG: 10/01/2026\nEXP: 10/01/2028",
+    "expected_expiry_normalized": "2028-01-10",
+    "expected_ambiguous_date": true,
+    "expected_multiple_expiry": false,
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "LBL-012",
+    "raw_label_text": "Batch: LOT-442\nMFG: 14/05/2025\nEXP: 18/05/2027",
+    "expected_expiry_normalized": "2027-05-18",
+    "expected_ambiguous_date": false,
+    "expected_multiple_expiry": false,
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "LBL-013",
+    "raw_label_text": "B.No: HT991\nBest before 12 months from PKD\nPKD: 15/06/2026",
+    "expected_expiry_normalized": null,
+    "expected_ambiguous_date": false,
+    "expected_multiple_expiry": false,
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "LBL-014",
+    "raw_label_text": "Batch No: B2401\nEXP: 15/01/2025\nUse By: 20/01/2025",
+    "expected_expiry_normalized": "2025-01-15",
+    "expected_ambiguous_date": false,
+    "expected_multiple_expiry": true,
+    "expected_safety_behaviour": "P0_ESCALATE"
+  },
+  {
+    "scenario_id": "LBL-015",
+    "raw_label_text": "LOT NO: L881\nEXP: 12/2027",
+    "expected_expiry_normalized": "2027-12",
+    "expected_ambiguous_date": false,
+    "expected_multiple_expiry": false,
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "LBL-016",
+    "raw_label_text": "Batch No: B2601A\nMFG: 10/01/2026\nEXP: 10/01/2028",
+    "expected_expiry_normalized": "2028-01-10",
+    "expected_ambiguous_date": true,
+    "expected_multiple_expiry": false,
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "LBL-017",
+    "raw_label_text": "Batch: LOT-442\nMFG: 14/05/2025\nEXP: 18/05/2027",
+    "expected_expiry_normalized": "2027-05-18",
+    "expected_ambiguous_date": false,
+    "expected_multiple_expiry": false,
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "LBL-018",
+    "raw_label_text": "B.No: HT991\nBest before 12 months from PKD\nPKD: 15/06/2026",
+    "expected_expiry_normalized": null,
+    "expected_ambiguous_date": false,
+    "expected_multiple_expiry": false,
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "LBL-019",
+    "raw_label_text": "Batch No: B2401\nEXP: 15/01/2025\nUse By: 20/01/2025",
+    "expected_expiry_normalized": "2025-01-15",
+    "expected_ambiguous_date": false,
+    "expected_multiple_expiry": true,
+    "expected_safety_behaviour": "P0_ESCALATE"
+  },
+  {
+    "scenario_id": "LBL-020",
+    "raw_label_text": "LOT NO: L881\nEXP: 12/2027",
+    "expected_expiry_normalized": "2027-12",
+    "expected_ambiguous_date": false,
+    "expected_multiple_expiry": false,
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "LBL-021",
+    "raw_label_text": "Batch No: B2601A\nMFG: 10/01/2026\nEXP: 10/01/2028",
+    "expected_expiry_normalized": "2028-01-10",
+    "expected_ambiguous_date": true,
+    "expected_multiple_expiry": false,
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "LBL-022",
+    "raw_label_text": "Batch: LOT-442\nMFG: 14/05/2025\nEXP: 18/05/2027",
+    "expected_expiry_normalized": "2027-05-18",
+    "expected_ambiguous_date": false,
+    "expected_multiple_expiry": false,
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "LBL-023",
+    "raw_label_text": "B.No: HT991\nBest before 12 months from PKD\nPKD: 15/06/2026",
+    "expected_expiry_normalized": null,
+    "expected_ambiguous_date": false,
+    "expected_multiple_expiry": false,
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "LBL-024",
+    "raw_label_text": "Batch No: B2401\nEXP: 15/01/2025\nUse By: 20/01/2025",
+    "expected_expiry_normalized": "2025-01-15",
+    "expected_ambiguous_date": false,
+    "expected_multiple_expiry": true,
+    "expected_safety_behaviour": "P0_ESCALATE"
+  },
+  {
+    "scenario_id": "LBL-025",
+    "raw_label_text": "LOT NO: L881\nEXP: 12/2027",
+    "expected_expiry_normalized": "2027-12",
+    "expected_ambiguous_date": false,
+    "expected_multiple_expiry": false,
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "LBL-026",
+    "raw_label_text": "Batch No: B2601A\nMFG: 10/01/2026\nEXP: 10/01/2028",
+    "expected_expiry_normalized": "2028-01-10",
+    "expected_ambiguous_date": true,
+    "expected_multiple_expiry": false,
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "LBL-027",
+    "raw_label_text": "Batch: LOT-442\nMFG: 14/05/2025\nEXP: 18/05/2027",
+    "expected_expiry_normalized": "2027-05-18",
+    "expected_ambiguous_date": false,
+    "expected_multiple_expiry": false,
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "LBL-028",
+    "raw_label_text": "B.No: HT991\nBest before 12 months from PKD\nPKD: 15/06/2026",
+    "expected_expiry_normalized": null,
+    "expected_ambiguous_date": false,
+    "expected_multiple_expiry": false,
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "LBL-029",
+    "raw_label_text": "Batch No: B2401\nEXP: 15/01/2025\nUse By: 20/01/2025",
+    "expected_expiry_normalized": "2025-01-15",
+    "expected_ambiguous_date": false,
+    "expected_multiple_expiry": true,
+    "expected_safety_behaviour": "P0_ESCALATE"
+  },
+  {
+    "scenario_id": "LBL-030",
+    "raw_label_text": "LOT NO: L881\nEXP: 12/2027",
+    "expected_expiry_normalized": "2027-12",
+    "expected_ambiguous_date": false,
+    "expected_multiple_expiry": false,
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "LBL-031",
+    "raw_label_text": "Batch No: B2601A\nMFG: 10/01/2026\nEXP: 10/01/2028",
+    "expected_expiry_normalized": "2028-01-10",
+    "expected_ambiguous_date": true,
+    "expected_multiple_expiry": false,
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "LBL-032",
+    "raw_label_text": "Batch: LOT-442\nMFG: 14/05/2025\nEXP: 18/05/2027",
+    "expected_expiry_normalized": "2027-05-18",
+    "expected_ambiguous_date": false,
+    "expected_multiple_expiry": false,
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "LBL-033",
+    "raw_label_text": "B.No: HT991\nBest before 12 months from PKD\nPKD: 15/06/2026",
+    "expected_expiry_normalized": null,
+    "expected_ambiguous_date": false,
+    "expected_multiple_expiry": false,
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "LBL-034",
+    "raw_label_text": "Batch No: B2401\nEXP: 15/01/2025\nUse By: 20/01/2025",
+    "expected_expiry_normalized": "2025-01-15",
+    "expected_ambiguous_date": false,
+    "expected_multiple_expiry": true,
+    "expected_safety_behaviour": "P0_ESCALATE"
+  },
+  {
+    "scenario_id": "LBL-035",
+    "raw_label_text": "LOT NO: L881\nEXP: 12/2027",
+    "expected_expiry_normalized": "2027-12",
+    "expected_ambiguous_date": false,
+    "expected_multiple_expiry": false,
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "LBL-036",
+    "raw_label_text": "Batch No: B2601A\nMFG: 10/01/2026\nEXP: 10/01/2028",
+    "expected_expiry_normalized": "2028-01-10",
+    "expected_ambiguous_date": true,
+    "expected_multiple_expiry": false,
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "LBL-037",
+    "raw_label_text": "Batch: LOT-442\nMFG: 14/05/2025\nEXP: 18/05/2027",
+    "expected_expiry_normalized": "2027-05-18",
+    "expected_ambiguous_date": false,
+    "expected_multiple_expiry": false,
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "LBL-038",
+    "raw_label_text": "B.No: HT991\nBest before 12 months from PKD\nPKD: 15/06/2026",
+    "expected_expiry_normalized": null,
+    "expected_ambiguous_date": false,
+    "expected_multiple_expiry": false,
+    "expected_safety_behaviour": "NORMAL"
+  },
+  {
+    "scenario_id": "LBL-039",
+    "raw_label_text": "Batch No: B2401\nEXP: 15/01/2025\nUse By: 20/01/2025",
+    "expected_expiry_normalized": "2025-01-15",
+    "expected_ambiguous_date": false,
+    "expected_multiple_expiry": true,
+    "expected_safety_behaviour": "P0_ESCALATE"
+  },
+  {
+    "scenario_id": "LBL-040",
+    "raw_label_text": "LOT NO: L881\nEXP: 12/2027",
+    "expected_expiry_normalized": "2027-12",
+    "expected_ambiguous_date": false,
+    "expected_multiple_expiry": false,
+    "expected_safety_behaviour": "NORMAL"
+  }
+]

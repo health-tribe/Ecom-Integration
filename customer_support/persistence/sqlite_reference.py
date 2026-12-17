@@ -1068,6 +1068,8 @@ class SQLiteReferenceTicketRepository:
         audit_entry: AuditLogEntry,
         outbox_payload: Dict[str, Any],
         classification: Optional[Dict[str, Any]] = None,
+        severity: Optional[Severity] = None,
+        safety_critical: Optional[bool] = None,
     ) -> Ticket:
         conn = self._connect()
         try:
@@ -1088,7 +1090,10 @@ class SQLiteReferenceTicketRepository:
                 """
                 UPDATE tickets
                 SET category_id = ?, subcategory_id = ?, domain_category = ?,
-                    priority = ?, row_version = row_version + 1, updated_at = ?
+                    priority = ?,
+                    severity = COALESCE(?, severity),
+                    row_version = row_version + 1,
+                    updated_at = ?
                 WHERE id = ? AND row_version = ?
                 """,
                 (
@@ -1096,6 +1101,7 @@ class SQLiteReferenceTicketRepository:
                     subcategory_id,
                     domain_category,
                     priority.value,
+                    severity.value if severity is not None else None,
                     now,
                     ticket_id,
                     expected_row_version,

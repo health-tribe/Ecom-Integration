@@ -8,19 +8,24 @@ import '../models/safety_models.dart';
 /// Key invariants:
 /// - Escalates **product safety concerns** without offering medical diagnoses or
 ///   treatment recommendations.
+/// - Uses **clause-aware and symptom-specific negation scoping**: negating an
+///   earlier clause (e.g. `"Earlier I had no allergic reaction, but now my baby
+///   got hives and vomiting"`) NEVER suppresses a genuine subsequent adverse
+///   event, contamination, or tampering signal.
 /// - Handles singular/plural symptom tokens, caregiver/pediatric phrasing,
 ///   post-consumption adverse reactions (immediate or delayed), contamination,
 ///   tampered packaging, and English / Hindi / Hinglish spelling variants.
-/// - Category-scoped negations (e.g. `"not expired"` or `"seal not broken"`)
-///   suppress ONLY that specific sub-check and never suppress co-occurring
-///   adverse symptoms, contamination, or tampering indicators.
 /// - Never depends on ML Kit confidence, OCR blur, or evidence availability.
 class SafetyEscalationDetector {
   const SafetyEscalationDetector();
 
+  static final RegExp _clauseSplitRegex = RegExp(
+    r'(?:[.,;!?।\n]+|\b(?:but|however|yet|though|although|except|now|later|afterwards|lekin|par|magar)\b)',
+    caseSensitive: false,
+  );
+
   // ---------------- Category 1: Adverse Reactions & Symptoms ----------------
   static const List<String> _adverseSymptomTokens = [
-    // Singular & plural dermal / allergic symptoms
     'rash',
     'rashes',
     'hive',
@@ -37,7 +42,6 @@ class SafetyEscalationDetector {
     'allergy',
     'allergies',
     'allergic',
-    // Singular & plural GI / systemic symptoms
     'vomit',
     'vomits',
     'vomited',
@@ -54,7 +58,6 @@ class SafetyEscalationDetector {
     'ulti',
     'ultiyan',
     'dast',
-    // Swelling / airway / cardiac / neuro urgency
     'swelling',
     'swollen',
     'soojan',
@@ -67,13 +70,11 @@ class SafetyEscalationDetector {
     'fainting',
     'unconscious',
     'chakkar',
-    // Severity & acute clinical escalation cues
     'poisoning',
     'hospitalized',
     'hospitalised',
     'beemar',
     'bimar',
-    // Devanagari single/inflected words
     'उल्टी',
     'उल्टियां',
     'दाने',
@@ -137,8 +138,6 @@ class SafetyEscalationDetector {
     'सांस लेने',
   ];
 
-  // Contextual co-occurrence: caregiver / pediatric subject or post-consumption
-  // trigger + non-specific distress/illness cues that alone might be casual.
   static const List<String> _pediatricOrCaregiverTokens = [
     'baby',
     'babies',
@@ -210,16 +209,6 @@ class SafetyEscalationDetector {
     'रिएक्शन',
   ];
 
-  static const List<String> _adverseNegationGuards = [
-    'no adverse reaction',
-    'no allergic reaction',
-    'no side effect',
-    'no side effects',
-    'not sick',
-    'no symptoms',
-    'koi reaction nahi',
-  ];
-
   // ---------------- Category 2: Contamination & Spoilage ----------------
   static const List<String> _contaminationTokens = [
     'contaminated',
@@ -277,14 +266,6 @@ class SafetyEscalationDetector {
     'अजीब बदबू',
   ];
 
-  static const List<String> _contaminationNegationGuards = [
-    'not contaminated',
-    'not spoiled',
-    'not rotten',
-    'kharab nahi hai',
-    'kharab nahi',
-  ];
-
   // ---------------- Category 3: Tampered Packaging ----------------
   static const List<String> _tamperTokens = [
     'tampered',
@@ -316,14 +297,6 @@ class SafetyEscalationDetector {
     'टेप कटा',
   ];
 
-  static const List<String> _tamperNegationGuards = [
-    'seal is intact',
-    'seal intact',
-    'seal not broken',
-    'not tampered',
-    'seal sahi hai',
-  ];
-
   // ---------------- Category 4: Expired / Unsafe Product ----------------
   static const List<String> _expirySafetyPhrases = [
     'expired product',
@@ -353,158 +326,56 @@ class SafetyEscalationDetector {
     'expire nahi',
   ];
 
+  static const List<String> _contaminationNegationGuards = [
+    'not contaminated',
+    'not spoiled',
+    'not rotten',
+    'no fungus',
+    'no mold',
+    'no mould',
+    'kharab nahi hai',
+    'kharab nahi',
+  ];
+
+  static const List<String> _tamperNegationGuards = [
+    'seal is intact',
+    'seal intact',
+    'seal not broken',
+    'not tampered',
+    'seal sahi hai',
+  ];
+
   SafetyEscalationHint evaluate({
     String? customerText,
     String? ocrText,
     bool hasExpiredDateCandidate = false,
   }) {
     final matched = <String>[];
-    final combinedRaw = [
-      if (customerText != null && customerText.trim().isNotEmpty) customerText,
-      if (ocrText != null && ocrText.trim().isNotEmpty) ocrText,
-    ].join(' ');
+    final segments = <_SafetyInputSegment>[
+      if (customerText != null && customerText.trim().isNotEmpty)
+        ..._splitClauses(customerText),
+      if (ocrText != null && ocrText.trim().isNotEmpty)
+        ..._splitClauses(ocrText),
+    ];
 
-    final customerOnlyNorm = TextNormalizer.normalizeForIntentMatching(
-      customerText ?? '',
-    );
-    final paddedCustomer = ' $customerOnlyNorm ';
-
-    if (combinedRaw.isNotEmpty) {
-      final rawLower = combinedRaw.toLowerCase();
-      final norm = TextNormalizer.normalizeForIntentMatching(combinedRaw);
-      final paddedNorm = ' $norm ';
-      final tokens = norm.split(' ').where((t) => t.isNotEmpty).toSet();
-
-      // 1. Adverse reactions (only suppressed by explicit adverse-reaction negations).
-      final adverseNegated = _matchesAny(
-        paddedNorm,
-        rawLower,
-        _adverseNegationGuards,
-      );
-      if (!adverseNegated) {
-        for (final tok in _adverseSymptomTokens) {
-          if (tokens.contains(tok) ||
-              (!_isAsciiWord(tok) && combinedRaw.contains(tok))) {
-            matched.add(tok);
-          }
-        }
-        for (final phrase in _adversePhrases) {
-          if (paddedNorm.contains(' $phrase ') || rawLower.contains(phrase)) {
-            matched.add(phrase);
-          }
-        }
-
-        final hasPediatricSubject = _pediatricOrCaregiverTokens.any(
-          (t) =>
-              tokens.contains(t) ||
-              (!_isAsciiWord(t) && combinedRaw.contains(t)),
-        );
-        final hasPostConsumption = _postConsumptionCues.any(
-          (c) => paddedNorm.contains(' $c ') || rawLower.contains(c),
-        );
-        final hasDistressCue = _contextualDistressTokens.any(
-          (t) =>
-              tokens.contains(t) ||
-              (!_isAsciiWord(t) && combinedRaw.contains(t)),
-        );
-        if ((hasPediatricSubject || hasPostConsumption) && hasDistressCue) {
-          matched.add(
-            hasPediatricSubject
-                ? 'pediatric_or_caregiver_adverse_event'
-                : 'post_consumption_adverse_event',
-          );
-        }
-        if (hasPediatricSubject && hasPostConsumption) {
-          // High sensitivity for infants/children + consumption report even with mild wording.
-          final ambiguousSymptomWords = [
-            'vomit',
-            'rash',
-            'redness',
-            'upset',
-            'uncomfortable',
-            'diarrhea',
-            'allergy',
-            'ulti',
-          ];
-          if (ambiguousSymptomWords.any(rawLower.contains)) {
-            matched.add('pediatric_post_consumption_signal');
-          }
-        }
-      }
-
-      // 2. Contamination & spoilage.
-      final contaminationNegated = _matchesAny(
-        paddedNorm,
-        rawLower,
-        _contaminationNegationGuards,
-      );
-      if (!contaminationNegated) {
-        for (final tok in _contaminationTokens) {
-          if (tokens.contains(tok) ||
-              (!_isAsciiWord(tok) && combinedRaw.contains(tok))) {
-            matched.add(tok);
-          }
-        }
-        for (final phrase in _contaminationPhrases) {
-          if (paddedNorm.contains(' $phrase ') || rawLower.contains(phrase)) {
-            matched.add(phrase);
-          }
-        }
-      }
-
-      // 3. Tampered packaging & broken seals.
-      final tamperNegated = _matchesAny(
-        paddedNorm,
-        rawLower,
-        _tamperNegationGuards,
-      );
-      if (!tamperNegated) {
-        for (final tok in _tamperTokens) {
-          if (tokens.contains(tok)) {
-            matched.add(tok);
-          }
-        }
-        for (final phrase in _tamperPhrases) {
-          if (paddedNorm.contains(' $phrase ') || rawLower.contains(phrase)) {
-            matched.add(phrase);
-          }
-        }
-        // Handle split seal + tamper/cut phrasing ("seal tape cut", "seal dubara chipkaya").
-        if (tokens.contains('seal') &&
-            (tokens.contains('cut') ||
-                tokens.contains('torn') ||
-                tokens.contains('damaged') ||
-                tokens.contains('broken') ||
-                tokens.contains('opened') ||
-                tokens.contains('chipkaya'))) {
-          matched.add('seal_tampering_detected');
-        }
-      }
-
-      // 4. Expired / unsafe product (scoped so "not expired" does NOT block #1-#3).
-      final expiryNegated = _matchesAny(
-        paddedCustomer,
-        (customerText ?? '').toLowerCase(),
-        _expiryNegationGuards,
-      );
-      if (!expiryNegated) {
-        for (final phrase in _expirySafetyPhrases) {
-          if (paddedNorm.contains(' $phrase ') ||
-              rawLower.contains(phrase) ||
-              (!_isAsciiWord(phrase) && combinedRaw.contains(phrase))) {
-            matched.add(phrase);
-          }
-        }
-      }
+    for (final seg in segments) {
+      _evaluateSingleClause(seg.raw, matched);
     }
 
     if (hasExpiredDateCandidate) {
-      final expiryNegated = _matchesAny(
-        paddedCustomer,
-        (customerText ?? '').toLowerCase(),
-        _expiryNegationGuards,
-      );
-      if (!expiryNegated) {
+      final customerClauses = customerText == null
+          ? const <_SafetyInputSegment>[]
+          : _splitClauses(customerText);
+      final explicitNoExpiry =
+          customerClauses.isNotEmpty &&
+          customerClauses.every(
+            (c) => _matchesAny(
+              ' ${TextNormalizer.normalizeForIntentMatching(c.raw)} ',
+              c.raw.toLowerCase(),
+              _expiryNegationGuards,
+            ),
+          );
+      if (!explicitNoExpiry) {
         matched.add('expired_date_detected');
       }
     }
@@ -525,6 +396,190 @@ class SafetyEscalationDetector {
     );
   }
 
+  static List<_SafetyInputSegment> _splitClauses(String text) {
+    final rawParts = text.split(_clauseSplitRegex);
+    final out = <_SafetyInputSegment>[];
+    for (final part in rawParts) {
+      final trimmed = part.trim();
+      if (trimmed.isNotEmpty) {
+        out.add(_SafetyInputSegment(trimmed));
+      }
+    }
+    return out;
+  }
+
+  static void _evaluateSingleClause(String clauseRaw, List<String> matched) {
+    final rawLower = clauseRaw.toLowerCase();
+    final norm = TextNormalizer.normalizeForIntentMatching(clauseRaw);
+    if (norm.isEmpty && clauseRaw.trim().isEmpty) return;
+    final paddedNorm = ' $norm ';
+    final tokens = norm.split(' ').where((t) => t.isNotEmpty).toSet();
+
+    // 1. Adverse reactions & symptom-specific negation within this clause only.
+    for (final tok in _adverseSymptomTokens) {
+      final present =
+          tokens.contains(tok) ||
+          (!_isAsciiWord(tok) && clauseRaw.contains(tok));
+      if (present && !_isSignalNegatedInClause(paddedNorm, rawLower, tok)) {
+        matched.add(tok);
+      }
+    }
+    for (final phrase in _adversePhrases) {
+      final present =
+          paddedNorm.contains(' $phrase ') || rawLower.contains(phrase);
+      if (present && !_isSignalNegatedInClause(paddedNorm, rawLower, phrase)) {
+        matched.add(phrase);
+      }
+    }
+
+    final hasPediatric = _pediatricOrCaregiverTokens.any(
+      (t) => tokens.contains(t) || (!_isAsciiWord(t) && clauseRaw.contains(t)),
+    );
+    final hasPostConsumption = _postConsumptionCues.any(
+      (c) => paddedNorm.contains(' $c ') || rawLower.contains(c),
+    );
+    final hasDistress = _contextualDistressTokens.any(
+      (t) =>
+          (tokens.contains(t) || (!_isAsciiWord(t) && clauseRaw.contains(t))) &&
+          !_isSignalNegatedInClause(paddedNorm, rawLower, t),
+    );
+    if ((hasPediatric || hasPostConsumption) && hasDistress) {
+      matched.add(
+        hasPediatric
+            ? 'pediatric_or_caregiver_adverse_event'
+            : 'post_consumption_adverse_event',
+      );
+    }
+
+    // 2. Contamination & spoilage scoped per-signal within this clause.
+    for (final tok in _contaminationTokens) {
+      if ((tokens.contains(tok) ||
+              (!_isAsciiWord(tok) && clauseRaw.contains(tok))) &&
+          !_isSignalNegatedInClause(paddedNorm, rawLower, tok)) {
+        matched.add(tok);
+      }
+    }
+    for (final phrase in _contaminationPhrases) {
+      if ((paddedNorm.contains(' $phrase ') || rawLower.contains(phrase)) &&
+          !_isSignalNegatedInClause(paddedNorm, rawLower, phrase)) {
+        matched.add(phrase);
+      }
+    }
+
+    // 3. Tampered packaging scoped per-signal within this clause.
+    for (final tok in _tamperTokens) {
+      if (tokens.contains(tok) &&
+          !_isSignalNegatedInClause(paddedNorm, rawLower, tok)) {
+        matched.add(tok);
+      }
+    }
+    for (final phrase in _tamperPhrases) {
+      if ((paddedNorm.contains(' $phrase ') || rawLower.contains(phrase)) &&
+          !_isSignalNegatedInClause(paddedNorm, rawLower, phrase)) {
+        matched.add(phrase);
+      }
+    }
+    final sealStateNegated = _matchesAny(
+      paddedNorm,
+      rawLower,
+      _tamperNegationGuards,
+    );
+    if (!sealStateNegated &&
+        tokens.contains('seal') &&
+        (tokens.contains('cut') ||
+            tokens.contains('torn') ||
+            tokens.contains('damaged') ||
+            tokens.contains('broken') ||
+            tokens.contains('opened') ||
+            tokens.contains('chipkaya'))) {
+      matched.add('seal_tampering_detected');
+    }
+
+    // 4. Expired / unsafe product scoped per-signal within this clause.
+    final expiryOnlyNegated = _matchesAny(
+      paddedNorm,
+      rawLower,
+      _expiryNegationGuards,
+    );
+    for (final phrase in _expirySafetyPhrases) {
+      final isExpiryTerm =
+          phrase.contains('expir') || phrase.contains('एक्सपायर');
+      if (isExpiryTerm && expiryOnlyNegated) continue;
+      if ((paddedNorm.contains(' $phrase ') ||
+              rawLower.contains(phrase) ||
+              (!_isAsciiWord(phrase) && clauseRaw.contains(phrase))) &&
+          !_isSignalNegatedInClause(paddedNorm, rawLower, phrase)) {
+        matched.add(phrase);
+      }
+    }
+  }
+
+  /// Checks signal-specific negation in the immediate local window preceding or
+  /// immediately following [signal] within the same clause (e.g. `"no mold"`,
+  /// `"no allergic reaction"`, `"kharab nahi"`, `"not vomiting"`), without ever
+  /// suppressing a different genuine signal such as `"chemical smell"` or
+  /// `"vomiting"` in the same or later clause.
+  static bool _isSignalNegatedInClause(
+    String paddedNorm,
+    String rawLower,
+    String signal,
+  ) {
+    final escaped = RegExp.escape(signal);
+    final negPattern = RegExp(
+      '(?:no|not|without|nahi|koi\\s+nahi|never|zero|none)\\s+(?:any\\s+|severe\\s+|major\\s+)?$escaped',
+      caseSensitive: false,
+    );
+    if (negPattern.hasMatch(paddedNorm) || negPattern.hasMatch(rawLower)) {
+      return true;
+    }
+    final hiSuffixPattern = RegExp(
+      '$escaped\\s+(?:nahi|nhi|nai)',
+      caseSensitive: false,
+    );
+    if (hiSuffixPattern.hasMatch(paddedNorm) ||
+        hiSuffixPattern.hasMatch(rawLower)) {
+      return true;
+    }
+    if (signal == 'seal' &&
+        _matchesAny(paddedNorm, rawLower, _tamperNegationGuards)) {
+      return true;
+    }
+    if ((signal == 'kharab' || signal == 'खराब') &&
+        _matchesAny(paddedNorm, rawLower, _contaminationNegationGuards)) {
+      return true;
+    }
+    if ((signal == 'mold' || signal == 'mould' || signal == 'fungus') &&
+        (paddedNorm.contains(' no $signal ') ||
+            rawLower.contains('no $signal'))) {
+      return true;
+    }
+    if (signal == 'allergic' &&
+        (paddedNorm.contains(' no allergic reaction ') ||
+            rawLower.contains('no allergic reaction'))) {
+      return true;
+    }
+    if ((signal == 'chemical smell' ||
+            signal == 'foul smell' ||
+            signal == 'weird smell') &&
+        (paddedNorm.contains(' no $signal ') ||
+            rawLower.contains('no $signal'))) {
+      return true;
+    }
+    if ((signal == 'side effect' || signal == 'side effects') &&
+        (paddedNorm.contains(' no side effect') ||
+            rawLower.contains('no side effect'))) {
+      return true;
+    }
+    if ((signal == 'allergy' || signal == 'reaction') &&
+        (paddedNorm.contains(' no allergy ') ||
+            paddedNorm.contains(' no reaction ') ||
+            paddedNorm.contains(' no adverse reaction ') ||
+            paddedNorm.contains(' no allergic reaction '))) {
+      return true;
+    }
+    return false;
+  }
+
   static bool _matchesAny(
     String paddedNorm,
     String rawLower,
@@ -533,4 +588,9 @@ class SafetyEscalationDetector {
 
   static bool _isAsciiWord(String s) =>
       s.codeUnits.every((c) => (c >= 97 && c <= 122) || c == 32);
+}
+
+class _SafetyInputSegment {
+  const _SafetyInputSegment(this.raw);
+  final String raw;
 }

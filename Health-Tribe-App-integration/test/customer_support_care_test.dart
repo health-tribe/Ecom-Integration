@@ -414,6 +414,302 @@ void main() {
       current.dispose();
     },
   );
+
+  testWidgets(
+    'Backend-driven callback slots (9 AM-12 PM, 12 PM-3 PM, 3 PM-6 PM), full capacity, out-of-hours, and availability failure',
+    (tester) async {
+      final t = _SlotAwareTransport();
+      final repo = ApiCareRepository(transport: t);
+      const scope = CareScope('cust-1', 1);
+      final current = ValueNotifier<CareScope?>(scope);
+
+      await tester.binding.setSurfaceSize(const Size(393, 852));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      // 1. Out-of-hours + holiday excluded -> displays 9 AM-12 PM, 12 PM-3 PM, 3 PM-6 PM (Full), Any available window
+      await tester.pumpWidget(
+        MaterialApp(
+          home: CustomerCarePage(
+            repository: repo,
+            scope: scope,
+            currentScope: current,
+            verifiedContact: const CareContact(
+              reference: 'cref-cust-1',
+              maskedNumber: '•••• 4821',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Talk to Human'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('2026-12-18'), findsWidgets);
+
+      await tester.tap(find.byKey(const ValueKey('Request a callback')));
+      await tester.pumpAndSettle();
+      expect(find.text('9 AM–12 PM'), findsOneWidget);
+      expect(find.text('12 PM–3 PM'), findsOneWidget);
+      expect(find.text('3 PM–6 PM (Full)'), findsOneWidget);
+      expect(find.textContaining('Any available window'), findsOneWidget);
+      expect(find.textContaining('Holidays excluded: 2026-12-17'), findsOneWidget);
+
+      await tester.tap(find.text('12 PM–3 PM'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.text('I agree to be contacted about this request.'),
+      );
+      await tester.tap(find.text('I agree to be contacted about this request.'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('Submit callback request')),
+      );
+      await tester.tap(find.byKey(const ValueKey('Submit callback request')));
+      await tester.pumpAndSettle();
+      expect(t.lastPostBody?['preferred_slot_id'], equals('2026-12-18:12_15'));
+
+      // 2. Backend availability failure shows explicit retry state without fabricating slots
+      t.failChannels = true;
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Talk to Human'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Live callback availability failed to load'), findsOneWidget);
+      expect(find.byKey(const ValueKey('Retry availability')), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      current.dispose();
+    },
+  );
+
+  testWidgets(
+    'Customer callback tracking hides internal agent notes/PII events while showing safe milestones & linked ticket',
+    (tester) async {
+      final scope = const CareScope('cust-1', 1);
+      final current = ValueNotifier<CareScope?>(scope);
+      final repo = ApiCareRepository(
+        transport: _PrivacyCallbackTransport(),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: CustomerCarePage(
+            repository: repo,
+            scope: scope,
+            currentScope: current,
+            verifiedContact: const CareContact(
+              reference: 'cref_1',
+              maskedNumber: '•••• 4821',
+            ),
+            initialCallbackId: 'cb-priv-1',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Callback requested'), findsOneWidget);
+      expect(find.text('Call attempt #1'), findsOneWidget);
+      expect(find.textContaining('No answer'), findsNWidgets(2));
+      // Internal notes, staff agent IDs, ASSIGNED & CONTACT_REVEALED must NEVER leak to customer
+      expect(find.textContaining('secret-internal-note'), findsNothing);
+      expect(find.textContaining('ag-secret-99'), findsNothing);
+      expect(find.textContaining('CONTACT_REVEALED'), findsNothing);
+      expect(find.text('View linked support request'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('View linked support request'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('View linked support request'));
+      await tester.pumpAndSettle();
+      expect(find.text('Related callbacks'), findsOneWidget);
+      expect(find.text('CB-PRIV-1'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      current.dispose();
+    },
+  );
+}
+
+class _PrivacyCallbackTransport extends _FakeTransport {
+  @override
+  Future<Object?> get(String path, {Json? query}) async {
+    if (path.endsWith('/customer/callbacks/cb-priv-1')) {
+      return {
+        'id': 'cb-priv-1',
+        'callback_number': 'CB-PRIV-1',
+        'status': 'ATTEMPTED',
+        'contact_masked': '•••• 4821',
+        'customer_timezone': 'Asia/Kolkata',
+        'ticket_id': 't-priv-1',
+        'assigned_agent_id': 'ag-secret-99',
+        'attempt_count': 1,
+        'last_attempt_outcome': 'NO_ANSWER',
+        'row_version': 2,
+        'history': [
+          {
+            'id': 'ev-1',
+            'event_type': 'CREATED',
+            'to_status': 'REQUESTED',
+            'occurred_at': '2026-12-16T09:00:00Z',
+            'notes_sanitized': 'secret-internal-note',
+          },
+          {
+            'id': 'ev-2',
+            'event_type': 'ASSIGNED',
+            'to_status': 'ASSIGNED',
+            'occurred_at': '2026-12-16T09:05:00Z',
+            'notes_sanitized': 'assigned_agent_id=ag-secret-99',
+          },
+          {
+            'id': 'ev-3',
+            'event_type': 'CONTACT_REVEALED',
+            'to_status': 'ASSIGNED',
+            'occurred_at': '2026-12-16T09:06:00Z',
+            'notes_sanitized': 'reason=manual dial',
+          },
+          {
+            'id': 'ev-4',
+            'event_type': 'ATTEMPT_RECORDED',
+            'to_status': 'ATTEMPTED',
+            'attempt_number': 1,
+            'attempt_outcome': 'NO_ANSWER',
+            'occurred_at': '2026-12-16T09:10:00Z',
+            'notes_sanitized': 'secret-internal-note',
+          },
+        ],
+      };
+    }
+    if (path.endsWith('/customer/tickets/t-priv-1')) {
+      return {
+        'id': 't-priv-1',
+        'ticket_number': 'HT-PRIV-1',
+        'domain_category': 'GENERAL',
+        'subject': 'Linked enquiry ticket',
+        'status_label': 'In progress',
+        'status': 'IN_PROGRESS',
+        'priority': 'P2',
+        'policy_version_id': 'pol-1',
+        'row_version': 1,
+        'created_at': '2026-12-16T09:00:00Z',
+        'updated_at': '2026-12-16T09:10:00Z',
+        'entity_links': [],
+        'related_callbacks': [
+          {
+            'id': 'cb-priv-1',
+            'callback_number': 'CB-PRIV-1',
+            'status': 'ATTEMPTED',
+            'attempt_count': 1,
+            'last_attempt_outcome': 'NO_ANSWER',
+          },
+        ],
+      };
+    }
+    if (path.endsWith('/customer/tickets/t-priv-1/messages')) {
+      return <Object>[];
+    }
+    return super.get(path, query: query);
+  }
+}
+
+class _SlotAwareTransport extends _FakeTransport {
+  bool failChannels = false;
+
+  @override
+  Future<Object?> get(String path, {Json? query}) async {
+    if (path.endsWith('/bootstrap')) {
+      return <String, Object?>{
+        'quick_actions': <Object>[],
+        'recent_orders': <Object>[],
+        'active_tickets': <Object>[],
+        'active_callbacks': <Object>[],
+      };
+    }
+    if (path.endsWith('/human-channels')) {
+      if (failChannels) {
+        throw const CareException('Channel availability unavailable', httpStatus: 503);
+      }
+      return {
+        'customer_id': 'cust-1',
+        'is_safety_urgent': false,
+        'safety_intake_unblocked': true,
+        'channels': {
+          'CALLBACK_REQUEST': {
+            'channel_type': 'CALLBACK_REQUEST',
+            'enabled': true,
+            'within_operating_hours': false,
+            'operating_timezone': 'Asia/Kolkata',
+            'opening_time': '09:00',
+            'closing_time': '18:00',
+            'working_days': ['mon', 'tue', 'wed', 'thu', 'fri'],
+            'holidays': ['2026-12-17'],
+            'next_working_day_iso': '2026-12-18',
+            'eligible_slots': [
+              {
+                'slot_id': '2026-12-18:09_12',
+                'slot_code': '09_12',
+                'label': '9 AM–12 PM',
+                'date_local': '2026-12-18',
+                'start_local': '09:00',
+                'end_local': '12:00',
+                'start_iso': '2026-12-18T03:30:00Z',
+                'end_iso': '2026-12-18T06:30:00Z',
+                'capacity': 5,
+                'remaining_capacity': 4,
+                'available': true,
+              },
+              {
+                'slot_id': '2026-12-18:12_15',
+                'slot_code': '12_15',
+                'label': '12 PM–3 PM',
+                'date_local': '2026-12-18',
+                'start_local': '12:00',
+                'end_local': '15:00',
+                'start_iso': '2026-12-18T06:30:00Z',
+                'end_iso': '2026-12-18T09:30:00Z',
+                'capacity': 5,
+                'remaining_capacity': 2,
+                'available': true,
+              },
+              {
+                'slot_id': '2026-12-18:15_18',
+                'slot_code': '15_18',
+                'label': '3 PM–6 PM',
+                'date_local': '2026-12-18',
+                'start_local': '15:00',
+                'end_local': '18:00',
+                'start_iso': '2026-12-18T09:30:00Z',
+                'end_iso': '2026-12-18T12:30:00Z',
+                'capacity': 2,
+                'remaining_capacity': 0,
+                'available': false,
+                'unavailable_reason': 'CAPACITY_FULL',
+              },
+            ],
+            'any_available_options': [
+              {
+                'slot_id': '2026-12-18:ANY_AVAILABLE',
+                'slot_code': 'ANY_AVAILABLE',
+                'label': 'Any available window (9 AM–6 PM IST)',
+                'date_local': '2026-12-18',
+                'start_local': '09:00',
+                'end_local': '18:00',
+                'start_iso': '2026-12-18T03:30:00Z',
+                'end_iso': '2026-12-18T12:30:00Z',
+                'available': true,
+                'advisory_only': true,
+                'is_scheduling_slot': false,
+              },
+            ],
+          },
+          'LIVE_AGENT_CHAT': {
+            'channel_type': 'LIVE_AGENT_CHAT',
+            'enabled': false,
+            'immediate_connection_available': false,
+            'fallback_channel': 'CALLBACK_REQUEST',
+          },
+        },
+      };
+    }
+    return super.get(path, query: query);
+  }
 }
 
 class _FakeTransport implements CareTransport {
@@ -427,6 +723,14 @@ class _FakeTransport implements CareTransport {
   Future<Object?> get(String path, {Json? query}) async {
     calls++;
     lastGetPath = path;
+    if (path.endsWith('/bootstrap')) {
+      return <String, Object?>{
+        'quick_actions': <Object>[],
+        'recent_orders': <Object>[],
+        'active_tickets': <Object>[],
+        'active_callbacks': <Object>[],
+      };
+    }
     if (path.endsWith('/human-channels')) {
       return {
         'customer_id': 'cust-1',
