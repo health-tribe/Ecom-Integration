@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from decimal import Decimal
 import hashlib
 import hmac
 import json
@@ -16,14 +17,30 @@ from fastapi.responses import FileResponse
 
 MEDIA_DIR = Path(__file__).resolve().parent / "media"
 COMMERCE_ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets" / "images" / "commerce"
-STATE_PATH = Path(__file__).resolve().parent / "qa_commerce_state.json"
+
+
+def _resolve_state_path() -> Path:
+    override = (os.environ.get("HT_QA_COMMERCE_STATE_PATH") or "").strip()
+    return Path(override) if override else Path(__file__).resolve().parent / "qa_commerce_state.json"
+
+
+STATE_PATH = _resolve_state_path()
 RAZORPAY_QA_KEY_ID = "rzp_test_healthtribe_qa"
 SHOPIFY_QA_WEBHOOK_SECRET = os.environ.get(
     "HT_QA_SHOPIFY_WEBHOOK_SECRET",
     "ht-qa-shopify-webhook-secret",
 )
 
-ADMIN_QA_TOKENS = {"ops-token-1", "fin-token-1", "sup-token-1", "care-token-1", "super-token-1", "partner-token-1"}
+QA_ADMIN_TOKEN_ROLES: dict[str, tuple[str, frozenset[str]]] = {
+    "ops-token-1": ("OPERATIONS_ADMIN", frozenset()),
+    "super-token-1": ("SUPER_ADMIN", frozenset()),
+    "fin-token-1": ("FINANCE_ADMIN", frozenset()),
+    "care-token-1": ("CUSTOMER_CARE", frozenset()),
+    "sup-token-1": ("SUPPORT_SUPERVISOR", frozenset()),
+    "partner-token-1": ("PARTNER_ADMIN", frozenset({"partner-1"})),
+    "partner-forme-token-1": ("PARTNER_ADMIN", frozenset({"partner-forme"})),
+}
+ADMIN_QA_TOKENS = set(QA_ADMIN_TOKEN_ROLES.keys())
 
 DEFAULT_PAYMENT_METHODS = [
     {"id": "upi", "label": "UPI", "detail": "Google Pay / PhonePe / BHIM UPI"},
@@ -110,7 +127,9 @@ def _catalog_definitions() -> list[dict[str, Any]]:
         {
             "id": "prod-cocoa-protein-500g",
             "name": "Cocoa Plant Protein Powder",
+            "brand_id": "brand-healthtribe",
             "brand_name": "HealthTribe Nutrition",
+            "partner_id": "partner-1",
             "subtitle": "500g Pack • 24g Plant Protein • Real Dutch Cocoa",
             "description": (
                 "Clean vegan protein formulated from organic yellow pea and sprouted brown rice, "
@@ -210,7 +229,9 @@ def _catalog_definitions() -> list[dict[str, Any]]:
         {
             "id": "prod-omega3-60",
             "name": "Vegan Algal Omega-3 Capsules",
+            "brand_id": "brand-healthtribe",
             "brand_name": "HealthTribe Nutrition",
+            "partner_id": "partner-1",
             "subtitle": "60 Softgels • 500mg EPA + DHA",
             "description": "Sustainably fermented microalgae DHA+EPA softgels without fishy aftertaste.",
             "media": ["/qa-media/omega3-algae.png"],
@@ -261,7 +282,9 @@ def _catalog_definitions() -> list[dict[str, Any]]:
         {
             "id": "prod-magnesium-90",
             "name": "Magnesium Glycinate Complex",
+            "brand_id": "brand-healthtribe",
             "brand_name": "HealthTribe Rest",
+            "partner_id": "partner-1",
             "subtitle": "90 Tablets • High-Absorption Chelated Sleep & Recovery",
             "description": "Gentle chelated magnesium glycinate for deep sleep quality and muscle relaxation.",
             "media": ["/qa-media/magnesium-glycinate.png"],
@@ -297,7 +320,9 @@ def _catalog_definitions() -> list[dict[str, Any]]:
         {
             "id": "prod-matcha-100",
             "name": "Ceremonial Organic Matcha",
+            "brand_id": "brand-healthtribe",
             "brand_name": "HealthTribe Botanicals",
+            "partner_id": "partner-1",
             "subtitle": "100g Tin • First-Harvest Shade-Grown Uji Matcha",
             "description": "Stone-ground ceremonial grade green tea rich in L-theanine and catechins.",
             "media": ["/qa-media/matcha-tin.png"],
@@ -385,8 +410,9 @@ def _default_user_state(user: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _load_all_state() -> dict[str, Any]:
-    if not STATE_PATH.exists():
+def _load_all_state(state_path: Optional[Path] = None) -> dict[str, Any]:
+    path = Path(state_path) if state_path else _resolve_state_path()
+    if not path.exists():
         return {
             "users": {},
             "stock_overrides": {},
@@ -394,38 +420,52 @@ def _load_all_state() -> dict[str, Any]:
             "rewarded_order_ids": [],
             "reserved_order_ids": [],
             "refunded_order_ids": [],
+            "refund_commands": {},
         }
     try:
-        data = json.loads(STATE_PATH.read_text(encoding="utf-8"))
-        data.setdefault("users", {})
-        data.setdefault("stock_overrides", {})
-        data.setdefault("processed_webhook_ids", [])
-        data.setdefault("rewarded_order_ids", [])
-        data.setdefault("reserved_order_ids", [])
-        data.setdefault("refunded_order_ids", [])
-        return data
-    except Exception:
-        return {
-            "users": {},
-            "stock_overrides": {},
-            "processed_webhook_ids": [],
-            "rewarded_order_ids": [],
-            "reserved_order_ids": [],
-            "refunded_order_ids": [],
-        }
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        raise RuntimeError(f"Corrupt QA commerce persistence file: {path}") from exc
+    if not isinstance(data, dict):
+        raise RuntimeError(f"Invalid QA commerce persistence root type in {path}")
+    data.setdefault("users", {})
+    data.setdefault("stock_overrides", {})
+    data.setdefault("processed_webhook_ids", [])
+    data.setdefault("rewarded_order_ids", [])
+    data.setdefault("reserved_order_ids", [])
+    data.setdefault("refunded_order_ids", [])
+    data.setdefault("refund_commands", {})
+    return data
 
 
-def _save_all_state(data: dict[str, Any]) -> None:
-    tmp = STATE_PATH.with_suffix(".tmp")
+def _write_state_file(path: Path, data: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
-    os.replace(tmp, STATE_PATH)
+    os.replace(tmp, path)
+
+
+def _save_all_state(data: dict[str, Any], state_path: Optional[Path] = None) -> None:
+    _write_state_file(Path(state_path) if state_path else _resolve_state_path(), data)
 
 
 def register_qa_commerce_routes(
     app: FastAPI,
     resolve_qa_user: Callable[[Optional[str]], dict[str, Any]],
+    *,
+    state_path: Optional[Path] = None,
 ) -> None:
     """Attach isolated QA commerce, offers, cart, tax, and simulated Razorpay routes."""
+    for _env_key in ("HT_ENV", "APP_ENV", "FLAVOR", "ENVIRONMENT"):
+        _val = (os.environ.get(_env_key) or "").strip().lower()
+        if _val in {"prod", "production", "staging", "stage"}:
+            raise RuntimeError(f"QA commerce routes forbidden in {_env_key}={_val!r}")
+
+    effective_state_path = Path(state_path) if state_path else _resolve_state_path()
+
+    def _save_all_state(data: dict[str, Any]) -> None:  # noqa: F811
+        _write_state_file(effective_state_path, data)
+
     _ensure_qa_media()
     def _active_catalog() -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]], dict[tuple[str, str], tuple[dict[str, Any], dict[str, Any]]], dict[str, tuple[dict[str, Any], dict[str, Any]]]]:
         from seed_forme_demo import load_forme_demo
@@ -444,10 +484,15 @@ def register_qa_commerce_routes(
             items.append(prod)
         forme = load_forme_demo()
         if forme and isinstance(forme.get("products"), list):
+            forme_brand = forme.get("brand") or {}
+            forme_partner_id = str(forme_brand.get("partner_id") or "partner-forme")
+            forme_brand_id = str(forme_brand.get("id") or "DEMO_FORME")
             existing_ids = {p["id"] for p in items}
             for fp in forme["products"]:
                 if fp.get("id") not in existing_ids:
                     prod = dict(fp)
+                    prod["partner_id"] = prod.get("partner_id") or forme_partner_id
+                    prod["brand_id"] = prod.get("brand_id") or forme_brand_id
                     prod["skus"] = [
                         {
                             **s,
@@ -466,7 +511,7 @@ def register_qa_commerce_routes(
                 l_lookup[sku["listing_id"]] = (prod, sku)
         return items, by_id, s_lookup, l_lookup
 
-    state_store = _load_all_state()
+    state_store = _load_all_state(effective_state_path)
 
     def _sync_wallet_to_support_refs(uid: str, user_state: dict[str, Any]) -> None:
         refs = getattr(app.state, "qa_support_refs", None)
@@ -482,6 +527,29 @@ def register_qa_commerce_routes(
         if rew_br is not None:
             rew_br.register_wallet(uid, balance=str(total_silver), currency="SILVER")
 
+    def _build_shipment_bridge_payloads(order_obj: dict[str, Any]) -> list[dict[str, Any]]:
+        shipments_out: list[dict[str, Any]] = []
+        for s in order_obj.get("shipments") or []:
+            cur = next((t for t in (s.get("timeline") or []) if t.get("state") == "CURRENT"), None)
+            trk = s.get("tracking_number")
+            carrier = s.get("carrier")
+            shipments_out.append(
+                {
+                    "shipment_id": s.get("id"),
+                    "label": s.get("label"),
+                    "carrier": carrier,
+                    "courier_name": carrier,
+                    "tracking_number": trk,
+                    "awb_number": trk,
+                    "tracking_url": f"https://qa-tracking.local/{trk}" if trk else None,
+                    "status": (cur or {}).get("code") or order_obj.get("status"),
+                    "item_summary": s.get("item_summary"),
+                    "partial_fulfilment": order_obj.get("status") == "PARTIALLY_SHIPPED",
+                    "updated_at": order_obj.get("updated_at"),
+                }
+            )
+        return shipments_out
+
     def _sync_order_to_support_refs(uid: str, order_obj: dict[str, Any]) -> None:
         refs = getattr(app.state, "qa_support_refs", None)
         if not refs:
@@ -494,41 +562,68 @@ def register_qa_commerce_routes(
         partners = refs["partners"]
         ship = refs["ship"]
         pay_br = refs["pay_br"]
+        fulfil = refs.get("fulfil")
 
         oid = order_obj["id"]
-        pay_id = order_obj.get("payment_ref") or f"pay-{oid}"
+        pay_id = str(order_obj.get("payment_ref") or f"pay-{oid}")
         ident.register_entity(uid, EntityType.ORDER, oid)
         ident.register_entity(uid, EntityType.PAYMENT, pay_id)
 
-        first_item = (order_obj.get("items") or [{}])[0]
-        partner_id = str(
-            order_obj.get("partner_id")
-            or first_item.get("partner_id")
-            or ("partner-forme" if "forme" in str(first_item.get("product_id", "")).lower() else "partner-1")
-        )
-        brand_id = str(
-            first_item.get("brand_id")
-            or ("brand-forme" if partner_id == "partner-forme" else "brand-healthtribe")
-        )
-        brand_name = str(
-            first_item.get("brand_name")
-            or ("FORME Nutrition" if partner_id == "partner-forme" else "HealthTribe Nutrition")
-        )
-        provider = str(order_obj.get("fulfilment_provider") or "SHOPIFY")
-        total_rupees = f"{int(order_obj.get('paid_paise', 0)) / 100:.2f}"
-        refunded_rupees = f"{int(order_obj.get('refunded_paise', 0)) / 100:.2f}"
-        rem_paise = max(0, int(order_obj.get("paid_paise", 0)) - int(order_obj.get("refunded_paise", 0)))
-        rem_rupees = f"{rem_paise / 100:.2f}"
+        items = list(order_obj.get("items") or [])
+        line_partners: list[str] = []
+        order_lines: list[dict[str, Any]] = []
+        for idx, it in enumerate(items):
+            line_id = str(it.get("id") or f"oi-{idx + 1}")
+            pid = str(
+                it.get("partner_id")
+                or ("partner-forme" if "forme" in str(it.get("product_id", "")).lower() else "partner-1")
+            )
+            bid = str(
+                it.get("brand_id")
+                or ("DEMO_FORME" if pid == "partner-forme" else "brand-healthtribe")
+            )
+            bname = str(
+                it.get("brand_name")
+                or ("FORME Nutrition" if pid == "partner-forme" else "HealthTribe Nutrition")
+            )
+            line_partners.append(pid)
+            ident.register_entity(uid, EntityType.ORDER_LINE, line_id)
+            order_lines.append(
+                {
+                    "line_id": line_id,
+                    "sku": it.get("sku_id") or it.get("sku_code") or it.get("listing_id") or "SKU-QA",
+                    "sku_id": it.get("sku_id"),
+                    "sku_code": it.get("sku_code"),
+                    "product_id": it.get("product_id"),
+                    "product_name": it.get("title"),
+                    "brand_id": bid,
+                    "brand_name": bname,
+                    "qty": int(it.get("quantity", 1)),
+                    "unit_price_paise": int(it.get("unit_price_paise", 0)),
+                    "partner_id": pid,
+                }
+            )
 
-        order_lines = [
-            {
-                "line_id": it.get("id", f"oi-{idx + 1}"),
-                "sku": it.get("sku_id") or it.get("sku_code") or it.get("listing_id") or "SKU-QA",
-                "qty": int(it.get("quantity", 1)),
-                "partner_id": it.get("partner_id") or partner_id,
-            }
-            for idx, it in enumerate(order_obj.get("items") or [])
-        ]
+        distinct_partners = sorted(set(line_partners))
+        is_multi_partner = len(distinct_partners) > 1
+        single_partner_id = (
+            order_obj.get("partner_id")
+            if (not is_multi_partner and order_obj.get("partner_id"))
+            else (distinct_partners[0] if len(distinct_partners) == 1 else None)
+        )
+
+        provider = str(order_obj.get("fulfilment_provider") or "SHOPIFY")
+        paid_paise = int(order_obj.get("paid_paise", 0))
+        refunded_paise = int(order_obj.get("refunded_paise", 0))
+        rem_paise = max(0, paid_paise - refunded_paise)
+        total_rupees = f"{paid_paise / 100:.2f}"
+        refunded_rupees = f"{refunded_paise / 100:.2f}"
+        rem_rupees = f"{rem_paise / 100:.2f}"
+        refund_status = (
+            "REFUNDED"
+            if (rem_paise == 0 and paid_paise > 0)
+            else ("PARTIALLY_REFUNDED" if refunded_paise > 0 else "NOT_APPLICABLE")
+        )
 
         orders.register_order(
             uid,
@@ -541,54 +636,177 @@ def register_qa_commerce_routes(
             placed_at=order_obj.get("placed_at") or _now_iso(),
             lines=order_lines,
         )
+        orders._orders[(uid, oid)]["order_number"] = order_obj.get("number") or order_obj.get("order_number") or oid
         orders._orders[(uid, oid)]["status"] = order_obj.get("status", "CONFIRMED")
-        orders._orders[(uid, oid)]["partner_id"] = partner_id
+        orders._orders[(uid, oid)]["updated_at"] = order_obj.get("updated_at") or _now_iso()
+        orders._orders[(uid, oid)]["partner_id"] = single_partner_id
+        orders._orders[(uid, oid)]["partner_ids"] = distinct_partners
+        orders._orders[(uid, oid)]["is_multi_partner"] = is_multi_partner
+        orders._orders[(uid, oid)]["payment_id"] = pay_id
+        orders._orders[(uid, oid)]["refund_status"] = order_obj.get("refund_status") or refund_status
 
-        partners.register_order_attribution(
-            oid,
-            partner_id=partner_id,
-            provider=provider,
-            connection_id=f"qa-conn-{partner_id}",
-        )
-        shipments_out = []
-        for s in order_obj.get("shipments") or []:
-            cur = next((t for t in (s.get("timeline") or []) if t.get("state") == "CURRENT"), None)
-            shipments_out.append(
-                {
-                    "shipment_id": s.get("id"),
-                    "label": s.get("label"),
-                    "carrier": s.get("carrier"),
-                    "tracking_number": s.get("tracking_number"),
-                    "status": (cur or {}).get("code") or order_obj.get("status"),
-                    "item_summary": s.get("item_summary"),
-                }
-            )
+        shipments_out = _build_shipment_bridge_payloads(order_obj)
         ship_id = shipments_out[0]["shipment_id"] if shipments_out else None
-        ship.register_shipments(partner_id, oid, shipments_out)
-        cat_attr.register_attribution(
-            EntityType.ORDER,
-            oid,
-            brand_id=brand_id,
-            brand_name=brand_name,
-            product_id=first_item.get("product_id"),
-            product_name=first_item.get("title"),
-            sku_id=first_item.get("sku_id") or first_item.get("sku_code"),
-            batch_number="BATCH-QA-2026",
-            partner_id=partner_id,
-            fulfilment_provider=provider,
-            shipment_id=ship_id,
-        )
+
+        if not is_multi_partner:
+            pid = single_partner_id or "partner-1"
+            first_line = order_lines[0] if order_lines else {}
+            partners.register_order_attribution(
+                oid,
+                partner_id=pid,
+                provider=provider,
+                connection_id=f"qa-conn-{pid}",
+            )
+            ship.register_shipments(pid, oid, shipments_out)
+            cat_attr.register_attribution(
+                EntityType.ORDER,
+                oid,
+                brand_id=first_line.get("brand_id") or ("DEMO_FORME" if pid == "partner-forme" else "brand-healthtribe"),
+                brand_name=first_line.get("brand_name") or ("FORME Nutrition" if pid == "partner-forme" else "HealthTribe Nutrition"),
+                product_id=first_line.get("product_id"),
+                product_name=first_line.get("product_name"),
+                sku_id=first_line.get("sku_id") or first_line.get("sku_code"),
+                batch_number="BATCH-QA-2026",
+                partner_id=pid,
+                fulfilment_provider=provider,
+                shipment_id=ship_id,
+            )
+            if fulfil is not None:
+                fulfil.register_units(
+                    oid,
+                    [
+                        {
+                            "unit_id": f"fu-{oid}-{pid}",
+                            "partner_id": pid,
+                            "line_ids": tuple(l["line_id"] for l in order_lines),
+                        }
+                    ],
+                )
+        else:
+            partners._attributions.pop((oid, None), None)
+            cat_attr._records.pop((EntityType.ORDER.value, oid, None), None)
+            ship.register_shipments("PLATFORM", oid, shipments_out)
+            units: list[dict[str, Any]] = []
+            for pid in distinct_partners:
+                p_lines = [l for l in order_lines if l["partner_id"] == pid]
+                partners.register_order_attribution(
+                    oid,
+                    partner_id=pid,
+                    provider=provider,
+                    connection_id=f"qa-conn-{pid}",
+                    fulfilment_unit_id=f"fu-{oid}-{pid}",
+                )
+                ship.register_shipments(pid, oid, shipments_out)
+                units.append(
+                    {
+                        "unit_id": f"fu-{oid}-{pid}",
+                        "partner_id": pid,
+                        "line_ids": tuple(l["line_id"] for l in p_lines),
+                    }
+                )
+            if fulfil is not None:
+                fulfil.register_units(oid, units)
+            for l in order_lines:
+                rec = {
+                    "brand_id": l["brand_id"],
+                    "brand_name": l["brand_name"],
+                    "product_id": l["product_id"],
+                    "product_name": l["product_name"],
+                    "sku_id": l["sku_id"] or l["sku_code"],
+                    "batch_number": "BATCH-QA-2026",
+                    "partner_id": l["partner_id"],
+                    "fulfilment_provider": provider,
+                    "shipment_id": ship_id,
+                }
+                cat_attr._records[(EntityType.ORDER.value, oid, l["line_id"])] = dict(rec)
+                cat_attr._records[(EntityType.ORDER_LINE.value, l["line_id"], None)] = dict(rec)
+
         pay_br.register_payment(
             uid,
-            payment_id=str(pay_id),
+            payment_id=pay_id,
             order_id=oid,
-            status="REFUNDED" if rem_paise == 0 and int(order_obj.get("paid_paise", 0)) > 0 else "CAPTURED",
+            status=(
+                "REFUNDED"
+                if (rem_paise == 0 and paid_paise > 0)
+                else ("PARTIALLY_REFUNDED" if refunded_paise > 0 else "CAPTURED")
+            ),
             amount=total_rupees,
             remaining_refundable=rem_rupees,
             currency="INR",
         )
 
+    def _on_support_refund_executed(ev: dict[str, Any]) -> None:
+        command_key = str(ev.get("command_key") or "").strip()
+        if not command_key:
+            return
+        refund_cmds = state_store.setdefault("refund_commands", {})
+        if command_key in refund_cmds:
+            return
+        target_order_id = ev.get("order_id")
+        target_payment_id = str(ev.get("payment_id") or "")
+        amt_rupees = str(ev.get("amount") or "0.00")
+        refund_paise = int(Decimal(amt_rupees) * 100)
+        now = _now_iso()
+        res = ev.get("result") or {}
+
+        for uid, ustate in (state_store.get("users") or {}).items():
+            for ord_obj in ustate.get("orders") or []:
+                matches_order = target_order_id and ord_obj.get("id") == target_order_id
+                matches_pay = target_payment_id and ord_obj.get("payment_ref") == target_payment_id
+                if matches_order or matches_pay:
+                    paid_paise = int(ord_obj.get("paid_paise", 0))
+                    prev_refunded = int(ord_obj.get("refunded_paise", 0))
+                    new_refunded = min(paid_paise, prev_refunded + refund_paise)
+                    rem_paise = max(0, paid_paise - new_refunded)
+                    ord_obj["refunded_paise"] = new_refunded
+                    ord_obj["remaining_refundable_paise"] = rem_paise
+                    ord_obj["payment_status"] = "REFUNDED" if rem_paise == 0 else "PARTIALLY_REFUNDED"
+                    ord_obj["refund_status"] = "REFUNDED" if rem_paise == 0 else "PARTIALLY_REFUNDED"
+                    ord_obj["updated_at"] = now
+                    if rem_paise == 0 and paid_paise > 0:
+                        ord_obj["status"] = "REFUNDED"
+                        ord_obj["status_label"] = "Refunded"
+                    ord_obj.setdefault("refunds", []).append(
+                        {
+                            "command_key": command_key,
+                            "payment_id": target_payment_id,
+                            "amount_paise": refund_paise,
+                            "amount_rupees": amt_rupees,
+                            "currency": str(ev.get("currency") or "INR"),
+                            "external_ref": res.get("external_ref"),
+                            "operation_id": res.get("operation_id"),
+                            "created_at": now,
+                        }
+                    )
+                    refund_cmds[command_key] = {
+                        "order_id": ord_obj["id"],
+                        "payment_id": target_payment_id,
+                        "amount_paise": refund_paise,
+                        "status": "SUCCEEDED",
+                        "external_ref": res.get("external_ref"),
+                        "operation_id": res.get("operation_id"),
+                        "created_at": now,
+                    }
+                    _sync_order_to_support_refs(uid, ord_obj)
+                    _save_all_state(state_store)
+                    return
+
     def _hydrate_persisted_state_to_support() -> None:
+        refs = getattr(app.state, "qa_support_refs", None)
+        if refs and refs.get("pay_br") is not None:
+            pay_br = refs["pay_br"]
+            if hasattr(pay_br, "on_refund_executed"):
+                pay_br.on_refund_executed = _on_support_refund_executed
+            for cmd_key, cmd_rec in (state_store.get("refund_commands") or {}).items():
+                if hasattr(pay_br, "_executed_by_command"):
+                    pay_br._executed_by_command[cmd_key] = {
+                        "command_key": cmd_key,
+                        "status": cmd_rec.get("status", "SUCCEEDED"),
+                        "external_ref": cmd_rec.get("external_ref"),
+                        "operation_id": cmd_rec.get("operation_id"),
+                        "amount": f"{int(cmd_rec.get('amount_paise', 0)) / 100:.2f}",
+                        "currency": "INR",
+                    }
         for uid, ustate in (state_store.get("users") or {}).items():
             _sync_wallet_to_support_refs(uid, ustate)
             for ord_obj in ustate.get("orders") or []:
@@ -976,6 +1194,7 @@ def register_qa_commerce_routes(
                     "name": prod["name"],
                     "brand_id": prod.get("brand_id"),
                     "brand_name": prod["brand_name"],
+                    "partner_id": prod.get("partner_id"),
                     "category_code": prod.get("category_code"),
                     "category_name": prod.get("category_name"),
                     "subcategory": prod.get("subcategory"),
@@ -1006,7 +1225,9 @@ def register_qa_commerce_routes(
             "product": {
                 "id": prod["id"],
                 "name": prod["name"],
+                "brand_id": prod.get("brand_id"),
                 "brand_name": prod["brand_name"],
+                "partner_id": prod.get("partner_id"),
                 "description": prod["description"],
                 "low_stock_threshold": prod["low_stock_threshold"],
                 "coin_redemption_enabled": prod["coin_redemption_enabled"],
@@ -1468,7 +1689,10 @@ def register_qa_commerce_routes(
             }
             for idx, it in enumerate(chk["items"])
         ]
-        first_partner = str((order_items[0].get("partner_id") if order_items else None) or "partner-1")
+        distinct_partners = sorted(
+            {str(it.get("partner_id")) for it in order_items if it.get("partner_id")}
+        )
+        single_partner = distinct_partners[0] if len(distinct_partners) == 1 else None
         method_label = chk.get("payment_method_label") or "UPI"
         order_obj = {
             "id": order_id,
@@ -1476,11 +1700,17 @@ def register_qa_commerce_routes(
             "order_number": order_number,
             "status": "CONFIRMED",
             "status_label": "Confirmed",
-            "partner_id": first_partner,
+            "partner_id": single_partner,
+            "partner_ids": distinct_partners or ["partner-1"],
+            "is_multi_partner": len(distinct_partners) > 1,
             "fulfilment_provider": "SHOPIFY",
             "paid_paise": chk["payable_paise"],
             "payable_paise": chk["payable_paise"],
             "refunded_paise": 0,
+            "remaining_refundable_paise": chk["payable_paise"],
+            "payment_status": "CAPTURED",
+            "refund_status": "NOT_APPLICABLE",
+            "refunds": [],
             "gross_savings_paise": chk["gross_savings_paise"],
             "placed_at": now,
             "updated_at": now,
@@ -1691,12 +1921,23 @@ def register_qa_commerce_routes(
         _save_all_state(state_store)
         return receipt
 
-    def _require_qa_admin(authorization: Optional[str]) -> str:
+    def _require_qa_admin(
+        authorization: Optional[str],
+        *,
+        allowed_roles: Optional[frozenset[str]] = None,
+    ) -> tuple[str, frozenset[str]]:
         if not authorization or not authorization.startswith("Bearer "):
             raise HTTPException(status_code=401, detail="Admin authentication required")
         token = authorization.replace("Bearer ", "", 1).strip()
-        if token in ADMIN_QA_TOKENS:
-            return token
+        info = QA_ADMIN_TOKEN_ROLES.get(token)
+        if info is not None:
+            role, partner_ids = info
+            if allowed_roles is not None and role not in allowed_roles:
+                raise HTTPException(
+                    status_code=403,
+                    detail=f"Role {role} is not permitted to perform this QA commerce operation",
+                )
+            return role, partner_ids
         try:
             resolve_qa_user(authorization)
         except HTTPException:
@@ -1705,7 +1946,7 @@ def register_qa_commerce_routes(
 
     @app.get("/api/commerce/admin/brands")
     async def qa_admin_brands(authorization: Optional[str] = Header(default=None)):
-        _require_qa_admin(authorization)
+        role, partner_ids = _require_qa_admin(authorization)
         from seed_forme_demo import load_forme_demo
 
         forme = load_forme_demo()
@@ -1714,11 +1955,14 @@ def register_qa_commerce_routes(
                 "id": "brand-healthtribe",
                 "brand_code": "HEALTHTRIBE_QA",
                 "brand_name": "HealthTribe Nutrition",
+                "partner_id": "partner-1",
                 "environment": "LOCAL_QA",
             }
         ]
         if forme and isinstance(forme.get("brand"), dict):
             brands.append(forme["brand"])
+        if role == "PARTNER_ADMIN":
+            brands = [b for b in brands if b.get("partner_id") in partner_ids]
         return {"items": brands}
 
     @app.get("/api/commerce/admin/products")
@@ -1726,8 +1970,10 @@ def register_qa_commerce_routes(
         request: Request,
         authorization: Optional[str] = Header(default=None),
     ):
-        _require_qa_admin(authorization)
+        role, partner_ids = _require_qa_admin(authorization)
         catalog, _, _, _ = _active_catalog()
+        if role == "PARTNER_ADMIN":
+            catalog = [p for p in catalog if p.get("partner_id") in partner_ids]
         base = _base_url(request)
         return {
             "items": [
@@ -1737,6 +1983,7 @@ def register_qa_commerce_routes(
                     "name": p["name"],
                     "brand_id": p.get("brand_id"),
                     "brand_name": p["brand_name"],
+                    "partner_id": p.get("partner_id"),
                     "category_code": p.get("category_code"),
                     "category_name": p.get("category_name"),
                     "subcategory": p.get("subcategory"),
@@ -1753,8 +2000,11 @@ def register_qa_commerce_routes(
         request: Request,
         authorization: Optional[str] = Header(default=None),
     ):
-        _require_qa_admin(authorization)
-        from seed_forme_demo import DEMO_FIXTURE_PATH, load_forme_demo
+        role, partner_ids = _require_qa_admin(
+            authorization,
+            allowed_roles=frozenset({"OPERATIONS_ADMIN", "SUPER_ADMIN", "PARTNER_ADMIN"}),
+        )
+        from seed_forme_demo import get_demo_fixture_path, load_forme_demo
 
         forme = load_forme_demo()
         if not forme:
@@ -1763,14 +2013,18 @@ def register_qa_commerce_routes(
         prod = next((p for p in forme.get("products", []) if p["id"] == product_id), None)
         if not prod:
             raise HTTPException(status_code=404, detail="Demo product not found")
+        prod_partner = str((forme.get("brand") or {}).get("partner_id") or "partner-forme")
+        if role == "PARTNER_ADMIN" and prod_partner not in partner_ids:
+            raise HTTPException(status_code=403, detail="Product outside caller partner scope")
         sku = prod["skus"][0]
         if "available_stock" in body and body["available_stock"] is not None:
             sku["available_stock"] = max(0, int(body["available_stock"]))
         if "selling_price_paise" in body and body["selling_price_paise"] is not None:
             sku["selling_price_paise"] = max(100, int(body["selling_price_paise"]))
-        tmp = DEMO_FIXTURE_PATH.with_suffix(".tmp")
+        demo_path = get_demo_fixture_path()
+        tmp = demo_path.with_suffix(".tmp")
         tmp.write_text(json.dumps(forme, indent=2), encoding="utf-8")
-        os.replace(tmp, DEMO_FIXTURE_PATH)
+        os.replace(tmp, demo_path)
         return {"updated": True, "product": prod}
 
     @app.get("/api/commerce/admin/campaigns")
@@ -1899,7 +2153,10 @@ def register_qa_commerce_routes(
         request: Request,
         authorization: Optional[str] = Header(default=None),
     ):
-        _require_qa_admin(authorization)
+        role, partner_ids = _require_qa_admin(
+            authorization,
+            allowed_roles=frozenset({"OPERATIONS_ADMIN", "SUPER_ADMIN", "PARTNER_ADMIN"}),
+        )
         body = await request.json()
         target_status = str(body.get("status") or "SHIPPED").strip().upper()
         carrier = str(body.get("carrier") or "BlueDart QA Express").strip()
@@ -1908,6 +2165,19 @@ def register_qa_commerce_routes(
         for uid, ustate in (state_store.get("users") or {}).items():
             ord_obj = next((o for o in ustate.get("orders", []) if o["id"] == order_id), None)
             if ord_obj is not None:
+                if role == "PARTNER_ADMIN":
+                    ord_partners = {
+                        str(it.get("partner_id"))
+                        for it in (ord_obj.get("items") or [])
+                        if it.get("partner_id")
+                    }
+                    if ord_obj.get("partner_id"):
+                        ord_partners.add(str(ord_obj["partner_id"]))
+                    if not ord_partners or not ord_partners.issubset(partner_ids):
+                        raise HTTPException(
+                            status_code=403,
+                            detail="Order belongs to another partner and cannot be modified by this partner role",
+                        )
                 updated = _apply_order_transition(
                     uid,
                     ustate,

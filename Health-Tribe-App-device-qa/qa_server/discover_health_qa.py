@@ -11,8 +11,6 @@ from fastapi import FastAPI, Header, HTTPException, Request
 
 from commerce_qa import MEDIA_DIR, _write_png_badge
 
-HEALTH_STATE_PATH = Path(__file__).resolve().parent / "qa_health_state.json"
-
 
 def _now_iso() -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
@@ -62,19 +60,34 @@ def _ensure_social_media() -> None:
     )
 
 
-def _load_health_state() -> dict[str, Any]:
-    if not HEALTH_STATE_PATH.exists():
+def _resolve_health_state_path() -> Path:
+    override = (os.environ.get("HT_QA_HEALTH_STATE_PATH") or "").strip()
+    return Path(override) if override else Path(__file__).resolve().parent / "qa_health_state.json"
+
+
+HEALTH_STATE_PATH = _resolve_health_state_path()
+
+
+def _load_health_state(state_path: Optional[Path] = None) -> dict[str, Any]:
+    path = state_path or _resolve_health_state_path()
+    if not path.exists():
         return {"users": {}}
     try:
-        return json.loads(HEALTH_STATE_PATH.read_text(encoding="utf-8"))
-    except Exception:
-        return {"users": {}}
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        raise RuntimeError(f"Corrupt QA health persistence file: {path}") from exc
+    if not isinstance(data, dict):
+        raise RuntimeError(f"Invalid QA health persistence root type in {path}")
+    data.setdefault("users", {})
+    return data
 
 
-def _save_health_state(data: dict[str, Any]) -> None:
-    tmp = HEALTH_STATE_PATH.with_suffix(".tmp")
+def _save_health_state(data: dict[str, Any], state_path: Optional[Path] = None) -> None:
+    path = state_path or _resolve_health_state_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
-    os.replace(tmp, HEALTH_STATE_PATH)
+    os.replace(tmp, path)
 
 
 def _qa_stories(base: str) -> list[dict[str, Any]]:
@@ -248,17 +261,20 @@ def _qa_challenges(base: str) -> list[dict[str, Any]]:
 def register_qa_discover_health_routes(
     app: FastAPI,
     resolve_qa_user: Callable[[Optional[str]], dict[str, Any]],
+    *,
+    state_path: Optional[Path] = None,
 ) -> None:
     """Attach Discover filters/carousels, Stories, Challenges, and Apple Health routes."""
     _ensure_social_media()
-    health_store = _load_health_state()
+    effective_health_path = Path(state_path) if state_path else _resolve_health_state_path()
+    health_store = _load_health_state(effective_health_path)
 
     def _get_health_user(user: dict[str, Any]) -> dict[str, Any]:
         uid = user["user_id"]
         users = health_store.setdefault("users", {})
         if uid not in users:
             users[uid] = {"vitals": [], "last_summary": None}
-            _save_health_state(health_store)
+            _save_health_state(health_store, effective_health_path)
         return users[uid]
 
     def _upsert_vital(
@@ -581,7 +597,7 @@ def register_qa_discover_health_routes(
             )
 
         u_state["last_summary"] = body
-        _save_health_state(health_store)
+        _save_health_state(health_store, effective_health_path)
         return {
             "success": True,
             "synced": True,
@@ -609,7 +625,7 @@ def register_qa_discover_health_routes(
             source=str(body.get("source") or "apple_health"),
             recorded_at=str(body.get("recorded_at") or _now_iso()),
         )
-        _save_health_state(health_store)
+        _save_health_state(health_store, effective_health_path)
         return {"success": True, "vital": row}
 
     @app.get("/api/health/vitals")

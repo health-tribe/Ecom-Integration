@@ -20,6 +20,13 @@ if str(REPO_ROOT) not in sys.path:
 
 from qa_tools.local_support_ref_server import build_local_reference_app
 
+for _env_key in ("HT_ENV", "APP_ENV", "FLAVOR", "ENVIRONMENT"):
+    _val = (os.environ.get(_env_key) or "").strip().lower()
+    if _val in {"prod", "production", "staging", "stage"}:
+        raise RuntimeError(
+            f"Refusing to boot QA synthetic auth/backend server in {_env_key}={_val!r}"
+        )
+
 PORT = int(os.environ.get("HT_SUPPORT_PORT", "8765"))
 DB_PATH = Path(
     os.environ.get(

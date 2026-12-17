@@ -17,8 +17,15 @@ from pathlib import Path
 from typing import Any
 
 QA_SERVER_DIR = Path(__file__).resolve().parent
-DEMO_FIXTURE_PATH = QA_SERVER_DIR / "qa_forme_demo.json"
 COMMERCE_ASSETS_DIR = QA_SERVER_DIR.parent / "assets" / "images" / "commerce"
+
+
+def get_demo_fixture_path() -> Path:
+    override = (os.environ.get("HT_QA_FORME_DEMO_PATH") or "").strip()
+    return Path(override) if override else QA_SERVER_DIR / "qa_forme_demo.json"
+
+
+DEMO_FIXTURE_PATH = get_demo_fixture_path()
 
 
 def build_forme_demo_payload() -> dict[str, Any]:
@@ -30,8 +37,8 @@ def build_forme_demo_payload() -> dict[str, Any]:
             "id": "DEMO_FORME",
             "brand_code": "DEMO_FORME",
             "brand_name": "FORME Nutrition",
-            "partner_id": "partner-1",
-            "seller_name": "PureFuel Wellness",
+            "partner_id": "partner-forme",
+            "seller_name": "FORME Nutrition",
             "published_in_production": False,
         },
         "categories": [
@@ -225,30 +232,37 @@ def build_forme_demo_payload() -> dict[str, Any]:
 
 
 def seed_forme_demo() -> dict[str, Any]:
-    """Write or idempotently refresh `qa_forme_demo.json`."""
+    """Write or idempotently refresh `qa_forme_demo.json` (or `HT_QA_FORME_DEMO_PATH`)."""
+    target_path = get_demo_fixture_path()
+    target_path.parent.mkdir(parents=True, exist_ok=True)
     payload = build_forme_demo_payload()
-    tmp = DEMO_FIXTURE_PATH.with_suffix(".tmp")
+    tmp = target_path.with_suffix(".tmp")
     tmp.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-    os.replace(tmp, DEMO_FIXTURE_PATH)
+    os.replace(tmp, target_path)
     return payload
 
 
 def remove_forme_demo() -> bool:
-    """Remove `qa_forme_demo.json` cleanly without altering source assets or production files."""
-    if DEMO_FIXTURE_PATH.exists():
-        DEMO_FIXTURE_PATH.unlink()
+    """Remove `qa_forme_demo.json` (or `HT_QA_FORME_DEMO_PATH`) cleanly without altering source assets or production files."""
+    target_path = get_demo_fixture_path()
+    if target_path.exists():
+        target_path.unlink()
         return True
     return False
 
 
 def load_forme_demo() -> dict[str, Any] | None:
-    """Load `qa_forme_demo.json` if present."""
-    if not DEMO_FIXTURE_PATH.exists():
+    """Load `qa_forme_demo.json` (or `HT_QA_FORME_DEMO_PATH`) if present; fail loudly on corrupt JSON."""
+    target_path = get_demo_fixture_path()
+    if not target_path.exists():
         return None
     try:
-        return json.loads(DEMO_FIXTURE_PATH.read_text(encoding="utf-8"))
-    except Exception:
-        return None
+        parsed = json.loads(target_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        raise RuntimeError(f"Corrupt FORME demo fixture file: {target_path}") from exc
+    if not isinstance(parsed, dict):
+        raise RuntimeError(f"Invalid FORME demo fixture root type in {target_path}")
+    return parsed
 
 
 def apply_forme_support_attribution() -> None:

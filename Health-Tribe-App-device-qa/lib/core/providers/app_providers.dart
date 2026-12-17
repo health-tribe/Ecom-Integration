@@ -52,13 +52,18 @@ final healthSyncServiceProvider = Provider<HealthSyncService>(
   (ref) => HealthSyncService.instance,
 );
 
+const bool _enableCareIntelligenceQa = bool.fromEnvironment(
+  'ENABLE_CARE_INTELLIGENCE',
+  defaultValue: false,
+);
+
 /// Production-safe master feature flags for Customer Care Intelligence ONLY.
 /// Defaults to disabled (`masterEnabled: false`) until host rollout approval.
 /// Shared ML recognition consumers (Nutrition, Voice, Health Docs) are governed
 /// independently by `SharedRuntimeFlags` so disabling Care never blocks them.
 final careIntelligenceFeatureFlagsProvider =
     Provider<CareIntelligenceFeatureFlags>(
-      (ref) => Env.isDev
+      (ref) => (Env.isDev && _enableCareIntelligenceQa)
           ? CareIntelligenceFeatureFlags.allEnabled
           : CareIntelligenceFeatureFlags.productionDisabled,
     );

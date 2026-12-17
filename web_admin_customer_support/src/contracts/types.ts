@@ -391,7 +391,7 @@ export interface TicketMessageDto {
   ticket_id: string;
   sender_type: string;
   sender_id: string;
-  visibility: 'PUBLIC' | 'INTERNAL_ONLY' | 'PARTNER_SHARED';
+  visibility: 'CUSTOMER_PUBLIC' | 'PUBLIC' | 'INTERNAL_ONLY' | 'PARTNER_SHARED';
   body: string;
   partner_case_id?: string | null;
   created_at: string;

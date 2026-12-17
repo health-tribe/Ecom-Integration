@@ -290,17 +290,25 @@ class ChatService:
             ctx["payment_id"] = order.get("payment_id")
             ctx["lines"] = list(order.get("lines") or [])
             try:
+                ship_pid = str(order.get("partner_id") or "")
+                if not ship_pid:
+                    line_pids = [str(l.get("partner_id")) for l in (order.get("lines") or []) if l.get("partner_id")]
+                    ship_pid = "PLATFORM" if len(set(line_pids)) > 1 else (line_pids[0] if line_pids else "default")
                 shipments = await self._shipments.get_shipments(
-                    str(order.get("partner_id") or "default"), entity_id, refresh=False
+                    ship_pid, entity_id, refresh=False
                 )
                 if shipments:
                     shipment = shipments[0]
+                    ctx["shipment_id"] = shipment.get("shipment_id")
                     ctx["shipment_status"] = normalize_canonical_status(
                         shipment.get("status"), CANONICAL_SHIPMENT_STATUS_MAP
                     )
-                    ctx["courier_name"] = shipment.get("courier_name")
-                    ctx["awb_number"] = shipment.get("awb_number")
+                    ctx["courier_name"] = shipment.get("courier_name") or shipment.get("carrier")
+                    ctx["carrier"] = shipment.get("carrier") or shipment.get("courier_name")
+                    ctx["awb_number"] = shipment.get("awb_number") or shipment.get("tracking_number")
+                    ctx["tracking_number"] = shipment.get("tracking_number") or shipment.get("awb_number")
                     ctx["tracking_url"] = shipment.get("tracking_url")
+                    ctx["shipments"] = shipments
             except CanonicalContractUnavailableError:
                 ctx["shipment_unavailable"] = True
         elif etype == EntityType.PAYMENT:
@@ -747,25 +755,69 @@ class ChatService:
                 },
             )
         if handler_id == "shipment.status":
-            pid = str(validated_context.get("partner_id") or "default")
-            ships = await self._shipments.get_shipments(pid, str(eid), refresh=False)
+            order = await self._orders.get_customer_order(customer_id, str(eid))
+            if not order:
+                raise EntityNotFoundError("Requested order is unavailable")
+            candidate_pids: List[str] = []
+            for p in (
+                [validated_context.get("partner_id"), order.get("partner_id")]
+                + [li.get("partner_id") for li in (order.get("lines") or [])]
+                + ["PLATFORM", "default"]
+            ):
+                if p and str(p) not in candidate_pids:
+                    candidate_pids.append(str(p))
+            ships: List[Dict[str, Any]] = []
+            for pid in candidate_pids:
+                ships = await self._shipments.get_shipments(pid, str(eid), refresh=False)
+                if ships:
+                    break
+            order_number = order.get("order_number") or order.get("order_reference")
+            order_status = str(order.get("status") or "").upper()
             if not ships:
                 return (
-                    f"Order {eid} does not have courier tracking assigned yet.",
-                    {"entity_type": "SHIPMENT", "order_id": eid, "status": "PENDING_PACKING"},
+                    f"Order {order_number or eid} is {order_status or 'CONFIRMED'} and does not have courier tracking assigned yet.",
+                    {
+                        "entity_type": "SHIPMENT",
+                        "order_id": eid,
+                        "order_number": order_number,
+                        "order_status": order_status or "CONFIRMED",
+                        "status": order_status or "PENDING_PACKING",
+                        "shipment_id": None,
+                        "carrier": None,
+                        "courier_name": None,
+                        "tracking_number": None,
+                        "awb_number": None,
+                        "partial_fulfilment": order_status == "PARTIALLY_SHIPPED",
+                        "shipments": [],
+                        "lines": order.get("lines", []),
+                        "updated_at": order.get("updated_at"),
+                    },
                 )
             ship = ships[0]
             st = normalize_canonical_status(ship.get("status"), CANONICAL_SHIPMENT_STATUS_MAP)
+            carrier = ship.get("courier_name") or ship.get("carrier")
+            trk = ship.get("awb_number") or ship.get("tracking_number")
             return (
-                f"Shipment for order {eid} is {st}"
-                + (f" via {ship.get('courier_name')} (AWB {ship.get('awb_number')})" if ship.get("awb_number") else "."),
+                f"Shipment for order {order_number or eid} is {st}"
+                + (f" via {carrier} (Tracking {trk})" if trk else "."),
                 {
                     "entity_type": "SHIPMENT",
                     "order_id": eid,
+                    "order_number": order_number,
+                    "order_status": order_status,
                     "status": st,
-                    "courier_name": ship.get("courier_name"),
-                    "awb_number": ship.get("awb_number"),
+                    "shipment_id": ship.get("shipment_id"),
+                    "carrier": carrier,
+                    "courier_name": carrier,
+                    "tracking_number": trk,
+                    "awb_number": trk,
                     "tracking_url": ship.get("tracking_url"),
+                    "partial_fulfilment": bool(
+                        ship.get("partial_fulfilment") or order_status == "PARTIALLY_SHIPPED"
+                    ),
+                    "shipments": ships,
+                    "lines": order.get("lines", []),
+                    "updated_at": order.get("updated_at") or ship.get("updated_at"),
                 },
             )
         if handler_id == "order.cancel_eligibility":
@@ -1118,7 +1170,44 @@ class ChatService:
             handler_id = str(intent_res["allowed_handler"])
             hmeta = ALLOWLISTED_CHAT_HANDLERS[handler_id]
             req_ent = hmeta.get("required_entity")
-            if req_ent and req_ent in {"ORDER", "PAYMENT", "CHALLENGE", "DIAGNOSTIC_BOOKING", "DEVICE"} and not validated_ctx.get("entity_id"):
+            lines_ctx = list(validated_ctx.get("lines") or [])
+            distinct_partners_ctx = {str(li.get("partner_id")) for li in lines_ctx if li.get("partner_id")}
+            multi_partner_ambiguous = (
+                validated_ctx.get("entity_type") == "ORDER"
+                and len(distinct_partners_ctx) > 1
+                and not validated_ctx.get("line_id")
+                and hmeta["classification"] == "CONSEQUENTIAL"
+                and handler_id not in {"safety.immediate_escalate", "order.cancel_request"}
+            )
+            matched_lines: List[Dict[str, Any]] = []
+            if multi_partner_ambiguous:
+                low_text = raw_text.lower()
+                for li in lines_ctx:
+                    terms = [
+                        str(li.get("product_name") or "").lower(),
+                        str(li.get("brand_name") or "").lower(),
+                        str(li.get("sku_code") or li.get("sku") or "").lower(),
+                    ]
+                    if any(t and len(t) >= 3 and t in low_text for t in terms):
+                        matched_lines.append(li)
+            if multi_partner_ambiguous and len({li.get("partner_id") for li in matched_lines}) != 1:
+                resp_type = ChatMessageResponseType.CLARIFICATION
+                bot_text = (
+                    "This order contains items from multiple partner brands. "
+                    "Please clarify which specific item or brand your complaint is about before I proceed."
+                )
+                struct_resp["clarification_reason"] = "AMBIGUOUS_MULTI_PARTNER_ORDER"
+                struct_resp["clarification_options"] = [
+                    {
+                        "line_id": li.get("line_id"),
+                        "product_id": li.get("product_id"),
+                        "product_name": li.get("product_name"),
+                        "brand_name": li.get("brand_name"),
+                        "partner_id": li.get("partner_id"),
+                    }
+                    for li in lines_ctx
+                ]
+            elif req_ent and req_ent in {"ORDER", "PAYMENT", "CHALLENGE", "DIAGNOSTIC_BOOKING", "DEVICE"} and not validated_ctx.get("entity_id"):
                 resp_type = ChatMessageResponseType.GUIDED_STEP
                 bot_text = f"Please select which {req_ent.lower()} you are referring to before I check this."
                 struct_resp["required_entity_type"] = req_ent

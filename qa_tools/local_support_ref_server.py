@@ -9,7 +9,7 @@ import json
 import os
 from pathlib import Path
 import sys
-from typing import Any, Dict, Optional
+from typing import Any, Callable, Dict, Optional
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
@@ -97,7 +97,16 @@ def build_local_reference_app(
     db_path: Path,
     sandbox_dir: Path,
     port: int,
+    *,
+    clock: Optional[Callable[[], datetime]] = None,
 ) -> FastAPI:
+    for _env_key in ("HT_ENV", "APP_ENV", "FLAVOR", "ENVIRONMENT"):
+        _val = (os.environ.get(_env_key) or "").strip().lower()
+        if _val in {"prod", "production", "staging", "stage"}:
+            raise RuntimeError(
+                f"QA local reference support server cannot start in {_env_key}={_val!r}"
+            )
+
     db_path.parent.mkdir(parents=True, exist_ok=True)
     sandbox_dir.mkdir(parents=True, exist_ok=True)
 
@@ -123,7 +132,44 @@ def build_local_reference_app(
     routing_br = InMemoryReferenceHistoricalRoutingBridge(allow_test_reference=True)
     fulfil = InMemoryReferenceFulfilmentResolver(allow_test_reference=True)
     ship = InMemoryReferenceShipmentTrackingBridge(allow_test_reference=True)
-    pay_br = InMemoryPhase3APaymentFinancialBridge(allow_test_reference=True)
+    class _HookableQaPaymentBridge(InMemoryPhase3APaymentFinancialBridge):
+        """Local QA bridge notifying persisted commerce order state on executed refunds."""
+
+        def __init__(self, *, allow_test_reference: bool = False) -> None:
+            super().__init__(allow_test_reference=allow_test_reference)
+            self.on_refund_executed: Optional[Callable[[Dict[str, Any]], None]] = None
+
+        async def execute_customer_refund(
+            self,
+            command_key: str,
+            order_id: Optional[str],
+            payment_id: str,
+            amount: str,
+            currency: str,
+            payload_hash: str,
+        ) -> Dict[str, Any]:
+            was_cached = command_key in self._executed_by_command
+            res = await super().execute_customer_refund(
+                command_key, order_id, payment_id, amount, currency, payload_hash
+            )
+            if (
+                not was_cached
+                and res.get("status") == "SUCCEEDED"
+                and self.on_refund_executed is not None
+            ):
+                self.on_refund_executed(
+                    {
+                        "command_key": command_key,
+                        "order_id": order_id,
+                        "payment_id": payment_id,
+                        "amount": amount,
+                        "currency": currency,
+                        "result": dict(res),
+                    }
+                )
+            return res
+
+    pay_br = _HookableQaPaymentBridge(allow_test_reference=True)
     com_br = InMemoryPhase3ACommerceActionBridge(allow_test_reference=True)
     rew_br = InMemoryPhase3ARewardsWalletBridge(allow_test_reference=True)
     appr_br = InMemoryPhase3AApprovalBridge(allow_test_reference=True)
@@ -203,6 +249,12 @@ def build_local_reference_app(
         role=SupportRole.PARTNER_ADMIN,
         partner_ids=frozenset({"partner-1"}),
     )
+    partner_forme = SupportPrincipal(
+        actor_id="partner-forme-admin-1",
+        actor_type=PrincipalType.PARTNER,
+        role=SupportRole.PARTNER_ADMIN,
+        partner_ids=frozenset({"partner-forme"}),
+    )
     principals = {
         "Bearer cust-token-1": cust1,
         "Bearer cust-token-2": cust2,
@@ -214,6 +266,7 @@ def build_local_reference_app(
         "Bearer tech-token-1": tech1,
         "Bearer super-token-1": super1,
         "Bearer partner-token-1": partner1,
+        "Bearer partner-forme-token-1": partner_forme,
     }
     for tok, pr in principals.items():
         ident.register_token(tok.replace("Bearer ", ""), pr)
@@ -225,6 +278,7 @@ def build_local_reference_app(
     actors.register_actor("tech-1", SupportRole.TECHNICAL_ADMIN)
     actors.register_actor("super-1", SupportRole.SUPER_ADMIN)
     actors.register_actor("partner-admin-1", SupportRole.PARTNER_ADMIN, partner_ids=frozenset({"partner-1"}))
+    actors.register_actor("partner-forme-admin-1", SupportRole.PARTNER_ADMIN, partner_ids=frozenset({"partner-forme"}))
     actors.register_assignee("care-1", "default")
     actors.register_assignee("ops-1", "default")
     actors.register_assignee("sup-1", "default")
@@ -366,10 +420,17 @@ def build_local_reference_app(
         payment_bridge=pay_br, rewards_bridge=chat_rew,
     )
     auto_worker.chat_service = chat_svc
-    hs_svc = HumanSupportService(
-        repo=cb_repo, ticket_service=t_svc, chat_service=chat_svc,
-        assignment_service=assign_svc, identity_provider=ident, actor_provider=actors,
-    )
+    hs_kwargs: Dict[str, Any] = {
+        "repo": cb_repo,
+        "ticket_service": t_svc,
+        "chat_service": chat_svc,
+        "assignment_service": assign_svc,
+        "identity_provider": ident,
+        "actor_provider": actors,
+    }
+    if clock is not None:
+        hs_kwargs["clock"] = clock
+    hs_svc = HumanSupportService(**hs_kwargs)
 
     # Seed reference fixtures idempotently if DB is empty, and always wire in-memory policy oracle for persisted categories
     async def _seed_once() -> None:
@@ -550,6 +611,7 @@ def build_local_reference_app(
         "orders": orders,
         "cat_attr": cat_attr,
         "partners": partners,
+        "fulfil": fulfil,
         "ship": ship,
         "pay_br": pay_br,
         "com_br": com_br,
@@ -557,23 +619,40 @@ def build_local_reference_app(
         "chat_rew": chat_rew,
         "partner_svc": partner_svc,
         "p1b": p1b,
+        "p3a": p3a,
         "ops1": ops1,
         "fin1": fin1,
+        "hs_svc": hs_svc,
+        "cb_repo": cb_repo,
+        "res_svc": res_svc,
+        "t_svc": t_svc,
     }
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=[
+    raw_allowed = (os.environ.get("HT_QA_ALLOWED_ORIGINS") or "").strip()
+    allowed_origins = (
+        [o.strip() for o in raw_allowed.split(",") if o.strip()]
+        if raw_allowed
+        else [
             "http://127.0.0.1:4173",
             "http://localhost:4173",
+            "http://192.168.1.16:4173",
             "http://127.0.0.1:5173",
             "http://localhost:5173",
-            "http://127.0.0.1:3000",
-            "http://localhost:3000",
-        ],
-        allow_origin_regex=r"^http://(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$",
+        ]
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=allowed_origins,
+        allow_origin_regex=None,
         allow_credentials=False,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=[
+            "Authorization",
+            "Cache-Control",
+            "Content-Type",
+            "Accept",
+            "Idempotency-Key",
+            "X-Requested-With",
+        ],
     )
     app.include_router(router)
 

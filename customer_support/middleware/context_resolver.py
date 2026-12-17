@@ -357,13 +357,51 @@ class ContextResolver:
                 return None, "OrderContextProvider"
             if order is None:
                 return None, None
+            shipments: List[Dict[str, Any]] = []
+            try:
+                candidate_pids: List[str] = []
+                for p in (
+                    [partner_id, order.get("partner_id")]
+                    + [li.get("partner_id") for li in (order.get("lines") or [])]
+                    + ["PLATFORM"]
+                ):
+                    if p and str(p) not in candidate_pids:
+                        candidate_pids.append(str(p))
+                for c_pid in candidate_pids:
+                    found = await self._shipments.get_shipments(c_pid, entity_id, refresh=False)
+                    if found:
+                        shipments.extend(found)
+                        if not order.get("is_multi_partner"):
+                            break
+            except CanonicalContractUnavailableError:
+                pass
+            primary_ship = shipments[0] if shipments else {}
+            carrier = primary_ship.get("carrier") or primary_ship.get("courier_name")
+            trk = primary_ship.get("tracking_number") or primary_ship.get("awb_number")
             return {
                 "entity_type": entity_type.value,
                 "entity_id": entity_id,
+                "order_id": entity_id,
+                "order_number": order.get("order_number") or order.get("order_reference"),
                 "order_reference": order.get("order_reference"),
+                "status": order.get("status"),
+                "updated_at": order.get("updated_at"),
+                "total_paid": order.get("total_paid"),
+                "total_refunded": order.get("total_refunded"),
                 "remaining_refundable": order.get("remaining_refundable"),
+                "refund_status": order.get("refund_status"),
                 "currency": order.get("currency", "INR"),
                 "lines": order.get("lines", []),
+                "shipments": shipments,
+                "shipment_id": primary_ship.get("shipment_id"),
+                "carrier": carrier,
+                "courier_name": primary_ship.get("courier_name") or carrier,
+                "tracking_number": trk,
+                "awb_number": primary_ship.get("awb_number") or trk,
+                "partial_fulfilment": bool(
+                    primary_ship.get("partial_fulfilment")
+                    or str(order.get("status") or "").upper() == "PARTIALLY_SHIPPED"
+                ),
             }, None
 
         if entity_type == EntityType.SHIPMENT:

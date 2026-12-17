@@ -97,7 +97,7 @@ export function TicketsWorkspaceScreen({
   const [connectorCtx, setConnectorCtx] = useState<Record<string, unknown> | null>(null);
   const [auditEntries, setAuditEntries] = useState<Array<Record<string, unknown>>>([]);
   const [replyText, setReplyText] = useState('');
-  const [replyVisibility, setReplyVisibility] = useState<'PUBLIC' | 'INTERNAL_ONLY'>('PUBLIC');
+  const [replyVisibility, setReplyVisibility] = useState<'CUSTOMER_PUBLIC' | 'INTERNAL_ONLY'>('CUSTOMER_PUBLIC');
   const [nextStatus, setNextStatus] = useState('IN_PROGRESS');
   const [confirmTransitionOpen, setConfirmTransitionOpen] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -837,9 +837,9 @@ export function TicketsWorkspaceScreen({
                           aria-label="Message visibility"
                           className="ht-sa-select"
                           value={replyVisibility}
-                          onChange={(e) => setReplyVisibility(e.target.value as 'PUBLIC' | 'INTERNAL_ONLY')}
+                          onChange={(e) => setReplyVisibility(e.target.value as 'CUSTOMER_PUBLIC' | 'INTERNAL_ONLY')}
                         >
-                          <option value="PUBLIC">PUBLIC</option>
+                          <option value="CUSTOMER_PUBLIC">CUSTOMER_PUBLIC (Public)</option>
                           <option value="INTERNAL_ONLY">INTERNAL_ONLY</option>
                         </select>
                         <input

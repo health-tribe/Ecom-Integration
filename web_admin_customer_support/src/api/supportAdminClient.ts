@@ -239,7 +239,7 @@ export class SupportAdminClient {
   }
   postTicketMessage(
     ticketId: string,
-    body: { body: string; visibility: 'PUBLIC' | 'INTERNAL_ONLY' | 'PARTNER_SHARED'; partner_case_id?: string },
+    body: { body: string; visibility: 'CUSTOMER_PUBLIC' | 'PUBLIC' | 'INTERNAL_ONLY' | 'PARTNER_SHARED'; partner_case_id?: string },
   ) {
     return this.request<TicketMessageDto>(
       'POST',
