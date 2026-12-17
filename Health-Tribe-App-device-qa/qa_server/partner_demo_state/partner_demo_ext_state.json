@@ -1,0 +1,653 @@
+{
+  "goals_by_user": {
+    "cust-partner-demo-1": {
+      "daily_calories": 2100,
+      "daily_protein": 130,
+      "daily_carbs": 210,
+      "daily_fat": 65,
+      "daily_fiber": 32
+    }
+  },
+  "diary_by_user": {
+    "cust-partner-demo-1": {
+      "2026-12-17": {
+        "breakfast": [
+          {
+            "id": "de-t-1",
+            "name": "Masala Oats Bowl",
+            "calories": 240,
+            "protein": 8.5,
+            "carbs": 38.0,
+            "fat": 5.5,
+            "fiber": 6.2,
+            "quantity": 1,
+            "unit": "bowl",
+            "serving_description": "1 bowl (220g)",
+            "icon": "oatmeal",
+            "source": "ai_scan"
+          },
+          {
+            "id": "de-t-2",
+            "name": "Boiled Eggs",
+            "calories": 156,
+            "protein": 12.6,
+            "carbs": 1.2,
+            "fat": 10.6,
+            "fiber": 0.0,
+            "quantity": 2,
+            "unit": "eggs",
+            "serving_description": "2 large eggs",
+            "icon": "egg",
+            "source": "voice_yap"
+          },
+          {
+            "id": "de-t-3",
+            "name": "Filter Coffee (Low Sugar)",
+            "calories": 55,
+            "protein": 2.0,
+            "carbs": 5.5,
+            "fat": 2.5,
+            "fiber": 0.0,
+            "quantity": 1,
+            "unit": "cup",
+            "serving_description": "1 cup (150ml)",
+            "icon": "coffee",
+            "source": "saved_meal"
+          }
+        ],
+        "lunch": [
+          {
+            "id": "de-t-4",
+            "name": "Grilled Paneer Quinoa Bowl",
+            "calories": 485,
+            "protein": 28.0,
+            "carbs": 42.0,
+            "fat": 21.0,
+            "fiber": 7.5,
+            "quantity": 1,
+            "unit": "bowl",
+            "serving_description": "1 bowl (340g)",
+            "icon": "salad",
+            "source": "ai_scan"
+          }
+        ],
+        "dinner": [],
+        "snacks": [
+          {
+            "id": "de-t-5",
+            "name": "FORME Protein Bar \u2013 Dark Chocolate Crunch",
+            "calories": 210,
+            "protein": 20.0,
+            "carbs": 18.0,
+            "fat": 6.5,
+            "fiber": 5.0,
+            "quantity": 1,
+            "unit": "bar",
+            "serving_description": "1 bar (60g)",
+            "icon": "snack",
+            "source": "saved_meal"
+          }
+        ]
+      },
+      "2026-12-16": {
+        "breakfast": [
+          {
+            "id": "de-1-1",
+            "name": "Masala Oats Bowl",
+            "calories": 240,
+            "protein": 8.5,
+            "carbs": 38.0,
+            "fat": 5.5,
+            "fiber": 6.2,
+            "quantity": 1,
+            "unit": "bowl",
+            "serving_description": "1 bowl (220g)",
+            "icon": "oatmeal",
+            "source": "manual"
+          },
+          {
+            "id": "de-1-2",
+            "name": "Filter Coffee (Low Sugar)",
+            "calories": 55,
+            "protein": 2.0,
+            "carbs": 5.5,
+            "fat": 2.5,
+            "fiber": 0.0,
+            "quantity": 1,
+            "unit": "cup",
+            "serving_description": "1 cup (150ml)",
+            "icon": "coffee",
+            "source": "manual"
+          }
+        ],
+        "lunch": [
+          {
+            "id": "de-1-3",
+            "name": "Grilled Paneer Quinoa Bowl",
+            "calories": 485,
+            "protein": 28.0,
+            "carbs": 42.0,
+            "fat": 21.0,
+            "fiber": 7.5,
+            "quantity": 1,
+            "unit": "bowl",
+            "serving_description": "1 bowl (340g)",
+            "icon": "salad",
+            "source": "manual"
+          }
+        ],
+        "dinner": [
+          {
+            "id": "de-1-4",
+            "name": "Moong Dal Khichdi & Curd",
+            "calories": 390,
+            "protein": 15.0,
+            "carbs": 58.0,
+            "fat": 9.0,
+            "fiber": 8.0,
+            "quantity": 1,
+            "unit": "plate",
+            "serving_description": "1 medium bowl + 100g curd",
+            "icon": "rice",
+            "source": "manual"
+          }
+        ],
+        "snacks": [
+          {
+            "id": "de-1-5",
+            "name": "FORME Nutrition BCAA \u2013 Citrus Lime",
+            "calories": 25,
+            "protein": 5.0,
+            "carbs": 1.0,
+            "fat": 0.0,
+            "fiber": 0.0,
+            "quantity": 1,
+            "unit": "scoop",
+            "serving_description": "1 scoop (10g) in 300ml water",
+            "icon": "drink",
+            "source": "manual"
+          }
+        ]
+      },
+      "2026-12-15": {
+        "breakfast": [
+          {
+            "id": "de-2-1",
+            "name": "Boiled Eggs",
+            "calories": 156,
+            "protein": 12.6,
+            "carbs": 1.2,
+            "fat": 10.6,
+            "fiber": 0.0,
+            "quantity": 2,
+            "unit": "eggs",
+            "serving_description": "2 large eggs",
+            "icon": "egg",
+            "source": "manual"
+          },
+          {
+            "id": "de-2-2",
+            "name": "Filter Coffee (Low Sugar)",
+            "calories": 55,
+            "protein": 2.0,
+            "carbs": 5.5,
+            "fat": 2.5,
+            "fiber": 0.0,
+            "quantity": 1,
+            "unit": "cup",
+            "serving_description": "1 cup (150ml)",
+            "icon": "coffee",
+            "source": "manual"
+          }
+        ],
+        "lunch": [
+          {
+            "id": "de-2-3",
+            "name": "Grilled Paneer Quinoa Bowl",
+            "calories": 485,
+            "protein": 28.0,
+            "carbs": 42.0,
+            "fat": 21.0,
+            "fiber": 7.5,
+            "quantity": 1,
+            "unit": "bowl",
+            "serving_description": "1 bowl (340g)",
+            "icon": "salad",
+            "source": "manual"
+          }
+        ],
+        "dinner": [
+          {
+            "id": "de-2-4",
+            "name": "Moong Dal Khichdi & Curd",
+            "calories": 390,
+            "protein": 15.0,
+            "carbs": 58.0,
+            "fat": 9.0,
+            "fiber": 8.0,
+            "quantity": 1,
+            "unit": "plate",
+            "serving_description": "1 medium bowl + 100g curd",
+            "icon": "rice",
+            "source": "manual"
+          }
+        ],
+        "snacks": [
+          {
+            "id": "de-2-5",
+            "name": "FORME Protein Bar \u2013 Dark Chocolate Crunch",
+            "calories": 210,
+            "protein": 20.0,
+            "carbs": 18.0,
+            "fat": 6.5,
+            "fiber": 5.0,
+            "quantity": 1,
+            "unit": "bar",
+            "serving_description": "1 bar (60g)",
+            "icon": "snack",
+            "source": "manual"
+          }
+        ]
+      },
+      "2026-12-14": {
+        "breakfast": [
+          {
+            "id": "de-3-1",
+            "name": "Masala Oats Bowl",
+            "calories": 240,
+            "protein": 8.5,
+            "carbs": 38.0,
+            "fat": 5.5,
+            "fiber": 6.2,
+            "quantity": 1,
+            "unit": "bowl",
+            "serving_description": "1 bowl (220g)",
+            "icon": "oatmeal",
+            "source": "manual"
+          },
+          {
+            "id": "de-3-2",
+            "name": "Filter Coffee (Low Sugar)",
+            "calories": 55,
+            "protein": 2.0,
+            "carbs": 5.5,
+            "fat": 2.5,
+            "fiber": 0.0,
+            "quantity": 1,
+            "unit": "cup",
+            "serving_description": "1 cup (150ml)",
+            "icon": "coffee",
+            "source": "manual"
+          }
+        ],
+        "lunch": [
+          {
+            "id": "de-3-3",
+            "name": "Grilled Paneer Quinoa Bowl",
+            "calories": 485,
+            "protein": 28.0,
+            "carbs": 42.0,
+            "fat": 21.0,
+            "fiber": 7.5,
+            "quantity": 1,
+            "unit": "bowl",
+            "serving_description": "1 bowl (340g)",
+            "icon": "salad",
+            "source": "manual"
+          }
+        ],
+        "dinner": [
+          {
+            "id": "de-3-4",
+            "name": "Moong Dal Khichdi & Curd",
+            "calories": 390,
+            "protein": 15.0,
+            "carbs": 58.0,
+            "fat": 9.0,
+            "fiber": 8.0,
+            "quantity": 1,
+            "unit": "plate",
+            "serving_description": "1 medium bowl + 100g curd",
+            "icon": "rice",
+            "source": "manual"
+          }
+        ],
+        "snacks": []
+      },
+      "2026-12-13": {
+        "breakfast": [
+          {
+            "id": "de-4-1",
+            "name": "Boiled Eggs",
+            "calories": 156,
+            "protein": 12.6,
+            "carbs": 1.2,
+            "fat": 10.6,
+            "fiber": 0.0,
+            "quantity": 2,
+            "unit": "eggs",
+            "serving_description": "2 large eggs",
+            "icon": "egg",
+            "source": "manual"
+          },
+          {
+            "id": "de-4-2",
+            "name": "Filter Coffee (Low Sugar)",
+            "calories": 55,
+            "protein": 2.0,
+            "carbs": 5.5,
+            "fat": 2.5,
+            "fiber": 0.0,
+            "quantity": 1,
+            "unit": "cup",
+            "serving_description": "1 cup (150ml)",
+            "icon": "coffee",
+            "source": "manual"
+          }
+        ],
+        "lunch": [
+          {
+            "id": "de-4-3",
+            "name": "Grilled Paneer Quinoa Bowl",
+            "calories": 485,
+            "protein": 28.0,
+            "carbs": 42.0,
+            "fat": 21.0,
+            "fiber": 7.5,
+            "quantity": 1,
+            "unit": "bowl",
+            "serving_description": "1 bowl (340g)",
+            "icon": "salad",
+            "source": "manual"
+          }
+        ],
+        "dinner": [
+          {
+            "id": "de-4-4",
+            "name": "Moong Dal Khichdi & Curd",
+            "calories": 390,
+            "protein": 15.0,
+            "carbs": 58.0,
+            "fat": 9.0,
+            "fiber": 8.0,
+            "quantity": 1,
+            "unit": "plate",
+            "serving_description": "1 medium bowl + 100g curd",
+            "icon": "rice",
+            "source": "manual"
+          }
+        ],
+        "snacks": [
+          {
+            "id": "de-4-5",
+            "name": "FORME Protein Bar \u2013 Dark Chocolate Crunch",
+            "calories": 210,
+            "protein": 20.0,
+            "carbs": 18.0,
+            "fat": 6.5,
+            "fiber": 5.0,
+            "quantity": 1,
+            "unit": "bar",
+            "serving_description": "1 bar (60g)",
+            "icon": "snack",
+            "source": "manual"
+          }
+        ]
+      },
+      "2026-12-12": {
+        "breakfast": [
+          {
+            "id": "de-5-1",
+            "name": "Masala Oats Bowl",
+            "calories": 240,
+            "protein": 8.5,
+            "carbs": 38.0,
+            "fat": 5.5,
+            "fiber": 6.2,
+            "quantity": 1,
+            "unit": "bowl",
+            "serving_description": "1 bowl (220g)",
+            "icon": "oatmeal",
+            "source": "manual"
+          }
+        ],
+        "lunch": [
+          {
+            "id": "de-5-2",
+            "name": "Grilled Paneer Quinoa Bowl",
+            "calories": 485,
+            "protein": 28.0,
+            "carbs": 42.0,
+            "fat": 21.0,
+            "fiber": 7.5,
+            "quantity": 1,
+            "unit": "bowl",
+            "serving_description": "1 bowl (340g)",
+            "icon": "salad",
+            "source": "manual"
+          }
+        ],
+        "dinner": [
+          {
+            "id": "de-5-3",
+            "name": "Moong Dal Khichdi & Curd",
+            "calories": 390,
+            "protein": 15.0,
+            "carbs": 58.0,
+            "fat": 9.0,
+            "fiber": 8.0,
+            "quantity": 1,
+            "unit": "plate",
+            "serving_description": "1 medium bowl + 100g curd",
+            "icon": "rice",
+            "source": "manual"
+          }
+        ],
+        "snacks": [
+          {
+            "id": "de-5-4",
+            "name": "FORME Nutrition BCAA \u2013 Citrus Lime",
+            "calories": 25,
+            "protein": 5.0,
+            "carbs": 1.0,
+            "fat": 0.0,
+            "fiber": 0.0,
+            "quantity": 1,
+            "unit": "scoop",
+            "serving_description": "1 scoop (10g) in 300ml water",
+            "icon": "drink",
+            "source": "manual"
+          }
+        ]
+      },
+      "2026-12-11": {
+        "breakfast": [
+          {
+            "id": "de-6-1",
+            "name": "Masala Oats Bowl",
+            "calories": 240,
+            "protein": 8.5,
+            "carbs": 38.0,
+            "fat": 5.5,
+            "fiber": 6.2,
+            "quantity": 1,
+            "unit": "bowl",
+            "serving_description": "1 bowl (220g)",
+            "icon": "oatmeal",
+            "source": "manual"
+          },
+          {
+            "id": "de-6-2",
+            "name": "Filter Coffee (Low Sugar)",
+            "calories": 55,
+            "protein": 2.0,
+            "carbs": 5.5,
+            "fat": 2.5,
+            "fiber": 0.0,
+            "quantity": 1,
+            "unit": "cup",
+            "serving_description": "1 cup (150ml)",
+            "icon": "coffee",
+            "source": "manual"
+          }
+        ],
+        "lunch": [
+          {
+            "id": "de-6-3",
+            "name": "Grilled Paneer Quinoa Bowl",
+            "calories": 485,
+            "protein": 28.0,
+            "carbs": 42.0,
+            "fat": 21.0,
+            "fiber": 7.5,
+            "quantity": 1,
+            "unit": "bowl",
+            "serving_description": "1 bowl (340g)",
+            "icon": "salad",
+            "source": "manual"
+          }
+        ],
+        "dinner": [
+          {
+            "id": "de-6-4",
+            "name": "Moong Dal Khichdi & Curd",
+            "calories": 390,
+            "protein": 15.0,
+            "carbs": 58.0,
+            "fat": 9.0,
+            "fiber": 8.0,
+            "quantity": 1,
+            "unit": "plate",
+            "serving_description": "1 medium bowl + 100g curd",
+            "icon": "rice",
+            "source": "manual"
+          }
+        ],
+        "snacks": []
+      }
+    }
+  },
+  "meals_by_user": {
+    "cust-partner-demo-1": {}
+  },
+  "inferences": {},
+  "chats_by_user": {
+    "cust-partner-demo-1": {
+      "conv-demo-1": {
+        "conversation_id": "conv-demo-1",
+        "title": "High-protein lunch & oats tracking",
+        "updated_at": "2026-12-17T07:13:23.130876Z",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Log 1 bowl masala oats and 2 boiled eggs for breakfast",
+            "created_at": "2026-12-17T06:13:23.130878Z"
+          },
+          {
+            "role": "assistant",
+            "content": "Tracked Masala Oats Bowl (240 kcal) and 2 Boiled Eggs (156 kcal) \u2014 396 kcal total with 21.1g protein via YAP Local Demo Simulator.",
+            "created_at": "2026-12-17T06:13:23.130879Z"
+          }
+        ]
+      }
+    }
+  },
+  "enrollments_by_user": {
+    "cust-partner-demo-1": {
+      "chg-qa-steps-1": {
+        "enrollment_id": "enr-demo-steps-1",
+        "challenge_id": "chg-qa-steps-1",
+        "status": "ONGOING",
+        "enrollment_status": "ACTIVE",
+        "joined_at": "2026-12-12T10:13:23.130881Z",
+        "current_day": 6,
+        "completed_days": 5,
+        "current_streak": 5,
+        "longest_streak": 5,
+        "progress_percentage": 36
+      },
+      "chg-qa-nutrition-1": {
+        "enrollment_id": "enr-demo-nutr-1",
+        "challenge_id": "chg-qa-nutrition-1",
+        "status": "ONGOING",
+        "enrollment_status": "ACTIVE",
+        "joined_at": "2026-12-14T10:13:23.130883Z",
+        "current_day": 4,
+        "completed_days": 3,
+        "current_streak": 3,
+        "longest_streak": 3,
+        "progress_percentage": 43
+      }
+    }
+  },
+  "wallet_tx_by_user": {
+    "cust-partner-demo-1": [
+      {
+        "id": "wtx-demo-1",
+        "description": "Purchase reward \u2014 FORME Nutrition BCAA (Order HT-DEMO-1001)",
+        "transaction_type": "EARN",
+        "coin_denomination": "GOLD",
+        "denomination_amount": 20,
+        "amount_silver": 20000,
+        "flow": "IN",
+        "created_at": "2026-12-12T10:13:23.130867Z"
+      },
+      {
+        "id": "wtx-demo-2",
+        "description": "Silver Club milestone \u2014 5-day consistent meal streak",
+        "transaction_type": "STREAK_BONUS",
+        "coin_denomination": "SILVER",
+        "denomination_amount": 500,
+        "amount_silver": 500,
+        "flow": "IN",
+        "created_at": "2026-12-15T10:13:23.130870Z"
+      },
+      {
+        "id": "wtx-demo-3",
+        "description": "Redeemed Gold Coins on FORME BCAA order checkout",
+        "transaction_type": "REDEEM",
+        "coin_denomination": "GOLD",
+        "denomination_amount": -50,
+        "amount_silver": -50000,
+        "flow": "OUT",
+        "created_at": "2026-12-12T11:13:23.130872Z"
+      },
+      {
+        "id": "wtx-demo-4",
+        "description": "Welcome bonus \u2014 Partner Demo Wallet (1 Gold = 1,000 Silver = INR 1)",
+        "transaction_type": "EARN",
+        "coin_denomination": "GOLD",
+        "denomination_amount": 155,
+        "amount_silver": 155000,
+        "flow": "IN",
+        "created_at": "2026-12-07T10:13:23.130874Z"
+      }
+    ]
+  },
+  "gamification_by_user": {
+    "cust-partner-demo-1": {
+      "available_balance": 740,
+      "lifetime_points": 740,
+      "active_streak_days": 5,
+      "transactions": [
+        {
+          "id": "gp-1",
+          "title": "Logged Breakfast with KliK",
+          "points": 50,
+          "activity_type": "challenge",
+          "created_at": "2026-12-17T08:13:23.130884Z",
+          "status": "confirmed"
+        },
+        {
+          "id": "gp-2",
+          "title": "5-Day Meal Streak Bonus",
+          "points": 150,
+          "activity_type": "streak",
+          "created_at": "2026-12-16T10:13:23.130886Z",
+          "status": "confirmed"
+        }
+      ],
+      "idempotency_keys": []
+    }
+  }
+}

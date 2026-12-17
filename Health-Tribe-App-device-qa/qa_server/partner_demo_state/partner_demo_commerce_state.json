@@ -1,0 +1,328 @@
+{
+  "users": {
+    "cust-partner-demo-1": {
+      "gold_balance": 125,
+      "silver_balance": 4500,
+      "cart": [
+        {
+          "id": "cart-demo-1",
+          "product_id": "DEMO_FORME_PROTEIN_BAR",
+          "listing_id": "DEMO_FORME_PB_DCC",
+          "sku_id": "DEMO_FORME_PB_DCC",
+          "quantity": 1,
+          "use_gold_coins": true,
+          "gc_selected_at": 1
+        }
+      ],
+      "gc_seq": 1,
+      "coupon_code": null,
+      "selected_payment_method": "upi",
+      "addresses": [
+        {
+          "id": "addr-default-cust-partner-demo-1",
+          "full_name": "Aarav Mehta (Partner Demo)",
+          "mobile": "9999999998",
+          "house": "18, Indiranagar Stage 2",
+          "street": "12th Main Road",
+          "landmark": "Near CMH Park",
+          "pin_code": "560038",
+          "locality": "Indiranagar",
+          "city": "Bengaluru",
+          "state": "Karnataka",
+          "type": "HOME",
+          "is_default": true,
+          "formatted_display": "18, Indiranagar Stage 2, 12th Main Road, Bengaluru - 560038"
+        }
+      ],
+      "selected_address_id": "addr-default-cust-partner-demo-1",
+      "checkouts": {},
+      "checkouts_by_key": {},
+      "active_checkout_id": null,
+      "orders": [
+        {
+          "id": "ord-partner-demo-1003",
+          "number": "HT-DEMO-1003",
+          "order_number": "HT-DEMO-1003",
+          "status": "CONFIRMED",
+          "status_label": "Confirmed",
+          "partner_id": "partner-hydrapeak",
+          "partner_ids": [
+            "partner-hydrapeak"
+          ],
+          "is_multi_partner": false,
+          "fulfilment_provider": "SHOPIFY",
+          "paid_paise": 69900,
+          "payable_paise": 69900,
+          "refunded_paise": 0,
+          "remaining_refundable_paise": 69900,
+          "payment_status": "CAPTURED",
+          "refund_status": "NOT_APPLICABLE",
+          "refunds": [],
+          "gross_savings_paise": 10000,
+          "placed_at": "2026-12-17T08:13:22.592462Z",
+          "updated_at": "2026-12-17T09:13:22.592584Z",
+          "payment_provider": "RAZORPAY",
+          "payment_ref": "pay_demo_1003",
+          "delivery_address_display": "18, Indiranagar Stage 2, 12th Main Road, Bengaluru - 560038",
+          "delivery_address_snapshot": {
+            "id": "addr-default-cust-partner-demo-1",
+            "full_name": "Aarav Mehta (Partner Demo)",
+            "mobile": "9999999998",
+            "house": "18, Indiranagar Stage 2",
+            "street": "12th Main Road",
+            "landmark": "Near CMH Park",
+            "pin_code": "560038",
+            "locality": "Indiranagar",
+            "city": "Bengaluru",
+            "state": "Karnataka",
+            "type": "HOME",
+            "is_default": true,
+            "formatted_display": "18, Indiranagar Stage 2, 12th Main Road, Bengaluru - 560038"
+          },
+          "payment_label": "Razorpay \u00b7 UPI (QA Simulated)",
+          "items": [
+            {
+              "id": "oi-demo-1003-1",
+              "product_id": "PROD-HYDRAPEAK",
+              "listing_id": "LIST-HYDRAPEAK-EL",
+              "sku_id": "SKU-HYDRA-EL",
+              "sku_code": "SKU-HYDRA-EL",
+              "brand_id": "BRAND_HYDRAPEAK",
+              "brand_name": "HydraPeak",
+              "partner_id": "partner-hydrapeak",
+              "title": "HydraPeak Electrolyte Formula (Citrus)",
+              "variant": "Tub \u00b7 300g",
+              "quantity": 1,
+              "unit_price_paise": 69900,
+              "image_url": "/qa-media/hydrapeak-electrolytes.jpg",
+              "can_request_return": false
+            }
+          ],
+          "return_requests": [],
+          "timeline": [
+            {
+              "code": "PLACED",
+              "title": "Order Placed",
+              "state": "COMPLETED",
+              "at": "2026-12-17T08:13:22.592587Z"
+            },
+            {
+              "code": "CONFIRMED",
+              "title": "Order Confirmed",
+              "state": "CURRENT",
+              "at": "2026-12-17T09:13:22.592589Z"
+            },
+            {
+              "code": "SHIPPED",
+              "title": "Shipped",
+              "state": "UPCOMING"
+            },
+            {
+              "code": "DELIVERED",
+              "title": "Delivered",
+              "state": "UPCOMING"
+            }
+          ],
+          "shipments": []
+        },
+        {
+          "id": "ord-partner-demo-1002",
+          "number": "HT-DEMO-1002",
+          "order_number": "HT-DEMO-1002",
+          "status": "OUT_FOR_DELIVERY",
+          "status_label": "Out for Delivery",
+          "partner_id": "partner-forme",
+          "partner_ids": [
+            "partner-forme"
+          ],
+          "is_multi_partner": false,
+          "fulfilment_provider": "SHOPIFY",
+          "paid_paise": 23800,
+          "payable_paise": 23800,
+          "refunded_paise": 0,
+          "remaining_refundable_paise": 23800,
+          "payment_status": "CAPTURED",
+          "refund_status": "NOT_APPLICABLE",
+          "refunds": [],
+          "gross_savings_paise": 6000,
+          "placed_at": "2026-12-15T10:13:22.592591Z",
+          "updated_at": "2026-12-17T07:13:22.592593Z",
+          "payment_provider": "RAZORPAY",
+          "payment_ref": "pay_demo_1002",
+          "delivery_address_display": "18, Indiranagar Stage 2, 12th Main Road, Bengaluru - 560038",
+          "delivery_address_snapshot": {
+            "id": "addr-default-cust-partner-demo-1",
+            "full_name": "Aarav Mehta (Partner Demo)",
+            "mobile": "9999999998",
+            "house": "18, Indiranagar Stage 2",
+            "street": "12th Main Road",
+            "landmark": "Near CMH Park",
+            "pin_code": "560038",
+            "locality": "Indiranagar",
+            "city": "Bengaluru",
+            "state": "Karnataka",
+            "type": "HOME",
+            "is_default": true,
+            "formatted_display": "18, Indiranagar Stage 2, 12th Main Road, Bengaluru - 560038"
+          },
+          "payment_label": "Razorpay \u00b7 UPI (QA Simulated)",
+          "items": [
+            {
+              "id": "oi-demo-1002-1",
+              "product_id": "DEMO_FORME_PROTEIN_BAR",
+              "listing_id": "DEMO_FORME_PB_DCC",
+              "sku_id": "DEMO_FORME_PB_DCC",
+              "sku_code": "DEMO_FORME_PB_DCC",
+              "brand_id": "DEMO_FORME",
+              "brand_name": "FORME Nutrition",
+              "partner_id": "partner-forme",
+              "title": "FORME Nutrition Protein Bar \u2013 Dark Chocolate Crunch",
+              "variant": "Dark Chocolate Crunch \u00b7 Single bar",
+              "quantity": 2,
+              "unit_price_paise": 11900,
+              "image_url": "/qa-media/forme_protein_bar_product.webp",
+              "can_request_return": false
+            }
+          ],
+          "return_requests": [],
+          "timeline": [
+            {
+              "code": "PLACED",
+              "title": "Order Placed",
+              "state": "COMPLETED",
+              "at": "2026-12-15T10:13:22.592595Z"
+            },
+            {
+              "code": "CONFIRMED",
+              "title": "Packed by FORME Nutrition",
+              "state": "COMPLETED",
+              "at": "2026-12-16T00:13:22.592596Z"
+            },
+            {
+              "code": "SHIPPED",
+              "title": "Out for Delivery \u2014 Bengaluru Hub",
+              "state": "CURRENT",
+              "at": "2026-12-17T07:13:22.592598Z"
+            },
+            {
+              "code": "DELIVERED",
+              "title": "Delivered",
+              "state": "UPCOMING"
+            }
+          ],
+          "shipments": [
+            {
+              "id": "shp-demo-1002",
+              "carrier": "BlueDart Express (QA)",
+              "tracking_number": "BD-QA-884120",
+              "status": "OUT_FOR_DELIVERY",
+              "eta_text": "Expected today by 7:00 PM IST"
+            }
+          ]
+        },
+        {
+          "id": "ord-partner-demo-1001",
+          "number": "HT-DEMO-1001",
+          "order_number": "HT-DEMO-1001",
+          "status": "DELIVERED",
+          "status_label": "Delivered",
+          "partner_id": "partner-forme",
+          "partner_ids": [
+            "partner-forme"
+          ],
+          "is_multi_partner": false,
+          "fulfilment_provider": "SHOPIFY",
+          "paid_paise": 114900,
+          "payable_paise": 114900,
+          "refunded_paise": 0,
+          "remaining_refundable_paise": 114900,
+          "payment_status": "CAPTURED",
+          "refund_status": "NOT_APPLICABLE",
+          "refunds": [],
+          "gross_savings_paise": 35000,
+          "placed_at": "2026-12-12T10:13:22.592599Z",
+          "updated_at": "2026-12-14T10:13:22.592600Z",
+          "payment_provider": "RAZORPAY",
+          "payment_ref": "pay_demo_1001",
+          "delivery_address_display": "18, Indiranagar Stage 2, 12th Main Road, Bengaluru - 560038",
+          "delivery_address_snapshot": {
+            "id": "addr-default-cust-partner-demo-1",
+            "full_name": "Aarav Mehta (Partner Demo)",
+            "mobile": "9999999998",
+            "house": "18, Indiranagar Stage 2",
+            "street": "12th Main Road",
+            "landmark": "Near CMH Park",
+            "pin_code": "560038",
+            "locality": "Indiranagar",
+            "city": "Bengaluru",
+            "state": "Karnataka",
+            "type": "HOME",
+            "is_default": true,
+            "formatted_display": "18, Indiranagar Stage 2, 12th Main Road, Bengaluru - 560038"
+          },
+          "payment_label": "Razorpay \u00b7 UPI + 50 Gold Coins (QA Simulated)",
+          "items": [
+            {
+              "id": "oi-demo-1001-1",
+              "product_id": "DEMO_FORME_BCAA",
+              "listing_id": "DEMO_FORME_BCAA_CL_300G",
+              "sku_id": "DEMO_FORME_BCAA_CL_300G",
+              "sku_code": "DEMO_FORME_BCAA_CL_300G",
+              "brand_id": "DEMO_FORME",
+              "brand_name": "FORME Nutrition",
+              "partner_id": "partner-forme",
+              "title": "FORME Nutrition BCAA \u2013 Citrus Lime",
+              "variant": "Citrus Lime \u00b7 300 g (30 Servings)",
+              "quantity": 1,
+              "unit_price_paise": 119900,
+              "image_url": "/qa-media/forme_bcaa_product.webp",
+              "can_request_return": true
+            }
+          ],
+          "return_requests": [],
+          "timeline": [
+            {
+              "code": "PLACED",
+              "title": "Order Placed",
+              "state": "COMPLETED",
+              "at": "2026-12-12T10:13:22.592602Z"
+            },
+            {
+              "code": "CONFIRMED",
+              "title": "Packed by FORME Nutrition",
+              "state": "COMPLETED",
+              "at": "2026-12-13T02:13:22.592603Z"
+            },
+            {
+              "code": "SHIPPED",
+              "title": "Shipped",
+              "state": "COMPLETED",
+              "at": "2026-12-13T10:13:22.592604Z"
+            },
+            {
+              "code": "DELIVERED",
+              "title": "Delivered",
+              "state": "COMPLETED",
+              "at": "2026-12-14T10:13:22.592605Z"
+            }
+          ],
+          "shipments": [
+            {
+              "id": "shp-demo-1001",
+              "carrier": "Delhivery (QA)",
+              "tracking_number": "DLV-QA-551902",
+              "status": "DELIVERED",
+              "eta_text": "Delivered"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "stock_overrides": {},
+  "processed_webhook_ids": [],
+  "rewarded_order_ids": [],
+  "reserved_order_ids": [],
+  "refunded_order_ids": [],
+  "refund_commands": {}
+}
