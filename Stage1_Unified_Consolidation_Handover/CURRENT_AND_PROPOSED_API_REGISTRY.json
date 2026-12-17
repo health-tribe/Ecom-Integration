@@ -1,0 +1,159 @@
+{
+  "generated_at": "2026-12-17",
+  "scope": "Widgets, Notifications, Shared State, Engagement, KliK Personalization, Time State & Dynamic Admin Controls",
+  "canonical_backend_commit": "e0ccb6138f527ae1b7205e16407254b52532fd8e",
+  "canonical_app_commit": "ecca6fa4dcc73c5e4a1f5f5e19dfc40cadbe2dcb",
+  "canonical_admin_commit": "3b9c131657c2fef2a3551d7cdbd9218131a3eaa9",
+  "endpoints": [
+    {
+      "method": "POST",
+      "path": "/api/push/register",
+      "status": "IMPLEMENTED_CANONICAL_DEFECTIVE",
+      "backend_owner": "routers/notifications.py:533-586",
+      "consumers": ["Flutter PushNotificationService._registerPushToken", "Admin notificationsService.registerPushToken"],
+      "auth": "Bearer JWT",
+      "finding": "Queries ap_push_tokens filtered by linked_user_ids AND token; when another user signs into same device with same OneSignal token, prior user's row is not removed/reassigned -> cross-account push leak or duplicate conflict."
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/push/unregister",
+      "status": "PROPOSED_REQUIRED_STAGE_1",
+      "backend_owner": "routers/notifications.py",
+      "consumers": ["Flutter PushNotificationService.resetRegistrationCache / AuthController.logout"],
+      "auth": "Bearer JWT",
+      "finding": "Currently logout only calls OneSignal.logout() client-side; backend ap_push_tokens retains stale token binding until next login or account erasure."
+    },
+    {
+      "method": "GET",
+      "path": "/api/users-v2/notifications",
+      "status": "IMPLEMENTED_CANONICAL_BUGGY",
+      "backend_owner": "routers/users.py:1008-1073",
+      "consumers": ["Flutter NotificationService.getNotifications (primary)", "Admin users.ts:83"],
+      "auth": "Bearer JWT",
+      "finding": "Queries ap_notifications first and returns immediately if res.data is non-empty, hiding all rows in public.notifications (where DB triggers and routers/admin.py insert)."
+    },
+    {
+      "method": "GET",
+      "path": "/api/notifications/",
+      "status": "IMPLEMENTED_CANONICAL_FALLBACK",
+      "backend_owner": "routers/notifications.py:168-213",
+      "consumers": ["Flutter NotificationService.getNotifications (fallback)", "Admin notificationsService.list"],
+      "auth": "Bearer JWT",
+      "finding": "Queries ONLY ap_notifications with action_ids hydration; ignores public.notifications."
+    },
+    {
+      "method": "PUT",
+      "path": "/api/users-v2/notifications/{notification_id}/read",
+      "status": "IMPLEMENTED_CANONICAL",
+      "backend_owner": "routers/users.py:1133-1170",
+      "consumers": ["Flutter NotificationService.markAsRead", "Admin users.ts:85"],
+      "auth": "Bearer JWT",
+      "finding": "Updates both ap_notifications and notifications scoped by linked_user_ids."
+    },
+    {
+      "method": "PUT",
+      "path": "/api/users-v2/notifications/read-all",
+      "status": "IMPLEMENTED_CANONICAL",
+      "backend_owner": "routers/users.py:1173-1208",
+      "consumers": ["Flutter NotificationService.markAllAsRead", "Admin users.ts:87"],
+      "auth": "Bearer JWT",
+      "finding": "Marks unread rows read across both tables."
+    },
+    {
+      "method": "POST",
+      "path": "/api/invites/{invite_id}/respond",
+      "status": "IMPLEMENTED_CANONICAL",
+      "backend_owner": "routers/notifications.py:350-415",
+      "consumers": ["Flutter NotificationService", "Admin notificationsService"],
+      "auth": "Bearer JWT"
+    },
+    {
+      "method": "POST",
+      "path": "/api/requests/{request_id}/respond",
+      "status": "IMPLEMENTED_CANONICAL",
+      "backend_owner": "routers/notifications.py:418-458",
+      "consumers": ["Flutter NotificationService", "Admin notificationsService"],
+      "auth": "Bearer JWT"
+    },
+    {
+      "method": "POST",
+      "path": "/api/challenges/{challenge_id}/respond",
+      "status": "IMPLEMENTED_CANONICAL",
+      "backend_owner": "routers/notifications.py:461-500",
+      "consumers": ["Flutter NotificationService", "Admin notificationsService"],
+      "auth": "Bearer JWT"
+    },
+    {
+      "method": "GET/PUT",
+      "path": "/api/users-v2/reminder-preferences",
+      "status": "IMPLEMENTED_BACKEND_CLIENT_DISABLED",
+      "backend_owner": "routers/users.py:1298,1463 + repositories/users.py:124,180",
+      "consumers": ["Flutter ReminderPreferencesService (disabled via _syncWithBackend=false)"],
+      "auth": "Bearer JWT",
+      "finding": "Backend route IS mounted before /{user_id} and writes public.reminder_preferences, but Flutter flag _syncWithBackend=false blocks sync. Expand schema in Stage 4 to include meal_reminders, quiet_hours, engagement_categories, and suppress/snooze state."
+    },
+    {
+      "method": "GET/POST/DELETE",
+      "path": "/api/admin/notifications & /api/admin/notifications/broadcast",
+      "status": "IMPLEMENTED_CANONICAL_PARTIAL",
+      "backend_owner": "routers/admin.py:1075-1142",
+      "consumers": ["Admin NotificationsManager.tsx via admin.ts:50-55"],
+      "auth": "require_admin_role",
+      "finding": "Inserts into public.notifications ONLY; does NOT insert into ap_notifications, does NOT call send_onesignal_push, has no scheduling/quiet-hours/caps/CTA templates/maker-checker."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/support/customer/suppression-summary",
+      "status": "PENDING_CANONICAL_BACKEND_MOUNT",
+      "backend_owner": "Customer Support canonical kit -> Windows Backend Agent",
+      "consumers": ["Flutter HostSupportSuppressionAdapter (host_support_suppression_adapter.dart:82-105)"],
+      "auth": "Bearer JWT",
+      "finding": "Flutter fails closed when unavailable/unverified; required for Stage 2/4 commerce/promotional engagement suppression."
+    },
+    {
+      "method": "GET/POST",
+      "path": "/api/v1/activity/steps/today & /api/v1/activity/steps/sync",
+      "status": "IMPLEMENTED_CANONICAL",
+      "backend_owner": "routers/activity_steps.py (or activity.py)",
+      "consumers": ["Flutter ActivityStepsService", "EngagementHooks -> EngagementService"],
+      "auth": "Bearer JWT",
+      "finding": "Authoritative step sync driving UCGE progress & Step Club widget."
+    },
+    {
+      "method": "GET",
+      "path": "/api/config/engagement-and-widgets",
+      "status": "PROPOSED_NEW_STAGE_4",
+      "backend_owner": "PROPOSED backend config router",
+      "consumers": ["Flutter EngagementCoordinator, MealReminderService, WidgetMotivationalEngine"],
+      "auth": "Public read or Bearer JWT (non-sensitive config + version ETag)",
+      "finding": "Delivers versioned quiet hours, frequency caps, category priorities, widget motivational copy pools, mascot asset refs, and feature switches without OTA binary release."
+    },
+    {
+      "method": "GET/POST/PUT",
+      "path": "/api/admin/engagement/policies & /api/admin/widgets/configs & /api/admin/notifications/templates",
+      "status": "PROPOSED_NEW_STAGE_4",
+      "backend_owner": "PROPOSED backend admin router",
+      "consumers": ["learn-hub Admin NotificationsManager & Widget Config tab"],
+      "auth": "Admin RBAC + Maker-Checker on broadcast/priority/kill-switch publish",
+      "finding": "Supports draft/preview/approve/publish/rollback/versioning & aggregate telemetry counters (no PII)."
+    },
+    {
+      "method": "GET/PUT",
+      "path": "/api/nutrition/personalization/preferences & /api/nutrition/saved-meals",
+      "status": "PROPOSED_STAGE_3_4_FROM_STAGE_1B",
+      "backend_owner": "Stage 1B KLIK_API_REGISTRY.json -> Windows Backend Agent",
+      "consumers": ["Flutter SavedMealsService & MealPatternEngine & WidgetNotificationContract"],
+      "auth": "Bearer JWT",
+      "finding": "Persists saved meals, allergy/dietary prefs, snoozed_until, suppressed_patterns across devices so 'Not today' and 'Don't suggest again' propagate globally."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/telemetry/notification-events",
+      "status": "PROPOSED_NEW_STAGE_4",
+      "backend_owner": "PROPOSED backend telemetry ingestion",
+      "consumers": ["Flutter NotificationActionCoordinator / WidgetNavigationCoordinator / EngagementCoordinator"],
+      "auth": "Bearer JWT (sanitized enum event only: delivered_local, tapped, dismissed, action_completed, suppressed; zero PII)",
+      "finding": "Enables Admin funnel analytics distinguishing provider-accepted vs device-delivered vs tapped vs completed."
+    }
+  ]
+}

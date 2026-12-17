@@ -1,0 +1,786 @@
+00:00 +0: loading /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_care_test.dart
+00:00 +0: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_care_test.dart: same ticket idempotency key returns same ticket
+00:00 +1: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_care_test.dart: callback requires consent, does not fabricate appointment, and deduplicates
+00:00 +2: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_care_test.dart: live agent disabled in demo capabilities
+00:00 +3: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_care_test.dart: chat context and message replay
+00:00 +4: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_care_test.dart: safety concern can be recorded without attachment
+00:00 +5: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_care_test.dart: resolved and disputed ticket keeps separate feedback path
+00:00 +6: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_care_test.dart: scoped transport rejects account changes before network call
+00:00 +7: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_care_test.dart: real API repository binds exact OpenAPI routes and bodies with zero spoofing
+00:00 +8: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_care_test.dart: UI renders Figma brand tokens, callback flows, disabled live-agent, session guard & captures screenshots
+00:01 +9: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_care_test.dart: UI renders Figma brand tokens, callback flows, disabled live-agent, session guard & captures screenshots
+00:01 +10: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_care_test.dart: UI renders Figma brand tokens, callback flows, disabled live-agent, session guard & captures screenshots
+00:01 +11: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_care_test.dart: UI renders Figma brand tokens, callback flows, disabled live-agent, session guard & captures screenshots
+00:01 +12: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_care_test.dart: UI renders Figma brand tokens, callback flows, disabled live-agent, session guard & captures screenshots
+00:01 +13: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_care_test.dart: UI renders Figma brand tokens, callback flows, disabled live-agent, session guard & captures screenshots
+00:01 +14: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_care_test.dart: UI renders Figma brand tokens, callback flows, disabled live-agent, session guard & captures screenshots
+00:01 +15: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_care_test.dart: UI renders Figma brand tokens, callback flows, disabled live-agent, session guard & captures screenshots
+00:01 +16: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_care_test.dart: UI renders Figma brand tokens, callback flows, disabled live-agent, session guard & captures screenshots
+00:01 +17: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_care_test.dart: UI renders Figma brand tokens, callback flows, disabled live-agent, session guard & captures screenshots
+00:01 +18: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_care_test.dart: UI renders Figma brand tokens, callback flows, disabled live-agent, session guard & captures screenshots
+00:01 +19: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_care_test.dart: UI renders Figma brand tokens, callback flows, disabled live-agent, session guard & captures screenshots
+00:01 +20: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/discover_product_journey_test.dart: Discover Product Journey — Functional & Dynamic Catalogue DiscoverPage exposes Products chip and navigates to ProductCatalogueHubScreen
+00:02 +21: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/discover_product_journey_test.dart: Discover Product Journey — Functional & Dynamic Catalogue DiscoverPage exposes Products chip and navigates to ProductCatalogueHubScreen
+00:02 +22: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/discover_product_journey_test.dart: Discover Product Journey — Functional & Dynamic Catalogue DiscoverPage exposes Products chip and navigates to ProductCatalogueHubScreen
+00:02 +23: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/discover_product_journey_test.dart: Discover Product Journey — Functional & Dynamic Catalogue DiscoverPage exposes Products chip and navigates to ProductCatalogueHubScreen
+00:02 +24: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/discover_product_journey_test.dart: Discover Product Journey — Functional & Dynamic Catalogue DiscoverPage exposes Products chip and navigates to ProductCatalogueHubScreen
+00:02 +25: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/discover_product_journey_test.dart: Discover Product Journey — Functional & Dynamic Catalogue DiscoverPage exposes Products chip and navigates to ProductCatalogueHubScreen
+00:02 +25: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_host_integration_test.dart: Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug
+[API REQUEST] GET http://127.0.0.1:8765/api/bug-reports/error-pages/random attempt=1
+[API ERROR] GET http://127.0.0.1:8765/api/bug-reports/error-pages/random attempt=1 status=400
+00:02 +26: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/discover_product_journey_test.dart: Discover Product Journey — Functional & Dynamic Catalogue DiscoverPage exposes Products chip and navigates to ProductCatalogueHubScreen
+00:02 +27: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/run_challenge_test.dart: running panel paints tappable tiles on its own Material
+00:02 +28: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_host_integration_test.dart: Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug
+00:03 +29: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_host_integration_test.dart: Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug
+00:03 +30: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_host_integration_test.dart: Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug
+00:03 +31: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_host_integration_test.dart: Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug
+00:03 +32: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_host_integration_test.dart: Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug
+00:03 +33: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_host_integration_test.dart: Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug
+00:03 +34: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_host_integration_test.dart: Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug
+00:03 +35: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_host_integration_test.dart: Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug
+00:03 +36: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_host_integration_test.dart: Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug
+00:03 +37: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_host_integration_test.dart: Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug
+00:03 +38: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_host_integration_test.dart: Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug
+00:03 +39: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_host_integration_test.dart: Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug
+00:03 +40: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_host_integration_test.dart: Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug
+00:03 +41: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_host_integration_test.dart: Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug
+00:03 +42: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_host_integration_test.dart: Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug
+00:03 +43: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_host_integration_test.dart: Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug
+00:03 +44: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_host_integration_test.dart: Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug
+00:03 +45: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_host_integration_test.dart: Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug
+00:04 +45: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/run_challenge_test.dart: map geography toggle switches background without altering route
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:04 +46: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_host_integration_test.dart: Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug
+00:04 +47: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_host_integration_test.dart: Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug
+00:04 +48: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_host_integration_test.dart: Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug
+00:04 +49: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_host_integration_test.dart: Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug
+00:04 +50: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_host_integration_test.dart: Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug
+00:04 +51: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_care_ml_integration_test.dart: Top-5 intent CTAs cap at 5, hide rule codes/negations/disabled channels, and trigger real backend quick-action HTTP + category/fallback journeys
+00:04 +52: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/discover_product_journey_test.dart: Discover Product Journey — Functional & Dynamic Catalogue Category listing: rail switching, filters, sorting, empty state (12186:4708), quick add & cart dock
+00:04 +53: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/discover_product_journey_test.dart: Discover Product Journey — Functional & Dynamic Catalogue Category listing: rail switching, filters, sorting, empty state (12186:4708), quick add & cart dock
+00:04 +53: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/run_challenge_test.dart: tracking page hides unavailable stride and toggles map geography without changing route
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:04 +54: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/discover_product_journey_test.dart: Discover Product Journey — Functional & Dynamic Catalogue Category listing: rail switching, filters, sorting, empty state (12186:4708), quick add & cart dock
+00:04 +55: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/run_challenge_test.dart: tracking page hides unavailable stride and toggles map geography without changing route
+00:04 +56: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/run_map_test.dart: RunGeographicMap & RunRoutePreview Widget Tests renders FlutterMap with OSM attribution and mocked tiles
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:04 +57: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/run_map_test.dart: RunGeographicMap & RunRoutePreview Widget Tests renders FlutterMap with OSM attribution and mocked tiles
+00:04 +58: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_host_integration_test.dart: OrderHistoryScreen explicit multi-order/line selection avoids silent latest binding & general vs challenge run attribution
+00:04 +59: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_host_integration_test.dart: OrderHistoryScreen explicit multi-order/line selection avoids silent latest binding & general vs challenge run attribution
+00:04 +59: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/run_map_test.dart: RunGeographicMap & RunRoutePreview Widget Tests LiveRunMap switches between Show Map and Line Only safely
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:04 +60: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_host_integration_test.dart: OrderHistoryScreen explicit multi-order/line selection avoids silent latest binding & general vs challenge run attribution
+00:04 +60: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/run_map_test.dart: RunGeographicMap & RunRoutePreview Widget Tests LiveRunMap switches between Show Map and Line Only safely
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:04 +61: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_host_integration_test.dart: OrderHistoryScreen explicit multi-order/line selection avoids silent latest binding & general vs challenge run attribution
+00:04 +61: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/run_map_test.dart: RunGeographicMap & RunRoutePreview Widget Tests preserves multi-segment polylines without bridging gaps
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:04 +62: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_host_integration_test.dart: OrderHistoryScreen explicit multi-order/line selection avoids silent latest binding & general vs challenge run attribution
+00:04 +63: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_host_integration_test.dart: OrderHistoryScreen explicit multi-order/line selection avoids silent latest binding & general vs challenge run attribution
+00:04 +63: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/run_map_test.dart: RunGeographicMap & RunRoutePreview Widget Tests handles empty, single-point, and invalid routes safely
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:05 +64: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_host_integration_test.dart: OrderHistoryScreen explicit multi-order/line selection avoids silent latest binding & general vs challenge run attribution
+00:05 +65: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/discover_product_journey_test.dart: Discover Product Journey — Functional & Dynamic Catalogue API failure retry, 401 auth isolation, broken image & responsive 320px/430px layouts have zero errors
+00:05 +65: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/run_map_test.dart: RunGeographicMap & RunRoutePreview Widget Tests falls back offline and recovers when connectivity returns
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:05 +66: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/discover_product_journey_test.dart: Discover Product Journey — Functional & Dynamic Catalogue API failure retry, 401 auth isolation, broken image & responsive 320px/430px layouts have zero errors
+00:05 +66: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/run_map_test.dart: RunGeographicMap & RunRoutePreview Widget Tests renders destination and privacy zone circles on real map
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:05 +67: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/discover_product_journey_test.dart: Discover Product Journey — Functional & Dynamic Catalogue API failure retry, 401 auth isolation, broken image & responsive 320px/430px layouts have zero errors
+00:05 +68: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/run_map_test.dart: RunGeographicMap & RunRoutePreview Widget Tests RunPostPreviewCard hides map for statsOnly and shows for statsAndRoute
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:05 +69: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/discover_product_journey_test.dart: Discover Product Journey — Hardening Guarantees DiscoverPage hides unpublished Products tab when backend omits PRODUCT & flag is false, shows when feature flag is enabled
+00:05 +69: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/run_map_test.dart: RunGeographicMap & RunRoutePreview Widget Tests handles synthetic long routes (100 to 20,000 points) within budget
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:05 +70: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/run_map_test.dart: RunGeographicMap & RunRoutePreview Widget Tests handles synthetic long routes (100 to 20,000 points) within budget
+00:05 +71: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/run_map_test.dart: RunGeographicMap & RunRoutePreview Widget Tests handles synthetic long routes (100 to 20,000 points) within budget
+00:05 +72: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/discover_product_journey_test.dart: Discover Product Journey — Hardening Guarantees Debounced search forwards single q parameter & preserves cart state cleanly
+00:05 +72: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/run_map_test.dart: RunGeographicMap & RunRoutePreview Widget Tests recovers automatically after temporary tile failure
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+Exception: Simulated tile load failure
+Exception: Simulated tile load failure
+Exception: Simulated tile load failure
+Exception: Simulated tile load failure
+Exception: Simulated tile load failure
+Exception: Simulated tile load failure
+Exception: Simulated tile load failure
+Exception: Simulated tile load failure
+Exception: Simulated tile load failure
+Exception: Simulated tile load failure
+Exception: Simulated tile load failure
+Exception: Simulated tile load failure
+Exception: Simulated tile load failure
+Exception: Simulated tile load failure
+Exception: Simulated tile load failure
+Exception: Simulated tile load failure
+00:05 +73: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/discover_product_journey_test.dart: Discover Product Journey — Hardening Guarantees Debounced search forwards single q parameter & preserves cart state cleanly
+00:05 +73: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/run_map_test.dart: RunGeographicMap & RunRoutePreview Widget Tests recovers automatically after temporary tile failure
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:05 +74: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/discover_product_journey_test.dart: Discover Product Journey — Hardening Guarantees Debounced search forwards single q parameter & preserves cart state cleanly
+00:05 +74: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/run_map_test.dart: RunGeographicMap & RunRoutePreview Widget Tests stops retrying on HTTP 403 and cancels timer on dispose
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:05 +75: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/discover_product_journey_test.dart: Discover Product Journey — Hardening Guarantees Debounced search forwards single q parameter & preserves cart state cleanly
+00:05 +75: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/run_map_test.dart: RunGeographicMap & RunRoutePreview Widget Tests stops retrying on HTTP 403 and cancels timer on dispose
+Exception: HTTP 403 Forbidden
+Exception: HTTP 403 Forbidden
+Exception: HTTP 403 Forbidden
+Exception: HTTP 403 Forbidden
+Exception: HTTP 403 Forbidden
+Exception: HTTP 403 Forbidden
+Exception: HTTP 403 Forbidden
+Exception: HTTP 403 Forbidden
+Exception: HTTP 403 Forbidden
+Exception: HTTP 403 Forbidden
+Exception: HTTP 403 Forbidden
+Exception: HTTP 403 Forbidden
+Exception: HTTP 403 Forbidden
+Exception: HTTP 403 Forbidden
+Exception: HTTP 403 Forbidden
+Exception: HTTP 403 Forbidden
+00:05 +76: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/discover_product_journey_test.dart: Discover Product Journey — Hardening Guarantees Debounced search forwards single q parameter & preserves cart state cleanly
+00:05 +76: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/run_map_test.dart: RunGeographicMap & RunRoutePreview Widget Tests appends points incrementally to mutable active leg
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:05 +77: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/discover_product_journey_test.dart: Discover Product Journey — Hardening Guarantees Debounced search forwards single q parameter & preserves cart state cleanly
+00:05 +78: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/discover_product_journey_test.dart: Discover Product Journey — Hardening Guarantees Debounced search forwards single q parameter & preserves cart state cleanly
+00:05 +78: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/run_map_test.dart: RunGeographicMap & RunRoutePreview Widget Tests invalidates route cache on intermediate coordinate mutation and same-length replacement
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:05 +79: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/discover_product_journey_test.dart: Discover Product Journey — Hardening Guarantees Debounced search forwards single q parameter & preserves cart state cleanly
+00:05 +80: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_auth_session_isolation_test.dart: Group F: AuthInterceptor & TokenVault session isolation F13: concurrent unauthorized requests share single refresh via TokenVault
+00:05 +81: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/run_map_test.dart: RunGeographicMap & RunRoutePreview Widget Tests preserves HTTP 429 Retry-After cooldown across background/resume and multiple widgets
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:05 +81: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_auth_session_isolation_test.dart: Group F: AuthInterceptor & TokenVault session isolation AUTH-03/04/05/06/13: legitimate 401/403 refresh rejection invokes onAuthFailure once and clears credentials
+[TokenVault] Refresh token rejected by HealthTribe backend
+00:05 +81: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/run_map_test.dart: RunGeographicMap & RunRoutePreview Widget Tests preserves HTTP 429 Retry-After cooldown across background/resume and multiple widgets
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+00:05 +81: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_auth_session_isolation_test.dart: Group F: AuthInterceptor & TokenVault session isolation AUTH-03/04/05/06/13: legitimate 401/403 refresh rejection invokes onAuthFailure once and clears credentials
+[TokenVault] Refresh token rejected by HealthTribe backend
+[TokenVault] Refresh token rejected by HealthTribe backend
+00:05 +82: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/run_map_test.dart: RunGeographicMap & RunRoutePreview Widget Tests preserves HTTP 429 Retry-After cooldown across background/resume and multiple widgets
+00:05 +82: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_auth_session_isolation_test.dart: Group F: AuthInterceptor & TokenVault session isolation AUTH-07/08/18: transient refresh error preserves credentials and skipAuth bypasses interceptor
+[TokenVault] /api/auth/refresh request error: DioException [connection timeout]: The request connection took longer than 0:00:05.000000 and it was aborted. To get rid of this exception, try raising the RequestOptions.connectTimeout above the duration of 0:00:05.000000 or improve the response time of the server.
+[TokenVault] Backend refresh failed transiently ? cooldown activated for 30s
+00:05 +83: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/run_map_test.dart: RunGeographicMap & RunRoutePreview Widget Tests preserves HTTP 429 Retry-After cooldown across background/resume and multiple widgets
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+RunTileHttpException(429, retry-after: 30)
+00:05 +84: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/discover_product_journey_test.dart: Discover Product Journey — Hardening Guarantees Canonical category & brand IDs are forwarded and filter reset restores full catalogue
+00:05 +84: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/run_map_test.dart: RunGeographicMap & RunRoutePreview Widget Tests ignores late tile success after fallback activation so recovery still runs
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+Exception: Transient 503
+Exception: Transient 503
+Exception: Transient 503
+Exception: Transient 503
+Exception: Transient 503
+Exception: Transient 503
+Exception: Transient 503
+Exception: Transient 503
+Exception: Transient 503
+Exception: Transient 503
+Exception: Transient 503
+Exception: Transient 503
+Exception: Transient 503
+Exception: Transient 503
+Exception: Transient 503
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:05 +85: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/discover_product_journey_test.dart: Discover Product Journey — Hardening Guarantees Canonical category & brand IDs are forwarded and filter reset restores full catalogue
+00:05 +85: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/run_map_test.dart: RunGeographicMap & RunRoutePreview Widget Tests repeatedly switching Show Map and Line Only 20 times preserves route
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:05 +86: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/discover_product_journey_test.dart: Discover Product Journey — Hardening Guarantees Canonical category & brand IDs are forwarded and filter reset restores full catalogue
+00:05 +86: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/run_map_test.dart: RunGeographicMap & RunRoutePreview Widget Tests repeatedly switching Show Map and Line Only 20 times preserves route
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:05 +87: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/run_map_test.dart: RunGeographicMap & RunRoutePreview Widget Tests repeatedly switching Show Map and Line Only 20 times preserves route
+00:05 +88: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/run_map_test.dart: RunGeographicMap & RunRoutePreview Widget Tests repeatedly switching Show Map and Line Only 20 times preserves route
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:05 +89: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_distance_and_pace_test.dart: Group B/C: Exact GPS boundaries, distance, pace & duration C06/C07/C08/C10/C12/C13/C14/C15/C18: half-marathon, marathon, out-and-back, pause exclusion, midnight crossing & zero distance
+00:05 +89: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/run_map_test.dart: RunGeographicMap & RunRoutePreview Widget Tests benchmarks initial render, append, unchanged rebuild, and replacement up to 20k points
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+MAP_BENCH count=100 init_ms=32 append_ms=11 unchanged_ms=8 replace_ms=5
+MAP_BENCH count=500 init_ms=11 append_ms=10 unchanged_ms=8 replace_ms=5
+MAP_BENCH count=1000 init_ms=11 append_ms=7 unchanged_ms=5 replace_ms=4
+MAP_BENCH count=5000 init_ms=11 append_ms=10 unchanged_ms=7 replace_ms=9
+MAP_BENCH count=10000 init_ms=29 append_ms=26 unchanged_ms=24 replace_ms=21
+00:06 +90: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_distance_and_pace_test.dart: Group B/C: Exact GPS boundaries, distance, pace & duration C06/C07/C08/C10/C12/C13/C14/C15/C18: half-marathon, marathon, out-and-back, pause exclusion, midnight crossing & zero distance
+00:06 +91: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_distance_and_pace_test.dart: Group B/C: Exact GPS boundaries, distance, pace & duration C06/C07/C08/C10/C12/C13/C14/C15/C18: half-marathon, marathon, out-and-back, pause exclusion, midnight crossing & zero distance
+00:06 +92: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_distance_and_pace_test.dart: Group B/C: Exact GPS boundaries, distance, pace & duration C06/C07/C08/C10/C12/C13/C14/C15/C18: half-marathon, marathon, out-and-back, pause exclusion, midnight crossing & zero distance
+00:06 +93: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_distance_and_pace_test.dart: Group B/C: Exact GPS boundaries, distance, pace & duration C06/C07/C08/C10/C12/C13/C14/C15/C18: half-marathon, marathon, out-and-back, pause exclusion, midnight crossing & zero distance
+00:06 +93: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/run_map_test.dart: RunGeographicMap & RunRoutePreview Widget Tests benchmarks initial render, append, unchanged rebuild, and replacement up to 20k points
+MAP_BENCH count=20000 init_ms=76 append_ms=67 unchanged_ms=78 replace_ms=82
+00:06 +94: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_distance_and_pace_test.dart: Group B/C: Exact GPS boundaries, distance, pace & duration C06/C07/C08/C10/C12/C13/C14/C15/C18: half-marathon, marathon, out-and-back, pause exclusion, midnight crossing & zero distance
+00:06 +95: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_distance_and_pace_test.dart: Group B/C: Exact GPS boundaries, distance, pace & duration C06/C07/C08/C10/C12/C13/C14/C15/C18: half-marathon, marathon, out-and-back, pause exclusion, midnight crossing & zero distance
+00:06 +96: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_distance_and_pace_test.dart: Group B/C: Exact GPS boundaries, distance, pace & duration C06/C07/C08/C10/C12/C13/C14/C15/C18: half-marathon, marathon, out-and-back, pause exclusion, midnight crossing & zero distance
+00:06 +97: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_gps_accuracy_and_recovery_test.dart: Step 2 GPS accuracy, validation & recovery Group C: synthetic 100m, 500m, 1km, 5km, and 10km routes match reference distance
+00:06 +98: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_gps_accuracy_and_recovery_test.dart: Step 2 GPS accuracy, validation & recovery Group C: synthetic 100m, 500m, 1km, 5km, and 10km routes match reference distance
+00:06 +99: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_gps_accuracy_and_recovery_test.dart: Step 2 GPS accuracy, validation & recovery Group C: synthetic 100m, 500m, 1km, 5km, and 10km routes match reference distance
+00:06 +100: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_gps_accuracy_and_recovery_test.dart: Step 2 GPS accuracy, validation & recovery Group C: synthetic 100m, 500m, 1km, 5km, and 10km routes match reference distance
+00:06 +101: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_gps_accuracy_and_recovery_test.dart: Step 2 GPS accuracy, validation & recovery Group C: synthetic 100m, 500m, 1km, 5km, and 10km routes match reference distance
+00:06 +102: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_gps_accuracy_and_recovery_test.dart: Step 2 GPS accuracy, validation & recovery Group C: synthetic 100m, 500m, 1km, 5km, and 10km routes match reference distance
+00:06 +103: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_gps_accuracy_and_recovery_test.dart: Step 2 GPS accuracy, validation & recovery Group C: synthetic 100m, 500m, 1km, 5km, and 10km routes match reference distance
+00:06 +104: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_gps_accuracy_and_recovery_test.dart: Step 2 GPS accuracy, validation & recovery Group C: synthetic 100m, 500m, 1km, 5km, and 10km routes match reference distance
+00:07 +105: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_gps_accuracy_and_recovery_test.dart: Step 2 GPS accuracy, validation & recovery Group C: synthetic 100m, 500m, 1km, 5km, and 10km routes match reference distance
+00:07 +106: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_gps_accuracy_and_recovery_test.dart: Step 2 GPS accuracy, validation & recovery Group C: synthetic 100m, 500m, 1km, 5km, and 10km routes match reference distance
+00:07 +107: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_gps_accuracy_and_recovery_test.dart: Step 2 GPS accuracy, validation & recovery Group C: synthetic 100m, 500m, 1km, 5km, and 10km routes match reference distance
+00:07 +108: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_gps_accuracy_and_recovery_test.dart: Step 2 GPS accuracy, validation & recovery Group C: synthetic 100m, 500m, 1km, 5km, and 10km routes match reference distance
+00:07 +109: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_gps_accuracy_and_recovery_test.dart: Step 2 GPS accuracy, validation & recovery Group C: synthetic 100m, 500m, 1km, 5km, and 10km routes match reference distance
+00:07 +109: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_performance_and_lifecycle_test.dart: Group D/E: Performance, long-run workloads & resource cleanup E05-E13: real RunChallengeStore + RunTracker checkpoint latency, payload size & RunRouteCache efficiency
+PERF_ROW count=900 record_ms=12 payload_bytes=127335
+00:07 +110: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_gps_accuracy_and_recovery_test.dart: Step 2 GPS accuracy, validation & recovery Group C: synthetic 100m, 500m, 1km, 5km, and 10km routes match reference distance
+00:07 +110: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_performance_and_lifecycle_test.dart: Group D/E: Performance, long-run workloads & resource cleanup E05-E13: real RunChallengeStore + RunTracker checkpoint latency, payload size & RunRouteCache efficiency
+PERF_ROW count=1800 record_ms=12 payload_bytes=255448
+00:07 +111: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_gps_accuracy_and_recovery_test.dart: Step 2 GPS accuracy, validation & recovery Group C: synthetic 100m, 500m, 1km, 5km, and 10km routes match reference distance
+00:07 +112: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_gps_accuracy_and_recovery_test.dart: Step 2 GPS accuracy, validation & recovery Group C: synthetic 100m, 500m, 1km, 5km, and 10km routes match reference distance
+00:07 +113: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_gps_accuracy_and_recovery_test.dart: Step 2 GPS accuracy, validation & recovery Group C: synthetic 100m, 500m, 1km, 5km, and 10km routes match reference distance
+00:07 +113: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_performance_and_lifecycle_test.dart: Group D/E: Performance, long-run workloads & resource cleanup E05-E13: real RunChallengeStore + RunTracker checkpoint latency, payload size & RunRouteCache efficiency
+PERF_ROW count=3600 record_ms=18 payload_bytes=511900
+00:07 +114: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_gps_accuracy_and_recovery_test.dart: Step 2 GPS accuracy, validation & recovery Group C: synthetic 100m, 500m, 1km, 5km, and 10km routes match reference distance
+00:07 +115: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_gps_accuracy_and_recovery_test.dart: Step 2 GPS accuracy, validation & recovery Group C: synthetic 100m, 500m, 1km, 5km, and 10km routes match reference distance
+00:07 +116: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_performance_and_lifecycle_test.dart: Group D/E: Performance, long-run workloads & resource cleanup E05-E13: real RunChallengeStore + RunTracker checkpoint latency, payload size & RunRouteCache efficiency
+PERF_ROW count=9000 record_ms=52 payload_bytes=1281437
+00:07 +117: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_performance_and_lifecycle_test.dart: Group D/E: Performance, long-run workloads & resource cleanup E05-E13: real RunChallengeStore + RunTracker checkpoint latency, payload size & RunRouteCache efficiency
+00:07 +118: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_performance_and_lifecycle_test.dart: Group D/E: Performance, long-run workloads & resource cleanup E05-E13: real RunChallengeStore + RunTracker checkpoint latency, payload size & RunRouteCache efficiency
+00:07 +119: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_performance_and_lifecycle_test.dart: Group D/E: Performance, long-run workloads & resource cleanup E05-E13: real RunChallengeStore + RunTracker checkpoint latency, payload size & RunRouteCache efficiency
+PERF_ROW count=18000 record_ms=75 payload_bytes=2572766
+00:07 +120: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_performance_and_lifecycle_test.dart: Group D/E: Performance, long-run workloads & resource cleanup E05-E13: real RunChallengeStore + RunTracker checkpoint latency, payload size & RunRouteCache efficiency
+PERF_ROW count=20000 record_ms=116 payload_bytes=2859993
+00:08 +121: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_acceptance_and_benchmark_test.dart: Stage 1A Acceptance & Benchmarks B2: RunChallengePage supports general running without active challenge or rewards
+00:09 +122: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_acceptance_and_benchmark_test.dart: Stage 1A Acceptance & Benchmarks B2: RunChallengePage supports general running without active challenge or rewards
+00:09 +123: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_storage_integrity_test.dart: Group G/H: Storage integrity, HTTP status matrix & 7-day boundaries rejected runs stay in history without giving day credit
+00:09 +123: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_acceptance_and_benchmark_test.dart: Stage 1A Acceptance & Benchmarks E1: Performance & memory benchmark across 1,000, 5,000, and 20,000 GPS points
+BENCH_STAGE1A count=1000 legacy_bytes=28830 summary_bytes=254 legacy_json_ms=4 summary_json_ms=0 hive_record_ms=13 recover_ms=1 map_build_ms=8 map_append_ms=0 map_pan_ms=1 rdp_vertices=15
+BENCH_STAGE1A count=5000 legacy_bytes=143333 summary_bytes=256 legacy_json_ms=6 summary_json_ms=0 hive_record_ms=329 recover_ms=25 map_build_ms=1 map_append_ms=0 map_pan_ms=0 rdp_vertices=69
+00:09 +124: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: (setUpAll)
+00:09 +124: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_acceptance_and_benchmark_test.dart: Stage 1A Acceptance & Benchmarks E1: Performance & memory benchmark across 1,000, 5,000, and 20,000 GPS points
+BENCH_STAGE1A count=20000 legacy_bytes=574216 summary_bytes=258 legacy_json_ms=8 summary_json_ms=0 hive_record_ms=75 recover_ms=4 map_build_ms=1 map_append_ms=0 map_pan_ms=0 rdp_vertices=271
+00:09 +125: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: (setUpAll)
+00:09 +126: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: (setUpAll)
+00:09 +126: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening Selfie 9 & Auto-Pause 7 & General Label 5 & KliK 6: full post-run selfie journey, permission/cancel/retake, private default & KliK first tab
+00:09 +127: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening Selfie 9 & Auto-Pause 7 & General Label 5 & KliK 6: full post-run selfie journey, permission/cancel/retake, private default & KliK first tab
+00:09 +127: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 1. Authoritative Dietary Binding & Allergy Safety unspecified preference asks user first instead of assuming omnivore; onboarding + diseaseProfile + allergies filter structured allergens
+[ApiService] Authorization requested but accessToken is null or empty!
+[API REQUEST] GET http://127.0.0.1:8765/api/user/profile attempt=1
+00:09 +128: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening Selfie 9 & Auto-Pause 7 & General Label 5 & KliK 6: full post-run selfie journey, permission/cancel/retake, private default & KliK first tab
+00:09 +128: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 1. Authoritative Dietary Binding & Allergy Safety unspecified preference asks user first instead of assuming omnivore; onboarding + diseaseProfile + allergies filter structured allergens
+[API ERROR] GET http://127.0.0.1:8765/api/user/profile attempt=1 status=400
+00:09 +129: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 1. Authoritative Dietary Binding & Allergy Safety unspecified preference asks user first instead of assuming omnivore; onboarding + diseaseProfile + allergies filter structured allergens
+00:09 +130: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening E2E Selfie Journey: finish run -> summary -> prompt -> capture -> private default -> retake cleanup -> non-repeat on reopen
+00:09 +130: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 1. Authoritative Dietary Binding & Allergy Safety guest-mode preferences stay ephemeral in memory and never persist to another account
+[ApiService] Authorization requested but accessToken is null or empty!
+[API REQUEST] GET http://127.0.0.1:8765/api/v1/me/onboarding attempt=1
+[API ERROR] GET http://127.0.0.1:8765/api/v1/me/onboarding attempt=1 status=400
+[ApiService] Authorization requested but accessToken is null or empty!
+[API REQUEST] GET http://127.0.0.1:8765/api/user/profile attempt=1
+[API ERROR] GET http://127.0.0.1:8765/api/user/profile attempt=1 status=400
+[ApiService] Authorization requested but accessToken is null or empty!
+[API REQUEST] GET http://127.0.0.1:8765/api/nutrition/goals attempt=1
+[API ERROR] GET http://127.0.0.1:8765/api/nutrition/goals attempt=1 status=400
+00:09 +131: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening E2E Selfie Journey: finish run -> summary -> prompt -> capture -> private default -> retake cleanup -> non-repeat on reopen
+00:10 +131: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+Speech initialization error: MissingPluginException(No implementation found for method initialize on channel plugin.csdcorp.com/speech_to_text)
+00:10 +131: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening E2E Selfie Journey: finish run -> summary -> prompt -> capture -> private default -> retake cleanup -> non-repeat on reopen
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:10 +131: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+
+🟢 [Nutrition] User tapped Scanner
+✅ [Nutrition] TOTAL FLOW               257 ms
+
+00:10 +131: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening E2E Selfie Journey: finish run -> summary -> prompt -> capture -> private default -> retake cleanup -> non-repeat on reopen
+00:10 +132: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening E2E Selfie Journey: finish run -> summary -> prompt -> capture -> private default -> retake cleanup -> non-repeat on reopen
+00:10 +133: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening E2E Selfie Journey: finish run -> summary -> prompt -> capture -> private default -> retake cleanup -> non-repeat on reopen
+00:11 +133: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_engines_and_security_test.dart: D & E. Nutrition Trends, Meal Planning & Grocery List 14-day low fibre observation, insufficient data guard, 7-day plan & grocery consolidation
+[ApiService] Authorization requested but accessToken is null or empty!
+[API REQUEST] GET http://127.0.0.1:8765/api/v1/me/onboarding attempt=1
+[API ERROR] GET http://127.0.0.1:8765/api/v1/me/onboarding attempt=1 status=400
+[ApiService] Authorization requested but accessToken is null or empty!
+[API REQUEST] GET http://127.0.0.1:8765/api/user/profile attempt=1
+[API ERROR] GET http://127.0.0.1:8765/api/user/profile attempt=1 status=400
+[ApiService] Authorization requested but accessToken is null or empty!
+[API REQUEST] GET http://127.0.0.1:8765/api/nutrition/goals attempt=1
+[API ERROR] GET http://127.0.0.1:8765/api/nutrition/goals attempt=1 status=400
+00:11 +134: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening E2E Selfie Journey: finish run -> summary -> prompt -> capture -> private default -> retake cleanup -> non-repeat on reopen
+00:11 +134: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_engines_and_security_test.dart: F. AI Reliability, Prompt Optimization, Synthetic Eval & Benchmark evaluates synthetic Indian/multilingual dataset and measures before/after prompt optimization
+KLIK_PROMPT_BENCHMARK_JSON={"model":"gemini-flash-latest","before_scan_prompt_chars":1495,"before_scan_prompt_tokens_est":374,"after_scan_prompt_chars":447,"after_scan_prompt_tokens_est":112,"prompt_token_reduction_pct":70.1,"local_quantity_refinement_calls_saved":1,"synthetic_eval_valid_count":4,"synthetic_eval_total":5}
+00:11 +135: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening E2E Selfie Journey: finish run -> summary -> prompt -> capture -> private default -> retake cleanup -> non-repeat on reopen
+00:11 +136: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening E2E Selfie Journey: finish run -> summary -> prompt -> capture -> private default -> retake cleanup -> non-repeat on reopen
+00:11 +137: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening E2E Selfie Journey: finish run -> summary -> prompt -> capture -> private default -> retake cleanup -> non-repeat on reopen
+00:11 +138: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening E2E Selfie Journey: finish run -> summary -> prompt -> capture -> private default -> retake cleanup -> non-repeat on reopen
+00:11 +139: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening E2E Selfie Journey: finish run -> summary -> prompt -> capture -> private default -> retake cleanup -> non-repeat on reopen
+00:11 +140: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening E2E Selfie Journey: finish run -> summary -> prompt -> capture -> private default -> retake cleanup -> non-repeat on reopen
+00:11 +141: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening E2E Selfie Journey: finish run -> summary -> prompt -> capture -> private default -> retake cleanup -> non-repeat on reopen
+00:11 +141: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_review_findings_test.dart: Stage 1B Security & Integrity Review Findings 1-7 Finding 4: VoiceLoggingSheet persists direct food logs via idempotent saveMealBatch with YAP branding
+Speech initialization exception: MissingPluginException(No implementation found for method checkPermissionStatus on channel flutter.baseflow.com/permissions/methods)
+00:11 +141: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+
+🟢 [Nutrition] User tapped Scanner
+00:11 +142: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening E2E Selfie Journey: finish run -> summary -> prompt -> capture -> private default -> retake cleanup -> non-repeat on reopen
+00:11 +143: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening E2E Selfie Journey: finish run -> summary -> prompt -> capture -> private default -> retake cleanup -> non-repeat on reopen
+00:11 +144: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening E2E Selfie Journey: finish run -> summary -> prompt -> capture -> private default -> retake cleanup -> non-repeat on reopen
+00:12 +144: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+✅ [Nutrition] TOTAL FLOW               105 ms
+
+00:12 +145: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+00:13 +145: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening Selfie error resilience & isolation: permission denied, cancelled capture, corrupt 0-byte photo & account switch isolation
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45874/29243.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45875/29243.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45874/29244.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45875/29244.png
+00:13 +146: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+00:13 +146: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening Logout / account switch during async selfie capture aborts cleanly without saving across accounts
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45874/29243.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45875/29243.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45874/29244.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45875/29244.png
+00:13 +146: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+00:13 +147: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+00:13 +148: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening Logout / account switch during async selfie capture aborts cleanly without saving across accounts
+00:13 +149: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening Logout / account switch during async selfie capture aborts cleanly without saving across accounts
+00:13 +150: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening Logout / account switch during async selfie capture aborts cleanly without saving across accounts
+00:13 +150: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_voice_and_camera_lifecycle_test.dart: Representative Synthetic Accuracy Evaluation Dataset (20 scenarios) evaluates Indian meals, mixed dishes, portion ambiguity, packaged foods, multilingual input & corrections
+KLIK_EVAL_DATASET_JSON={"dataset":"klik_synthetic_fixture_eval_v1","disclaimer":"Deterministic schema/contract validation on recorded synthetic fixtures; live Gemini model accuracy pending staging key evaluation.","total_scenarios":20,"passed_scenarios":20,"results":[{"id":"eval_in_01","category":"indian_meal","is_food":true,"needs_clarification":false,"confidence":"high","calories_total":315.0,"passed":true},{"id":"eval_in_02","category":"indian_meal","is_food":true,"needs_clarification":false,"confidence":"high","calories_total":260.0,"passed":true},{"id":"eval_in_03","category":"indian_meal","is_food":true,"needs_clarification":false,"confidence":"high","calories_total":410.0,"passed":true},{"id":"eval_in_04","category":"indian_meal","is_food":true,"needs_clarification":false,"confidence":"high","calories_total":415.0,"passed":true},{"id":"eval_in_05","category":"indian_meal","is_food":true,"needs_clarification":false,"confidence":"high","calories_total":241.0,"passed":true},{"id":"eval_in_06","category":"indian_meal","is_food":true,"needs_clarification":false,"confidence":"high","calories_total":195.0,"passed":true},{"id":"eval_mix_07","category":"mixed_dish","is_food":true,"needs_clarification":true,"confidence":"high","calories_total":490.0,"passed":true},{"id":"eval_mix_08","category":"mixed_dish","is_food":true,"needs_clarification":false,"confidence":"high","calories_total":390.0,"passed":true},{"id":"eval_mix_09","category":"mixed_dish","is_food":true,"needs_clarification":false,"confidence":"high","calories_total":175.0,"passed":true},{"id":"eval_mix_10","category":"mixed_dish","is_food":true,"needs_clarification":false,"confidence":"high","calories_total":345.0,"passed":true},{"id":"eval_amb_11","category":"portion_ambiguity","is_food":true,"needs_clarification":true,"confidence":"low","calories_total":240.0,"passed":true},{"id":"eval_amb_12","category":"portion_ambiguity","is_food":true,"needs_clarification":true,"confidence":"low","calories_total":150.0,"passed":true},{"id":"eval_amb_13","category":"non_food_rejection","is_food":false,"needs_clarification":true,"confidence":"low","calories_total":0.0,"passed":true},{"id":"eval_pkg_14","category":"packaged_food","is_food":true,"needs_clarification":false,"confidence":"high","calories_total":86.0,"passed":true},{"id":"eval_pkg_15","category":"packaged_food","is_food":true,"needs_clarification":false,"confidence":"high","calories_total":225.0,"passed":true},{"id":"eval_pkg_16","category":"packaged_food","is_food":true,"needs_clarification":false,"confidence":"high","calories_total":52.0,"passed":true},{"id":"eval_lang_17","category":"multilingual_hinglish","is_food":true,"needs_clarification":false,"confidence":"high","calories_total":415.0,"passed":true},{"id":"eval_lang_18","category":"multilingual_marathi_tamil","is_food":true,"needs_clarification":false,"confidence":"high","calories_total":285.0,"passed":true},{"id":"eval_corr_19","category":"local_correction","is_food":true,"needs_clarification":false,"confidence":"high","calories_total":300.0,"passed":true},{"id":"eval_malformed_20","category":"malformed_fallback","is_food":false,"needs_clarification":true,"confidence":"low","calories_total":0.0,"passed":true}]}
+00:13 +151: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening Logout / account switch during async selfie capture aborts cleanly without saving across accounts
+00:13 +152: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening Logout / account switch during async selfie capture aborts cleanly without saving across accounts
+00:13 +153: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening Logout / account switch during async selfie capture aborts cleanly without saving across accounts
+00:13 +154: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 3. Saved Meal Retry Idempotency, Account Switch Guards & Health Trends KlikInsightPage drops stale async trend/pattern updates when account switches mid-refresh
+00:13 +155: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 3. Saved Meal Retry Idempotency, Account Switch Guards & Health Trends KlikInsightPage drops stale async trend/pattern updates when account switches mid-refresh
+[HealthSyncService] Requesting health permissions: [HealthDataType.STEPS]
+[HealthSyncService] requestAuthorization result: false
+[HealthProvider] Step permissions were not granted
+00:14 +156: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening Official challenge Skip selfie 9E/9F: Skip leaves run durably saved, no repeat prompt & submission/reward-free invariants hold
+00:14 +157: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening Official challenge Skip selfie 9E/9F: Skip leaves run durably saved, no repeat prompt & submission/reward-free invariants hold
+00:14 +158: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening Official challenge Skip selfie 9E/9F: Skip leaves run durably saved, no repeat prompt & submission/reward-free invariants hold
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45874/29243.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45875/29243.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45874/29244.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45875/29244.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45874/29242.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45875/29242.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45873/29243.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45876/29243.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45873/29244.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45876/29244.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45874/29245.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45875/29245.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45873/29242.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45876/29242.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45873/29245.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45876/29245.png
+00:14 +159: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: (tearDownAll)
+00:14 +159: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: (setUpAll)
+00:14 +159: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow A & B: NutritionCaptureResultScreen logs meal, offers Save as meal / Not now, and saves template
+00:14 +159: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/widget_repair_stage1_test.dart: Stage 1 Checkpoint D: Immediate Widget Repairs NutritionWidgetService.syncCurrentSummary fails closed when unauthenticated
+[NutritionWidgetService] syncCurrentSummary error: MissingPluginException(No implementation found for method read on channel plugins.it_nomads.com/flutter_secure_storage)
+00:14 +160: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow A & B: NutritionCaptureResultScreen logs meal, offers Save as meal / Not now, and saves template
+00:14 +161: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow A & B: NutritionCaptureResultScreen logs meal, offers Save as meal / Not now, and saves template
+00:14 +162: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow A & B: NutritionCaptureResultScreen logs meal, offers Save as meal / Not now, and saves template
+00:15 +163: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow A & B: NutritionCaptureResultScreen logs meal, offers Save as meal / Not now, and saves template
+00:15 +164: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow A & B: NutritionCaptureResultScreen logs meal, offers Save as meal / Not now, and saves template
+00:15 +165: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow A & B: NutritionCaptureResultScreen logs meal, offers Save as meal / Not now, and saves template
+00:15 +166: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow A & B: NutritionCaptureResultScreen logs meal, offers Save as meal / Not now, and saves template
+00:15 +167: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow A & B: NutritionCaptureResultScreen logs meal, offers Save as meal / Not now, and saves template
+00:15 +168: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow A & B: NutritionCaptureResultScreen logs meal, offers Save as meal / Not now, and saves template
+00:15 +169: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow A & B: NutritionCaptureResultScreen logs meal, offers Save as meal / Not now, and saves template
+00:15 +170: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow A & B: NutritionCaptureResultScreen logs meal, offers Save as meal / Not now, and saves template
+[MealReminderService] Error cancelling reminder: LateInitializationError: Field '_instance@2816271368' has not been initialized.
+[MealReminderService] Initialization error: LateInitializationError: Field '_instance@2816271368' has not been initialized.
+[MealReminderService] Error cancelling reminders: LateInitializationError: Field '_instance@2816271368' has not been initialized.
+[TribeRewardsService] DioException fetching summary: This exception was thrown because the response has a status code of 400 and RequestOptions.validateStatus was configured to throw for this status code.
+The status code of 400 has the following meaning: "Client error - the request contains bad syntax or cannot be fulfilled"
+Read more about status codes at https://developer.mozilla.org/en-US/docs/Web/HTTP/Status
+In order to resolve this exception you typically have either to verify and fix your request code or you have to fix the server code.
+
+[TribeRewardsService] DioException fetching summary: This exception was thrown because the response has a status code of 400 and RequestOptions.validateStatus was configured to throw for this status code.
+The status code of 400 has the following meaning: "Client error - the request contains bad syntax or cannot be fulfilled"
+Read more about status codes at https://developer.mozilla.org/en-US/docs/Web/HTTP/Status
+In order to resolve this exception you typically have either to verify and fix your request code or you have to fix the server code.
+
+00:17 +171: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow B: SearchMealsPage My Meals tab renders saved meal and tracks repeat confirmation
+00:17 +172: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow B: SearchMealsPage My Meals tab renders saved meal and tracks repeat confirmation
+00:17 +173: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow B: SearchMealsPage My Meals tab renders saved meal and tracks repeat confirmation
+00:17 +174: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow B: SearchMealsPage My Meals tab renders saved meal and tracks repeat confirmation
+00:17 +175: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow B: SearchMealsPage My Meals tab renders saved meal and tracks repeat confirmation
+00:17 +176: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow B: SearchMealsPage My Meals tab renders saved meal and tracks repeat confirmation
+00:17 +176: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/meal_logging_widget_and_reminder_test.dart: MealReminderSettingsPage UI Tests Renders AppBar, Master switch, and info banner
+[MealReminderService] Error reading settings: MissingPluginException(No implementation found for method read on channel plugins.it_nomads.com/flutter_secure_storage)
+00:17 +177: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow B: SearchMealsPage My Meals tab renders saved meal and tracks repeat confirmation
+00:17 +178: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow D & C: KlikNutritionInsightsCard renders 14-day observation, contextual CTAs, and pattern actions
+00:18 +179: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow D & C: KlikNutritionInsightsCard renders 14-day observation, contextual CTAs, and pattern actions
+00:18 +179: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/notification_session_security_stage1_test.dart: Stage 1 Checkpoint E: Notification, Widget Routing, Session Teardown & TimeState NotificationActionCoordinator rejects stale/unauthorized skip_reminder without marking skipped
+[NotificationActionCoordinator] Rejected unauthorized/stale skip_reminder
+00:18 +180: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow D & C: KlikNutritionInsightsCard renders 14-day observation, contextual CTAs, and pattern actions
+00:18 +181: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow D & C: KlikNutritionInsightsCard renders 14-day observation, contextual CTAs, and pattern actions
+00:18 +182: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow D & C: KlikNutritionInsightsCard renders 14-day observation, contextual CTAs, and pattern actions
+00:18 +182: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/notification_session_security_stage1_test.dart: Stage 1 Checkpoint E: Notification, Widget Routing, Session Teardown & TimeState NutritionLocalStore.saveDiary includes snacks in reminder cancellation & AuthSessionCleanupCoordinator clears scoped state
+[MealReminderService] Error cancelling reminders: LateInitializationError: Field '_instance@2816271368' has not been initialized.
+[MealReminderService] Error cancelling reminder: LateInitializationError: Field '_instance@2816271368' has not been initialized.
+[MealReminderService] Initialization error: LateInitializationError: Field '_instance@2816271368' has not been initialized.
+00:18 +183: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow D & C: KlikNutritionInsightsCard renders 14-day observation, contextual CTAs, and pattern actions
+00:18 +183: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/notification_session_security_stage1_test.dart: Stage 1 Checkpoint E: Notification, Widget Routing, Session Teardown & TimeState NutritionLocalStore.saveDiary includes snacks in reminder cancellation & AuthSessionCleanupCoordinator clears scoped state
+[MealReminderService] Error reading settings: MissingPluginException(No implementation found for method read on channel plugins.it_nomads.com/flutter_secure_storage)
+[MealReminderService] Error cancelling reminders: LateInitializationError: Field '_instance@2816271368' has not been initialized.
+00:18 +183: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow D & C: KlikNutritionInsightsCard renders 14-day observation, contextual CTAs, and pattern actions
+00:20 +183: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/official_challenge_hub_widget_test.dart: ChallengeHubPage official overview & join integration shows Joined pill and hides Hold button when /overview reports is_joined true
+[OfficialChallengesService] fetchProgress failed for c0a8010e-7f1b-4d32-9c44-554400000505 (null): null
+[OfficialChallengesService] fetchRewards failed for c0a8010e-7f1b-4d32-9c44-554400000505 (null): null
+00:20 +184: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow D & C: KlikNutritionInsightsCard renders 14-day observation, contextual CTAs, and pattern actions
+00:21 +185: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/official_challenge_hub_widget_test.dart: ChallengeHubPage official overview & join integration Join Challenge Now prompt calls /join endpoint, shows Joined pill, and hides Hold button
+[OfficialChallengesService] fetchProgress failed for c0a8010e-7f1b-4d32-9c44-554400000606 (null): null
+[OfficialChallengesService] fetchRewards failed for c0a8010e-7f1b-4d32-9c44-554400000606 (null): null
+00:21 +186: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow E & G: VoiceLoggingSheet generates 7-day meal plan & grocery list, and New Topic fences stale response
+00:21 +186: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/otp_timeout_regression_test.dart: OTP timeout returns control once and leaves ordinary retries intact
+[API REQUEST] POST http://127.0.0.1:8765/api/auth/verify-otp attempt=1
+00:21 +186: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/official_challenge_hub_widget_test.dart: ChallengeHubPage official overview & join integration Hold -> Congratulation -> Sealed animation auto-returns and hides Hold button
+[OfficialChallengesService] fetchProgress failed for c0a8010e-7f1b-4d32-9c44-554400000707 (null): null
+[OfficialChallengesService] fetchRewards failed for c0a8010e-7f1b-4d32-9c44-554400000707 (null): null
+00:21 +186: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/otp_timeout_regression_test.dart: OTP timeout returns control once and leaves ordinary retries intact
+[API ERROR] POST http://127.0.0.1:8765/api/auth/verify-otp attempt=1 error=TimeoutException: simulated timeout
+00:21 +186: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow E & G: VoiceLoggingSheet generates 7-day meal plan & grocery list, and New Topic fences stale response
+Speech initialization error: MissingPluginException(No implementation found for method initialize on channel plugin.csdcorp.com/speech_to_text)
+00:21 +186: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/otp_timeout_regression_test.dart: OTP timeout returns control once and leaves ordinary retries intact
+[API REQUEST] GET http://127.0.0.1:8765/api/test attempt=1
+[API ERROR] GET http://127.0.0.1:8765/api/test attempt=1 error=TimeoutException: simulated timeout
+00:21 +186: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow E & G: VoiceLoggingSheet generates 7-day meal plan & grocery list, and New Topic fences stale response
+
+🟢 [Nutrition] User tapped Scanner
+00:21 +187: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow E & G: VoiceLoggingSheet generates 7-day meal plan & grocery list, and New Topic fences stale response
+✅ [Nutrition] TOTAL FLOW               177 ms
+
+00:21 +188: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow E & G: VoiceLoggingSheet generates 7-day meal plan & grocery list, and New Topic fences stale response
+00:21 +188: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/otp_timeout_regression_test.dart: OTP timeout returns control once and leaves ordinary retries intact
+[API REQUEST] GET http://127.0.0.1:8765/api/test attempt=2
+[API RESPONSE] GET http://127.0.0.1:8765/api/test attempt=2 status=200
+Body: {}
+00:21 +189: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow E & G: VoiceLoggingSheet generates 7-day meal plan & grocery list, and New Topic fences stale response
+
+🟢 [Nutrition] User tapped Scanner
+00:22 +190: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow E & G: VoiceLoggingSheet generates 7-day meal plan & grocery list, and New Topic fences stale response
+00:22 +191: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow E & G: VoiceLoggingSheet generates 7-day meal plan & grocery list, and New Topic fences stale response
+00:22 +192: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow E & G: VoiceLoggingSheet generates 7-day meal plan & grocery list, and New Topic fences stale response
+00:22 +193: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow E & G: VoiceLoggingSheet generates 7-day meal plan & grocery list, and New Topic fences stale response
+00:22 +194: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: Flow E & G: VoiceLoggingSheet generates 7-day meal plan & grocery list, and New Topic fences stale response
+✅ [Nutrition] TOTAL FLOW               124 ms
+
+
+🟢 [Nutrition] User tapped Scanner
+00:23 +195: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_widgets_and_goldens_test.dart: (tearDownAll)
+00:23 +195: All tests passed!

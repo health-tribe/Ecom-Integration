@@ -1,0 +1,12 @@
+## main...origin/main
+ M Handover/.DS_Store
+ M Handover/HealthTribe_Unified_E2E_Hardened_Final/evidence/screenshots/browser_e2e_report.json
+ M Handover/HealthTribe_Unified_E2E_Hardened_Final/evidence/screenshots/e2e_01_master_dashboard.png
+ M Handover/HealthTribe_Unified_E2E_Hardened_Final/evidence/screenshots/e2e_02_forme_brand_bucket.png
+ M Handover/HealthTribe_Unified_E2E_Hardened_Final/evidence/screenshots/e2e_03_filtered_queue.png
+ M Handover/HealthTribe_Unified_E2E_Hardened_Final/evidence/screenshots/e2e_04_ticket_context_detail.png
+ M Handover/HealthTribe_Unified_E2E_Hardened_Final/evidence/screenshots/e2e_05_ticket_public_reply.png
+ M Handover/HealthTribe_Unified_E2E_Hardened_Final/evidence/screenshots/e2e_06_ticket_resolved.png
+ M Handover/HealthTribe_Unified_E2E_Hardened_Final/unified_e2e_report.json
+ M Handover/flutter_screenshots/CS22_callback_tracking.png
+?? backups/pre_combined_host_admin_20261217/

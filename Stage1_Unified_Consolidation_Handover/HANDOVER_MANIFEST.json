@@ -1,0 +1,300 @@
+{
+  "package": "HealthTribe_Stage1_Unified_Consolidation_Final.zip",
+  "generated_utc": "2026-12-17T10:50:31Z",
+  "checkpoints": {
+    "canonical_app_branch": "integrate/healthtribe-unified-stage1",
+    "canonical_app_base": "ecca6fa4dcc73c5e4a1f5f5e19dfc40cadbe2dcb",
+    "canonical_app_head": "874f2e81856e3e2a6cb8a00e7addc3c28241bce1",
+    "canonical_admin_branch": "integrate/healthtribe-admin-stage1",
+    "canonical_admin_base": "3b9c131657c2fef2a3551d7cdbd9218131a3eaa9",
+    "canonical_admin_head": "6e75ea3ac77da7f4111302bd872b3f261ebad281",
+    "canonical_backend_readonly": "e0ccb6138f527ae1b7205e16407254b52532fd8e",
+    "source_main_integrations": "adb67cfb24e495ab1632704712bc6be25b5a3dfb",
+    "source_run_stage1a": "2f882702b08e9487b7b6ca789848b435992a2cc8",
+    "source_klik_stage1b": "1d08992db2815880bd83a426647a0a2cbfea9536",
+    "source_admin_host": "38dd05bf102b235f3440abf07684e7a37d9da749"
+  },
+  "file_count": 56,
+  "files": [
+    {
+      "path": "ADMIN_CONFIGURATION_REMEDIATION_MATRIX.csv",
+      "bytes": 5427,
+      "sha256": "63db26f01772dad1b1620e1864b5aa1e2bec12e6b81db7e57bc50bf50dac181a"
+    },
+    {
+      "path": "CANONICAL_BACKEND_DEPENDENCIES.md",
+      "bytes": 4321,
+      "sha256": "e9fa5485f980f2b623a69b559d8ecbb463b7d8093f961b85bfc5f2f7009798ea"
+    },
+    {
+      "path": "CANONICAL_WORKSPACE_REGISTRY.md",
+      "bytes": 9500,
+      "sha256": "1cfd1ce69b12fb96c08a5fe3a6249d6a633c6d7030a3c06212caad7016894733"
+    },
+    {
+      "path": "CURRENT_AND_PROPOSED_API_REGISTRY.json",
+      "bytes": 8364,
+      "sha256": "925f67519ffec3479b9d71ee9cd95b07c051d28cc47efff5b9bf95588fa44a71"
+    },
+    {
+      "path": "FINAL_REGRESSION_REPORT.md",
+      "bytes": 4713,
+      "sha256": "195e74c676b9af2b0074ebc7ac3aca1348fed89b38b74b7ef99cd7b5a8bcc8cb"
+    },
+    {
+      "path": "FLUTTER_FEATURE_AND_ENTRY_POINT_MATRIX.csv",
+      "bytes": 4562,
+      "sha256": "02dca6e65d1e0339359c08c992aa51b068a26b247af04778460fde6e18b83d8c"
+    },
+    {
+      "path": "GIT_CHECKPOINTS_AND_BRANCHES.md",
+      "bytes": 3375,
+      "sha256": "5745bc43861fe19cafc01b8087d5fbf3472da9bb3e1ee7440880b3bdcdc06c3d"
+    },
+    {
+      "path": "IPHONE_UAT_RUNBOOK.md",
+      "bytes": 2880,
+      "sha256": "7c875fd4cb722652d219a3787063df5ebcf55ea157bc937c570dac58b4486cc5"
+    },
+    {
+      "path": "KNOWN_GAPS_AND_OWNERSHIP.md",
+      "bytes": 2353,
+      "sha256": "33c388d1b0c0aadd1a9d17273cb53f849d927f2744eb25e0deb00c08309f9299"
+    },
+    {
+      "path": "MASTER_HANDOVER.md",
+      "bytes": 9988,
+      "sha256": "0491fd40a607888187962d190f9486f47f018ff842b28ad4a017bea0b68604f1"
+    },
+    {
+      "path": "MODULE_INTEGRATION_STATUS.csv",
+      "bytes": 3189,
+      "sha256": "6b6a8a1d3ea0be35a4b046225c3647b8cb9b0740f7603c6baf66c60da12fa1a4"
+    },
+    {
+      "path": "NOTIFICATION_AND_SESSION_SECURITY_REPORT.md",
+      "bytes": 4936,
+      "sha256": "c636d03ff0f52377e47ba7eee0721b622ce0ea557f27684749f0663c8b741045"
+    },
+    {
+      "path": "PROJECT_MEMORY.md",
+      "bytes": 6273,
+      "sha256": "6cc7a4e1ee70dbe0912a6852c9e89a7aa9aac2cb40f6b15ffc1d8165573ade12"
+    },
+    {
+      "path": "QA_ENVIRONMENT_START_STOP.md",
+      "bytes": 1345,
+      "sha256": "8a21a79d0f5050505d9eda20a52c43f85ce9374f31e44e40afd2db82a887350c"
+    },
+    {
+      "path": "ROLLBACK_GUIDE.md",
+      "bytes": 5917,
+      "sha256": "d8eae06f50ae0c2aed03fda543f418efc2fd0da3312a103f100d84f6d451b0dc"
+    },
+    {
+      "path": "SEMANTIC_MERGE_RESOLUTION_REPORT.md",
+      "bytes": 4201,
+      "sha256": "2b8d004a0f549a8bceff287dd07b0f14823013c59779d060283e8c630448d13e"
+    },
+    {
+      "path": "SHARED_SERVICE_OWNERSHIP_MATRIX.csv",
+      "bytes": 3932,
+      "sha256": "579104118d75ff7e7faf586086058aa082b6f7b8ad2a1749ffc97e4eda5ffd81"
+    },
+    {
+      "path": "SHARED_STATE_SPACE_TIME_ARCHITECTURE.md",
+      "bytes": 5213,
+      "sha256": "44ba25420b0a89db5dffc88f9f55f224c5583d1f0b29f10acf2256894d5eafeb"
+    },
+    {
+      "path": "STAGE1_FINAL_ACCEPTANCE_REPORT.md",
+      "bytes": 4519,
+      "sha256": "a8e3aed6ab78c8e87a3810728c002b3b68628e51b7d4902df10c6b55b38c57e7"
+    },
+    {
+      "path": "STAGE2_AND_STAGE3_IMPLEMENTATION_PLAN.md",
+      "bytes": 6183,
+      "sha256": "efa9b49ed9990ec7ae5bdbf1a789522d670dacfd5769524d724aad2b9bb4486b"
+    },
+    {
+      "path": "WEB_ADMIN_INTEGRATION_REPORT.md",
+      "bytes": 3153,
+      "sha256": "8ee7031a7e697dbaa2107eeef9b161211b182fb8d976e59f76cb02bc356e448d"
+    },
+    {
+      "path": "WIDGET_REPAIR_REPORT.md",
+      "bytes": 5046,
+      "sha256": "77eeaba77e3c23daff0bfbde6a04600017132f6e9a8551887d37ae1400f7b911"
+    },
+    {
+      "path": "WINDOWS_BACKEND_IMPLEMENTATION_HANDOVER.md",
+      "bytes": 3685,
+      "sha256": "192ac044acc16de5eb6bd340e2e625a4feca97c7fed558983c815b590cb9b42b"
+    },
+    {
+      "path": "evidence/screenshots/01_saved_meal_post_log.png",
+      "bytes": 22488,
+      "sha256": "c26a3636655ef5fe477db72d6ff315a3d5f9af6be4f51382ce6cdd5c7593ab0c"
+    },
+    {
+      "path": "evidence/screenshots/02_saved_meals_library.png",
+      "bytes": 24230,
+      "sha256": "362089e464d12a86472b5f72799eac7bc5e928be18acf4ad05d6861f2a84915b"
+    },
+    {
+      "path": "evidence/screenshots/03_nutrition_insights_and_pattern.png",
+      "bytes": 17007,
+      "sha256": "6cfbb0ddb13e0f6cc9978b7cdcbf1b536b752f9438e3d5f9bb21ebfa4eaa6490"
+    },
+    {
+      "path": "evidence/screenshots/04_meal_plan_and_grocery.png",
+      "bytes": 24031,
+      "sha256": "cf74176a00b382c12eb949d9a90de91bfc08bed5b3dae6b5c5105c360d385312"
+    },
+    {
+      "path": "evidence/screenshots/actual_01_unauth_redirect.png",
+      "bytes": 39523,
+      "sha256": "c5ff8287d061b297a37ff153f3d25327fb0761b32923ddd263b2aa8233a41cf3"
+    },
+    {
+      "path": "evidence/screenshots/actual_02_plain_user_denied.png",
+      "bytes": 15630,
+      "sha256": "54b496a0e416e95810a8dad3c13f2fd95faa64d789b708f7bc9da4a95ddc0cb6"
+    },
+    {
+      "path": "evidence/screenshots/actual_03_ops_dashboard_after_refresh.png",
+      "bytes": 233565,
+      "sha256": "62470a8bbf9c933296e2ade15e117c4d54c0dc4a4d2feaaca615c4d6d81a6575"
+    },
+    {
+      "path": "evidence/screenshots/actual_04_ticket_forme_detail.png",
+      "bytes": 212374,
+      "sha256": "44b1d85103a97a42f4b57dd7421d297aaadeb053f1629ddc623eaf855ef4dc37"
+    },
+    {
+      "path": "evidence/screenshots/actual_05_ticket_resolved.png",
+      "bytes": 196399,
+      "sha256": "8cfe495491610c04acbff8146fae20966d3aaf5cd3105b76779b1393fad45b59"
+    },
+    {
+      "path": "evidence/screenshots/actual_06_callbacks_queue.png",
+      "bytes": 186974,
+      "sha256": "198a6bee9a439fd03ac069a0ba4805099a2933a1d0a714fd4f173c13aaf40495"
+    },
+    {
+      "path": "evidence/screenshots/actual_07_downloads_centre.png",
+      "bytes": 102676,
+      "sha256": "95e60fb011e1ac575a60f5c1e9778a97b03f483cbefadeec4a04c06834bc6787"
+    },
+    {
+      "path": "evidence/screenshots/actual_08_partner_forme_scoped.png",
+      "bytes": 86020,
+      "sha256": "e3b9515baa06cd69c02611bb8c5779bef89492467f8fc896ee098871fb18198e"
+    },
+    {
+      "path": "evidence/screenshots/actual_09_finance_maker_checker.png",
+      "bytes": 89815,
+      "sha256": "c2774b46e57e71ea7815068b7b07083e3d801b6db0765e56d735ba5066fd87cc"
+    },
+    {
+      "path": "evidence/tests/actual_host_browser_report.json",
+      "bytes": 727,
+      "sha256": "f77a541f5a3fff49c195ed671552bbacd08591a42aafc256a3cbaa7ffebf468d"
+    },
+    {
+      "path": "evidence/tests/actual_host_e2e_report.json",
+      "bytes": 878,
+      "sha256": "d4fef82e0cb6fef650bb6037b2ac9e21f90008ecf540931f374d837643ab76e1"
+    },
+    {
+      "path": "evidence/tests/care_intelligence.log",
+      "bytes": 25530,
+      "sha256": "66e40ea28b43105091b161e53f05d5a1b90b8986de0a649b9867986107f90278"
+    },
+    {
+      "path": "evidence/tests/engagement_engine.log",
+      "bytes": 17725,
+      "sha256": "7ab9533103b7c1566634f0ef722061092835046b4f71b674ecac698dd013fcc2"
+    },
+    {
+      "path": "evidence/tests/flutter_consolidated_26_suites.log",
+      "bytes": 100508,
+      "sha256": "892dad896df3c649994bfdd55e69f1fbbe074bfbf9c6ad464d03dfb8f6928414"
+    },
+    {
+      "path": "evidence/tests/flutter_running_extra.log",
+      "bytes": 8695,
+      "sha256": "fedbf087ab4402ad8455563e4c6f52ff9975c9a5f06eb0ef84eed64e716dbd7a"
+    },
+    {
+      "path": "evidence/tests/python_qa_backend.log",
+      "bytes": 261,
+      "sha256": "4c54267962f17d9abc008414e3ebede1201daa5c944883b1f40be86b9acf8a6b"
+    },
+    {
+      "path": "evidence/tests/web_admin_host.log",
+      "bytes": 15409,
+      "sha256": "535648d316db0965437e0a58591a7d6ceef656490d44715c8302c482f320ef2a"
+    },
+    {
+      "path": "evidence/tests/web_admin_plugin.log",
+      "bytes": 403,
+      "sha256": "146ea307b64542b8bc11602a752b36a32635fb2e5f750cb48e93b70f1afa7ef1"
+    },
+    {
+      "path": "patches/flutter_app_stage1_unified.patch",
+      "bytes": 6703906,
+      "sha256": "b7cf2cdbad9d7e445c09ab5c33996a9be390e0e186173142530a80f96026bd98"
+    },
+    {
+      "path": "patches/web_admin_stage1_unified.patch",
+      "bytes": 311446,
+      "sha256": "07f7245500b2cdd0dba96ae169684e5c4445cfec44ffb38adfc17ce7f23c1cf1"
+    },
+    {
+      "path": "patches/flutter_app/0001-chore-stage1-checkpoint-a-consolidate-Customer-Care-.patch",
+      "bytes": 5691411,
+      "sha256": "f6fdf18ecc5b4643416623ee09c63cd952f7921cfab783b40770e7b19f9d3996"
+    },
+    {
+      "path": "patches/flutter_app/0002-chore-stage1-Checkpoint-B-merge-Stage-1A-Run-GPS-wit.patch",
+      "bytes": 298882,
+      "sha256": "d2caf484f605f4e7dccfa56fa444823847f06f41dffc3075b384abe542aebcc8"
+    },
+    {
+      "path": "patches/flutter_app/0003-chore-stage1-Checkpoint-C-merge-Stage-1B-KliK-YAP-Sh.patch",
+      "bytes": 713279,
+      "sha256": "063830ce3330a4b0d09deff5d8a692b325f441eb6f4686c8ed3404823b1fc407"
+    },
+    {
+      "path": "patches/flutter_app/0004-chore-stage1-Checkpoint-D-repair-iOS-Android-widgets.patch",
+      "bytes": 39725,
+      "sha256": "fb6c44ad0ac40bf9e4d355fbcb269783d727f677771c5750f1a6eb4ceaa8f01b"
+    },
+    {
+      "path": "patches/flutter_app/0005-chore-stage1-Checkpoint-E-unify-session-teardown-not.patch",
+      "bytes": 52083,
+      "sha256": "7325c179e5b80e426d7acfe33ead346cb64ebb1fb0ccb8065d1daf866f217bbd"
+    },
+    {
+      "path": "patches/flutter_app/0006-fix-ios-unwrap-UNNotificationRequest-in-OneSignalNot.patch",
+      "bytes": 2117,
+      "sha256": "053c69149eb160f1a73fc3f2af3dd12ff2bb3bfe6866a32a55727d554ad1d817"
+    },
+    {
+      "path": "patches/flutter_app/0007-chore-ios-lock-CocoaPods-MLKit-OneSignal-extension-p.patch",
+      "bytes": 26752,
+      "sha256": "89567ce18b2ef790c76a7dec8ac8b1e5c2a94633f94a8a8729b7dc8d07434879"
+    },
+    {
+      "path": "patches/web_admin/0001-feat-support-admin-mount-CustomerSupportAdminPlugin-.patch",
+      "bytes": 278995,
+      "sha256": "9671a7e823b20dba7396d9b10f89d90c7534668cd13235d4df9e0aeb9318158a"
+    },
+    {
+      "path": "patches/web_admin/0002-fix-support-auth-enforce-host-authGeneration-isolati.patch",
+      "bytes": 60949,
+      "sha256": "cded5e0c9f2dc1cba86a2221d607ecf8066fdf9ab124ffa7ba0fc0e819d47f20"
+    }
+  ]
+}

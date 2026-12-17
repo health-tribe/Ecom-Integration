@@ -1,0 +1,249 @@
+00:00 +0: loading /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/notification_session_security_stage1_test.dart
+00:00 +0: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/notification_session_security_stage1_test.dart: (setUpAll)
+00:00 +0: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/widget_repair_stage1_test.dart: Stage 1 Checkpoint D: Immediate Widget Repairs NutritionWidgetService.syncCurrentSummary fails closed when unauthenticated
+[NutritionWidgetService] syncCurrentSummary error: MissingPluginException(No implementation found for method read on channel plugins.it_nomads.com/flutter_secure_storage)
+00:00 +1: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/notification_session_security_stage1_test.dart: (setUpAll)
+00:00 +2: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/notification_session_security_stage1_test.dart: (setUpAll)
+00:00 +3: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/notification_session_security_stage1_test.dart: (setUpAll)
+00:00 +3: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/notification_session_security_stage1_test.dart: Stage 1 Checkpoint E: Notification, Widget Routing, Session Teardown & TimeState NavigationIntentResolver enforces scheme/host allowlist, param safety & cross-coordinator dedupe
+00:00 +4: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/notification_session_security_stage1_test.dart: Stage 1 Checkpoint E: Notification, Widget Routing, Session Teardown & TimeState NotificationActionCoordinator rejects stale/unauthorized skip_reminder without marking skipped
+[NotificationActionCoordinator] Rejected unauthorized/stale skip_reminder
+00:00 +5: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/notification_session_security_stage1_test.dart: Stage 1 Checkpoint E: Notification, Widget Routing, Session Teardown & TimeState Notification & Challenge reminder caps preserve iOS < 56 pending notification headroom
+00:00 +6: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/notification_session_security_stage1_test.dart: Stage 1 Checkpoint E: Notification, Widget Routing, Session Teardown & TimeState TimeStateService detects local midnight rollover & timezone boundary changes
+00:00 +7: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/notification_session_security_stage1_test.dart: Stage 1 Checkpoint E: Notification, Widget Routing, Session Teardown & TimeState NutritionLocalStore.saveDiary includes snacks in reminder cancellation & AuthSessionCleanupCoordinator clears scoped state
+[MealReminderService] Error cancelling reminders: LateInitializationError: Field '_instance@2816271368' has not been initialized.
+[MealReminderService] Error cancelling reminder: LateInitializationError: Field '_instance@2816271368' has not been initialized.
+[MealReminderService] Initialization error: LateInitializationError: Field '_instance@2816271368' has not been initialized.
+00:00 +8: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/phase7_security_lifecycle_test.dart: 3.1 Protected screen is immediately concealed (0ms) on logout and biometric lock
+00:00 +8: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/notification_session_security_stage1_test.dart: Stage 1 Checkpoint E: Notification, Widget Routing, Session Teardown & TimeState NutritionLocalStore.saveDiary includes snacks in reminder cancellation & AuthSessionCleanupCoordinator clears scoped state
+[MealReminderService] Error reading settings: MissingPluginException(No implementation found for method read on channel plugins.it_nomads.com/flutter_secure_storage)
+[MealReminderService] Error cancelling reminders: LateInitializationError: Field '_instance@2816271368' has not been initialized.
+00:00 +9: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/phase7_security_lifecycle_test.dart: 3.1 Protected screen is immediately concealed (0ms) on logout and biometric lock
+00:00 +9: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/notification_session_security_stage1_test.dart: Stage 1 Checkpoint E: Notification, Widget Routing, Session Teardown & TimeState AuthSessionCleanupCoordinator isolates step failures so later security cleanup steps still run
+[AuthSessionCleanupCoordinator] step=nutrition_widget_logout failed: Bad state: Simulated channel/plugin failure on nutrition_widget_logout
+[AuthSessionCleanupCoordinator] step=meal_reminders_cancel failed: Bad state: Simulated channel/plugin failure on meal_reminders_cancel
+00:00 +10: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/phase7_security_lifecycle_test.dart: 3.1 Protected screen is immediately concealed (0ms) on logout and biometric lock
+00:00 +11: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/phase7_security_lifecycle_test.dart: 3.1 Protected screen is immediately concealed (0ms) on logout and biometric lock
+00:00 +12: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/phase7_security_lifecycle_test.dart: 3.1 Protected screen is immediately concealed (0ms) on logout and biometric lock
+00:00 +13: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/phase7_security_lifecycle_test.dart: 3.1 Protected screen is immediately concealed (0ms) on logout and biometric lock
+00:00 +13: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/notification_session_security_stage1_test.dart: Stage 1 Checkpoint E: Notification, Widget Routing, Session Teardown & TimeState AuthController.logout and forceLogout execute consistent full session teardown
+[MealReminderService] Initialization error: LateInitializationError: Field '_instance@2816271368' has not been initialized.
+[AuthController] careIntelligence invalidation warning: Instance of 'CircularDependencyError'
+[MealReminderService] Error cancelling reminders: LateInitializationError: Field '_instance@2816271368' has not been initialized.
+[DioClient] API Cache cleared.
+[MealReminderService] Error cancelling reminders: LateInitializationError: Field '_instance@2816271368' has not been initialized.
+[DiscoverChallengesProvider] Failed to fetch official challenges: LateInitializationError: Field 'dio' has not been initialized.
+[MealReminderService] Initialization error: LateInitializationError: Field '_instance@2816271368' has not been initialized.
+[AuthController] careIntelligence invalidation warning: Instance of 'CircularDependencyError'
+[MealReminderService] Error cancelling reminders: LateInitializationError: Field '_instance@2816271368' has not been initialized.
+[DioClient] API Cache cleared.
+[MealReminderService] Error cancelling reminders: LateInitializationError: Field '_instance@2816271368' has not been initialized.
+00:01 +14: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/phase7_security_lifecycle_test.dart: 3.1 Protected screen is immediately concealed (0ms) on logout and biometric lock
+00:01 +15: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/phase7_security_lifecycle_test.dart: 3.1 Protected screen is immediately concealed (0ms) on logout and biometric lock
+00:01 +16: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/phase7_security_lifecycle_test.dart: 3.1 Protected screen is immediately concealed (0ms) on logout and biometric lock
+00:01 +17: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/phase7_security_lifecycle_test.dart: 3.1 Protected screen is immediately concealed (0ms) on logout and biometric lock
+00:01 +18: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/phase7_security_lifecycle_test.dart: 3.1 Protected screen is immediately concealed (0ms) on logout and biometric lock
+00:01 +19: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/phase7_security_lifecycle_test.dart: 3.1 Protected screen is immediately concealed (0ms) on logout and biometric lock
+00:01 +20: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/phase7_security_lifecycle_test.dart: 3.1 Protected screen is immediately concealed (0ms) on logout and biometric lock
+00:01 +21: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/phase7_security_lifecycle_test.dart: 3.1 Protected screen is immediately concealed (0ms) on logout and biometric lock
+00:01 +22: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/phase7_security_lifecycle_test.dart: 3.1 Protected screen is immediately concealed (0ms) on logout and biometric lock
+00:02 +23: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/phase7_security_lifecycle_test.dart: 3.1 Protected screen is immediately concealed (0ms) on logout and biometric lock
+00:02 +24: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/phase7_security_lifecycle_test.dart: 3.1 Protected screen is immediately concealed (0ms) on logout and biometric lock
+00:02 +25: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/phase4_readiness_splash_test.dart: 1 & 3. Fast session restoration transitions immediately to PhoneLoginPage without 2250ms splash wait
+00:02 +26: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/phase4_readiness_splash_test.dart: 1 & 3. Fast session restoration transitions immediately to PhoneLoginPage without 2250ms splash wait
+00:02 +26: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/phase7_security_lifecycle_test.dart: 3.2 AuthController.restoreSession timeout transitions AuthUnknown to Unauthenticated
+[AuthController] restoreSession failed: MissingPluginException(No implementation found for method read on channel plugins.it_nomads.com/flutter_secure_storage)
+#0      MethodChannel._invokeMethod (package:flutter/src/services/platform_channel.dart:364:7)
+<asynchronous suspension>
+#1      AuthController._performRestoreSession.<anonymous closure> (package:health_tribe_app/features/auth/domain/auth_controller.dart:117:19)
+<asynchronous suspension>
+#2      Future.wait.<anonymous closure> (dart:async/future.dart:546:21)
+<asynchronous suspension>
+#3      AuthController._performRestoreSession (package:health_tribe_app/features/auth/domain/auth_controller.dart:114:7)
+<asynchronous suspension>
+#4      Future.timeout.<anonymous closure> (dart:async/future_impl.dart:1061:7)
+<asynchronous suspension>
+#5      StackZoneSpecification._registerCallback.<anonymous closure> (package:stack_trace/src/stack_zone_specification.dart:114:42)
+<asynchronous suspension>
+#6      main.<anonymous closure> (file:///Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/phase7_security_lifecycle_test.dart:149:7)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+
+ChallengeWidgetService.resetWidget key=step_widget_state error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+Could not update Run Your Way widget: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+Could not refresh KliK widget: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_challenge_id error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_current_day error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_progress_percent error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_day_flags_json error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_headline error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_subtext error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_cta_label error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_bg_color error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_headline_color error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_subtext_color error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_progress_fill_color error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_progress_track_color error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_cta_bg_color error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+00:02 +27: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/phase4_readiness_splash_test.dart: 1 & 3. Fast session restoration transitions immediately to PhoneLoginPage without 2250ms splash wait
+00:02 +27: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/phase7_security_lifecycle_test.dart: 3.2 AuthController.restoreSession timeout transitions AuthUnknown to Unauthenticated
+ChallengeWidgetService.resetWidget key=step_cta_text_color error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_dot_active_color error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_dot_inactive_color error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_mascot_path error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+00:02 +28: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/phase4_readiness_splash_test.dart: 1 & 3. Fast session restoration transitions immediately to PhoneLoginPage without 2250ms splash wait
+00:02 +28: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/phase7_security_lifecycle_test.dart: 3.2 AuthController.restoreSession timeout transitions AuthUnknown to Unauthenticated
+ChallengeWidgetService.resetWidget key=step_action_icon_path error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=challenge_streak_widget_v1 error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=run_your_way_widget_v1 error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=klik_meal_widget_v1 error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget updateWidget error: MissingPluginException(No implementation found for method updateWidget on channel home_widget)
+00:02 +28: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/phase4_readiness_splash_test.dart: 1 & 3. Fast session restoration transitions immediately to PhoneLoginPage without 2250ms splash wait
+00:02 +29: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/phase4_readiness_splash_test.dart: 1 & 3. Fast session restoration transitions immediately to PhoneLoginPage without 2250ms splash wait
+00:02 +30: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening History 8 & General Labels 5: Today/Week/Month filters, aggregate pace, status badges, rejected exclusion & Pagination
+00:02 +31: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening History 8 & General Labels 5: Today/Week/Month filters, aggregate pace, status badges, rejected exclusion & Pagination
+00:02 +32: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening History 8 & General Labels 5: Today/Week/Month filters, aggregate pace, status badges, rejected exclusion & Pagination
+00:02 +33: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening History 8 & General Labels 5: Today/Week/Month filters, aggregate pace, status badges, rejected exclusion & Pagination
+00:02 +34: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening History 8 & General Labels 5: Today/Week/Month filters, aggregate pace, status badges, rejected exclusion & Pagination
+00:02 +35: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening History 8 & General Labels 5: Today/Week/Month filters, aggregate pace, status badges, rejected exclusion & Pagination
+00:02 +35: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 1. Authoritative Dietary Binding & Allergy Safety unspecified preference asks user first instead of assuming omnivore; onboarding + diseaseProfile + allergies filter structured allergens
+[ApiService] Authorization requested but accessToken is null or empty!
+[API REQUEST] GET http://127.0.0.1:8765/api/user/profile attempt=1
+00:02 +36: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening History 8 & General Labels 5: Today/Week/Month filters, aggregate pace, status badges, rejected exclusion & Pagination
+00:02 +36: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 1. Authoritative Dietary Binding & Allergy Safety unspecified preference asks user first instead of assuming omnivore; onboarding + diseaseProfile + allergies filter structured allergens
+[API ERROR] GET http://127.0.0.1:8765/api/user/profile attempt=1 status=400
+00:03 +37: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening History 8 & General Labels 5: Today/Week/Month filters, aggregate pace, status badges, rejected exclusion & Pagination
+00:03 +37: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 1. Authoritative Dietary Binding & Allergy Safety guest-mode preferences stay ephemeral in memory and never persist to another account
+[ApiService] Authorization requested but accessToken is null or empty!
+[API REQUEST] GET http://127.0.0.1:8765/api/v1/me/onboarding attempt=1
+[API ERROR] GET http://127.0.0.1:8765/api/v1/me/onboarding attempt=1 status=400
+[ApiService] Authorization requested but accessToken is null or empty!
+[API REQUEST] GET http://127.0.0.1:8765/api/user/profile attempt=1
+[API ERROR] GET http://127.0.0.1:8765/api/user/profile attempt=1 status=400
+[ApiService] Authorization requested but accessToken is null or empty!
+[API REQUEST] GET http://127.0.0.1:8765/api/nutrition/goals attempt=1
+[API ERROR] GET http://127.0.0.1:8765/api/nutrition/goals attempt=1 status=400
+00:03 +38: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening History 8 & General Labels 5: Today/Week/Month filters, aggregate pace, status badges, rejected exclusion & Pagination
+00:03 +39: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+00:03 +40: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+00:03 +41: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+00:03 +42: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+00:03 +43: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+00:03 +44: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+00:03 +45: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+00:03 +46: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+00:03 +47: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+00:03 +48: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+00:03 +49: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+00:03 +50: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+Speech initialization error: MissingPluginException(No implementation found for method initialize on channel plugin.csdcorp.com/speech_to_text)
+
+🟢 [Nutrition] User tapped Scanner
+00:04 +51: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+00:04 +51: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_review_findings_test.dart: Stage 1B Security & Integrity Review Findings 1-7 Finding 4: VoiceLoggingSheet persists direct food logs via idempotent saveMealBatch with YAP branding
+Speech initialization exception: MissingPluginException(No implementation found for method checkPermissionStatus on channel flutter.baseflow.com/permissions/methods)
+00:04 +52: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+00:04 +53: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+00:04 +54: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+00:04 +55: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+00:04 +56: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+00:04 +57: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+00:04 +58: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+00:04 +59: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+00:04 +60: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+✅ [Nutrition] TOTAL FLOW               443 ms
+
+00:05 +61: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+00:05 +61: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening E2E Selfie Journey: finish run -> summary -> prompt -> capture -> private default -> retake cleanup -> non-repeat on reopen
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:05 +62: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+00:05 +63: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+
+🟢 [Nutrition] User tapped Scanner
+00:05 +64: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+✅ [Nutrition] TOTAL FLOW               122 ms
+
+00:06 +64: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/customer_support_host_integration_test.dart: Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug
+[API REQUEST] GET http://127.0.0.1:8765/api/bug-reports/error-pages/random attempt=1
+[API ERROR] GET http://127.0.0.1:8765/api/bug-reports/error-pages/random attempt=1 status=400
+00:06 +65: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+00:06 +66: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+00:07 +67: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 2. Screen-Level Interactive 7-Day Plan, Swap, Grocery Recalc & Persistence Gate all 7 days visible & individually swappable, grocery recalculates, failed save blocks confirmation, and confirmed plan restores across restart
+00:07 +68: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening E2E Selfie Journey: finish run -> summary -> prompt -> capture -> private default -> retake cleanup -> non-repeat on reopen
+00:07 +69: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening E2E Selfie Journey: finish run -> summary -> prompt -> capture -> private default -> retake cleanup -> non-repeat on reopen
+00:07 +70: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening E2E Selfie Journey: finish run -> summary -> prompt -> capture -> private default -> retake cleanup -> non-repeat on reopen
+00:07 +71: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening E2E Selfie Journey: finish run -> summary -> prompt -> capture -> private default -> retake cleanup -> non-repeat on reopen
+00:07 +72: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening E2E Selfie Journey: finish run -> summary -> prompt -> capture -> private default -> retake cleanup -> non-repeat on reopen
+00:07 +72: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/klik_stage1b_closure_verification_test.dart: 3. Saved Meal Retry Idempotency, Account Switch Guards & Health Trends KlikInsightPage drops stale async trend/pattern updates when account switches mid-refresh
+[HealthSyncService] Requesting health permissions: [HealthDataType.STEPS]
+[HealthSyncService] requestAuthorization result: false
+[HealthProvider] Step permissions were not granted
+00:08 +73: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening E2E Selfie Journey: finish run -> summary -> prompt -> capture -> private default -> retake cleanup -> non-repeat on reopen
+00:08 +74: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening E2E Selfie Journey: finish run -> summary -> prompt -> capture -> private default -> retake cleanup -> non-repeat on reopen
+00:08 +75: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening E2E Selfie Journey: finish run -> summary -> prompt -> capture -> private default -> retake cleanup -> non-repeat on reopen
+00:08 +76: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening Selfie error resilience & isolation: permission denied, cancelled capture, corrupt 0-byte photo & account switch isolation
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45874/29243.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45875/29243.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45874/29244.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45875/29244.png
+00:09 +77: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening Logout / account switch during async selfie capture aborts cleanly without saving across accounts
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45874/29243.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45875/29243.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45874/29244.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45875/29244.png
+00:09 +78: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening Auto-pause 7: opt-in hysteresis, manual pause authoritative & recovery preserves autoPauseUsed
+00:09 +79: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: Stage 1A Final Hardening Official challenge Skip selfie 9E/9F: Skip leaves run durably saved, no repeat prompt & submission/reward-free invariants hold
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45874/29243.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45875/29243.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45874/29244.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45875/29244.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45874/29242.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45875/29242.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45873/29243.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45876/29243.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45873/29244.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45876/29244.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45874/29245.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45875/29245.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45873/29242.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45876/29242.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45873/29245.png
+HTTP request failed, statusCode: 400, https://tile.openstreetmap.org/16/45876/29245.png
+00:10 +80: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/running_stage1a_final_hardening_test.dart: (tearDownAll)
+00:10 +80: All tests passed!

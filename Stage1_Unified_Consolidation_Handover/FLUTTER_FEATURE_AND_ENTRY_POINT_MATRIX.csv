@@ -1,0 +1,24 @@
+area,feature_or_entrypoint,surface_or_screen,context_identifiers,status,verification_evidence
+Customer Care 1,Settings Help Centre,SettingsPage -> Help Centre,accountId (session),IMPLEMENTED_AND_VERIFIED,customer_support_host_integration_test.dart
+Customer Care 2,Discover Product Support CTA,DiscoverProductDetail -> Ask Customer Care,product_id brand_id partner_id,IMPLEMENTED_AND_VERIFIED,customer_support_care_ml_integration_test.dart
+Customer Care 3,Commerce Product Detail Support,ProductScreen -> Support,product_id sku_id brand_id partner_id,IMPLEMENTED_AND_VERIFIED,customer_support_host_integration_test.dart
+Customer Care 4,Order List Multi-Order Selector,OrdersScreen -> Support (explicit order picker),order_id (selected) brand_id partner_id,IMPLEMENTED_AND_VERIFIED,customer_support_host_integration_test.dart (multi-order isolation)
+Customer Care 5,Order Detail & Line Support,OrderDetailScreen -> Line Support,order_id order_line_id product_id sku_id brand_id partner_id,IMPLEMENTED_AND_VERIFIED,customer_support_host_integration_test.dart
+Customer Care 6,Order Tracking & Fulfillment Support,OrderTrackingScreen -> Support,order_id shipment_id brand_id partner_id,IMPLEMENTED_AND_VERIFIED,customer_support_host_integration_test.dart
+Customer Care 7,Cancellation & Return Support,ReturnScreen / Cancellation -> Support,order_id order_line_id return_id brand_id,IMPLEMENTED_AND_VERIFIED,customer_support_host_integration_test.dart
+Customer Care 8,Product Safety & Damaged Goods,CustomerCarePage (Urgent P0/Safety Flow),order_id product_id sku_id attachment,IMPLEMENTED_AND_VERIFIED,customer_support_care_test.dart + safety_recall 1.0
+Customer Care 9,Checkout & Payment Failure,Checkout / Payment Error -> Support,payment_id order_id (if created),IMPLEMENTED_AND_VERIFIED,customer_support_host_integration_test.dart
+Customer Care 10,Payment Dispute & Wallet Support,TribeRewardsScreen / WalletActivityScreen,payment_id wallet_ref (no fabrication),IMPLEMENTED_AND_VERIFIED,customer_support_host_integration_test.dart
+Customer Care 11,Challenge Support (Official UCGE),ChallengeHubPage / OngoingChallengePage,challenge_id enrollment_id,IMPLEMENTED_AND_VERIFIED,customer_support_host_integration_test.dart
+Customer Care 12,Run Session Support,RunChallengePage / Summary,run_session_id (optional challenge_id only if enrolled),IMPLEMENTED_AND_VERIFIED,Stage 1A/1B Run & Care tests (never fabricates challenge_id)
+Customer Care 13,Health / Vitals Support,HealthDashboardScreen -> Support,session accountId,IMPLEMENTED_AND_VERIFIED,customer_support_host_integration_test.dart
+Customer Care 14,Callback Booking (3 IST Windows),CustomerCarePage Callback Sheet,09:00-12:00 / 12:00-15:00 / 15:00-18:00 IST,IMPLEMENTED_AND_VERIFIED,customer_support_care_test.dart + Python 207 pytests
+Customer Care 15,Notification Support Action,NotificationActionCoordinator,ticket_id callback_id token,IMPLEMENTED_AND_VERIFIED,notification_session_security_stage1_test.dart
+Customer Care 16,Deep Link Support Token,DeepLinkService -> CustomerSupportNavigator,/support/tickets/* /callbacks/* /deep-link/*,IMPLEMENTED_AND_VERIFIED,deep link route segments & NavigationIntentResolver
+Customer Care 17,Report a Bug Preserved Flow,ReportBugSheet / Error Page,/api/bug-reports/* preserved intact,VERIFIED_ALREADY_EXISTING,customer_support_host_integration_test.dart
+KliK / YAP 1,Run First Inner Tab in KliK,KlikInsightPage Tab 0 -> RunChallengePage,accountId gpsRunWindowLoader,IMPLEMENTED_AND_VERIFIED,run_map_test.dart + running_stage1a_*
+KliK / YAP 2,KliK Insights + Nutrition Trends & Pattern Card,KlikInsightPage Tab 1 -> KlikNutritionInsightsCard,7d/14d/30d window single-day health disclosure,IMPLEMENTED_AND_VERIFIED,klik_stage1b_widgets_and_goldens_test.dart
+KliK / YAP 3,YAP Conversational Voice & Text Sheet,VoiceLoggingSheet (YAP badge + KliK it. YAP it. Track it.),submissionId saveMealBatch mealPlanRef,IMPLEMENTED_AND_VERIFIED,klik_stage1b_review_findings_test.dart
+KliK / YAP 4,Saved Meals Library & Portion Repeat,SearchMealsPage (YAP Voice) + SavedMealDialogs,accountId KlikSessionGuard.resolveAuthorizedAccountId,IMPLEMENTED_AND_VERIFIED,klik_stage1b_engines_and_security_test.dart
+KliK / YAP 5,Focus Switch Pattern Break AI,FocusSwitchPage -> /api/pattern-break/ai/chat,KlikSessionGuard + server proxy (no Gemini key),IMPLEMENTED_AND_VERIFIED,Stage 1B security tests
+KliK / YAP 6,Burn It Mindfulness Speech,BurnItScreen -> AppSpeechService.instance,Shared speech plugin (no direct SpeechToText),IMPLEMENTED_AND_VERIFIED,klik_stage1b_review_findings_test.dart

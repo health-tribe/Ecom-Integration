@@ -1,0 +1,119 @@
+From e0bd19348e8f4fe8ed091cbd77beee46bd7e782e Mon Sep 17 00:00:00 2001
+From: Nirmala Panchole <tech.healthtribe@gmail.com>
+Date: Thu, 17 Dec 2026 17:07:13 +0530
+Subject: [PATCH 12/13] ui(klik): stack Ping, Trek, and Run floating action
+ dock vertically above bottom nav bar
+
+---
+ .../screens/klik_insight_page.dart            | 86 +++++++++----------
+ 1 file changed, 41 insertions(+), 45 deletions(-)
+
+diff --git a/lib/features/health_vitals/presentation/screens/klik_insight_page.dart b/lib/features/health_vitals/presentation/screens/klik_insight_page.dart
+index 26e3fd0..5dee063 100644
+--- a/lib/features/health_vitals/presentation/screens/klik_insight_page.dart
++++ b/lib/features/health_vitals/presentation/screens/klik_insight_page.dart
+@@ -635,8 +635,7 @@ class _KlikInsightPageState extends ConsumerState<KlikInsightPage>
+                       ),
+                       Positioned.fill(child: _buildPullToCameraIndicator()),
+                       Positioned(
+-                        left: 0,
+-                        right: 0,
++                        right: 2,
+                         bottom: Bottomnavigation.recommendedBodyBottomPadding(
+                               context,
+                             ) +
+@@ -951,51 +950,48 @@ class _KlikFloatingActionDock extends StatelessWidget {
+   @override
+   Widget build(BuildContext context) {
+     if (isRunActive) {
+-      return Center(
+-        child: _dockPill(
+-          key: const ValueKey('klik_floating_insights_button'),
+-          icon: Icons.insights_rounded,
+-          label: 'Insights',
+-          bgColor: const Color(0xFF1F242D),
+-          fgColor: Colors.white,
+-          onTap: onRunOrInsightsTap,
+-        ),
++      return _dockPill(
++        key: const ValueKey('klik_floating_insights_button'),
++        icon: Icons.insights_rounded,
++        label: 'Insights',
++        bgColor: const Color(0xFF1F242D),
++        fgColor: Colors.white,
++        onTap: onRunOrInsightsTap,
+       );
+     }
+-    return Center(
+-      child: Row(
+-        mainAxisSize: MainAxisSize.min,
+-        children: [
+-          _dockPill(
+-            key: const ValueKey('klik_floating_run_button'),
+-            icon: Icons.directions_run_rounded,
+-            label: 'Run',
+-            bgColor: runGreen,
+-            fgColor: runInk,
+-            onTap: onRunOrInsightsTap,
+-          ),
+-          const SizedBox(width: 8),
+-          _dockPill(
+-            key: const ValueKey('klik_floating_trek_button'),
+-            icon: Icons.terrain_rounded,
+-            label: 'Trek',
+-            bgColor: Colors.white,
+-            fgColor: const Color(0xFF1F242D),
+-            hasBorder: true,
+-            onTap: onTrekTap,
+-          ),
+-          const SizedBox(width: 8),
+-          _dockPill(
+-            key: const ValueKey('klik_floating_ping_button'),
+-            icon: Icons.bolt_rounded,
+-            label: 'Ping',
+-            bgColor: Colors.white,
+-            fgColor: const Color(0xFF1F242D),
+-            hasBorder: true,
+-            onTap: onPingTap,
+-          ),
+-        ],
+-      ),
++    return Column(
++      mainAxisSize: MainAxisSize.min,
++      crossAxisAlignment: CrossAxisAlignment.end,
++      children: [
++        _dockPill(
++          key: const ValueKey('klik_floating_ping_button'),
++          icon: Icons.bolt_rounded,
++          label: 'Ping',
++          bgColor: Colors.white,
++          fgColor: const Color(0xFF1F242D),
++          hasBorder: true,
++          onTap: onPingTap,
++        ),
++        const SizedBox(height: 8),
++        _dockPill(
++          key: const ValueKey('klik_floating_trek_button'),
++          icon: Icons.terrain_rounded,
++          label: 'Trek',
++          bgColor: Colors.white,
++          fgColor: const Color(0xFF1F242D),
++          hasBorder: true,
++          onTap: onTrekTap,
++        ),
++        const SizedBox(height: 8),
++        _dockPill(
++          key: const ValueKey('klik_floating_run_button'),
++          icon: Icons.directions_run_rounded,
++          label: 'Run',
++          bgColor: runGreen,
++          fgColor: runInk,
++          onTap: onRunOrInsightsTap,
++        ),
++      ],
+     );
+   }
+ 
+-- 
+2.50.1 (Apple Git-155)
+

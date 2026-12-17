@@ -31,3 +31,7 @@ Handover/**/build/
 web_admin_customer_support/node_modules/
 web_admin_customer_support/dist/
 web_admin_customer_support/tsconfig.tsbuildinfo
+
+# Python bytecode caches
+__pycache__/
+*.py[cod]

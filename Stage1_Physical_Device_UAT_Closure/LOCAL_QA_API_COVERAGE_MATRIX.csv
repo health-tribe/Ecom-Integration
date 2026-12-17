@@ -1,0 +1,18 @@
+domain,method,endpoint,handler_file,auth_required,persistence_store,status
+Auth,POST,/api/auth/send-otp & /api/messaging/otp/send,run_qa_backend.py,No,In-memory dev QA map,VERIFIED_QA_LOCAL
+Auth,POST,/api/auth/verify-otp & /api/messaging/otp/verify,run_qa_backend.py,No,QA user tokens,VERIFIED_QA_LOCAL
+Auth,POST,/api/auth/login & /api/auth/refresh & /api/auth/logout,run_qa_backend.py,Bearer/Refresh,_QA_DYNAMIC_TOKENS,VERIFIED_QA_LOCAL
+Auth & Onboarding,GET,/api/auth/session & /api/users-v2/profile & /api/v1/me/onboarding & /api/tribes/me,run_qa_backend.py,Yes,QA profile map,VERIFIED_200_ON_IPHONE
+Feature Flags,GET,/api/config/features,discover_health_qa.py,No,Dev feature flags (Products=true),VERIFIED_200_ON_IPHONE
+Discover & Series,GET,/api/discovery/filters & /api/discovery/filters/{id}/content & /api/v1/series,discover_health_qa.py,Optional,qa_health_state / JSON,VERIFIED_200_ON_IPHONE
+Commerce Catalogue & Cart,GET/POST/PATCH/DELETE,/api/commerce/products & /api/commerce/cart/* & /api/commerce/addresses*,commerce_qa.py,Yes,qa_commerce_state.json,VERIFIED_200_ON_IPHONE
+Checkout & Orders,GET/POST,/api/commerce/checkout & /api/commerce/checkouts/* & /api/commerce/orders*,commerce_qa.py,Yes,qa_commerce_state.json,VERIFIED_200_ON_IPHONE
+Customer Care & Web Admin,ALL,/api/v1/support/*,local_support_ref_server.py,Yes (RBAC + Partner),qa_device_uat.db (SQLite),VERIFIED_QA_LOCAL
+KliK Nutrition & Diary,GET/POST/PUT/DELETE,/api/nutrition/goals & /api/nutrition/diary* & /api/nutrition/summary & /api/nutrition/food-search,unified_qa_extensions.py,Yes,qa_unified_extras_state.json,VERIFIED_200_ON_IPHONE
+YAP Voice & Scan Inference,POST,/api/nutrition/scan-food & /api/nutrition/parse-voice & /api/nutrition/inference/{id}/*,unified_qa_extensions.py,Yes,qa_unified_extras_state.json (simulated),VERIFIED_QA_LOCAL
+Grouped Meals & Chat,GET/POST/PUT/DELETE,/api/nutrition/meals* & /api/nutrition/chat*,unified_qa_extensions.py,Yes,qa_unified_extras_state.json,VERIFIED_QA_LOCAL
+FocusSwitch AI Proxy,POST,/api/pattern-break/ai/chat,unified_qa_extensions.py,Yes,Stateless simulated proxy,VERIFIED_QA_LOCAL
+Health Sync & Vitals,GET/POST,/api/health/sync-hub & /api/health/vitals & /api/health/insights & /api/health/food-recommendations,discover_health_qa.py,Yes,qa_health_state.json,VERIFIED_200_ON_IPHONE
+Official Challenges V2,GET/POST,/api/challenges-v2/official/* & /api/v1/challenges*,unified_qa_extensions.py & discover_health_qa.py,Yes,qa_unified_extras_state.json (run rewards disabled),VERIFIED_QA_LOCAL
+Wallet & Rewards,GET/POST,/api/wallet/balance & /api/wallet/transactions & /api/wallet/silver-club/* & /api/wallet/conversion,commerce_qa.py & unified_qa_extensions.py,Yes,qa_commerce_state / extras (1000:1),VERIFIED_200_ON_IPHONE
+Notifications & Push Registry,GET/PUT/PATCH/POST/DELETE,/api/users-v2/notifications* & /api/push/register & /api/push/unregister,unified_qa_extensions.py,Yes,qa_unified_extras_state.json (no real push),VERIFIED_QA_LOCAL

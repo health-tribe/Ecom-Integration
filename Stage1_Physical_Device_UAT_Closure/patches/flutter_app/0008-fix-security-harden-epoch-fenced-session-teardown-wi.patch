@@ -1,0 +1,1258 @@
+From e76d098523f355c6e5d084e8c572bcb439d3eff4 Mon Sep 17 00:00:00 2001
+From: Nirmala Panchole <tech.healthtribe@gmail.com>
+Date: Thu, 17 Dec 2026 16:32:21 +0530
+Subject: [PATCH 08/13] fix(security): harden epoch-fenced session teardown,
+ widget transition isolation & calendar midnight DST
+
+---
+ .../auth_session_cleanup_coordinator.dart     | 174 +++++++--
+ .../services/challenge_widget_service.dart    |  47 ++-
+ .../services/nutrition_widget_service.dart    | 123 +++++--
+ lib/core/services/time_state_service.dart     |  10 +-
+ lib/features/auth/domain/auth_controller.dart | 247 +++++++------
+ .../services/run_your_way_widget.dart         |  16 +-
+ lib/main.dart                                 |   7 +-
+ ...fication_session_security_stage1_test.dart | 332 ++++++++++++++++++
+ 8 files changed, 764 insertions(+), 192 deletions(-)
+
+diff --git a/lib/core/services/auth_session_cleanup_coordinator.dart b/lib/core/services/auth_session_cleanup_coordinator.dart
+index e4a290d..245e19e 100644
+--- a/lib/core/services/auth_session_cleanup_coordinator.dart
++++ b/lib/core/services/auth_session_cleanup_coordinator.dart
+@@ -12,19 +12,62 @@ import 'package:health_tribe_app/core/services/push_notification_service.dart';
+ import 'package:health_tribe_app/core/services/reminder_preferences_service.dart';
+ import 'package:health_tribe_app/core/services/nutrition_widget_service.dart';
+ import 'package:health_tribe_app/core/services/widget_navigation_coordinator.dart';
++import 'package:health_tribe_app/features/challenges/services/klik_meal_widget.dart';
+ import 'package:health_tribe_app/features/challenges/services/run_your_way_widget.dart';
+ 
+-/// Unified, ordered teardown coordinator invoked on logout, forceLogout,
+-/// and account switches so stale requests, reminders, notification caches,
+-/// and native home-screen widget snapshots never leak across accounts.
++/// Unified, ordered, epoch-fenced teardown coordinator invoked on logout,
++/// forceLogout, and account switches so stale teardown steps never clear a
++/// newly signed-in account and individual step errors never block subsequent
++/// security-critical cleanup steps.
+ class AuthSessionCleanupCoordinator {
+   const AuthSessionCleanupCoordinator._();
+ 
+-  static Future<void> teardownSession({
+-    String? previousAccountId,
+-    Future<void> Function()? clearSharedMl,
+-    Future<void> Function()? onDoneHook,
+-  }) async {
++  static int _sessionEpoch = 0;
++  static bool _isAuthenticated = false;
++  static String? _activeAccountId;
++  static final List<String> _lastStepErrors = <String>[];
++
++  static int get currentEpoch => _sessionEpoch;
++  static bool get isAuthenticated => _isAuthenticated;
++  static String? get activeAccountId => _activeAccountId;
++  static List<String> get lastStepErrors => List.unmodifiable(_lastStepErrors);
++
++  @visibleForTesting
++  static Future<void> Function(String stepName)? beforeStepForTesting;
++
++  @visibleForTesting
++  static void resetForTesting() {
++    _sessionEpoch = 0;
++    _isAuthenticated = false;
++    _activeAccountId = null;
++    _lastStepErrors.clear();
++    beforeStepForTesting = null;
++  }
++
++  /// Synchronously transitions coordinators to an authenticated account and
++  /// invalidates any in-flight teardown from an older session epoch.
++  static int beginAuthenticatedSession(String accountId) {
++    final normalized = accountId.trim();
++    _sessionEpoch++;
++    _isAuthenticated = normalized.isNotEmpty;
++    _activeAccountId = normalized.isNotEmpty ? normalized : null;
++    WidgetNavigationCoordinator.setAuthState(
++      isAuthenticated: _isAuthenticated,
++      accountId: _activeAccountId,
++    );
++    NotificationActionCoordinator.setAuthState(
++      isAuthenticated: _isAuthenticated,
++      accountId: _activeAccountId,
++    );
++    return _sessionEpoch;
++  }
++
++  /// Synchronously closes the current session epoch and locks coordinators
++  /// unauthenticated before asynchronous storage/widget/reminder teardown runs.
++  static int beginTeardown() {
++    _sessionEpoch++;
++    _isAuthenticated = false;
++    _activeAccountId = null;
+     WidgetNavigationCoordinator.setAuthState(
+       isAuthenticated: false,
+       accountId: null,
+@@ -33,39 +76,106 @@ class AuthSessionCleanupCoordinator {
+       isAuthenticated: false,
+       accountId: null,
+     );
++    return _sessionEpoch;
++  }
+ 
+-    NotificationService.clearCache();
+-    ReminderPreferencesService.clearCache();
+-    MealReminderService.instance.clearMemoryCache();
+-    KlikUserPreferencesService.clearGuestState();
+-    HealthSyncService.instance.configureGpsRunWindowLoader(null);
+-
+-    await HealthSyncService.clearAccountConnectionFlag(previousAccountId);
+-    await NutritionWidgetService.onUserLoggedOut();
+-    await ChallengeWidgetService.setAccount(null);
+-    await RunYourWayWidget.setAccount(null);
+-    await ChallengeReminderService.instance.cancelAll();
+-    await MealReminderService.instance.cancelAllLocalReminders();
+-    await PushNotificationService.resetRegistrationCache();
++  static Future<void> teardownSession({
++    String? previousAccountId,
++    int? cleanupEpoch,
++    Future<void> Function()? clearSharedMl,
++    Future<void> Function()? onDoneHook,
++  }) async {
++    final int epoch = cleanupEpoch ?? beginTeardown();
++    _lastStepErrors.clear();
+ 
+-    try {
+-      await EngagementCoordinator.instance.onLoggedOut(
+-        previousAccountId: previousAccountId,
+-      );
+-    } catch (e) {
+-      debugPrint('[AuthSessionCleanupCoordinator] engagement teardown: $e');
+-    }
++    bool isSuperseded() => _sessionEpoch != epoch;
+ 
+-    if (clearSharedMl != null) {
++    Future<void> runStep(
++      String stepName,
++      FutureOr<void> Function() action, {
++      bool allowWhenSuperseded = false,
++    }) async {
++      if (!allowWhenSuperseded && isSuperseded()) return;
+       try {
+-        await clearSharedMl();
++        if (beforeStepForTesting != null) {
++          await beforeStepForTesting!(stepName);
++          if (!allowWhenSuperseded && isSuperseded()) return;
++        }
++        await action();
+       } catch (e) {
+-        debugPrint('[AuthSessionCleanupCoordinator] sharedMl teardown: $e');
++        _lastStepErrors.add(stepName);
++        debugPrint('[AuthSessionCleanupCoordinator] step=$stepName failed: $e');
+       }
+     }
+ 
++    await runStep('widget_navigation_reset', () {
++      WidgetNavigationCoordinator.setAuthState(
++        isAuthenticated: false,
++        accountId: null,
++      );
++    });
++    await runStep('notification_action_reset', () {
++      NotificationActionCoordinator.setAuthState(
++        isAuthenticated: false,
++        accountId: null,
++      );
++    });
++    await runStep('notification_cache_clear', NotificationService.clearCache);
++    await runStep('reminder_prefs_clear', ReminderPreferencesService.clearCache);
++    await runStep(
++      'meal_reminder_memory_clear',
++      MealReminderService.instance.clearMemoryCache,
++    );
++    await runStep(
++      'klik_guest_clear',
++      KlikUserPreferencesService.clearGuestState,
++    );
++    await runStep('gps_loader_clear', () {
++      HealthSyncService.instance.configureGpsRunWindowLoader(null);
++    });
++    await runStep(
++      'health_sync_flag_clear',
++      () => HealthSyncService.clearAccountConnectionFlag(previousAccountId),
++    );
++    await runStep(
++      'nutrition_widget_logout',
++      NutritionWidgetService.onUserLoggedOut,
++    );
++    await runStep(
++      'challenge_widget_logout',
++      () => ChallengeWidgetService.setAccount(null),
++    );
++    await runStep(
++      'run_widget_logout',
++      () => RunYourWayWidget.setAccount(null),
++    );
++    await runStep(
++      'klik_widget_logout',
++      () => KlikMealWidget.setAccount(null),
++    );
++    await runStep(
++      'challenge_reminders_cancel',
++      ChallengeReminderService.instance.cancelAll,
++    );
++    await runStep(
++      'meal_reminders_cancel',
++      MealReminderService.instance.cancelAllLocalReminders,
++    );
++    await runStep(
++      'push_registration_reset',
++      PushNotificationService.resetRegistrationCache,
++    );
++    await runStep(
++      'engagement_logout',
++      () => EngagementCoordinator.instance.onLoggedOut(
++        previousAccountId: previousAccountId,
++      ),
++    );
++    if (clearSharedMl != null) {
++      await runStep('shared_ml_clear', clearSharedMl);
++    }
+     if (onDoneHook != null) {
+-      await onDoneHook();
++      await runStep('done_hook', onDoneHook);
+     }
+   }
+ }
+diff --git a/lib/core/services/challenge_widget_service.dart b/lib/core/services/challenge_widget_service.dart
+index 188262b..5a12166 100644
+--- a/lib/core/services/challenge_widget_service.dart
++++ b/lib/core/services/challenge_widget_service.dart
+@@ -183,13 +183,17 @@ class ChallengeWidgetService {
+   }
+ 
+   static Future<void> setAccount(String? account) {
+-    if (_accountInitialized && _account == account) return _writes;
++    final normalized = account?.trim();
++    final nextAccount =
++        (normalized != null && normalized.isNotEmpty) ? normalized : null;
++    if (_accountInitialized && _account == nextAccount) return _writes;
+     final hadAccount = _account != null;
+     _accountInitialized = true;
+-    _account = account;
++    _account = nextAccount;
+     _lastSyncedSignature = null;
+-    // Only clear & broadcast if we are logging out or switching from a prior account.
+-    if (account == null || hadAccount) {
++    ++_revision;
++    // Neutralize any prior or logged-out native snapshot before transitioning.
++    if (nextAccount == null || hadAccount) {
+       return resetWidget();
+     }
+     return _writes;
+@@ -205,20 +209,33 @@ class ChallengeWidgetService {
+     ++_revision;
+     return _queue(() async {
+       if (defaultTargetPlatform == TargetPlatform.iOS) {
+-        await HomeWidget.setAppGroupId(_iosAppGroupId);
++        try {
++          await HomeWidget.setAppGroupId(_iosAppGroupId);
++        } catch (_) {}
++      }
++      final keysToClear = <String>[
++        ..._widgetKeys,
++        _unifiedSnapshotKey,
++        'run_your_way_widget_v1',
++        'klik_meal_widget_v1',
++      ];
++      for (final key in keysToClear) {
++        try {
++          await HomeWidget.saveWidgetData<Object>(key, null);
++        } catch (e) {
++          debugPrint('ChallengeWidgetService.resetWidget key=$key error: $e');
++        }
+       }
+-      await Future.wait([
+-        for (final key in _widgetKeys) HomeWidget.saveWidgetData<Object>(key, null),
+-        HomeWidget.saveWidgetData<Object>(_unifiedSnapshotKey, null),
+-        HomeWidget.saveWidgetData<Object>('run_your_way_widget_v1', null),
+-        HomeWidget.saveWidgetData<Object>('klik_meal_widget_v1', null),
+-      ]);
+       _pngPathCache.clear();
+       await _evictAllCachedAssets();
+-      await HomeWidget.updateWidget(
+-        qualifiedAndroidName: _androidProviderName,
+-        iOSName: _iosWidgetKind,
+-      );
++      try {
++        await HomeWidget.updateWidget(
++          qualifiedAndroidName: _androidProviderName,
++          iOSName: _iosWidgetKind,
++        );
++      } catch (e) {
++        debugPrint('ChallengeWidgetService.resetWidget updateWidget error: $e');
++      }
+     });
+   }
+ 
+diff --git a/lib/core/services/nutrition_widget_service.dart b/lib/core/services/nutrition_widget_service.dart
+index 3341c7b..7e3559d 100644
+--- a/lib/core/services/nutrition_widget_service.dart
++++ b/lib/core/services/nutrition_widget_service.dart
+@@ -5,6 +5,8 @@ import 'package:home_widget/home_widget.dart';
+ import 'package:shared_preferences/shared_preferences.dart';
+ import 'package:health_tribe_app/core/models/nutrition_model.dart';
+ import 'package:health_tribe_app/core/services/api_service.dart';
++import 'package:health_tribe_app/core/services/auth_session_cleanup_coordinator.dart';
++import 'package:health_tribe_app/core/services/time_state_service.dart';
+ 
+ @immutable
+ class WidgetSessionToken {
+@@ -150,47 +152,88 @@ class NutritionWidgetService {
+     }
+   });
+ 
+-  static Future<void> onUserAuthenticated(String accountId) => _enqueue(() async {
+-    if (_activeAccountId == accountId) return;
++  static Future<void> onUserAuthenticated(String accountId) {
++    final normalized = accountId.trim();
++    if (normalized.isEmpty) {
++      return onUserLoggedOut();
++    }
++    final previous = _activeAccountId;
++    if (previous != normalized) {
++      // Neutralize in-memory tokens synchronously before switching account.
++      _activeAccountId = normalized;
++      _activeSessionSeq++;
++      _sequenceCounter = 0;
++      _lastCommittedRevision = -1;
++      _lastCommittedSignature = null;
++    }
++    final targetSeq = _activeSessionSeq;
+ 
+-    final prefs = await SharedPreferences.getInstance();
+-    final savedSessionSeq = prefs.getInt(_prefSessionSeqKey) ?? 0;
++    return _enqueue(() async {
++      if (_activeAccountId != normalized || _activeSessionSeq != targetSeq) {
++        return;
++      }
+ 
+-    _activeAccountId = accountId;
+-    _activeSessionSeq = savedSessionSeq + 1;
+-    _sequenceCounter = 0;
+-    _lastCommittedRevision = -1;
+-    _lastCommittedSignature = null;
++      final prefs = await SharedPreferences.getInstance();
++      final savedAccountId = prefs.getString(_prefAccountIdKey);
++      final savedSessionSeq = prefs.getInt(_prefSessionSeqKey) ?? 0;
+ 
+-    await prefs.setString(_prefAccountIdKey, accountId);
+-    await prefs.setInt(_prefSessionSeqKey, _activeSessionSeq);
++      // Always neutralize prior account snapshot safely before writing new account state.
++      if (savedAccountId != null && savedAccountId != normalized) {
++        await _writeSnapshotLocked({
++          'schemaVersion': 1,
++          'dataStatus': 'LOGGED_OUT',
++        });
++      }
+ 
+-    await _writeSnapshotLocked({
+-      'schemaVersion': 1,
+-      'accountId': accountId,
+-      'sessionSeq': _activeSessionSeq,
+-      'dataStatus': 'LOADING',
+-    });
+-  });
++      _activeSessionSeq =
++          savedSessionSeq >= targetSeq ? savedSessionSeq + 1 : targetSeq;
++      _sequenceCounter = 0;
++      _lastCommittedRevision = -1;
++      _lastCommittedSignature = null;
+ 
+-  static Future<void> onUserLoggedOut() => _enqueue(() async {
+-    final prefs = await SharedPreferences.getInstance();
+-    final savedSessionSeq = prefs.getInt(_prefSessionSeqKey) ?? 0;
++      await prefs.setString(_prefAccountIdKey, normalized);
++      await prefs.setInt(_prefSessionSeqKey, _activeSessionSeq);
++
++      await _writeSnapshotLocked({
++        'schemaVersion': 1,
++        'accountId': normalized,
++        'sessionSeq': _activeSessionSeq,
++        'dataStatus': 'LOADING',
++      });
++    });
++  }
+ 
++  static Future<void> onUserLoggedOut() {
++    // Immediately invalidate active token capture synchronously before awaiting queue.
+     _activeAccountId = null;
+-    _activeSessionSeq = savedSessionSeq + 1;
++    _activeSessionSeq++;
+     _sequenceCounter = 0;
+     _lastCommittedRevision = -1;
+     _lastCommittedSignature = null;
++    final logoutSeq = _activeSessionSeq;
+ 
+-    await prefs.remove(_prefAccountIdKey);
+-    await prefs.setInt(_prefSessionSeqKey, _activeSessionSeq);
++    return _enqueue(() async {
++      // If a newer authenticated session has already superseded logout, avoid
++      // overwriting the new session's native snapshot with LOGGED_OUT.
++      if (_activeAccountId != null || _activeSessionSeq != logoutSeq) {
++        return;
++      }
++      final prefs = await SharedPreferences.getInstance();
++      final savedSessionSeq = prefs.getInt(_prefSessionSeqKey) ?? 0;
++      final nextSeq = savedSessionSeq >= logoutSeq ? savedSessionSeq + 1 : logoutSeq;
++      if (_activeAccountId == null && _activeSessionSeq == logoutSeq) {
++        _activeSessionSeq = nextSeq;
++      }
+ 
+-    await _writeSnapshotLocked({
+-      'schemaVersion': 1,
+-      'dataStatus': 'LOGGED_OUT',
++      await prefs.remove(_prefAccountIdKey);
++      await prefs.setInt(_prefSessionSeqKey, nextSeq);
++
++      await _writeSnapshotLocked({
++        'schemaVersion': 1,
++        'dataStatus': 'LOGGED_OUT',
++      });
+     });
+-  });
++  }
+ 
+   static WidgetSessionToken? captureSessionToken() {
+     if (_activeAccountId == null) return null;
+@@ -212,14 +255,10 @@ class NutritionWidgetService {
+     if (_activeSessionSeq != token.sessionSeq) return;
+     if (token.requestSeq <= _lastCommittedRevision) return;
+ 
+-    final now = DateTime.now();
+-    final isToday = summary.date.year == now.year &&
+-        summary.date.month == now.month &&
+-        summary.date.day == now.day;
+-    if (!isToday) return;
++    final now = TimeStateService.nowLocal();
++    if (!TimeStateService.isSameLocalCalendarDay(summary.date, now)) return;
+ 
+-    final dateStr =
+-        '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
++    final dateStr = TimeStateService.localDateKey(now);
+ 
+     final totalEntries = (summary.meals[NutritionMealType.breakfast]?.length ?? 0) +
+         (summary.meals[NutritionMealType.lunch]?.length ?? 0) +
+@@ -280,11 +319,25 @@ class NutritionWidgetService {
+   /// Direct helper to synchronize the active summary from anywhere in the app
+   static Future<void> syncCurrentSummary(NutritionSummary summary) async {
+     try {
++      final startEpoch = AuthSessionCleanupCoordinator.currentEpoch;
+       final uid = (await ApiService.userId)?.trim();
+       if (uid == null || uid.isEmpty) {
+         return;
+       }
++      if (AuthSessionCleanupCoordinator.currentEpoch != startEpoch) {
++        return;
++      }
++      // Once AuthSessionCleanupCoordinator tracks session transitions, never allow a
++      // delayed nutrition sync to re-authenticate a logged-out or switched session.
++      if (startEpoch > 0 &&
++          (!AuthSessionCleanupCoordinator.isAuthenticated ||
++              AuthSessionCleanupCoordinator.activeAccountId != uid)) {
++        return;
++      }
+       if (_activeAccountId != uid) {
++        if (startEpoch > 0 && _activeAccountId == null) {
++          return;
++        }
+         await onUserAuthenticated(uid);
+       }
+       final token = captureSessionToken();
+diff --git a/lib/core/services/time_state_service.dart b/lib/core/services/time_state_service.dart
+index ab21892..64a11fb 100644
+--- a/lib/core/services/time_state_service.dart
++++ b/lib/core/services/time_state_service.dart
+@@ -28,16 +28,21 @@ class TimeStateService {
+ 
+   static DateTime nextLocalMidnight([DateTime? from]) {
+     final local = (from ?? nowLocal()).toLocal();
+-    return DateTime(local.year, local.month, local.day).add(const Duration(days: 1));
++    return DateTime(local.year, local.month, local.day + 1);
+   }
+ 
++  @visibleForTesting
++  static int Function(DateTime local)? offsetMinutesOverride;
++
+   /// Tracks the last observed `(localDateKey, timeZoneOffsetMinutes)` so resume
+   /// / foreground handlers can detect midnight rollover or timezone travel.
+   static String? _lastObservedBoundaryToken;
+ 
+   static bool checkAndUpdateDayOrTimezoneBoundary([DateTime? now]) {
+     final current = (now ?? nowLocal()).toLocal();
+-    final token = '${localDateKey(current)}:${current.timeZoneOffset.inMinutes}';
++    final offsetMin =
++        offsetMinutesOverride?.call(current) ?? current.timeZoneOffset.inMinutes;
++    final token = '${localDateKey(current)}:$offsetMin';
+     if (_lastObservedBoundaryToken == null) {
+       _lastObservedBoundaryToken = token;
+       return false;
+@@ -52,6 +57,7 @@ class TimeStateService {
+   @visibleForTesting
+   static void resetForTesting() {
+     testNow = null;
++    offsetMinutesOverride = null;
+     _lastObservedBoundaryToken = null;
+   }
+ }
+diff --git a/lib/features/auth/domain/auth_controller.dart b/lib/features/auth/domain/auth_controller.dart
+index 6d7f9ba..b32cee4 100644
+--- a/lib/features/auth/domain/auth_controller.dart
++++ b/lib/features/auth/domain/auth_controller.dart
+@@ -6,6 +6,7 @@ import 'package:health_tribe_app/core/services/notification_action_coordinator.d
+ import 'package:health_tribe_app/core/services/nutrition_widget_service.dart';
+ import 'package:health_tribe_app/core/services/push_notification_service.dart';
+ import 'package:health_tribe_app/core/services/widget_navigation_coordinator.dart';
++import 'package:health_tribe_app/features/challenges/services/klik_meal_widget.dart';
+ import 'package:health_tribe_app/features/challenges/services/run_your_way_widget.dart';
+ import 'package:health_tribe_app/core/services/app_permission_service.dart';
+ import 'dart:async';
+@@ -201,139 +202,185 @@ class AuthController extends Notifier<AuthState> with WidgetsBindingObserver {
+   }
+ 
+   Future<void> loginWithPassword(String email, String password) async {
++    final prevAccountId = _activeUserIdFromState(state) ??
++        AuthSessionCleanupCoordinator.activeAccountId;
+     final deviceId = await _deviceId();
+     final tokens = await _api.signInWithPassword(
+       email: email,
+       password: password,
+       deviceId: deviceId,
+     );
++    if (prevAccountId != null && prevAccountId != tokens.userId) {
++      await _performSessionTeardown(
++        reason: 'ACCOUNT_SWITCH',
++        callServerLogout: false,
++      );
++    }
+     await _vault.save(tokens);
+-    _markAuthenticated();
++    await _markAuthenticated();
+   }
+ 
+   Future<void> completeAppleSignIn(AuthTokens tokens) async {
++    final prevAccountId = _activeUserIdFromState(state) ??
++        AuthSessionCleanupCoordinator.activeAccountId;
++    if (prevAccountId != null && prevAccountId != tokens.userId) {
++      await _performSessionTeardown(
++        reason: 'ACCOUNT_SWITCH',
++        callServerLogout: false,
++      );
++    }
+     await _vault.save(tokens);
+-    _markAuthenticated();
++    await _markAuthenticated();
+   }
+ 
+-  Future<void> logout() async {
++  String? _activeUserIdFromState(AuthState s) {
++    if (s is Authenticated) return s.userId;
++    if (s is Refreshing) return s.userId;
++    if (s is LockedBiometric) return s.userId;
++    return null;
++  }
++
++  Future<void> logout() => _performSessionTeardown(
++        reason: 'USER_LOGOUT',
++        callServerLogout: true,
++      );
++
++  /// Called by AuthInterceptor when the refresh token is rejected.
++  Future<void> forceLogout(String reason) => _performSessionTeardown(
++        reason: reason,
++        callServerLogout: false,
++      );
++
++  Future<void> _performSessionTeardown({
++    required String? reason,
++    required bool callServerLogout,
++  }) async {
+     _refreshTimer?.cancel();
+     _restoreEpoch++;
+     _inFlightRestore = null;
+     OnboardingRevalidationCoordinator.instance.invalidateSession();
+-    final t = await _vault.read();
+-    await OnboardingSnapshotStore.instance.clearForAccount(t?.userId);
+-    if (t != null) {
++    final int cleanupEpoch = AuthSessionCleanupCoordinator.beginTeardown();
++
++    AuthTokens? t;
++    try {
++      t = await _vault.read();
++    } catch (e) {
++      debugPrint('[AuthController] vault.read during teardown failed: $e');
++    }
++
++    // Neutralize state & Riverpod providers immediately before async network/storage work.
++    state = Unauthenticated(reason: reason);
++    try {
++      ref.read(challengesCoordinatorProvider).setAuthState(isAuthenticated: false);
++      ref.read(officialChallengesProvider.notifier).setAuthState(isAuthenticated: false);
++      ref.read(discoverChallengesProvider.notifier).setAuthState(isAuthenticated: false);
++      ref.read(runningSyncCoordinatorProvider).setAuthState(isAuthenticated: false);
++      unawaited(ref.read(discoverChallengesProvider.notifier).clearCache());
++      ref.read(discoveryProvider.notifier).reset();
++      ref.read(goalsOnboardingCompletedProvider.notifier).state = false;
++      ref.invalidate(onboardingStageProvider);
++    } catch (e) {
++      debugPrint('[AuthController] provider teardown warning: $e');
++    }
++    try {
++      ref.invalidate(careIntelligenceCoordinatorProvider);
++    } catch (e) {
++      debugPrint('[AuthController] careIntelligence invalidation warning: $e');
++    }
++
++    if (callServerLogout && t != null && t.refreshToken.isNotEmpty) {
+       try {
+-        await _api.logout(t.refreshToken);
++        await _api.logout(t.refreshToken).timeout(const Duration(seconds: 4));
+       } catch (_) {
+         /* fire and forget */
+       }
+     }
+ 
+-    await _clearUserLocalData();
+-
+-    await _vault.clear();
+-    await SecureStore.instance.delete('auth_login_expires_at');
+-
+-    state = const Unauthenticated(reason: 'USER_LOGOUT');
+-    ref.read(challengesCoordinatorProvider).setAuthState(isAuthenticated: false);
+-    ref.read(officialChallengesProvider.notifier).setAuthState(isAuthenticated: false);
+-    ref.read(discoverChallengesProvider.notifier).setAuthState(isAuthenticated: false);
+-    ref.read(runningSyncCoordinatorProvider).setAuthState(isAuthenticated: false);
+-    unawaited(ref.read(discoverChallengesProvider.notifier).clearCache());
+-    ref.read(discoveryProvider.notifier).reset();
+-    WidgetNavigationCoordinator.setAuthState(isAuthenticated: false, accountId: null);
+-    NotificationActionCoordinator.setAuthState(isAuthenticated: false, accountId: null);
+-    unawaited(
+-      AuthSessionCleanupCoordinator.teardownSession(
+-        previousAccountId: t?.userId,
+-        clearSharedMl: () => ref
+-            .read(sharedMlServiceProvider)
+-            .clearAuthenticatedSession(accountId: t?.userId),
+-      ),
+-    );
+-    ref.invalidate(careIntelligenceCoordinatorProvider);
+-
+-    // Reset onboarding providers so next account starts with a fresh state
+-    ref.read(goalsOnboardingCompletedProvider.notifier).state = false;
+-    ref.invalidate(onboardingStageProvider);
+-  }
++    try {
++      await OnboardingSnapshotStore.instance.clearForAccount(t?.userId);
++    } catch (e) {
++      debugPrint('[AuthController] onboarding snapshot clear warning: $e');
++    }
+ 
+-  /// Called by AuthInterceptor when the refresh token is rejected.
+-  Future<void> forceLogout(String reason) async {
+-    _refreshTimer?.cancel();
+-    _restoreEpoch++;
+-    _inFlightRestore = null;
+-    OnboardingRevalidationCoordinator.instance.invalidateSession();
+-    final t = await _vault.read();
+-    await OnboardingSnapshotStore.instance.clearForAccount(t?.userId);
++    try {
++      await _clearUserLocalData();
++    } catch (e) {
++      debugPrint('[AuthController] _clearUserLocalData warning: $e');
++    }
+ 
+-    await _clearUserLocalData();
++    try {
++      await _vault.clear();
++    } catch (e) {
++      debugPrint('[AuthController] _vault.clear warning: $e');
++    }
+ 
+-    await _vault.clear();
+-    await SecureStore.instance.delete('auth_login_expires_at');
++    try {
++      await SecureStore.instance.delete('auth_login_expires_at');
++    } catch (e) {
++      debugPrint('[AuthController] expiry key delete warning: $e');
++    }
+ 
+-    state = Unauthenticated(reason: reason);
+-    ref.read(challengesCoordinatorProvider).setAuthState(isAuthenticated: false);
+-    ref.read(officialChallengesProvider.notifier).setAuthState(isAuthenticated: false);
+-    ref.read(discoverChallengesProvider.notifier).setAuthState(isAuthenticated: false);
+-    ref.read(runningSyncCoordinatorProvider).setAuthState(isAuthenticated: false);
+-    unawaited(ref.read(discoverChallengesProvider.notifier).clearCache());
+-    ref.read(discoveryProvider.notifier).reset();
+-    WidgetNavigationCoordinator.setAuthState(isAuthenticated: false, accountId: null);
+-    NotificationActionCoordinator.setAuthState(isAuthenticated: false, accountId: null);
+-    unawaited(
+-      AuthSessionCleanupCoordinator.teardownSession(
+-        previousAccountId: t?.userId,
+-        clearSharedMl: () => ref
+-            .read(sharedMlServiceProvider)
+-            .clearAuthenticatedSession(accountId: t?.userId),
+-      ),
++    await AuthSessionCleanupCoordinator.teardownSession(
++      previousAccountId: t?.userId,
++      cleanupEpoch: cleanupEpoch,
++      clearSharedMl: () => ref
++          .read(sharedMlServiceProvider)
++          .clearAuthenticatedSession(accountId: t?.userId),
+     );
+-    ref.invalidate(careIntelligenceCoordinatorProvider);
+-
+-    // Reset onboarding providers so next account starts with a fresh state
+-    ref.read(goalsOnboardingCompletedProvider.notifier).state = false;
+-    ref.invalidate(onboardingStageProvider);
+   }
+ 
+-  void markAuthenticated() {
+-    _markAuthenticated();
+-  }
++  Future<void> markAuthenticated() => _markAuthenticated();
+ 
+   // ── internals ───────────────────────────────────────────────────────
+-  void _markAuthenticated() {
+-    _vault.read().then((t) {
+-      if (t == null) {
+-        state = const Unauthenticated();
+-        return;
+-      }
+-      state = Authenticated(userId: t.userId, expiresAt: t.expiresAt);
+-      DioClient.instance.setAuthSession(accountId: t.userId);
+-      _scheduleRefresh(t);
++  Future<void> _markAuthenticated() async {
++    final int authEpoch = ++_restoreEpoch;
++    final t = await _vault.read();
++    if (!_mounted || _restoreEpoch != authEpoch) return;
++    if (t == null) {
++      AuthSessionCleanupCoordinator.beginTeardown();
++      state = const Unauthenticated();
++      return;
++    }
+ 
+-      WidgetNavigationCoordinator.setAuthState(isAuthenticated: true, accountId: t.userId);
+-      NotificationActionCoordinator.setAuthState(isAuthenticated: true, accountId: t.userId);
+-      unawaited(NutritionWidgetService.onUserAuthenticated(t.userId));
+-      unawaited(ChallengeWidgetService.setAccount(t.userId));
+-      unawaited(RunYourWayWidget.setAccount(t.userId));
+-      unawaited(EngagementCoordinator.instance.onAuthenticated(t.userId));
+-      ref.read(challengesCoordinatorProvider).setAuthState(isAuthenticated: true, accountId: t.userId);
+-      ref.read(officialChallengesProvider.notifier).setAuthState(isAuthenticated: true, accountId: t.userId);
+-      ref.read(discoverChallengesProvider.notifier).setAuthState(isAuthenticated: true, accountId: t.userId);
+-      ref.read(runningSyncCoordinatorProvider).setAuthState(isAuthenticated: true, accountId: t.userId);
+-      HealthSyncService.instance.configureGpsRunWindowLoader(
+-        (dayStart, dayEnd) => HealthSyncService.loadGpsRunWindowsForAccount(
+-          t.userId,
+-          dayStart: dayStart,
+-          dayEnd: dayEnd,
+-        ),
+-      );
+-      unawaited(PushNotificationService.syncTokenIfPossible());
+-      unawaited(MealReminderService.instance.replenishRollingWindow());
+-      unawaited(AppPermissionService.requestStartupPermissions());
+-    });
++    final int sessionEpoch = AuthSessionCleanupCoordinator.beginAuthenticatedSession(
++      t.userId,
++    );
++    state = Authenticated(userId: t.userId, expiresAt: t.expiresAt);
++    DioClient.instance.setAuthSession(accountId: t.userId);
++    _scheduleRefresh(t);
++
++    if (AuthSessionCleanupCoordinator.currentEpoch != sessionEpoch) return;
++    unawaited(NutritionWidgetService.onUserAuthenticated(t.userId));
++    unawaited(ChallengeWidgetService.setAccount(t.userId));
++    unawaited(RunYourWayWidget.setAccount(t.userId));
++    unawaited(KlikMealWidget.setAccount(t.userId));
++    unawaited(EngagementCoordinator.instance.onAuthenticated(t.userId));
++    ref.read(challengesCoordinatorProvider).setAuthState(
++      isAuthenticated: true,
++      accountId: t.userId,
++    );
++    ref.read(officialChallengesProvider.notifier).setAuthState(
++      isAuthenticated: true,
++      accountId: t.userId,
++    );
++    ref.read(discoverChallengesProvider.notifier).setAuthState(
++      isAuthenticated: true,
++      accountId: t.userId,
++    );
++    ref.read(runningSyncCoordinatorProvider).setAuthState(
++      isAuthenticated: true,
++      accountId: t.userId,
++    );
++    HealthSyncService.instance.configureGpsRunWindowLoader(
++      (dayStart, dayEnd) => HealthSyncService.loadGpsRunWindowsForAccount(
++        t.userId,
++        dayStart: dayStart,
++        dayEnd: dayEnd,
++      ),
++    );
++    unawaited(PushNotificationService.syncTokenIfPossible());
++    unawaited(MealReminderService.instance.replenishRollingWindow());
++    unawaited(AppPermissionService.requestStartupPermissions());
+   }
+ 
+   /// Refresh two minutes before expiry so the user never sees a stall.
+diff --git a/lib/features/challenges/services/run_your_way_widget.dart b/lib/features/challenges/services/run_your_way_widget.dart
+index e375dcc..435ef4d 100644
+--- a/lib/features/challenges/services/run_your_way_widget.dart
++++ b/lib/features/challenges/services/run_your_way_widget.dart
+@@ -95,10 +95,8 @@ class RunYourWayWidget {
+     if (!_supported) return;
+     if (_account != account || account == null) {
+       _account = account;
+-      await _write(null, ++_revision);
+-      if (account == null) {
+-        await WidgetInstanceRegistry.clearAllSnapshots();
+-      }
++      final clearRevision = ++_revision;
++      await _write(null, clearRevision, clearInstanceSnapshots: account == null);
+     }
+     if (account != null && _account == account) await refresh(account);
+   }
+@@ -193,7 +191,11 @@ class RunYourWayWidget {
+     };
+   }
+ 
+-  static Future<void> _write(Map<String, Object?>? snapshot, int revision) {
++  static Future<void> _write(
++    Map<String, Object?>? snapshot,
++    int revision, {
++    bool clearInstanceSnapshots = false,
++  }) {
+     _pending = _pending
+         .then((_) async {
+           if (revision != _revision) return;
+@@ -201,6 +203,10 @@ class RunYourWayWidget {
+             _snapshotKey,
+             snapshot == null ? null : jsonEncode(snapshot),
+           );
++          if (clearInstanceSnapshots && _account == null && revision == _revision) {
++            await WidgetInstanceRegistry.clearAllSnapshots();
++          }
++          if (revision != _revision) return;
+           await HomeWidget.updateWidget(
+             qualifiedAndroidName: runYourWayWidgetProviderName,
+           );
+diff --git a/lib/main.dart b/lib/main.dart
+index b7cde46..16d7ac6 100644
+--- a/lib/main.dart
++++ b/lib/main.dart
+@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
+ import 'package:flutter/material.dart';
+ import 'package:flutter/services.dart';
+ import 'package:health_tribe_app/core/services/api_service.dart';
++import 'package:health_tribe_app/core/services/auth_session_cleanup_coordinator.dart';
+ import 'package:health_tribe_app/core/services/push_notification_service.dart';
+ import 'package:health_tribe_app/core/services/hive_service.dart';
+ import 'package:health_tribe_app/core/network/dio_client.dart';
+@@ -106,11 +107,11 @@ Future<void> main() async {
+   WidgetNavigationCoordinator.initialize();
+   NotificationActionCoordinator.initialize();
+   unawaited(ApiService.userId.then((uid) {
+-    NutritionWidgetService.initializeWithAuthState(authenticatedAccountId: uid);
++    if (AuthSessionCleanupCoordinator.currentEpoch > 0) return;
+     if (uid != null && uid.isNotEmpty) {
+-      WidgetNavigationCoordinator.setAuthState(isAuthenticated: true, accountId: uid);
+-      NotificationActionCoordinator.setAuthState(isAuthenticated: true, accountId: uid);
++      AuthSessionCleanupCoordinator.beginAuthenticatedSession(uid);
+     }
++    NutritionWidgetService.initializeWithAuthState(authenticatedAccountId: uid);
+   }));
+ 
+   // Non-blocking startup init for gated engagement module (disabled by default)
+diff --git a/test/notification_session_security_stage1_test.dart b/test/notification_session_security_stage1_test.dart
+index ae632e2..a4516e8 100644
+--- a/test/notification_session_security_stage1_test.dart
++++ b/test/notification_session_security_stage1_test.dart
+@@ -1,8 +1,14 @@
++import 'dart:async';
++import 'dart:convert';
++import 'dart:io';
+ import 'package:flutter/services.dart';
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+ import 'package:flutter_test/flutter_test.dart';
+ import 'package:health_tribe_app/core/database/app_database.dart';
+ import 'package:health_tribe_app/core/database/nutrition_local_store.dart';
+ import 'package:health_tribe_app/core/models/nutrition_model.dart';
++import 'package:health_tribe_app/core/services/api_service.dart';
+ import 'package:health_tribe_app/core/services/auth_session_cleanup_coordinator.dart';
+ import 'package:health_tribe_app/core/services/challenge_reminder_service.dart';
+ import 'package:health_tribe_app/core/services/health_sync_service.dart';
+@@ -10,19 +16,38 @@ import 'package:health_tribe_app/core/services/meal_reminder_service.dart';
+ import 'package:health_tribe_app/core/services/navigation_intent_resolver.dart';
+ import 'package:health_tribe_app/core/services/notification_action_coordinator.dart';
+ import 'package:health_tribe_app/core/services/notification_service.dart';
++import 'package:health_tribe_app/core/services/nutrition_widget_service.dart';
+ import 'package:health_tribe_app/core/services/push_notification_service.dart';
+ import 'package:health_tribe_app/core/services/reminder_preferences_service.dart';
+ import 'package:health_tribe_app/core/services/time_state_service.dart';
+ import 'package:health_tribe_app/core/services/widget_navigation_coordinator.dart';
++import 'package:health_tribe_app/core/storage/token_vault.dart';
++import 'package:health_tribe_app/features/auth/data/auth_api.dart';
++import 'package:health_tribe_app/features/auth/domain/auth_controller.dart';
++import 'package:health_tribe_app/features/auth/domain/auth_state.dart';
++import 'package:hive/hive.dart';
+ import 'package:shared_preferences/shared_preferences.dart';
+ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
++import 'package:timezone/data/latest_all.dart' as tz;
++import 'package:timezone/timezone.dart' as tz;
++
++class _FakeAuthApi implements AuthApi {
++  @override
++  Future<void> logout(String refreshToken) async {}
++
++  @override
++  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
++}
+ 
+ void main() {
+   TestWidgetsFlutterBinding.ensureInitialized();
+ 
+   late Database db;
++  late Directory hiveTempDir;
+ 
+   setUpAll(() async {
++    hiveTempDir = await Directory.systemTemp.createTemp('hive_sec_stage1_');
++    Hive.init(hiveTempDir.path);
+     sqfliteFfiInit();
+     databaseFactory = databaseFactoryFfi;
+     db = await databaseFactoryFfi.openDatabase(
+@@ -47,6 +72,7 @@ void main() {
+     SharedPreferences.setMockInitialValues({});
+     NavigationIntentResolver.resetDedupeForTesting();
+     TimeStateService.resetForTesting();
++    AuthSessionCleanupCoordinator.resetForTesting();
+     NotificationService.clearCache();
+     PushNotificationService.resetForTesting();
+     await db.delete('local_cache');
+@@ -54,6 +80,10 @@ void main() {
+ 
+   tearDownAll(() async {
+     await db.close();
++    await Hive.close();
++    if (hiveTempDir.existsSync()) {
++      await hiveTempDir.delete(recursive: true);
++    }
+   });
+ 
+   group('Stage 1 Checkpoint E: Notification, Widget Routing, Session Teardown & TimeState', () {
+@@ -183,5 +213,307 @@ void main() {
+       ];
+       await NutritionLocalStore.saveDiary(DateTime.now(), meals);
+     });
++
++    test('Old session teardown paused mid-flight cannot clear newly authenticated account state', () async {
++      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
++          .setMockMethodCallHandler(
++        const MethodChannel('home_widget'),
++        (call) async => true,
++      );
++      addTearDown(() {
++        AuthSessionCleanupCoordinator.resetForTesting();
++        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
++            .setMockMethodCallHandler(const MethodChannel('home_widget'), null);
++      });
++
++      final gate = Completer<void>();
++      var u1TeardownCompletedPushReset = false;
++      var u1MlCleared = false;
++
++      AuthSessionCleanupCoordinator.beforeStepForTesting = (step) async {
++        if (step == 'nutrition_widget_logout') {
++          await gate.future;
++        }
++        if (step == 'push_registration_reset') {
++          u1TeardownCompletedPushReset = true;
++        }
++      };
++
++      final teardownEpoch = AuthSessionCleanupCoordinator.beginTeardown();
++      final staleTeardownFuture = AuthSessionCleanupCoordinator.teardownSession(
++        previousAccountId: 'user_a',
++        cleanupEpoch: teardownEpoch,
++        clearSharedMl: () async {
++          u1MlCleared = true;
++        },
++      );
++
++      // Wait briefly until stale teardown pauses at nutrition_widget_logout.
++      await Future<void>.delayed(const Duration(milliseconds: 20));
++
++      // Account B signs in synchronously advancing the epoch BEFORE Account A's teardown resumes.
++      AuthSessionCleanupCoordinator.beforeStepForTesting = null;
++      final epochB = AuthSessionCleanupCoordinator.beginAuthenticatedSession('user_b');
++      await NutritionWidgetService.onUserAuthenticated('user_b');
++
++      // Resume stale Account A teardown.
++      gate.complete();
++      await staleTeardownFuture;
++
++      expect(AuthSessionCleanupCoordinator.currentEpoch, epochB);
++      expect(AuthSessionCleanupCoordinator.isAuthenticated, isTrue);
++      expect(AuthSessionCleanupCoordinator.activeAccountId, 'user_b');
++      expect(u1TeardownCompletedPushReset, isFalse);
++      expect(u1MlCleared, isFalse);
++      expect(NutritionWidgetService.captureSessionToken()?.accountId, 'user_b');
++    });
++
++    test('AuthSessionCleanupCoordinator isolates step failures so later security cleanup steps still run', () async {
++      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
++          .setMockMethodCallHandler(
++        const MethodChannel('home_widget'),
++        (call) async => true,
++      );
++      addTearDown(() {
++        AuthSessionCleanupCoordinator.resetForTesting();
++        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
++            .setMockMethodCallHandler(const MethodChannel('home_widget'), null);
++      });
++
++      var pushLogoutCalled = false;
++      var mlCleared = false;
++      var doneHookCalled = false;
++      PushNotificationService.oneSignalLogoutOverride = () async {
++        pushLogoutCalled = true;
++      };
++
++      AuthSessionCleanupCoordinator.beforeStepForTesting = (step) async {
++        if (step == 'nutrition_widget_logout' || step == 'meal_reminders_cancel') {
++          throw StateError('Simulated channel/plugin failure on $step');
++        }
++      };
++
++      await AuthSessionCleanupCoordinator.teardownSession(
++        previousAccountId: 'user_a',
++        clearSharedMl: () async {
++          mlCleared = true;
++        },
++        onDoneHook: () async {
++          doneHookCalled = true;
++        },
++      );
++
++      expect(
++        AuthSessionCleanupCoordinator.lastStepErrors,
++        containsAll(<String>['nutrition_widget_logout', 'meal_reminders_cancel']),
++      );
++      expect(pushLogoutCalled, isTrue);
++      expect(mlCleared, isTrue);
++      expect(doneHookCalled, isTrue);
++    });
++
++    test('Delayed widget commit from logged-out session cannot overwrite neutral or new-account widget snapshot', () async {
++      final savedSnapshots = <String>[];
++      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
++          .setMockMethodCallHandler(
++        const MethodChannel('home_widget'),
++        (call) async {
++          if (call.method == 'saveWidgetData') {
++            final args = Map<String, dynamic>.from(call.arguments as Map);
++            if (args['id'] == NutritionWidgetService.snapshotKey && args['data'] != null) {
++              savedSnapshots.add(args['data'].toString());
++            }
++          }
++          return true;
++        },
++      );
++      addTearDown(() {
++        AuthSessionCleanupCoordinator.resetForTesting();
++        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
++            .setMockMethodCallHandler(const MethodChannel('home_widget'), null);
++      });
++
++      AuthSessionCleanupCoordinator.beginAuthenticatedSession('user_a');
++      await NutritionWidgetService.onUserAuthenticated('user_a');
++      final staleTokenA = NutritionWidgetService.captureSessionToken();
++      expect(staleTokenA?.accountId, 'user_a');
++
++      // Neutralize on logout and switch to Account B
++      AuthSessionCleanupCoordinator.beginTeardown();
++      await NutritionWidgetService.onUserLoggedOut();
++      expect(NutritionWidgetService.captureSessionToken(), isNull);
++      expect(jsonDecode(savedSnapshots.last)['dataStatus'], 'LOGGED_OUT');
++
++      AuthSessionCleanupCoordinator.beginAuthenticatedSession('user_b');
++      await NutritionWidgetService.onUserAuthenticated('user_b');
++      final countAfterSwitch = savedSnapshots.length;
++      expect(jsonDecode(savedSnapshots.last)['accountId'], 'user_b');
++      expect(jsonDecode(savedSnapshots.last)['dataStatus'], 'LOADING');
++
++      // Delayed commit from User A arrives after transition -> MUST be dropped
++      final staleSummaryA = NutritionSummary(
++        date: TimeStateService.nowLocal(),
++        totalCalories: 1850,
++        totalProtein: 90,
++        totalCarbs: 180,
++        totalFat: 55,
++        totalFiber: 20,
++        goals: const NutritionGoals(dailyCalories: 2000),
++        meals: emptyNutritionMealMap(),
++      );
++      await NutritionWidgetService.commitTodaySummary(
++        token: staleTokenA,
++        summary: staleSummaryA,
++      );
++
++      expect(savedSnapshots.length, countAfterSwitch);
++      expect(jsonDecode(savedSnapshots.last)['accountId'], 'user_b');
++    });
++
++    test('TimeStateService.nextLocalMidnight uses calendar-day semantics across month/leap/year & DST transitions', () {
++      // Non-leap Feb -> Mar 1, Leap Feb 28 -> Feb 29 -> Mar 1, Year-end Dec 31 -> Jan 1
++      expect(
++        TimeStateService.nextLocalMidnight(DateTime(2026, 2, 28, 23, 59)),
++        DateTime(2026, 3, 1, 0, 0),
++      );
++      expect(
++        TimeStateService.nextLocalMidnight(DateTime(2024, 2, 28, 14, 30)),
++        DateTime(2024, 2, 29, 0, 0),
++      );
++      expect(
++        TimeStateService.nextLocalMidnight(DateTime(2024, 2, 29, 23, 0)),
++        DateTime(2024, 3, 1, 0, 0),
++      );
++      expect(
++        TimeStateService.nextLocalMidnight(DateTime(2026, 12, 31, 22, 15)),
++        DateTime(2027, 1, 1, 0, 0),
++      );
++
++      // Verify DST calendar arithmetic semantics via timezone database (America/New_York):
++      // Adding Duration(days: 1) across spring-forward (23h day) or fall-back (25h day) drifts by +/- 1 hour,
++      // whereas DateTime(year, month, day + 1) lands cleanly at 00:00 calendar midnight.
++      tz.initializeTimeZones();
++      final ny = tz.getLocation('America/New_York');
++      final springDayStart = tz.TZDateTime(ny, 2026, 3, 8, 0, 0);
++      final springFixed24h = springDayStart.add(const Duration(days: 1));
++      final springCalendarMidnight = tz.TZDateTime(ny, 2026, 3, 8 + 1, 0, 0);
++      expect(springFixed24h.hour, 1); // broken 24h duration drifts to 01:00 AM
++      expect(springCalendarMidnight.hour, 0);
++      expect(springCalendarMidnight.difference(springDayStart).inHours, 23);
++
++      final fallDayStart = tz.TZDateTime(ny, 2026, 11, 1, 0, 0);
++      final fallFixed24h = fallDayStart.add(const Duration(days: 1));
++      final fallCalendarMidnight = tz.TZDateTime(ny, 2026, 11, 1 + 1, 0, 0);
++      expect(fallFixed24h.hour, 23); // broken 24h duration stays at 23:00 same day
++      expect(fallCalendarMidnight.hour, 0);
++      expect(fallCalendarMidnight.difference(fallDayStart).inHours, 25);
++
++      // Verify TimeStateService timezone/offset change detection across simulated TZ/DST jumps
++      int simulatedOffsetMin = -300; // EST
++      TimeStateService.offsetMinutesOverride = (_) => simulatedOffsetMin;
++      final tEst = DateTime(2026, 3, 8, 1, 30);
++      expect(TimeStateService.checkAndUpdateDayOrTimezoneBoundary(tEst), isFalse);
++      simulatedOffsetMin = -240; // EDT spring-forward or flight across timezones
++      expect(TimeStateService.checkAndUpdateDayOrTimezoneBoundary(tEst), isTrue);
++    });
++
++    test('NutritionWidgetService.syncCurrentSummary does not resurrect logged-out user even if ApiService.userId has not cleared yet', () async {
++      final savedWrites = <String, dynamic>{};
++      FlutterSecureStorage.setMockInitialValues({'user_id': 'user_a'});
++      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
++          .setMockMethodCallHandler(
++        const MethodChannel('home_widget'),
++        (call) async {
++          if (call.method == 'saveWidgetData') {
++            final args = Map<String, dynamic>.from(call.arguments as Map);
++            savedWrites[args['id'].toString()] = args['data'];
++          }
++          return true;
++        },
++      );
++      addTearDown(() {
++        AuthSessionCleanupCoordinator.resetForTesting();
++        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
++            .setMockMethodCallHandler(const MethodChannel('home_widget'), null);
++      });
++
++      AuthSessionCleanupCoordinator.beginAuthenticatedSession('user_a');
++      await NutritionWidgetService.onUserAuthenticated('user_a');
++
++      // Logout triggers before ApiService.userId clears from secure storage
++      AuthSessionCleanupCoordinator.beginTeardown();
++      await NutritionWidgetService.onUserLoggedOut();
++      savedWrites.clear();
++
++      final summary = NutritionSummary(
++        date: TimeStateService.nowLocal(),
++        totalCalories: 1100,
++        totalProtein: 50,
++        totalCarbs: 110,
++        totalFat: 30,
++        totalFiber: 12,
++        goals: const NutritionGoals(dailyCalories: 2000),
++        meals: emptyNutritionMealMap(),
++      );
++      await NutritionWidgetService.syncCurrentSummary(summary);
++      expect(savedWrites.containsKey(NutritionWidgetService.snapshotKey), isFalse);
++      expect(NutritionWidgetService.captureSessionToken(), isNull);
++    });
++
++    test('AuthController.logout and forceLogout execute consistent full session teardown', () async {
++      FlutterSecureStorage.setMockInitialValues({});
++      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
++          .setMockMethodCallHandler(
++        const MethodChannel('home_widget'),
++        (call) async => true,
++      );
++      addTearDown(() {
++        AuthSessionCleanupCoordinator.resetForTesting();
++        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
++            .setMockMethodCallHandler(const MethodChannel('home_widget'), null);
++      });
++
++      final vault = TokenVault.instance;
++      await vault.clear();
++      final container = ProviderContainer(
++        overrides: [
++          authApiProvider.overrideWithValue(_FakeAuthApi()),
++        ],
++      );
++      addTearDown(container.dispose);
++
++      Future<void> signInAndVerify(String uid) async {
++        await vault.save(
++          AuthTokens(
++            accessToken: 'acc-$uid',
++            refreshToken: 'ref-$uid',
++            userId: uid,
++            expiresAt: DateTime.now().toUtc().add(const Duration(hours: 1)),
++          ),
++        );
++        await container.read(authControllerProvider.notifier).markAuthenticated();
++        expect(container.read(authControllerProvider), isA<Authenticated>());
++        expect(AuthSessionCleanupCoordinator.activeAccountId, uid);
++        expect(AuthSessionCleanupCoordinator.isAuthenticated, isTrue);
++      }
++
++      // 1. User-initiated logout
++      await signInAndVerify('user_logout_test');
++      await container.read(authControllerProvider.notifier).logout();
++      expect(container.read(authControllerProvider), isA<Unauthenticated>());
++      expect(AuthSessionCleanupCoordinator.isAuthenticated, isFalse);
++      expect(AuthSessionCleanupCoordinator.activeAccountId, isNull);
++      expect(await vault.read(), isNull);
++
++      // 2. Token-rejected forceLogout
++      await signInAndVerify('user_force_logout_test');
++      await container.read(authControllerProvider.notifier).forceLogout('REFRESH_REVOKED');
++      final forcedState = container.read(authControllerProvider);
++      expect(forcedState, isA<Unauthenticated>());
++      expect((forcedState as Unauthenticated).reason, 'REFRESH_REVOKED');
++      expect(AuthSessionCleanupCoordinator.isAuthenticated, isFalse);
++      expect(AuthSessionCleanupCoordinator.activeAccountId, isNull);
++      expect(await vault.read(), isNull);
++    });
+   });
+ }
+-- 
+2.50.1 (Apple Git-155)
+

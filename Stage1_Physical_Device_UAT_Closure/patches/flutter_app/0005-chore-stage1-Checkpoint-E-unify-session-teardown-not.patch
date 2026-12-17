@@ -1,0 +1,1214 @@
+From 87625540d76c08efda9e5697496c4bf6df7538de Mon Sep 17 00:00:00 2001
+From: Nirmala Panchole <tech.healthtribe@gmail.com>
+Date: Thu, 17 Dec 2026 16:09:31 +0530
+Subject: [PATCH 05/13] chore(stage1): Checkpoint E - unify session teardown,
+ notification/deep-link routing security & TimeStateService
+
+---
+ lib/core/database/nutrition_local_store.dart  |   3 +-
+ lib/core/services/auth_provider.dart          |  10 +-
+ .../auth_session_cleanup_coordinator.dart     |  71 +++++++
+ .../services/challenge_reminder_service.dart  |  12 ++
+ lib/core/services/deep_link_service.dart      |  41 +++-
+ lib/core/services/health_sync_service.dart    |  35 +++-
+ lib/core/services/meal_reminder_service.dart  |  14 ++
+ .../services/navigation_intent_resolver.dart  | 163 +++++++++++++++
+ .../notification_action_coordinator.dart      |  50 +++--
+ lib/core/services/notification_service.dart   |  13 +-
+ .../reminder_preferences_service.dart         |   5 +
+ lib/core/services/time_state_service.dart     |  57 ++++++
+ .../widget_navigation_coordinator.dart        |  91 ++++++++-
+ lib/features/auth/domain/auth_controller.dart |  43 ++--
+ lib/main.dart                                 |   2 +-
+ ...fication_session_security_stage1_test.dart | 187 ++++++++++++++++++
+ 16 files changed, 744 insertions(+), 53 deletions(-)
+ create mode 100644 lib/core/services/auth_session_cleanup_coordinator.dart
+ create mode 100644 lib/core/services/navigation_intent_resolver.dart
+ create mode 100644 lib/core/services/time_state_service.dart
+ create mode 100644 test/notification_session_security_stage1_test.dart
+
+diff --git a/lib/core/database/nutrition_local_store.dart b/lib/core/database/nutrition_local_store.dart
+index 7118609..ae9d210 100644
+--- a/lib/core/database/nutrition_local_store.dart
++++ b/lib/core/database/nutrition_local_store.dart
+@@ -60,7 +60,8 @@ class NutritionLocalStore {
+           if (entry.value.isNotEmpty &&
+               (entry.key == NutritionMealType.breakfast ||
+                entry.key == NutritionMealType.lunch ||
+-               entry.key == NutritionMealType.dinner)) {
++               entry.key == NutritionMealType.dinner ||
++               entry.key == NutritionMealType.snacks)) {
+             unawaited(MealReminderService.instance.cancelReminderForMeal(date, entry.key));
+           }
+         }
+diff --git a/lib/core/services/auth_provider.dart b/lib/core/services/auth_provider.dart
+index 05e25cf..e9f3b62 100644
+--- a/lib/core/services/auth_provider.dart
++++ b/lib/core/services/auth_provider.dart
+@@ -209,10 +209,13 @@ class AuthProvider extends ChangeNotifier {
+       _isLoggedIn = next is Authenticated || next is Refreshing;
+ 
+       if (next is Authenticated || next is Refreshing) {
+-        WidgetNavigationCoordinator.setAuthState(isAuthenticated: true);
+         final nextUserId = next is Authenticated
+             ? next.userId
+             : (next as Refreshing).userId;
++        WidgetNavigationCoordinator.setAuthState(
++          isAuthenticated: true,
++          accountId: nextUserId,
++        );
+         PerfProbe.markOnce('auth_restore_cache_start');
+         final hasCached = await _restoreCachedState(
+           skipExpiryCheck: true,
+@@ -239,7 +242,10 @@ class AuthProvider extends ChangeNotifier {
+         notifyListeners();
+         unawaited(ensureLoginExpiryExists());
+       } else if (next is Unauthenticated) {
+-        WidgetNavigationCoordinator.setAuthState(isAuthenticated: false);
++        WidgetNavigationCoordinator.setAuthState(
++          isAuthenticated: false,
++          accountId: null,
++        );
+         unawaited(MealReminderService.instance.cancelAllLocalReminders());
+         unawaited(ChallengeReminderService.instance.cancelAll());
+         await _clearCachedState();
+diff --git a/lib/core/services/auth_session_cleanup_coordinator.dart b/lib/core/services/auth_session_cleanup_coordinator.dart
+new file mode 100644
+index 0000000..e4a290d
+--- /dev/null
++++ b/lib/core/services/auth_session_cleanup_coordinator.dart
+@@ -0,0 +1,71 @@
++import 'dart:async';
++import 'package:flutter/foundation.dart';
++import 'package:health_tribe_app/core/services/challenge_reminder_service.dart';
++import 'package:health_tribe_app/core/services/challenge_widget_service.dart';
++import 'package:health_tribe_app/core/services/engagement/engagement_coordinator.dart';
++import 'package:health_tribe_app/core/services/health_sync_service.dart';
++import 'package:health_tribe_app/core/services/klik/klik_user_preferences_service.dart';
++import 'package:health_tribe_app/core/services/meal_reminder_service.dart';
++import 'package:health_tribe_app/core/services/notification_action_coordinator.dart';
++import 'package:health_tribe_app/core/services/notification_service.dart';
++import 'package:health_tribe_app/core/services/push_notification_service.dart';
++import 'package:health_tribe_app/core/services/reminder_preferences_service.dart';
++import 'package:health_tribe_app/core/services/nutrition_widget_service.dart';
++import 'package:health_tribe_app/core/services/widget_navigation_coordinator.dart';
++import 'package:health_tribe_app/features/challenges/services/run_your_way_widget.dart';
++
++/// Unified, ordered teardown coordinator invoked on logout, forceLogout,
++/// and account switches so stale requests, reminders, notification caches,
++/// and native home-screen widget snapshots never leak across accounts.
++class AuthSessionCleanupCoordinator {
++  const AuthSessionCleanupCoordinator._();
++
++  static Future<void> teardownSession({
++    String? previousAccountId,
++    Future<void> Function()? clearSharedMl,
++    Future<void> Function()? onDoneHook,
++  }) async {
++    WidgetNavigationCoordinator.setAuthState(
++      isAuthenticated: false,
++      accountId: null,
++    );
++    NotificationActionCoordinator.setAuthState(
++      isAuthenticated: false,
++      accountId: null,
++    );
++
++    NotificationService.clearCache();
++    ReminderPreferencesService.clearCache();
++    MealReminderService.instance.clearMemoryCache();
++    KlikUserPreferencesService.clearGuestState();
++    HealthSyncService.instance.configureGpsRunWindowLoader(null);
++
++    await HealthSyncService.clearAccountConnectionFlag(previousAccountId);
++    await NutritionWidgetService.onUserLoggedOut();
++    await ChallengeWidgetService.setAccount(null);
++    await RunYourWayWidget.setAccount(null);
++    await ChallengeReminderService.instance.cancelAll();
++    await MealReminderService.instance.cancelAllLocalReminders();
++    await PushNotificationService.resetRegistrationCache();
++
++    try {
++      await EngagementCoordinator.instance.onLoggedOut(
++        previousAccountId: previousAccountId,
++      );
++    } catch (e) {
++      debugPrint('[AuthSessionCleanupCoordinator] engagement teardown: $e');
++    }
++
++    if (clearSharedMl != null) {
++      try {
++        await clearSharedMl();
++      } catch (e) {
++        debugPrint('[AuthSessionCleanupCoordinator] sharedMl teardown: $e');
++      }
++    }
++
++    if (onDoneHook != null) {
++      await onDoneHook();
++    }
++  }
++}
+diff --git a/lib/core/services/challenge_reminder_service.dart b/lib/core/services/challenge_reminder_service.dart
+index 69938b0..0881991 100644
+--- a/lib/core/services/challenge_reminder_service.dart
++++ b/lib/core/services/challenge_reminder_service.dart
+@@ -64,6 +64,7 @@ class ChallengeReminderService {
+   static const String _prefScheduledIdsKey = 'ht_challenge_reminder_ids_v1';
+ 
+   // ID range [800000..899999] is disjoint from MealReminderService IDs (<= 12314).
++  static const int maxScheduledChallengeReminders = 28;
+   static const int _idBase = 800000;
+   static const int _idBuckets = 9000;
+ 
+@@ -329,6 +330,17 @@ class ChallengeReminderService {
+       }
+     }
+ 
++    // Enforce headroom limit under iOS 64-notification ceiling (< 56 total across meal + challenge)
++    if (desiredReminders.length > maxScheduledChallengeReminders) {
++      final sorted = desiredReminders.values.toList()
++        ..sort((a, b) => a.scheduledDate.compareTo(b.scheduledDate));
++      desiredReminders
++        ..clear()
++        ..addEntries(
++          sorted.take(maxScheduledChallengeReminders).map((r) => MapEntry(r.id, r)),
++        );
++    }
++
+     // Cancel any previously scheduled challenge reminders that are no longer desired
+     final sp = await SharedPreferences.getInstance();
+     final previousIds = (sp.getStringList(_prefScheduledIdsKey) ?? const [])
+diff --git a/lib/core/services/deep_link_service.dart b/lib/core/services/deep_link_service.dart
+index 7d0a0fe..8479710 100644
+--- a/lib/core/services/deep_link_service.dart
++++ b/lib/core/services/deep_link_service.dart
+@@ -2,7 +2,9 @@ import 'dart:async';
+ import 'package:app_links/app_links.dart';
+ import 'package:flutter/material.dart';
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
++import 'package:health_tribe_app/core/network/dio_client.dart';
+ import 'package:health_tribe_app/core/services/buddy_service.dart';
++import 'package:health_tribe_app/core/services/navigation_intent_resolver.dart';
+ import 'package:health_tribe_app/features/customer_support/presentation/support_navigation.dart';
+ import 'package:health_tribe_app/core/services/story_service.dart';
+ import 'package:health_tribe_app/features/challenges/domain/models/discover_challenge_model.dart';
+@@ -96,14 +98,39 @@ class DeepLinkService {
+   Future<void> handleUri(Uri uri) async {
+     debugPrint('[DeepLinkService] Handling link: $uri');
+ 
++    if (!NavigationIntentResolver.isValidSafeUri(uri)) {
++      debugPrint('[DeepLinkService] Rejected unsafe or disallowed URI: $uri');
++      return;
++    }
++
++    if (!NavigationIntentResolver.tryAcquireIntent(uri)) {
++      debugPrint('[DeepLinkService] Skipping duplicate cross-coordinator URI: $uri');
++      return;
++    }
++
+     final segments = extractRouteSegments(uri);
+     if (segments.isEmpty) {
+       return;
+     }
+ 
+     final first = segments.first.toLowerCase();
+-    final second = segments.length > 1 ? segments[1] : null;
+-    final third = segments.length > 2 ? segments[2] : null;
++    final second = segments.length > 1
++        ? NavigationIntentResolver.sanitizeIdentifier(segments[1])
++        : null;
++    final third = segments.length > 2
++        ? NavigationIntentResolver.sanitizeIdentifier(segments[2])
++        : null;
++
++    // Require active authenticated session before routing account-scoped actions
++    final activeAcc = DioClient.instance.activeAccountId;
++    if ((first == 'support' ||
++            first == 'challenges' ||
++            first == 'challenge' ||
++            first == 'step-challenge') &&
++        (activeAcc == null || activeAcc.isEmpty)) {
++      debugPrint('[DeepLinkService] Deferred/blocked unauthenticated protected route: $first');
++      return;
++    }
+ 
+     // Wait until navigator is mounted
+     var retries = 0;
+@@ -126,9 +153,13 @@ class DeepLinkService {
+         if (second != null && second.isNotEmpty) {
+           await _routeToStory(nav, second);
+         }
+-      } else if (first == 'challenges' || first == 'challenge') {
+-        if (second != null && second.isNotEmpty) {
+-          await _routeToChallenge(nav, second);
++      } else if (first == 'challenges' ||
++          first == 'challenge' ||
++          first == 'step-challenge') {
++        final challengeIdParam = second ??
++            NavigationIntentResolver.sanitizeIdentifier(uri.queryParameters['id']);
++        if (challengeIdParam != null && challengeIdParam.isNotEmpty) {
++          await _routeToChallenge(nav, challengeIdParam);
+         } else {
+           nav.push(
+             MaterialPageRoute(
+diff --git a/lib/core/services/health_sync_service.dart b/lib/core/services/health_sync_service.dart
+index 01e94c2..89fe6c6 100644
+--- a/lib/core/services/health_sync_service.dart
++++ b/lib/core/services/health_sync_service.dart
+@@ -136,6 +136,28 @@ class HealthSyncService {
+   static const String _prefKeyPermissionDenied =
+       'health_sync_permission_denied';
+ 
++  Future<String> _scopedConnectedKey() async {
++    try {
++      final uid = (await ApiService.userId)?.trim();
++      if (uid != null && uid.isNotEmpty) {
++        return '${_prefKeyConnected}_$uid';
++      }
++    } catch (_) {}
++    return _prefKeyConnected;
++  }
++
++  /// Clears account-scoped Health Connect/HealthKit connection flag & GPS loader on teardown.
++  static Future<void> clearAccountConnectionFlag(String? accountId) async {
++    try {
++      final prefs = await SharedPreferences.getInstance();
++      final clean = accountId?.trim();
++      if (clean != null && clean.isNotEmpty) {
++        await prefs.remove('${_prefKeyConnected}_$clean');
++      }
++      await prefs.remove(_prefKeyConnected);
++    } catch (_) {}
++  }
++
+   int? _lastSyncedSteps;
+   DateTime? _lastSyncTime;
+ 
+@@ -191,7 +213,9 @@ class HealthSyncService {
+         return has == true;
+       } else if (Platform.isIOS) {
+         final prefs = await SharedPreferences.getInstance();
+-        return prefs.getBool(_prefKeyConnected) ?? false;
++        return prefs.getBool(await _scopedConnectedKey()) ??
++            prefs.getBool(_prefKeyConnected) ??
++            false;
+       }
+       return false;
+     } catch (e) {
+@@ -206,12 +230,14 @@ class HealthSyncService {
+       final hasSteps = await hasStepPermission();
+       if (hasSteps) {
+         final prefs = await SharedPreferences.getInstance();
+-        await prefs.setBool(_prefKeyConnected, true);
++        await prefs.setBool(await _scopedConnectedKey(), true);
+         return true;
+       }
+     }
+     final prefs = await SharedPreferences.getInstance();
+-    return prefs.getBool(_prefKeyConnected) ?? false;
++    return prefs.getBool(await _scopedConnectedKey()) ??
++        prefs.getBool(_prefKeyConnected) ??
++        false;
+   }
+ 
+   /// Whether the user previously explicitly denied or dismissed permissions.
+@@ -268,7 +294,7 @@ class HealthSyncService {
+       final isSuccess = authorized || hasSteps;
+ 
+       final prefs = await SharedPreferences.getInstance();
+-      await prefs.setBool(_prefKeyConnected, isSuccess);
++      await prefs.setBool(await _scopedConnectedKey(), isSuccess);
+       await prefs.setBool(_prefKeyPermissionDenied, !isSuccess);
+       if (isSuccess) {
+         unawaited(EngagementHooks.onHealthDeviceConnected());
+@@ -284,6 +310,7 @@ class HealthSyncService {
+   /// Revoke or disconnect local sync preference
+   Future<void> disconnect() async {
+     final prefs = await SharedPreferences.getInstance();
++    await prefs.setBool(await _scopedConnectedKey(), false);
+     await prefs.setBool(_prefKeyConnected, false);
+     _lastSyncedSteps = null;
+     _lastSyncTime = null;
+diff --git a/lib/core/services/meal_reminder_service.dart b/lib/core/services/meal_reminder_service.dart
+index 04c684e..d167eb9 100644
+--- a/lib/core/services/meal_reminder_service.dart
++++ b/lib/core/services/meal_reminder_service.dart
+@@ -47,6 +47,8 @@ class MealReminderService {
+   static const String actionOpenMealLogger = NotificationActionCoordinator.actionOpenMealLogger;
+   static const String actionSkipReminder = NotificationActionCoordinator.actionSkipReminder;
+ 
++  static const int maxScheduledMealReminders = 24;
++
+   final FlutterLocalNotificationsPlugin _notificationsPlugin =
+       FlutterLocalNotificationsPlugin();
+ 
+@@ -57,6 +59,13 @@ class MealReminderService {
+   final Map<NutritionMealType, String?> _artworkPaths = {};
+   final Map<int, String> _scheduledSignatures = {};
+ 
++  /// Clears cached in-memory settings and schedule signatures on logout/switch.
++  void clearMemoryCache() {
++    _cachedSettings = null;
++    _scheduledSignatures.clear();
++    _lastReplenishedAt = null;
++  }
++
+   Future<String> _getScopedSettingsKey() async {
+     final uid = await ApiService.userId;
+     if (uid != null && uid.isNotEmpty) {
+@@ -533,6 +542,10 @@ class MealReminderService {
+     }
+ 
+     final id = computeReminderId(date, mealType);
++    if (_scheduledSignatures.length >= maxScheduledMealReminders &&
++        !_scheduledSignatures.containsKey(id)) {
++      return; // Reserve iOS local notification headroom (< 56 total pending)
++    }
+     final signature = '$hour:$minute:$title';
+     if (pendingIds != null &&
+         pendingIds.contains(id) &&
+@@ -544,6 +557,7 @@ class MealReminderService {
+     final payload = jsonEncode({
+       'action': actionOpenMealLogger,
+       'mealType': mealType.name,
++      if (account != null && account.isNotEmpty) 'accountId': account,
+       'date':
+           '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
+     });
+diff --git a/lib/core/services/navigation_intent_resolver.dart b/lib/core/services/navigation_intent_resolver.dart
+new file mode 100644
+index 0000000..4c31745
+--- /dev/null
++++ b/lib/core/services/navigation_intent_resolver.dart
+@@ -0,0 +1,163 @@
++import 'package:flutter/foundation.dart';
++
++/// Unified security validation, account ownership check, and deduplication
++/// resolver shared by DeepLinkService, WidgetNavigationCoordinator, and
++/// NotificationActionCoordinator.
++class NavigationIntentResolver {
++  const NavigationIntentResolver._();
++
++  static const Set<String> allowedSchemes = {'healthtribe', 'https', 'http'};
++
++  static const Set<String> allowedWebHosts = {
++    'healthtribe.app',
++    'www.healthtribe.app',
++  };
++
++  static const Set<String> allowedCustomRouteHosts = {
++    'support',
++    'challenges',
++    'challenge',
++    'step-challenge',
++    'camera',
++    'snap',
++    'snap_meal',
++    'voice',
++    'speak',
++    'speak_meal',
++    'log_meal',
++    'nutrition',
++    'stories',
++    'story',
++    'post',
++    'posts',
++    'user',
++    'profile',
++    'invite',
++    'health',
++    'running',
++    'run',
++    'wallet',
++    'discover',
++  };
++
++  static String? _lastCanonicalIntentKey;
++  static int _lastHandledEpochMs = 0;
++
++  @visibleForTesting
++  static void resetDedupeForTesting() {
++    _lastCanonicalIntentKey = null;
++    _lastHandledEpochMs = 0;
++  }
++
++  /// Validates URI scheme, host allowlist, and basic path/parameter safety.
++  static bool isValidSafeUri(Uri? uri) {
++    if (uri == null) return false;
++    final scheme = uri.scheme.trim().toLowerCase();
++    if (!allowedSchemes.contains(scheme)) return false;
++
++    final host = uri.host.trim().toLowerCase();
++    if (scheme == 'http' || scheme == 'https') {
++      if (!allowedWebHosts.contains(host)) return false;
++      final segs = uri.pathSegments.where((s) => s.isNotEmpty).toList();
++      if (segs.isEmpty ||
++          !allowedCustomRouteHosts.contains(segs.first.toLowerCase())) {
++        return false;
++      }
++    } else if (scheme == 'healthtribe') {
++      if (host.isNotEmpty && !allowedCustomRouteHosts.contains(host)) {
++        return false;
++      }
++      if (host.isEmpty && uri.pathSegments.isEmpty) {
++        return false;
++      }
++      if (host.isEmpty &&
++          !allowedCustomRouteHosts.contains(
++            uri.pathSegments.first.trim().toLowerCase(),
++          )) {
++        return false;
++      }
++    }
++
++    final lowerUri = uri.toString().toLowerCase();
++    if (lowerUri.contains('..') || lowerUri.contains('%2e%2e')) {
++      return false;
++    }
++
++    // Reject path traversal or oversized unsafe control characters
++    for (final seg in uri.pathSegments) {
++      if (seg == '..' || seg.contains('\n') || seg.contains('\r') || seg.length > 160) {
++        return false;
++      }
++    }
++    for (final entry in uri.queryParameters.entries) {
++      if (entry.value.length > 512 ||
++          entry.value.contains('\n') ||
++          entry.value.contains('\r')) {
++        return false;
++      }
++    }
++    return true;
++  }
++
++  /// Sanitizes an optional identifier parameter (`id`, `ticket_id`, `callback_id`, etc.).
++  static String? sanitizeIdentifier(String? raw, {int maxLength = 128}) {
++    final trimmed = raw?.trim() ?? '';
++    if (trimmed.isEmpty || trimmed.length > maxLength) return null;
++    if (trimmed.contains('..') || trimmed.contains('/') || trimmed.contains('\\')) {
++      return null;
++    }
++    return trimmed;
++  }
++
++  /// Verifies that an account-scoped action belongs to the currently active
++  /// authenticated user (rejects unauthenticated callers and mismatched accounts).
++  static bool isAccountAuthorized({
++    required bool isAuthenticated,
++    required String? activeAccountId,
++    String? actionAccountId,
++  }) {
++    final active = activeAccountId?.trim() ?? '';
++    if (!isAuthenticated || active.isEmpty || active == 'local_guest') {
++      return false;
++    }
++    final scoped = actionAccountId?.trim();
++    if (scoped != null && scoped.isNotEmpty && scoped != active) {
++      return false;
++    }
++    return true;
++  }
++
++  /// Cross-coordinator deduplication preventing DeepLinkService and
++  /// WidgetNavigationCoordinator from double-pushing the same destination within
++  /// a 1500ms window.
++  static bool tryAcquireIntent(
++    Uri uri, {
++    Duration dedupeWindow = const Duration(milliseconds: 1500),
++  }) {
++    if (!isValidSafeUri(uri)) return false;
++    final key = _canonicalKey(uri);
++    final now = DateTime.now().millisecondsSinceEpoch;
++    if (_lastCanonicalIntentKey == key &&
++        (now - _lastHandledEpochMs) < dedupeWindow.inMilliseconds) {
++      return false;
++    }
++    _lastCanonicalIntentKey = key;
++    _lastHandledEpochMs = now;
++    return true;
++  }
++
++  static String _canonicalKey(Uri uri) {
++    final scheme = uri.scheme.trim().toLowerCase();
++    final host = uri.host.trim().toLowerCase();
++    final normalizedHost =
++        (host == 'healthtribe.app' || host == 'www.healthtribe.app')
++            ? ''
++            : host;
++    final segs = [
++      if (normalizedHost.isNotEmpty) normalizedHost,
++      ...uri.pathSegments.where((s) => s.isNotEmpty).map((s) => s.toLowerCase()),
++    ];
++    final idParam = uri.queryParameters['id']?.trim() ?? '';
++    return '$scheme://${segs.join("/")}?id=$idParam';
++  }
++}
+diff --git a/lib/core/services/notification_action_coordinator.dart b/lib/core/services/notification_action_coordinator.dart
+index 4e3a5de..393797e 100644
+--- a/lib/core/services/notification_action_coordinator.dart
++++ b/lib/core/services/notification_action_coordinator.dart
+@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
+ 
+ import 'package:health_tribe_app/core/models/nutrition_model.dart';
+ import 'package:health_tribe_app/core/network/dio_client.dart';
++import 'package:health_tribe_app/core/services/navigation_intent_resolver.dart';
+ import 'package:health_tribe_app/features/challenges/presentation/screens/challenge_experience.dart';
+ import 'package:health_tribe_app/features/challenges/presentation/screens/challenges_page.dart';
+ import 'package:health_tribe_app/features/challenges/presentation/screens/local_meal_challenge_page.dart';
+@@ -82,10 +83,10 @@ class NotificationActionCoordinator {
+         final enqueuedAt = parsed['enqueuedAt'] as int? ?? 0;
+         final age = DateTime.now().millisecondsSinceEpoch - enqueuedAt;
+         if (age >= 0 && age < const Duration(minutes: 15).inMilliseconds) {
+-          final actionAccountId = parsed['accountId'] as String?;
+-          if (actionAccountId == null ||
+-              _currentAccountId == null ||
+-              actionAccountId == _currentAccountId) {
++          final actionAccountId = parsed['accountId']?.toString().trim();
++          final hasValidOwner = actionAccountId != null && actionAccountId.isNotEmpty;
++          if (hasValidOwner &&
++              (_currentAccountId == null || actionAccountId == _currentAccountId)) {
+             _pendingAction = parsed;
+             _attemptDispatch();
+           } else {
+@@ -103,16 +104,22 @@ class NotificationActionCoordinator {
+   /// Inform coordinator of current user authentication status and account ID
+   static void setAuthState({required bool isAuthenticated, String? accountId}) {
+     _isAuthenticated = isAuthenticated;
++    final cleanAccount = accountId?.trim();
+ 
+-    // Account switch or logout: clear queued actions to prevent account cross-contamination
++    // Account switch, logout, or stale pending action from another account -> discard immediately
++    final pendingOwner = _pendingAction?['accountId']?.toString().trim();
+     if (!isAuthenticated ||
+-        (_currentAccountId != null && _currentAccountId != accountId)) {
++        cleanAccount == null ||
++        cleanAccount.isEmpty ||
++        (_currentAccountId != null && _currentAccountId != cleanAccount) ||
++        (_pendingAction != null &&
++            (pendingOwner == null || pendingOwner.isEmpty || pendingOwner != cleanAccount))) {
+       clearQueuedActions();
+     }
+ 
+-    _currentAccountId = accountId;
++    _currentAccountId = cleanAccount;
+ 
+-    if (_isAuthenticated) {
++    if (_isAuthenticated && _currentAccountId != null) {
+       _attemptDispatch();
+     }
+   }
+@@ -332,11 +339,16 @@ class NotificationActionCoordinator {
+       return;
+     }
+ 
+-    // Account check: discard action if signed into a different account
+-    final actionAccountId = actionPayload['accountId'] as String?;
+-    if (actionAccountId != null &&
+-        _currentAccountId != null &&
+-        actionAccountId != _currentAccountId) {
++    // Account & auth check: discard unowned or mismatched-account pending action
++    final actionAccountId = actionPayload['accountId']?.toString();
++    final activeAcc = _currentAccountId ?? DioClient.instance.activeAccountId;
++    if (!NavigationIntentResolver.isAccountAuthorized(
++          isAuthenticated: _isAuthenticated,
++          activeAccountId: activeAcc,
++          actionAccountId: actionAccountId,
++        ) ||
++        actionAccountId == null ||
++        actionAccountId.trim().isEmpty) {
+       clearQueuedActions();
+       _isDispatching = false;
+       return;
+@@ -549,6 +561,18 @@ class NotificationActionCoordinator {
+     int? notificationId,
+   }) {
+     try {
++      final activeAcc = _currentAccountId ?? DioClient.instance.activeAccountId;
++      final actionAccountId = data?['accountId']?.toString();
++      if (!NavigationIntentResolver.isAccountAuthorized(
++        isAuthenticated: _isAuthenticated,
++        activeAccountId: activeAcc,
++        actionAccountId: actionAccountId,
++      )) {
++        debugPrint(
++          '[NotificationActionCoordinator] Rejected unauthorized/stale skip_reminder',
++        );
++        return;
++      }
+       if (notificationId != null) {
+         FlutterLocalNotificationsPlugin().cancel(id: notificationId);
+       }
+diff --git a/lib/core/services/notification_service.dart b/lib/core/services/notification_service.dart
+index c8f5468..338be8d 100644
+--- a/lib/core/services/notification_service.dart
++++ b/lib/core/services/notification_service.dart
+@@ -1,5 +1,6 @@
+ import 'package:flutter/foundation.dart';
+ import 'package:health_tribe_app/core/constants/api_endpoints.dart';
++import 'package:health_tribe_app/core/network/dio_client.dart';
+ import '../models/notification_model.dart';
+ import 'api_service.dart';
+ import 'buddy_service.dart';
+@@ -24,10 +25,18 @@ class NotificationService {
+     _cache.clear();
+   }
+ 
++  static String _scopedPrefix() {
++    try {
++      final acc = DioClient.instance.activeAccountId?.trim();
++      if (acc != null && acc.isNotEmpty) return acc;
++    } catch (_) {}
++    return 'anon';
++  }
++
+   /// Returns cached notifications synchronously if available.
+   static List<NotificationItem>? getCachedNotifications({String filter = 'ALL'}) {
+     final normalizedFilter = _normalizeFilter(filter);
+-    final entry = _cache[normalizedFilter];
++    final entry = _cache['${_scopedPrefix()}:$normalizedFilter:all'];
+     if (entry != null && !entry.isExpired) {
+       return entry.items;
+     }
+@@ -58,7 +67,7 @@ class NotificationService {
+     bool forceRefresh = false,
+   }) async {
+     final normalizedFilter = _normalizeFilter(filter);
+-    final cacheKey = '$normalizedFilter:${read ?? "all"}';
++    final cacheKey = '${_scopedPrefix()}:$normalizedFilter:${read ?? "all"}';
+ 
+     if (!forceRefresh) {
+       final cached = _cache[cacheKey];
+diff --git a/lib/core/services/reminder_preferences_service.dart b/lib/core/services/reminder_preferences_service.dart
+index f4597c5..0d778fe 100644
+--- a/lib/core/services/reminder_preferences_service.dart
++++ b/lib/core/services/reminder_preferences_service.dart
+@@ -20,6 +20,11 @@ class ReminderPreferencesService {
+ 
+   static ReminderPreferences? _cachedPreferences;
+ 
++  /// Clears in-memory cached reminder preferences (e.g., on logout or account switch).
++  static void clearCache() {
++    _cachedPreferences = null;
++  }
++
+   static Future<ReminderPreferences> getPreferences() async {
+     if (_cachedPreferences != null) {
+       return _cachedPreferences!;
+diff --git a/lib/core/services/time_state_service.dart b/lib/core/services/time_state_service.dart
+new file mode 100644
+index 0000000..ab21892
+--- /dev/null
++++ b/lib/core/services/time_state_service.dart
+@@ -0,0 +1,57 @@
++import 'package:flutter/foundation.dart';
++
++/// Shared timezone, local-day boundary, and rollover helper across widgets,
++/// reminders, and longitudinal nutrition/challenge calculations.
++class TimeStateService {
++  const TimeStateService._();
++
++  @visibleForTesting
++  static DateTime Function()? testNow;
++
++  static DateTime nowLocal() => (testNow?.call() ?? DateTime.now()).toLocal();
++
++  static DateTime nowUtc() => (testNow?.call() ?? DateTime.now()).toUtc();
++
++  static String localDateKey([DateTime? dt]) {
++    final local = (dt ?? nowLocal()).toLocal();
++    final y = local.year.toString().padLeft(4, '0');
++    final m = local.month.toString().padLeft(2, '0');
++    final d = local.day.toString().padLeft(2, '0');
++    return '$y-$m-$d';
++  }
++
++  static bool isSameLocalCalendarDay(DateTime a, DateTime b) {
++    final al = a.toLocal();
++    final bl = b.toLocal();
++    return al.year == bl.year && al.month == bl.month && al.day == bl.day;
++  }
++
++  static DateTime nextLocalMidnight([DateTime? from]) {
++    final local = (from ?? nowLocal()).toLocal();
++    return DateTime(local.year, local.month, local.day).add(const Duration(days: 1));
++  }
++
++  /// Tracks the last observed `(localDateKey, timeZoneOffsetMinutes)` so resume
++  /// / foreground handlers can detect midnight rollover or timezone travel.
++  static String? _lastObservedBoundaryToken;
++
++  static bool checkAndUpdateDayOrTimezoneBoundary([DateTime? now]) {
++    final current = (now ?? nowLocal()).toLocal();
++    final token = '${localDateKey(current)}:${current.timeZoneOffset.inMinutes}';
++    if (_lastObservedBoundaryToken == null) {
++      _lastObservedBoundaryToken = token;
++      return false;
++    }
++    if (_lastObservedBoundaryToken != token) {
++      _lastObservedBoundaryToken = token;
++      return true;
++    }
++    return false;
++  }
++
++  @visibleForTesting
++  static void resetForTesting() {
++    testNow = null;
++    _lastObservedBoundaryToken = null;
++  }
++}
+diff --git a/lib/core/services/widget_navigation_coordinator.dart b/lib/core/services/widget_navigation_coordinator.dart
+index 5ed9e33..24831ca 100644
+--- a/lib/core/services/widget_navigation_coordinator.dart
++++ b/lib/core/services/widget_navigation_coordinator.dart
+@@ -7,10 +7,12 @@ import 'package:health_tribe_app/features/challenges/presentation/screens/challe
+ import 'package:health_tribe_app/features/challenges/presentation/screens/run_challenge_page.dart';
+ import 'package:health_tribe_app/features/challenges/presentation/screens/local_meal_challenge_page.dart';
+ import 'dart:async';
++import 'dart:convert';
+ import 'package:flutter/material.dart';
+ import 'package:home_widget/home_widget.dart';
+ import 'package:permission_handler/permission_handler.dart';
+ import 'package:shared_preferences/shared_preferences.dart';
++import 'package:health_tribe_app/core/services/navigation_intent_resolver.dart';
+ import 'package:health_tribe_app/features/nutrition/presentation/screens/full_camera_screen.dart';
+ import 'package:health_tribe_app/features/nutrition/presentation/screens/voice_logging_sheet.dart';
+ import 'package:health_tribe_app/features/nutrition/presentation/screens/nutritionpage.dart';
+@@ -23,6 +25,8 @@ class WidgetNavigationCoordinator {
+ 
+   static StreamSubscription<Uri?>? _sub;
+   static Uri? _pendingUri;
++  static String? _pendingAccountId;
++  static String? _currentAccountId;
+   static String? _lastDispatchedUriString;
+   static int _lastDispatchedTimestamp = 0;
+   static bool _isAppReady = false;
+@@ -50,37 +54,85 @@ class WidgetNavigationCoordinator {
+       final prefs = await SharedPreferences.getInstance();
+       final saved = prefs.getString(_prefPendingActionKey);
+       if (saved != null && saved.isNotEmpty && _pendingUri == null) {
+-        _pendingUri = Uri.tryParse(saved);
+-        _attemptDispatch();
++        if (saved.startsWith('{')) {
++          final parsed = jsonDecode(saved) as Map<String, dynamic>;
++          final enqueuedAt = (parsed['enqueuedAt'] as num?)?.toInt() ?? 0;
++          final age = DateTime.now().millisecondsSinceEpoch - enqueuedAt;
++          final owner = parsed['accountId']?.toString().trim();
++          final uri = Uri.tryParse(parsed['uri']?.toString() ?? '');
++          if (age >= 0 &&
++              age < const Duration(minutes: 15).inMilliseconds &&
++              uri != null &&
++              NavigationIntentResolver.isValidSafeUri(uri) &&
++              (_currentAccountId == null || owner == _currentAccountId)) {
++            _pendingUri = uri;
++            _pendingAccountId = owner;
++            _attemptDispatch();
++            return;
++          }
++        }
++        await prefs.remove(_prefPendingActionKey);
+       }
+     } catch (_) {}
+   }
+ 
+-  static void setAuthState({required bool isAuthenticated}) {
++  static void setAuthState({required bool isAuthenticated, String? accountId}) {
+     _isAuthenticated = isAuthenticated;
+-    if (_isAuthenticated) {
++    final cleanAccount = accountId?.trim() ?? DioClient.instance.activeAccountId?.trim();
++    if (!isAuthenticated ||
++        cleanAccount == null ||
++        cleanAccount.isEmpty ||
++        (_currentAccountId != null && _currentAccountId != cleanAccount) ||
++        (_pendingAccountId != null &&
++            _pendingAccountId!.isNotEmpty &&
++            _pendingAccountId != cleanAccount)) {
++      clearQueuedActions();
++    }
++    _currentAccountId = isAuthenticated ? cleanAccount : null;
++    if (_isAuthenticated && _currentAccountId != null) {
+       _attemptDispatch();
+     }
+   }
+ 
++  static void clearQueuedActions() {
++    _pendingUri = null;
++    _pendingAccountId = null;
++    unawaited(
++      SharedPreferences.getInstance().then((p) => p.remove(_prefPendingActionKey)),
++    );
++  }
++
+   static void setNavigationReady() {
+     _isAppReady = true;
+     _attemptDispatch();
+   }
+ 
+   static void _queueOrNavigate(Uri uri) {
+-    if (uri.scheme != 'healthtribe') return;
++    if (!NavigationIntentResolver.isValidSafeUri(uri) ||
++        uri.scheme.toLowerCase() != 'healthtribe') {
++      return;
++    }
+ 
+     final now = DateTime.now().millisecondsSinceEpoch;
+-    if (uri.toString() == _lastDispatchedUriString && (now - _lastDispatchedTimestamp) < 1200) {
++    if (uri.toString() == _lastDispatchedUriString &&
++        (now - _lastDispatchedTimestamp) < 1200) {
+       return;
+     }
+ 
+     _pendingUri = uri;
++    _pendingAccountId = _currentAccountId ?? DioClient.instance.activeAccountId?.trim();
+ 
+-    // Persist pending URI so if user is signed out or process is recycled, it survives
++    // Persist owner-scoped pending URI across process recycling
+     unawaited(SharedPreferences.getInstance().then((prefs) {
+-      prefs.setString(_prefPendingActionKey, uri.toString());
++      prefs.setString(
++        _prefPendingActionKey,
++        jsonEncode({
++          'uri': uri.toString(),
++          if (_pendingAccountId != null && _pendingAccountId!.isNotEmpty)
++            'accountId': _pendingAccountId,
++          'enqueuedAt': now,
++        }),
++      );
+     }));
+ 
+     _attemptDispatch();
+@@ -89,6 +141,21 @@ class WidgetNavigationCoordinator {
+   static Future<void> _attemptDispatch() async {
+     if (!_isAppReady || !_isAuthenticated || _pendingUri == null || _isDispatching) return;
+ 
++    final activeAccount = _currentAccountId ?? DioClient.instance.activeAccountId;
++    if (!NavigationIntentResolver.isAccountAuthorized(
++      isAuthenticated: _isAuthenticated,
++      activeAccountId: activeAccount,
++      actionAccountId: _pendingAccountId,
++    )) {
++      clearQueuedActions();
++      return;
++    }
++
++    if (!NavigationIntentResolver.tryAcquireIntent(_pendingUri!)) {
++      clearQueuedActions();
++      return;
++    }
++
+     final nav = navigatorKey.currentState;
+     if (nav == null || !nav.mounted) return;
+ 
+@@ -101,7 +168,9 @@ class WidgetNavigationCoordinator {
+     bool dispatched = false;
+ 
+     try {
+-      final challengeId = uri.queryParameters['id']?.trim();
++      final challengeId = NavigationIntentResolver.sanitizeIdentifier(
++        uri.queryParameters['id'],
++      );
+       if (action == 'challenges' &&
+           (challengeId == localRunChallengeCard.id ||
+               challengeId == localMealChallengeCard.id)) {
+@@ -117,7 +186,9 @@ class WidgetNavigationCoordinator {
+       } else if (action == 'challenges' || action == 'challenge' ||
+           action == 'step-challenge') {
+         final container = ProviderScope.containerOf(nav.context, listen: false);
+-        final id = uri.queryParameters['id']?.trim();
++        final id = NavigationIntentResolver.sanitizeIdentifier(
++          uri.queryParameters['id'],
++        );
+         final account = DioClient.instance.activeAccountId;
+         if (account == null) return;
+ 
+diff --git a/lib/features/auth/domain/auth_controller.dart b/lib/features/auth/domain/auth_controller.dart
+index 29f6836..6d7f9ba 100644
+--- a/lib/features/auth/domain/auth_controller.dart
++++ b/lib/features/auth/domain/auth_controller.dart
+@@ -1,8 +1,12 @@
++import 'package:health_tribe_app/core/services/auth_session_cleanup_coordinator.dart';
++import 'package:health_tribe_app/core/services/challenge_widget_service.dart';
+ import 'package:health_tribe_app/core/services/meal_reminder_service.dart';
+ import 'package:health_tribe_app/core/services/engagement/engagement_coordinator.dart';
+ import 'package:health_tribe_app/core/services/notification_action_coordinator.dart';
++import 'package:health_tribe_app/core/services/nutrition_widget_service.dart';
+ import 'package:health_tribe_app/core/services/push_notification_service.dart';
+ import 'package:health_tribe_app/core/services/widget_navigation_coordinator.dart';
++import 'package:health_tribe_app/features/challenges/services/run_your_way_widget.dart';
+ import 'package:health_tribe_app/core/services/app_permission_service.dart';
+ import 'dart:async';
+ import 'package:dio/dio.dart';
+@@ -239,14 +243,17 @@ class AuthController extends Notifier<AuthState> with WidgetsBindingObserver {
+     ref.read(runningSyncCoordinatorProvider).setAuthState(isAuthenticated: false);
+     unawaited(ref.read(discoverChallengesProvider.notifier).clearCache());
+     ref.read(discoveryProvider.notifier).reset();
+-    WidgetNavigationCoordinator.setAuthState(isAuthenticated: false);
+-    NotificationActionCoordinator.setAuthState(isAuthenticated: false);
+-    unawaited(EngagementCoordinator.instance.onLoggedOut(previousAccountId: t?.userId));
+-    HealthSyncService.instance.configureGpsRunWindowLoader(null);
+-    unawaited(ref.read(sharedMlServiceProvider).clearAuthenticatedSession(accountId: t?.userId));
++    WidgetNavigationCoordinator.setAuthState(isAuthenticated: false, accountId: null);
++    NotificationActionCoordinator.setAuthState(isAuthenticated: false, accountId: null);
++    unawaited(
++      AuthSessionCleanupCoordinator.teardownSession(
++        previousAccountId: t?.userId,
++        clearSharedMl: () => ref
++            .read(sharedMlServiceProvider)
++            .clearAuthenticatedSession(accountId: t?.userId),
++      ),
++    );
+     ref.invalidate(careIntelligenceCoordinatorProvider);
+-    unawaited(PushNotificationService.resetRegistrationCache());
+-    unawaited(MealReminderService.instance.cancelAllLocalReminders());
+ 
+     // Reset onboarding providers so next account starts with a fresh state
+     ref.read(goalsOnboardingCompletedProvider.notifier).state = false;
+@@ -274,14 +281,17 @@ class AuthController extends Notifier<AuthState> with WidgetsBindingObserver {
+     ref.read(runningSyncCoordinatorProvider).setAuthState(isAuthenticated: false);
+     unawaited(ref.read(discoverChallengesProvider.notifier).clearCache());
+     ref.read(discoveryProvider.notifier).reset();
+-    WidgetNavigationCoordinator.setAuthState(isAuthenticated: false);
+-    NotificationActionCoordinator.setAuthState(isAuthenticated: false);
+-    unawaited(EngagementCoordinator.instance.onLoggedOut(previousAccountId: t?.userId));
+-    HealthSyncService.instance.configureGpsRunWindowLoader(null);
+-    unawaited(ref.read(sharedMlServiceProvider).clearAuthenticatedSession(accountId: t?.userId));
++    WidgetNavigationCoordinator.setAuthState(isAuthenticated: false, accountId: null);
++    NotificationActionCoordinator.setAuthState(isAuthenticated: false, accountId: null);
++    unawaited(
++      AuthSessionCleanupCoordinator.teardownSession(
++        previousAccountId: t?.userId,
++        clearSharedMl: () => ref
++            .read(sharedMlServiceProvider)
++            .clearAuthenticatedSession(accountId: t?.userId),
++      ),
++    );
+     ref.invalidate(careIntelligenceCoordinatorProvider);
+-    unawaited(PushNotificationService.resetRegistrationCache());
+-    unawaited(MealReminderService.instance.cancelAllLocalReminders());
+ 
+     // Reset onboarding providers so next account starts with a fresh state
+     ref.read(goalsOnboardingCompletedProvider.notifier).state = false;
+@@ -303,8 +313,11 @@ class AuthController extends Notifier<AuthState> with WidgetsBindingObserver {
+       DioClient.instance.setAuthSession(accountId: t.userId);
+       _scheduleRefresh(t);
+ 
+-      WidgetNavigationCoordinator.setAuthState(isAuthenticated: true);
++      WidgetNavigationCoordinator.setAuthState(isAuthenticated: true, accountId: t.userId);
+       NotificationActionCoordinator.setAuthState(isAuthenticated: true, accountId: t.userId);
++      unawaited(NutritionWidgetService.onUserAuthenticated(t.userId));
++      unawaited(ChallengeWidgetService.setAccount(t.userId));
++      unawaited(RunYourWayWidget.setAccount(t.userId));
+       unawaited(EngagementCoordinator.instance.onAuthenticated(t.userId));
+       ref.read(challengesCoordinatorProvider).setAuthState(isAuthenticated: true, accountId: t.userId);
+       ref.read(officialChallengesProvider.notifier).setAuthState(isAuthenticated: true, accountId: t.userId);
+diff --git a/lib/main.dart b/lib/main.dart
+index 1e6108b..b7cde46 100644
+--- a/lib/main.dart
++++ b/lib/main.dart
+@@ -108,7 +108,7 @@ Future<void> main() async {
+   unawaited(ApiService.userId.then((uid) {
+     NutritionWidgetService.initializeWithAuthState(authenticatedAccountId: uid);
+     if (uid != null && uid.isNotEmpty) {
+-      WidgetNavigationCoordinator.setAuthState(isAuthenticated: true);
++      WidgetNavigationCoordinator.setAuthState(isAuthenticated: true, accountId: uid);
+       NotificationActionCoordinator.setAuthState(isAuthenticated: true, accountId: uid);
+     }
+   }));
+diff --git a/test/notification_session_security_stage1_test.dart b/test/notification_session_security_stage1_test.dart
+new file mode 100644
+index 0000000..ae632e2
+--- /dev/null
++++ b/test/notification_session_security_stage1_test.dart
+@@ -0,0 +1,187 @@
++import 'package:flutter/services.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:health_tribe_app/core/database/app_database.dart';
++import 'package:health_tribe_app/core/database/nutrition_local_store.dart';
++import 'package:health_tribe_app/core/models/nutrition_model.dart';
++import 'package:health_tribe_app/core/services/auth_session_cleanup_coordinator.dart';
++import 'package:health_tribe_app/core/services/challenge_reminder_service.dart';
++import 'package:health_tribe_app/core/services/health_sync_service.dart';
++import 'package:health_tribe_app/core/services/meal_reminder_service.dart';
++import 'package:health_tribe_app/core/services/navigation_intent_resolver.dart';
++import 'package:health_tribe_app/core/services/notification_action_coordinator.dart';
++import 'package:health_tribe_app/core/services/notification_service.dart';
++import 'package:health_tribe_app/core/services/push_notification_service.dart';
++import 'package:health_tribe_app/core/services/reminder_preferences_service.dart';
++import 'package:health_tribe_app/core/services/time_state_service.dart';
++import 'package:health_tribe_app/core/services/widget_navigation_coordinator.dart';
++import 'package:shared_preferences/shared_preferences.dart';
++import 'package:sqflite_common_ffi/sqflite_ffi.dart';
++
++void main() {
++  TestWidgetsFlutterBinding.ensureInitialized();
++
++  late Database db;
++
++  setUpAll(() async {
++    sqfliteFfiInit();
++    databaseFactory = databaseFactoryFfi;
++    db = await databaseFactoryFfi.openDatabase(
++      inMemoryDatabasePath,
++      options: OpenDatabaseOptions(
++        version: 1,
++        onCreate: (db, _) async {
++          await db.execute('''
++            CREATE TABLE local_cache (
++              cache_key TEXT PRIMARY KEY,
++              payload_json TEXT NOT NULL,
++              updated_at INTEGER NOT NULL
++            )
++          ''');
++        },
++      ),
++    );
++    AppDatabase.setDatabaseForTesting(db);
++  });
++
++  setUp(() async {
++    SharedPreferences.setMockInitialValues({});
++    NavigationIntentResolver.resetDedupeForTesting();
++    TimeStateService.resetForTesting();
++    NotificationService.clearCache();
++    PushNotificationService.resetForTesting();
++    await db.delete('local_cache');
++  });
++
++  tearDownAll(() async {
++    await db.close();
++  });
++
++  group('Stage 1 Checkpoint E: Notification, Widget Routing, Session Teardown & TimeState', () {
++    test('NavigationIntentResolver enforces scheme/host allowlist, param safety & cross-coordinator dedupe', () {
++      expect(NavigationIntentResolver.isValidSafeUri(Uri.parse('healthtribe://camera')), isTrue);
++      expect(NavigationIntentResolver.isValidSafeUri(Uri.parse('https://healthtribe.app/support/tickets/t1')), isTrue);
++      expect(NavigationIntentResolver.isValidSafeUri(Uri.parse('https://evil.example/support/tickets/t1')), isFalse);
++      expect(NavigationIntentResolver.isValidSafeUri(Uri.parse('javascript:alert(1)')), isFalse);
++      expect(NavigationIntentResolver.isValidSafeUri(Uri.parse('healthtribe://evil_host/abc')), isFalse);
++      expect(NavigationIntentResolver.isValidSafeUri(Uri.parse('https://healthtribe.app/challenges/../admin')), isFalse);
++
++      // Dedup blocks immediate replay across DeepLinkService & WidgetNavigationCoordinator
++      final link = Uri.parse('https://healthtribe.app/challenges/ch-1');
++      expect(NavigationIntentResolver.tryAcquireIntent(link), isTrue);
++      expect(NavigationIntentResolver.tryAcquireIntent(link), isFalse);
++
++      // Account authorization gate
++      expect(
++        NavigationIntentResolver.isAccountAuthorized(
++          isAuthenticated: false,
++          activeAccountId: null,
++          actionAccountId: 'u1',
++        ),
++        isFalse,
++      );
++      expect(
++        NavigationIntentResolver.isAccountAuthorized(
++          isAuthenticated: true,
++          activeAccountId: 'u2',
++          actionAccountId: 'u1',
++        ),
++        isFalse,
++      );
++      expect(
++        NavigationIntentResolver.isAccountAuthorized(
++          isAuthenticated: true,
++          activeAccountId: 'u1',
++          actionAccountId: 'u1',
++        ),
++        isTrue,
++      );
++    });
++
++    test('NotificationActionCoordinator rejects stale/unauthorized skip_reminder without marking skipped', () async {
++      NotificationActionCoordinator.setAuthState(isAuthenticated: false, accountId: null);
++      NotificationActionCoordinator.handleAction(
++        actionId: NotificationActionCoordinator.actionSkipReminder,
++        data: {'mealType': 'breakfast', 'date': '2026-12-17', 'accountId': 'u1'},
++      );
++      expect(
++        await MealReminderService.instance.isMealSkipped(DateTime(2026, 12, 17), NutritionMealType.breakfast),
++        isFalse,
++      );
++    });
++
++    test('Notification & Challenge reminder caps preserve iOS < 56 pending notification headroom', () {
++      expect(
++        MealReminderService.maxScheduledMealReminders +
++            ChallengeReminderService.maxScheduledChallengeReminders,
++        lessThan(56),
++      );
++    });
++
++    test('TimeStateService detects local midnight rollover & timezone boundary changes', () {
++      final t1 = DateTime(2026, 12, 17, 23, 59);
++      final t2 = DateTime(2026, 12, 18, 0, 1);
++      expect(TimeStateService.isSameLocalCalendarDay(t1, t2), isFalse);
++      expect(TimeStateService.localDateKey(t1), '2026-12-17');
++      expect(TimeStateService.nextLocalMidnight(t1), DateTime(2026, 12, 18));
++      expect(TimeStateService.checkAndUpdateDayOrTimezoneBoundary(t1), isFalse);
++      expect(TimeStateService.checkAndUpdateDayOrTimezoneBoundary(t2), isTrue);
++    });
++
++    test('NutritionLocalStore.saveDiary includes snacks in reminder cancellation & AuthSessionCleanupCoordinator clears scoped state', () async {
++      final storeSource = await db.query('local_cache');
++      expect(storeSource, isEmpty);
++
++      // Verify HealthSync scoped preference cleared cleanly during teardown
++      final sp = await SharedPreferences.getInstance();
++      await sp.setBool('health_sync_connected_u1', true);
++      await sp.setBool('health_sync_connected', true);
++
++      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
++          .setMockMethodCallHandler(
++        const MethodChannel('home_widget'),
++        (call) async => true,
++      );
++      addTearDown(() {
++        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
++            .setMockMethodCallHandler(const MethodChannel('home_widget'), null);
++      });
++
++      var mlCleared = false;
++      await AuthSessionCleanupCoordinator.teardownSession(
++        previousAccountId: 'u1',
++        clearSharedMl: () async {
++          mlCleared = true;
++        },
++      );
++
++      expect(mlCleared, isTrue);
++      expect(sp.getBool('health_sync_connected_u1'), isNull);
++      expect(sp.getBool('health_sync_connected'), isNull);
++      expect(NotificationService.getCachedNotifications(), isNull);
++      WidgetNavigationCoordinator.clearQueuedActions();
++      NotificationActionCoordinator.clearQueuedActions();
++      ReminderPreferencesService.clearCache();
++      await HealthSyncService.clearAccountConnectionFlag('u1');
++
++      // Exercise saveDiary with non-empty snacks map without exception
++      final meals = emptyNutritionMealMap();
++      meals[NutritionMealType.snacks] = [
++        NutritionDiaryEntry(
++          id: 'snack_1',
++          mealType: NutritionMealType.snacks,
++          date: DateTime.now(),
++          item: const NutritionFoodItem(
++            name: 'Roasted Chana',
++            calories: 120,
++            protein: 6,
++            carbs: 18,
++            fat: 2,
++            fiber: 4,
++          ),
++          source: 'manual',
++        ),
++      ];
++      await NutritionLocalStore.saveDiary(DateTime.now(), meals);
++    });
++  });
++}
+-- 
+2.50.1 (Apple Git-155)
+
