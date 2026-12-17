@@ -6,7 +6,9 @@ import 'package:health_tribe_app/core/services/widget_navigation_coordinator.dar
 import 'package:health_tribe_app/core/services/app_permission_service.dart';
 import 'dart:async';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:health_tribe_app/core/demo/partner_demo_seeder.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:health_tribe_app/core/network/api_client.dart';
@@ -298,6 +300,9 @@ class AuthController extends Notifier<AuthState> with WidgetsBindingObserver {
       }
       state = Authenticated(userId: t.userId, expiresAt: t.expiresAt);
       DioClient.instance.setAuthSession(accountId: t.userId);
+      if (!kReleaseMode && t.userId == PartnerDemoSeeder.partnerDemoUserId) {
+        unawaited(PartnerDemoSeeder.ensureSeeded(t.userId));
+      }
       _scheduleRefresh(t);
 
       WidgetNavigationCoordinator.setAuthState(isAuthenticated: true);
@@ -363,6 +368,9 @@ class AuthController extends Notifier<AuthState> with WidgetsBindingObserver {
       }
       state = Authenticated(userId: t.userId, expiresAt: t.expiresAt);
       DioClient.instance.setAuthSession(accountId: t.userId);
+      if (!kReleaseMode && t.userId == PartnerDemoSeeder.partnerDemoUserId) {
+        unawaited(PartnerDemoSeeder.ensureSeeded(t.userId));
+      }
       _scheduleRefresh(t);
       return true;
     } catch (_) {

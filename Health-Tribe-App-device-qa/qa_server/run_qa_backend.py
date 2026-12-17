@@ -60,6 +60,21 @@ _QA_USERS: Dict[str, Dict[str, Any]] = {
         "principal_type": PrincipalType.CUSTOMER,
         "support_role": SupportRole.CUSTOMER,
     },
+    "partner-demo-token-1": {
+        "user_id": "cust-partner-demo-1",
+        "access_token": "partner-demo-token-1",
+        "refresh_token": "partner-demo-refresh-1",
+        "email": "demo@qa.healthtribe.local",
+        "mobile": "+919999999998",
+        "full_name": "Aarav Mehta",
+        "username": "aarav_partner_demo",
+        "contact_ref": "cref-partner-demo-1",
+        "contact_masked": "•••• 9998",
+        "roles": ["user"],
+        "partner_ids": [],
+        "principal_type": PrincipalType.CUSTOMER,
+        "support_role": SupportRole.CUSTOMER,
+    },
     "cust-token-2": {
         "user_id": "cust-demo-2",
         "access_token": "cust-token-2",
@@ -272,7 +287,12 @@ def _build_qa_app():
         otp = str(payload.get("otp", "")).strip()
         if len(otp) < 4:
             raise HTTPException(status_code=400, detail="Invalid QA OTP")
-        key = "cust-token-2" if mobile.endswith("2") else "cust-token-1"
+        if mobile.endswith("8"):
+            key = "partner-demo-token-1"
+        elif mobile.endswith("2"):
+            key = "cust-token-2"
+        else:
+            key = "cust-token-1"
         u = _QA_USERS[key]
         return {
             "success": True,

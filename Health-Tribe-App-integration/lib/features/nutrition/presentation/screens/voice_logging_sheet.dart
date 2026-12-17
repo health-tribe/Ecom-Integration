@@ -1760,13 +1760,20 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
                             ),
                           ),
                         ),
-                        const Spacer(),
-                        const Text(
-                          'KliK it. YAP it. Track it.',
-                          style: TextStyle(
-                            color: Colors.white54,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
+                        const SizedBox(width: 8),
+                        const Flexible(
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: Text(
+                              'KliK it. YAP it. Track it.',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.white54,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
                           ),
                         ),
                       ],

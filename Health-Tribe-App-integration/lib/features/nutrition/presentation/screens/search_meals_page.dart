@@ -995,7 +995,9 @@ class _SearchMealsPageState extends State<SearchMealsPage> {
                               ),
                               const SizedBox(height: 12),
                               const Text(
-                                'YAP · Voice Log',
+                                'YAP Voice',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.bold,
