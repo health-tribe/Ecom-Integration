@@ -20,6 +20,7 @@ import 'package:health_tribe_app/core/services/onboarding_service.dart';
 import 'package:health_tribe_app/core/services/perf_logger.dart';
 import 'package:health_tribe_app/core/services/image_compression_service.dart';
 import 'package:health_tribe_app/core/services/klik/klik_prompt_optimizer.dart';
+import 'package:health_tribe_app/core/services/klik/klik_user_preferences_service.dart';
 import 'package:health_tribe_app/core/services/ml/shared_ml_hub.dart';
 import 'package:health_tribe_app/core/services/user_alias_service.dart';
 import 'package:health_tribe_app/core/utils/calorie_plan_calculator.dart';
@@ -195,6 +196,7 @@ class NutritionService {
     goalsRevision.value++;
     diaryRevision.value++;
     pendingMealsRevision.value++;
+    KlikUserPreferencesService.clearGuestState();
     unawaited(SharedMlHub.disposeFoodDetectors());
   }
 
@@ -347,7 +349,7 @@ class NutritionService {
 
     // 2. Try network
     try {
-      final response = await ApiService.authGet('$_basePath/goals');
+      final response = await _authGet('$_basePath/goals');
       if (!response.success) {
         if (response.statusCode == 404) {
           return const NutritionGoals.empty();

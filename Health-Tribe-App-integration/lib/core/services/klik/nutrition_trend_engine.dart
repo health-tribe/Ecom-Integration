@@ -4,24 +4,80 @@ import 'package:health_tribe_app/core/database/nutrition_local_store.dart';
 import 'package:health_tribe_app/core/models/nutrition_model.dart';
 import 'package:health_tribe_app/core/services/health_sync_service.dart';
 
+/// Structured allergen categories for dual metadata + token exclusion safety.
+enum AllergenGroup {
+  dairy('dairy', 'Dairy / Milk'),
+  egg('egg', 'Eggs'),
+  peanut('peanut', 'Peanuts'),
+  treeNut('tree_nut', 'Tree Nuts'),
+  soy('soy', 'Soy'),
+  gluten('gluten', 'Gluten / Wheat'),
+  fish('fish', 'Fish'),
+  shellfish('shellfish', 'Shellfish'),
+  sesame('sesame', 'Sesame');
+
+  const AllergenGroup(this.wireValue, this.label);
+  final String wireValue;
+  final String label;
+
+  static AllergenGroup? fromToken(String raw) {
+    final t = raw.trim().toLowerCase();
+    if (t.isEmpty) return null;
+    if (t.contains('dairy') || t == 'milk' || t.contains('lactose') || t == 'paneer' || t == 'curd' || t == 'yogurt' || t == 'cheese' || t == 'ghee' || t == 'butter') {
+      return AllergenGroup.dairy;
+    }
+    if (t == 'egg' || t == 'eggs' || t.contains('egg')) return AllergenGroup.egg;
+    if (t.contains('peanut') || t.contains('groundnut')) return AllergenGroup.peanut;
+    if (t.contains('tree_nut') || t.contains('treenut') || t.contains('almond') || t.contains('cashew') || t.contains('walnut') || t.contains('pistachio')) {
+      return AllergenGroup.treeNut;
+    }
+    if (t == 'soy' || t.contains('soy') || t.contains('tofu') || t.contains('soya')) return AllergenGroup.soy;
+    if (t.contains('gluten') || t.contains('wheat') || t == 'atta' || t == 'roti') return AllergenGroup.gluten;
+    if (t == 'fish' || t.contains('salmon') || t.contains('tuna')) return AllergenGroup.fish;
+    if (t.contains('shellfish') || t.contains('prawn') || t.contains('shrimp') || t.contains('crab')) return AllergenGroup.shellfish;
+    if (t.contains('sesame') || t == 'til') return AllergenGroup.sesame;
+    return null;
+  }
+}
+
 /// Consented user dietary preferences, allergies, and constraints used to
 /// keep observations and suggestions safe and aligned with user preferences.
 class UserDietaryPreferences {
   const UserDietaryPreferences({
-    this.dietType = 'omnivore', // omnivore | vegetarian | eggetarian | vegan
+    this.dietType = 'unspecified', // unspecified | omnivore | vegetarian | eggetarian | vegan
     this.allergies = const [],
+    this.allergenGroups = const {},
     this.excludedIngredients = const [],
     this.medicalConditions = const [],
     this.mealsPerDayPreference = 3,
     this.practicalCookingLevel = 'moderate', // quick | moderate | elaborate
+    this.fitnessGoal,
+    this.nutritionGoals,
+    this.hasExplicitHealthConsent = false,
   });
 
   final String dietType;
   final List<String> allergies;
+  final Set<AllergenGroup> allergenGroups;
   final List<String> excludedIngredients;
   final List<String> medicalConditions;
   final int mealsPerDayPreference;
   final String practicalCookingLevel;
+  final String? fitnessGoal;
+  final NutritionGoals? nutritionGoals;
+  final bool hasExplicitHealthConsent;
+
+  bool get hasConfiguredDiet =>
+      dietType.trim().isNotEmpty && dietType.trim().toLowerCase() != 'unspecified';
+
+  Set<AllergenGroup> get effectiveAllergenGroups {
+    final resolved = <AllergenGroup>{...allergenGroups};
+    for (final raw in [...allergies, ...excludedIngredients]) {
+      final parsed = AllergenGroup.fromToken(raw);
+      if (parsed != null) resolved.add(parsed);
+    }
+    return resolved;
+  }
 
   List<String> get allExclusions =>
       {...allergies, ...excludedIngredients}
@@ -29,14 +85,97 @@ class UserDietaryPreferences {
           .where((e) => e.isNotEmpty)
           .toList();
 
+  /// Word-boundary aware exclusion check to prevent partial substring accidents
+  /// while catching singular/plural forms.
+  static bool textMatchesExclusion(String haystack, String exclusionToken) {
+    final cleanToken = exclusionToken.trim().toLowerCase();
+    if (cleanToken.isEmpty) return false;
+    final cleanText = haystack.toLowerCase();
+    final escaped = RegExp.escape(cleanToken);
+    final pattern = RegExp('(?:^|[^a-z0-9])${escaped}s?(?:\$|[^a-z0-9])');
+    if (pattern.hasMatch(cleanText)) return true;
+    return cleanText.contains(cleanToken);
+  }
+
+  UserDietaryPreferences copyWith({
+    String? dietType,
+    List<String>? allergies,
+    Set<AllergenGroup>? allergenGroups,
+    List<String>? excludedIngredients,
+    List<String>? medicalConditions,
+    int? mealsPerDayPreference,
+    String? practicalCookingLevel,
+    String? fitnessGoal,
+    NutritionGoals? nutritionGoals,
+    bool? hasExplicitHealthConsent,
+  }) {
+    return UserDietaryPreferences(
+      dietType: dietType ?? this.dietType,
+      allergies: allergies ?? this.allergies,
+      allergenGroups: allergenGroups ?? this.allergenGroups,
+      excludedIngredients: excludedIngredients ?? this.excludedIngredients,
+      medicalConditions: medicalConditions ?? this.medicalConditions,
+      mealsPerDayPreference: mealsPerDayPreference ?? this.mealsPerDayPreference,
+      practicalCookingLevel: practicalCookingLevel ?? this.practicalCookingLevel,
+      fitnessGoal: fitnessGoal ?? this.fitnessGoal,
+      nutritionGoals: nutritionGoals ?? this.nutritionGoals,
+      hasExplicitHealthConsent:
+          hasExplicitHealthConsent ?? this.hasExplicitHealthConsent,
+    );
+  }
+
   Map<String, dynamic> toJson() => {
     'diet_type': dietType,
     'allergies': allergies,
+    'allergen_groups': allergenGroups.map((a) => a.wireValue).toList(),
     'excluded_ingredients': excludedIngredients,
     'medical_conditions': medicalConditions,
     'meals_per_day_preference': mealsPerDayPreference,
     'practical_cooking_level': practicalCookingLevel,
+    if (fitnessGoal != null) 'fitness_goal': fitnessGoal,
+    if (nutritionGoals != null && nutritionGoals!.hasAnyTarget)
+      'nutrition_goals': nutritionGoals!.toApiJson(),
+    'has_explicit_health_consent': hasExplicitHealthConsent,
   };
+
+  factory UserDietaryPreferences.fromJson(Map<String, dynamic> json) {
+    final rawAllergies = (json['allergies'] as List?)
+            ?.map((e) => e.toString())
+            .toList() ??
+        const <String>[];
+    final rawGroups = <AllergenGroup>{};
+    if (json['allergen_groups'] is List) {
+      for (final g in json['allergen_groups'] as List) {
+        for (final val in AllergenGroup.values) {
+          if (val.wireValue == g.toString()) rawGroups.add(val);
+        }
+      }
+    }
+    return UserDietaryPreferences(
+      dietType: (json['diet_type'] ?? 'unspecified').toString(),
+      allergies: rawAllergies,
+      allergenGroups: rawGroups,
+      excludedIngredients: (json['excluded_ingredients'] as List?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          const <String>[],
+      medicalConditions: (json['medical_conditions'] as List?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          const <String>[],
+      mealsPerDayPreference:
+          (json['meals_per_day_preference'] as num?)?.toInt() ?? 3,
+      practicalCookingLevel:
+          (json['practical_cooking_level'] ?? 'moderate').toString(),
+      fitnessGoal: json['fitness_goal']?.toString(),
+      nutritionGoals: json['nutrition_goals'] is Map
+          ? NutritionGoals.fromJson(
+              Map<String, dynamic>.from(json['nutrition_goals'] as Map),
+            )
+          : null,
+      hasExplicitHealthConsent: json['has_explicit_health_consent'] == true,
+    );
+  }
 }
 
 enum ObservationCategory {
@@ -373,7 +512,7 @@ class NutritionTrendEngine {
       }
     }
 
-    // 3. Repeatedly missing meals
+    // 3. Repeatedly unlogged meals (distinguishing missing entries from skipped meals)
     for (final meal in [
       NutritionMealType.breakfast,
       NutritionMealType.lunch,
@@ -389,11 +528,11 @@ class NutritionTrendEngine {
             recordedDays: recordedDays,
             dataCompleteness: completeness,
             message:
-                '${meal.label} is frequently missing from your recorded diary ($loggedCount of $recordedDays tracked days).',
+                '${meal.label} has not been logged on most tracked days ($loggedCount of $recordedDays recorded days); unlogged days are excluded from daily averages.',
             evidenceSummary:
-                'Tracked $loggedCount/$recordedDays days in the last $safeWindow days.',
+                'Logged $loggedCount/$recordedDays days in the last $safeWindow days (zero-intake never inferred).',
             limitations:
-                'May reflect skipped tracking rather than skipped meals.',
+                'Reflects unrecorded diary entries rather than confirmed skipped meals.',
             confidence: 'medium',
             contextualCtas: [
               'Suggest a ${meal.label.toLowerCase()} option',
@@ -458,6 +597,38 @@ class NutritionTrendEngine {
       }
     }
 
+    // 6. Contextual activity + nutrition observation using approved HealthSync metrics
+    if (healthSummary != null &&
+        (healthSummary.steps > 0 || healthSummary.activeCalories > 0)) {
+      final parts = <String>[
+        if (healthSummary.steps > 0) '${healthSummary.steps} recorded steps',
+        if (healthSummary.activeCalories > 0)
+          '~${healthSummary.activeCalories.round()} kcal active energy',
+        if (healthSummary.sleepMinutes != null && healthSummary.sleepMinutes! > 0)
+          '${(healthSummary.sleepMinutes! / 60).toStringAsFixed(1)}h sleep',
+      ];
+      observations.add(
+        NutritionObservation(
+          id: 'activity_nutrition_context_$safeWindow',
+          category: ObservationCategory.proteinVariance,
+          windowDays: safeWindow,
+          recordedDays: recordedDays,
+          dataCompleteness: completeness,
+          message:
+              'Alongside your synced activity (${parts.join(', ')}), your recorded average is ${avgCal.round()} kcal and ${avgPro}g protein across $recordedDays tracked days.',
+          evidenceSummary:
+              'Combines approved Health Summary metrics with $recordedDays/$safeWindow tracked diary days. $estimationCaveat',
+          limitations:
+              'Observational wellness summary only; does not infer clinical needs or causation.',
+          confidence: completeness >= 0.7 ? 'high' : 'medium',
+          contextualCtas: const [
+            'Suggest a breakfast option',
+            'Help me plan meals',
+          ],
+        ),
+      );
+    }
+
     // Respect medical/dietary conditions note if present
     if (dietaryPreferences.medicalConditions.isNotEmpty &&
         observations.isNotEmpty) {
@@ -469,10 +640,10 @@ class NutritionTrendEngine {
           recordedDays: recordedDays,
           dataCompleteness: completeness,
           message:
-              'Suggestions automatically respect your configured preferences (${dietaryPreferences.dietType}) and exclusions. Consult your healthcare clinician for condition-specific guidance.',
+              'Recorded preferences (${dietaryPreferences.dietType}) and listed exclusions are applied to suggestions. This is not clinical nutrition advice—consult your clinician for condition-specific guidance.',
           evidenceSummary:
               'Active exclusions: ${dietaryPreferences.allExclusions.length}.',
-          limitations: 'General wellness guidance only; not medical advice.',
+          limitations: 'Cannot guarantee clinical suitability or absence of trace allergens.',
           confidence: 'high',
           contextualCtas: const ['Show my recent nutrition trends'],
         ),

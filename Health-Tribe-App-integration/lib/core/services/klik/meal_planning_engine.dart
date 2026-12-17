@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 import 'package:health_tribe_app/core/database/local_cache_store.dart';
 import 'package:health_tribe_app/core/models/nutrition_model.dart';
 import 'package:health_tribe_app/core/models/saved_meal_model.dart';
+import 'package:health_tribe_app/core/services/klik/klik_session_guard.dart';
 import 'package:health_tribe_app/core/services/klik/nutrition_trend_engine.dart';
 
 enum GroceryCategory {
@@ -20,16 +22,26 @@ class PlannedIngredient {
     required this.name,
     required this.category,
     this.approximateQuantity,
+    this.allergenTags = const {},
+    this.reliableUnitAmount,
+    this.reliableUnitLabel,
   });
 
   final String name;
   final GroceryCategory category;
   final String? approximateQuantity;
+  final Set<AllergenGroup> allergenTags;
+  final double? reliableUnitAmount;
+  final String? reliableUnitLabel;
 
   Map<String, dynamic> toJson() => {
     'name': name,
     'category': category.label,
     if (approximateQuantity != null) 'approximate_quantity': approximateQuantity,
+    if (allergenTags.isNotEmpty)
+      'allergen_tags': allergenTags.map((a) => a.wireValue).toList(),
+    if (reliableUnitAmount != null) 'reliable_unit_amount': reliableUnitAmount,
+    if (reliableUnitLabel != null) 'reliable_unit_label': reliableUnitLabel,
   };
 
   factory PlannedIngredient.fromJson(Map<String, dynamic> json) {
@@ -38,10 +50,23 @@ class PlannedIngredient {
       (c) => c.label == catLabel,
       orElse: () => GroceryCategory.pantryIngredients,
     );
+    final tags = <AllergenGroup>{};
+    if (json['allergen_tags'] is List) {
+      for (final raw in json['allergen_tags'] as List) {
+        final match = AllergenGroup.fromToken(raw.toString());
+        if (match != null) tags.add(match);
+      }
+    } else {
+      final inferred = AllergenGroup.fromToken((json['name'] ?? '').toString());
+      if (inferred != null) tags.add(inferred);
+    }
     return PlannedIngredient(
       name: (json['name'] ?? '').toString(),
       category: category,
       approximateQuantity: json['approximate_quantity']?.toString(),
+      allergenTags: tags,
+      reliableUnitAmount: (json['reliable_unit_amount'] as num?)?.toDouble(),
+      reliableUnitLabel: json['reliable_unit_label']?.toString(),
     );
   }
 }
@@ -155,6 +180,10 @@ class SevenDayMealPlan {
     required this.days,
     required this.isConfirmed,
     required this.createdAt,
+    this.version = 1,
+    this.isCancelled = false,
+    this.isLimitedByConstraints = false,
+    this.constraintNotice,
   });
 
   final String planId;
@@ -162,10 +191,21 @@ class SevenDayMealPlan {
   final List<PlannedDay> days;
   final bool isConfirmed;
   final DateTime createdAt;
+  final int version;
+  final bool isCancelled;
+  final bool isLimitedByConstraints;
+  final String? constraintNotice;
+
+  bool get hasAllSevenDaysComplete =>
+      days.length == 7 && days.every((d) => d.meals.isNotEmpty);
 
   SevenDayMealPlan copyWith({
     List<PlannedDay>? days,
     bool? isConfirmed,
+    int? version,
+    bool? isCancelled,
+    bool? isLimitedByConstraints,
+    String? constraintNotice,
   }) {
     return SevenDayMealPlan(
       planId: planId,
@@ -173,6 +213,11 @@ class SevenDayMealPlan {
       days: days ?? this.days,
       isConfirmed: isConfirmed ?? this.isConfirmed,
       createdAt: createdAt,
+      version: version ?? this.version,
+      isCancelled: isCancelled ?? this.isCancelled,
+      isLimitedByConstraints:
+          isLimitedByConstraints ?? this.isLimitedByConstraints,
+      constraintNotice: constraintNotice ?? this.constraintNotice,
     );
   }
 
@@ -182,6 +227,10 @@ class SevenDayMealPlan {
     'days': days.map((d) => d.toJson()).toList(),
     'is_confirmed': isConfirmed,
     'created_at': createdAt.toUtc().toIso8601String(),
+    'version': version,
+    'is_cancelled': isCancelled,
+    'is_limited_by_constraints': isLimitedByConstraints,
+    if (constraintNotice != null) 'constraint_notice': constraintNotice,
   };
 
   factory SevenDayMealPlan.fromJson(Map<String, dynamic> json) {
@@ -199,6 +248,10 @@ class SevenDayMealPlan {
       createdAt:
           DateTime.tryParse((json['created_at'] ?? '').toString()) ??
           DateTime.now().toUtc(),
+      version: (json['version'] as num?)?.toInt() ?? 1,
+      isCancelled: json['is_cancelled'] == true,
+      isLimitedByConstraints: json['is_limited_by_constraints'] == true,
+      constraintNotice: json['constraint_notice']?.toString(),
     );
   }
 }
@@ -209,12 +262,34 @@ class ConsolidatedGroceryItem {
     required this.category,
     required this.mealOccurrences,
     this.approximateNotes = const [],
+    this.totalReliableAmount,
+    this.reliableUnitLabel,
   });
 
   final String ingredientName;
   final GroceryCategory category;
   final int mealOccurrences;
   final List<String> approximateNotes;
+  final double? totalReliableAmount;
+  final String? reliableUnitLabel;
+
+  /// Displays reliable consolidated quantity if established, or honest
+  /// approximate meal count without fabricating unestablished household weights.
+  String get quantityDisplay {
+    if (totalReliableAmount != null &&
+        totalReliableAmount! > 0 &&
+        reliableUnitLabel != null &&
+        reliableUnitLabel!.isNotEmpty) {
+      final rounded = totalReliableAmount == totalReliableAmount!.roundToDouble()
+          ? totalReliableAmount!.toInt().toString()
+          : totalReliableAmount!.toStringAsFixed(1);
+      return '$rounded $reliableUnitLabel ($mealOccurrences meals)';
+    }
+    if (approximateNotes.isNotEmpty) {
+      return '$mealOccurrences meals · qty approx (${approximateNotes.first})';
+    }
+    return '$mealOccurrences meals (qty approx/household dependent)';
+  }
 }
 
 /// Seven-day meal planner and categorized grocery list engine.
@@ -228,6 +303,9 @@ class MealPlanningEngine {
   static const String _planPrefix = 'klik_meal_plans';
   static const Uuid _uuid = Uuid();
 
+  @visibleForTesting
+  static Future<bool> Function(SevenDayMealPlan plan)? testPlanSaver;
+
   static final List<PlannedMealSlot> _templateCatalog = [
     // Breakfasts
     const PlannedMealSlot(
@@ -240,7 +318,11 @@ class MealPlanningEngine {
         PlannedIngredient(name: 'Flattened rice (Poha)', category: GroceryCategory.grainsAndPulses),
         PlannedIngredient(name: 'Onion', category: GroceryCategory.vegetablesAndFruits),
         PlannedIngredient(name: 'Green peas', category: GroceryCategory.vegetablesAndFruits),
-        PlannedIngredient(name: 'Peanuts', category: GroceryCategory.pantryIngredients),
+        PlannedIngredient(
+          name: 'Peanuts',
+          category: GroceryCategory.pantryIngredients,
+          allergenTags: {AllergenGroup.peanut},
+        ),
       ],
     ),
     const PlannedMealSlot(
@@ -250,9 +332,22 @@ class MealPlanningEngine {
       estimatedProtein: 11,
       estimatedFiber: 8,
       ingredients: [
-        PlannedIngredient(name: 'Rolled oats', category: GroceryCategory.grainsAndPulses),
-        PlannedIngredient(name: 'Banana', category: GroceryCategory.vegetablesAndFruits),
-        PlannedIngredient(name: 'Milk or oat milk', category: GroceryCategory.dairyAndAlternatives),
+        PlannedIngredient(
+          name: 'Rolled oats',
+          category: GroceryCategory.grainsAndPulses,
+          allergenTags: {AllergenGroup.gluten},
+        ),
+        PlannedIngredient(
+          name: 'Banana',
+          category: GroceryCategory.vegetablesAndFruits,
+          reliableUnitAmount: 1,
+          reliableUnitLabel: 'piece',
+        ),
+        PlannedIngredient(
+          name: 'Dairy milk',
+          category: GroceryCategory.dairyAndAlternatives,
+          allergenTags: {AllergenGroup.dairy},
+        ),
         PlannedIngredient(name: 'Chia seeds', category: GroceryCategory.pantryIngredients),
       ],
     ),
@@ -263,8 +358,20 @@ class MealPlanningEngine {
       estimatedProtein: 18,
       estimatedFiber: 4,
       ingredients: [
-        PlannedIngredient(name: 'Eggs', category: GroceryCategory.proteinSources),
-        PlannedIngredient(name: 'Whole wheat bread', category: GroceryCategory.grainsAndPulses),
+        PlannedIngredient(
+          name: 'Eggs',
+          category: GroceryCategory.proteinSources,
+          allergenTags: {AllergenGroup.egg},
+          reliableUnitAmount: 2,
+          reliableUnitLabel: 'eggs',
+        ),
+        PlannedIngredient(
+          name: 'Whole wheat bread',
+          category: GroceryCategory.grainsAndPulses,
+          allergenTags: {AllergenGroup.gluten},
+          reliableUnitAmount: 2,
+          reliableUnitLabel: 'slices',
+        ),
         PlannedIngredient(name: 'Tomato', category: GroceryCategory.vegetablesAndFruits),
       ],
     ),
@@ -331,8 +438,16 @@ class MealPlanningEngine {
       estimatedFiber: 8,
       ingredients: [
         PlannedIngredient(name: 'Spinach', category: GroceryCategory.vegetablesAndFruits),
-        PlannedIngredient(name: 'Paneer', category: GroceryCategory.dairyAndAlternatives),
-        PlannedIngredient(name: 'Whole wheat flour (Atta)', category: GroceryCategory.grainsAndPulses),
+        PlannedIngredient(
+          name: 'Paneer',
+          category: GroceryCategory.dairyAndAlternatives,
+          allergenTags: {AllergenGroup.dairy},
+        ),
+        PlannedIngredient(
+          name: 'Whole wheat flour (Atta)',
+          category: GroceryCategory.grainsAndPulses,
+          allergenTags: {AllergenGroup.gluten},
+        ),
         PlannedIngredient(name: 'Garlic & ginger', category: GroceryCategory.pantryIngredients),
       ],
     ),
@@ -343,7 +458,11 @@ class MealPlanningEngine {
       estimatedProtein: 21,
       estimatedFiber: 9,
       ingredients: [
-        PlannedIngredient(name: 'Tofu', category: GroceryCategory.proteinSources),
+        PlannedIngredient(
+          name: 'Tofu',
+          category: GroceryCategory.proteinSources,
+          allergenTags: {AllergenGroup.soy},
+        ),
         PlannedIngredient(name: 'Broccoli', category: GroceryCategory.vegetablesAndFruits),
         PlannedIngredient(name: 'Carrot', category: GroceryCategory.vegetablesAndFruits),
         PlannedIngredient(name: 'Brown rice', category: GroceryCategory.grainsAndPulses),
@@ -351,14 +470,14 @@ class MealPlanningEngine {
     ),
     const PlannedMealSlot(
       mealType: NutritionMealType.dinner,
-      title: 'Bhindi Masala, Chana Dal & 2 Rotis',
+      title: 'Bhindi Masala, Chana Dal & 2 Gluten-Free Jowar Rotis',
       estimatedCalories: 440,
       estimatedProtein: 16,
       estimatedFiber: 11,
       ingredients: [
         PlannedIngredient(name: 'Okra (Bhindi)', category: GroceryCategory.vegetablesAndFruits),
         PlannedIngredient(name: 'Chana dal', category: GroceryCategory.grainsAndPulses),
-        PlannedIngredient(name: 'Whole wheat flour (Atta)', category: GroceryCategory.grainsAndPulses),
+        PlannedIngredient(name: 'Sorghum flour (Jowar)', category: GroceryCategory.grainsAndPulses),
         PlannedIngredient(name: 'Onion', category: GroceryCategory.vegetablesAndFruits),
       ],
     ),
@@ -380,50 +499,58 @@ class MealPlanningEngine {
       estimatedProtein: 7,
       estimatedFiber: 7,
       ingredients: [
-        PlannedIngredient(name: 'Guava', category: GroceryCategory.vegetablesAndFruits),
+        PlannedIngredient(
+          name: 'Guava',
+          category: GroceryCategory.vegetablesAndFruits,
+          reliableUnitAmount: 1,
+          reliableUnitLabel: 'piece',
+        ),
         PlannedIngredient(name: 'Roasted chickpeas (Chana)', category: GroceryCategory.grainsAndPulses),
       ],
     ),
   ];
 
-  /// Checks whether a candidate meal complies with [prefs] (diet type & exclusions).
+  /// Checks whether a candidate meal complies with [prefs] using structured
+  /// [AllergenGroup] metadata first plus word-boundary token matching.
   static bool isMealPermitted(
     PlannedMealSlot slot,
     UserDietaryPreferences prefs,
   ) {
-    final exclusions = prefs.allExclusions;
-    final lowerTitle = slot.title.toLowerCase();
-    final ingText = slot.ingredients
-        .map((i) => i.name.toLowerCase())
-        .join(' ');
-    final combined = '$lowerTitle $ingText';
-
-    for (final ex in exclusions) {
-      if (combined.contains(ex)) return false;
+    final activeAllergenGroups = prefs.effectiveAllergenGroups;
+    for (final ing in slot.ingredients) {
+      if (ing.allergenTags.any(activeAllergenGroups.contains)) {
+        return false;
+      }
     }
 
-    if (prefs.dietType == 'vegetarian') {
-      if (combined.contains('chicken') ||
-          combined.contains('fish') ||
-          combined.contains('meat') ||
-          combined.contains('egg')) {
+    final exclusions = prefs.allExclusions;
+    final combined =
+        '${slot.title} ${slot.ingredients.map((i) => i.name).join(' ')}'
+            .toLowerCase();
+
+    for (final ex in exclusions) {
+      if (UserDietaryPreferences.textMatchesExclusion(combined, ex)) {
         return false;
       }
-    } else if (prefs.dietType == 'eggetarian') {
-      if (combined.contains('chicken') ||
-          combined.contains('fish') ||
-          combined.contains('meat')) {
+    }
+
+    final diet = prefs.dietType.trim().toLowerCase();
+    if (diet == 'vegetarian') {
+      if (slot.ingredients.any((i) => i.allergenTags.contains(AllergenGroup.egg) || i.allergenTags.contains(AllergenGroup.fish) || i.allergenTags.contains(AllergenGroup.shellfish)) ||
+          UserDietaryPreferences.textMatchesExclusion(combined, 'chicken') ||
+          UserDietaryPreferences.textMatchesExclusion(combined, 'meat')) {
         return false;
       }
-    } else if (prefs.dietType == 'vegan') {
-      if (combined.contains('chicken') ||
-          combined.contains('fish') ||
-          combined.contains('meat') ||
-          combined.contains('egg') ||
-          combined.contains('paneer') ||
-          combined.contains('curd') ||
-          combined.contains('yogurt') ||
-          (combined.contains('milk') && !combined.contains('oat milk'))) {
+    } else if (diet == 'eggetarian') {
+      if (slot.ingredients.any((i) => i.allergenTags.contains(AllergenGroup.fish) || i.allergenTags.contains(AllergenGroup.shellfish)) ||
+          UserDietaryPreferences.textMatchesExclusion(combined, 'chicken') ||
+          UserDietaryPreferences.textMatchesExclusion(combined, 'meat')) {
+        return false;
+      }
+    } else if (diet == 'vegan') {
+      if (slot.ingredients.any((i) => i.allergenTags.contains(AllergenGroup.egg) || i.allergenTags.contains(AllergenGroup.dairy) || i.allergenTags.contains(AllergenGroup.fish) || i.allergenTags.contains(AllergenGroup.shellfish)) ||
+          UserDietaryPreferences.textMatchesExclusion(combined, 'chicken') ||
+          UserDietaryPreferences.textMatchesExclusion(combined, 'meat')) {
         return false;
       }
     }
@@ -445,11 +572,11 @@ class MealPlanningEngine {
       if (preferences.mealsPerDayPreference >= 4) NutritionMealType.snacks,
     ];
 
+    bool anySlotMissing = false;
     final days = <PlannedDay>[];
     for (var day = 1; day <= 7; day++) {
       final dayMeals = <NutritionMealType, PlannedMealSlot>{};
       for (final mt in mealTypesToPlan) {
-        // Reuse a saved meal on alternating days if permitted
         final matchingSaved = savedMeals.where((sm) {
           if (sm.defaultMealType != mt) return false;
           final asSlot = _slotFromSavedMeal(sm);
@@ -467,9 +594,21 @@ class MealPlanningEngine {
             .toList();
         if (candidates.isNotEmpty) {
           dayMeals[mt] = candidates[(day - 1) % candidates.length];
+        } else {
+          anySlotMissing = true;
         }
       }
       days.add(PlannedDay(dayNumber: day, meals: dayMeals));
+    }
+
+    final limited = anySlotMissing || !preferences.hasConfiguredDiet || preferences.medicalConditions.isNotEmpty;
+    String? notice;
+    if (!preferences.hasConfiguredDiet) {
+      notice = 'Dietary preference is not yet configured; review slots carefully and set your diet preference.';
+    } else if (anySlotMissing) {
+      notice = 'Limited options matched all active exclusions; some meal slots are left blank rather than using excluded foods.';
+    } else if (preferences.medicalConditions.isNotEmpty) {
+      notice = 'General wellness suggestions filtered by listed exclusions; consult your clinician for condition-specific targets.';
     }
 
     return SevenDayMealPlan(
@@ -478,11 +617,15 @@ class MealPlanningEngine {
       days: days,
       isConfirmed: false,
       createdAt: (now ?? DateTime.now()).toUtc(),
+      version: 1,
+      isLimitedByConstraints: limited,
+      constraintNotice: notice,
     );
   }
 
-  /// Replaces or regenerates ONE specific meal slot on [dayNumber] without
-  /// modifying the other 6 days or other slots.
+  /// Replaces or regenerates ONE specific meal slot on [dayNumber] cleanly,
+  /// leaving confirmed/unrelated meals on all other slots & days unchanged
+  /// and incrementing [version].
   static SevenDayMealPlan replaceSingleMeal({
     required SevenDayMealPlan plan,
     required int dayNumber,
@@ -513,45 +656,162 @@ class MealPlanningEngine {
       return PlannedDay(dayNumber: day.dayNumber, meals: updatedMeals);
     }).toList();
 
-    return plan.copyWith(days: nextDays, isConfirmed: false);
+    return plan.copyWith(
+      days: nextDays,
+      isConfirmed: false,
+      version: plan.version + 1,
+    );
   }
 
-  /// Persists the meal plan strictly in its dedicated plan storage (never diary!).
+  /// Persists [plan] strictly bound to [plan.accountId], [plan.planId], and
+  /// expected [version]. Throws on persistence failure, guest accounts, or
+  /// account/version mismatch so UI never displays false confirmation.
   static Future<SevenDayMealPlan> confirmAndSavePlan(
-    SevenDayMealPlan plan,
-  ) async {
-    final confirmed = plan.copyWith(isConfirmed: true);
+    SevenDayMealPlan plan, {
+    String? expectedAccountId,
+    int? expectedVersion,
+  }) async {
+    final cleanAccount = plan.accountId.trim();
+    if (cleanAccount.isEmpty || cleanAccount == 'local_guest') {
+      throw StateError('Authenticated account required to persist meal plan.');
+    }
+    if (expectedAccountId != null && expectedAccountId.trim() != cleanAccount) {
+      throw StateError('Account mismatch confirming meal plan.');
+    }
+    if (plan.isCancelled) {
+      throw StateError('Cannot confirm a cancelled meal plan.');
+    }
+    final snapshot = KlikSessionGuard.capture();
+    if (snapshot.accountId != null &&
+        snapshot.accountId!.trim().isNotEmpty &&
+        snapshot.accountId!.trim() != cleanAccount) {
+      throw StateError('Session changed before meal plan persistence.');
+    }
+
+    if (expectedVersion != null && expectedVersion != plan.version) {
+      throw StateError('Stale meal plan version ($expectedVersion vs ${plan.version}).');
+    }
+
+    final existing = await loadPlanById(accountId: cleanAccount, planId: plan.planId);
+    if (existing != null && existing.version > plan.version) {
+      throw StateError('A newer version of plan ${plan.planId} already exists.');
+    }
+
+    final confirmed = plan.copyWith(
+      isConfirmed: true,
+      version: plan.version + 1,
+    );
+
+    if (testPlanSaver != null) {
+      final ok = await testPlanSaver!(confirmed);
+      if (!ok) {
+        throw StateError('Meal plan persistence failed.');
+      }
+      if (!KlikSessionGuard.isStillValid(snapshot)) {
+        throw StateError('Session invalidated during meal plan confirmation.');
+      }
+      return confirmed;
+    }
+
     await LocalCacheStore.writeMap(
-      '$_planPrefix:${plan.accountId}',
+      '$_planPrefix:$cleanAccount',
       confirmed.toJson(),
     );
-    return confirmed;
+    await LocalCacheStore.writeMap(
+      '$_planPrefix:$cleanAccount:${confirmed.planId}',
+      confirmed.toJson(),
+    );
+    final verify = await loadPlanById(
+      accountId: cleanAccount,
+      planId: confirmed.planId,
+    );
+    if (verify == null || !verify.isConfirmed || verify.version != confirmed.version) {
+      throw StateError('Meal plan persistence verification failed.');
+    }
+    if (!KlikSessionGuard.isStillValid(snapshot)) {
+      throw StateError('Session invalidated after meal plan confirmation.');
+    }
+    return verify;
   }
 
-  static Future<SevenDayMealPlan?> loadActivePlan(String accountId) async {
+  /// Persists edits to a plan without marking it confirmed or altering diary.
+  static Future<SevenDayMealPlan> saveDraftEdits(SevenDayMealPlan plan) async {
+    final cleanAccount = plan.accountId.trim();
+    if (cleanAccount.isEmpty || cleanAccount == 'local_guest') {
+      throw StateError('Authenticated account required to save plan edits.');
+    }
+    await LocalCacheStore.writeMap('$_planPrefix:$cleanAccount', plan.toJson());
+    await LocalCacheStore.writeMap(
+      '$_planPrefix:$cleanAccount:${plan.planId}',
+      plan.toJson(),
+    );
+    return plan;
+  }
+
+  /// Cancels ONLY the specific [planId] owned by [accountId].
+  static Future<bool> cancelPlan({
+    required String accountId,
+    required String planId,
+  }) async {
+    final cleanAccount = accountId.trim();
+    if (cleanAccount.isEmpty || cleanAccount == 'local_guest') return false;
+    final active = await loadActivePlan(cleanAccount);
+    if (active != null && active.planId == planId) {
+      final cancelled = active.copyWith(
+        isConfirmed: false,
+        isCancelled: true,
+        version: active.version + 1,
+      );
+      await LocalCacheStore.writeMap(
+        '$_planPrefix:$cleanAccount:$planId',
+        cancelled.toJson(),
+      );
+      await LocalCacheStore.deleteByPrefix('$_planPrefix:$cleanAccount');
+      return true;
+    }
+    return false;
+  }
+
+  static Future<SevenDayMealPlan?> loadPlanById({
+    required String accountId,
+    required String planId,
+  }) async {
     final clean = accountId.trim();
-    if (clean.isEmpty) return null;
-    final raw = await LocalCacheStore.readMap('$_planPrefix:$clean');
+    if (clean.isEmpty || clean == 'local_guest') return null;
+    final raw = await LocalCacheStore.readMap('$_planPrefix:$clean:$planId');
     if (raw == null || raw['account_id']?.toString() != clean) return null;
     return SevenDayMealPlan.fromJson(raw);
   }
 
+  static Future<SevenDayMealPlan?> loadActivePlan(String accountId) async {
+    final clean = accountId.trim();
+    if (clean.isEmpty || clean == 'local_guest') return null;
+    final raw = await LocalCacheStore.readMap('$_planPrefix:$clean');
+    if (raw == null || raw['account_id']?.toString() != clean) return null;
+    final plan = SevenDayMealPlan.fromJson(raw);
+    if (plan.isCancelled) return null;
+    return plan;
+  }
+
   /// Deterministically builds and consolidates a categorized grocery list from
-  /// [plan], filtering out any [preferences.allExclusions] and avoiding
-  /// fabricated household quantities.
+  /// [plan], filtering out any [preferences] exclusions/allergens cleanly.
   static Map<GroceryCategory, List<ConsolidatedGroceryItem>> buildGroceryList(
     SevenDayMealPlan plan, {
     UserDietaryPreferences preferences = const UserDietaryPreferences(),
   }) {
     final exclusions = preferences.allExclusions;
+    final activeGroups = preferences.effectiveAllergenGroups;
     final aggregated = <String, _GroceryAcc>{};
 
     for (final day in plan.days) {
       for (final slot in day.meals.values) {
         for (final ing in slot.ingredients) {
+          if (ing.allergenTags.any(activeGroups.contains)) continue;
           final norm = ing.name.trim().toLowerCase();
           if (norm.isEmpty) continue;
-          if (exclusions.any((ex) => norm.contains(ex))) continue;
+          if (exclusions.any((ex) => UserDietaryPreferences.textMatchesExclusion(norm, ex))) {
+            continue;
+          }
 
           final acc = aggregated.putIfAbsent(
             norm,
@@ -565,6 +825,21 @@ class MealPlanningEngine {
               ing.approximateQuantity!.trim().isNotEmpty) {
             acc.notes.add(ing.approximateQuantity!.trim());
           }
+          if (ing.reliableUnitAmount != null &&
+              ing.reliableUnitLabel != null &&
+              ing.reliableUnitLabel!.isNotEmpty) {
+            if (acc.reliableUnit == null) {
+              acc.reliableUnit = ing.reliableUnitLabel;
+              acc.reliableTotal = ing.reliableUnitAmount!;
+            } else if (acc.reliableUnit == ing.reliableUnitLabel &&
+                acc.reliableTotal != null) {
+              acc.reliableTotal = acc.reliableTotal! + ing.reliableUnitAmount!;
+            } else {
+              acc.reliableTotal = null;
+            }
+          } else {
+            acc.hasMixedUnknownAmounts = true;
+          }
         }
       }
     }
@@ -573,12 +848,17 @@ class MealPlanningEngine {
       for (final c in GroceryCategory.values) c: [],
     };
     for (final acc in aggregated.values) {
+      final reliable = (!acc.hasMixedUnknownAmounts && acc.reliableTotal != null)
+          ? acc.reliableTotal
+          : null;
       grouped[acc.category]!.add(
         ConsolidatedGroceryItem(
           ingredientName: acc.displayName,
           category: acc.category,
           mealOccurrences: acc.count,
           approximateNotes: acc.notes.toList(),
+          totalReliableAmount: reliable,
+          reliableUnitLabel: reliable != null ? acc.reliableUnit : null,
         ),
       );
     }
@@ -593,15 +873,17 @@ class MealPlanningEngine {
     return PlannedMealSlot(
       mealType: saved.defaultMealType,
       title: saved.name,
-      ingredients: saved.items
-          .map(
-            (i) => PlannedIngredient(
-              name: i.name,
-              category: _guessCategory(i.name),
-              approximateQuantity: i.servingDescription,
-            ),
-          )
-          .toList(),
+      ingredients: saved.items.map((i) {
+        final inferred = AllergenGroup.fromToken(i.name);
+        return PlannedIngredient(
+          name: i.name,
+          category: _guessCategory(i.name),
+          approximateQuantity: i.servingDescription,
+          allergenTags: {if (inferred != null) inferred},
+          reliableUnitAmount: i.quantity,
+          reliableUnitLabel: i.unit,
+        );
+      }).toList(),
       estimatedCalories: totals.calories.round(),
       estimatedProtein: totals.protein.round(),
       estimatedFiber: totals.fiber.round(),
@@ -652,4 +934,7 @@ class _GroceryAcc {
   final GroceryCategory category;
   int count = 0;
   final Set<String> notes = {};
+  double? reliableTotal;
+  String? reliableUnit;
+  bool hasMixedUnknownAmounts = false;
 }

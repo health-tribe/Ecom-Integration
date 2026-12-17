@@ -18,7 +18,13 @@ class SavedMealsService {
   const SavedMealsService._();
 
   static const String _storagePrefix = 'saved_meals';
+  static const String _submissionPrefix = 'saved_meal_submissions';
   static const Uuid _uuid = Uuid();
+  static final Set<String> _inFlightSubmissionIds = <String>{};
+
+  /// Generates one stable client submission ID per tracking confirmation
+  /// session so double-taps or network retries reuse the same idempotency key.
+  static String newSubmissionId(String mealId) => 'sub_${mealId}_${_uuid.v4()}';
 
   /// Broadcasts changes to saved meals so SearchMealsPage / KliK sheets refresh.
   static final ValueNotifier<int> revision = ValueNotifier<int>(0);
@@ -39,7 +45,9 @@ class SavedMealsService {
   static String? _resolveAccountId(String? accountId) {
     final candidate =
         accountId?.trim() ?? KlikSessionGuard.capture().accountId?.trim();
-    if (candidate == null || candidate.isEmpty) return null;
+    if (candidate == null || candidate.isEmpty || candidate == 'local_guest') {
+      return null;
+    }
     return candidate;
   }
 
@@ -226,51 +234,91 @@ class SavedMealsService {
     final effectiveDate = targetDate ?? DateTime.now();
     final effectiveMealType = mealTypeOverride ?? meal.defaultMealType;
     final scaledItems = meal.scaledItems(portionMultiplier);
-    final groupKey =
-        clientSubmissionId ??
-        'saved_${meal.id}_${effectiveDate.toIso8601String().substring(0, 10)}_${_uuid.v4()}';
-    final entryIds = List<String>.generate(
-      scaledItems.length,
-      (i) => '${groupKey}_item_$i',
-    );
+    final stableKey = clientSubmissionId?.trim().isNotEmpty == true
+        ? clientSubmissionId!.trim()
+        : newSubmissionId(meal.id);
 
-    final saver = testDiaryBatchSaver ?? NutritionService.saveMealBatch;
-    final savedEntryIds = await saver(
-      date: effectiveDate,
-      mealType: effectiveMealType,
-      foodItems: scaledItems,
-      source: 'saved_meal',
-      saveGroupId: groupKey,
-      preGeneratedEntryIds: entryIds,
-      imageUrl: meal.imageRef,
-      accountId: resolved,
-    );
-
-    if (!KlikSessionGuard.isStillValid(snapshot)) {
-      throw StateError('Session changed while tracking saved meal.');
+    // 1. Persisted idempotency check: if this submissionKey already completed
+    //    (e.g. caller retried after uncertain network response), return existing
+    //    entry IDs without creating duplicate diary rows or bumping usageCount.
+    final ledgerKey = '$_submissionPrefix:$resolved';
+    final ledger = await LocalCacheStore.readMap(ledgerKey) ?? <String, dynamic>{};
+    final prior = ledger[stableKey];
+    if (prior is Map && prior['entry_ids'] is List) {
+      final priorIds = (prior['entry_ids'] as List)
+          .map((e) => e.toString())
+          .toList();
+      return (entryIds: priorIds, updatedMeal: meal);
     }
 
-    final now = DateTime.now().toUtc();
-    final existing = await listSavedMeals(accountId: resolved);
-    final idx = existing.indexWhere((m) => m.id == meal.id);
-    SavedMeal updatedMeal = meal.copyWith(
-      lastUsedAt: now,
-      updatedAt: now,
-      usageCount: meal.usageCount + 1,
-    );
-    if (idx >= 0) {
-      final list = List<SavedMeal>.from(existing)..[idx] = updatedMeal;
-      await _writeAll(resolved, list);
+    // 2. Concurrent double-tap guard
+    final lockKey = '$resolved:$stableKey';
+    if (_inFlightSubmissionIds.contains(lockKey)) {
+      throw StateError('Duplicate submission already in progress.');
     }
+    _inFlightSubmissionIds.add(lockKey);
 
-    return (entryIds: savedEntryIds, updatedMeal: updatedMeal);
+    try {
+      final entryIds = List<String>.generate(
+        scaledItems.length,
+        (i) => '${stableKey}_item_$i',
+      );
+
+      final saver = testDiaryBatchSaver ?? NutritionService.saveMealBatch;
+      final savedEntryIds = await saver(
+        date: effectiveDate,
+        mealType: effectiveMealType,
+        foodItems: scaledItems,
+        source: 'saved_meal',
+        saveGroupId: stableKey,
+        preGeneratedEntryIds: entryIds,
+        imageUrl: meal.imageRef,
+        accountId: resolved,
+      );
+
+      if (!KlikSessionGuard.isStillValid(snapshot)) {
+        throw StateError('Session changed while tracking saved meal.');
+      }
+
+      // Record completed submission ID so subsequent retries are strictly no-op
+      final updatedLedger = Map<String, dynamic>.from(ledger);
+      updatedLedger[stableKey] = <String, dynamic>{
+        'entry_ids': savedEntryIds,
+        'completed_at': DateTime.now().toUtc().toIso8601String(),
+      };
+      if (updatedLedger.length > 50) {
+        final keysToRemove = updatedLedger.keys.take(updatedLedger.length - 50).toList();
+        for (final k in keysToRemove) {
+          updatedLedger.remove(k);
+        }
+      }
+      await LocalCacheStore.writeMap(ledgerKey, updatedLedger);
+
+      final now = DateTime.now().toUtc();
+      final existing = await listSavedMeals(accountId: resolved);
+      final idx = existing.indexWhere((m) => m.id == meal.id);
+      SavedMeal updatedMeal = meal.copyWith(
+        lastUsedAt: now,
+        updatedAt: now,
+        usageCount: meal.usageCount + 1,
+      );
+      if (idx >= 0) {
+        final list = List<SavedMeal>.from(existing)..[idx] = updatedMeal;
+        await _writeAll(resolved, list);
+      }
+
+      return (entryIds: savedEntryIds, updatedMeal: updatedMeal);
+    } finally {
+      _inFlightSubmissionIds.remove(lockKey);
+    }
   }
 
-  /// Clears saved meals ONLY for [accountId].
+  /// Clears saved meals & idempotency submissions ONLY for [accountId].
   static Future<void> clearAccountSavedMeals(String accountId) async {
     final clean = accountId.trim();
     if (clean.isEmpty) return;
     await LocalCacheStore.deleteByPrefix(_keyFor(clean));
+    await LocalCacheStore.deleteByPrefix('$_submissionPrefix:$clean');
     revision.value++;
   }
 

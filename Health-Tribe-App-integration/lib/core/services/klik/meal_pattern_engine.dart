@@ -142,7 +142,9 @@ class MealPatternEngine {
     String accountId,
   ) async {
     final clean = accountId.trim();
-    if (clean.isEmpty) return const PersonalizationPreferences(enabled: false);
+    if (clean.isEmpty || clean == 'local_guest') {
+      return const PersonalizationPreferences(enabled: false);
+    }
     final raw = await LocalCacheStore.readMap('$_prefsPrefix:$clean');
     if (raw == null || raw['account_id']?.toString() != clean) {
       return const PersonalizationPreferences();
@@ -155,7 +157,7 @@ class MealPatternEngine {
     required bool enabled,
   }) async {
     final clean = accountId.trim();
-    if (clean.isEmpty) return;
+    if (clean.isEmpty || clean == 'local_guest') return;
     final current = await getPreferences(clean);
     final updated = PersonalizationPreferences(
       enabled: enabled,
@@ -230,7 +232,7 @@ class MealPatternEngine {
     PersonalizationPreferences? prefsOverride,
   }) async {
     final cleanAccount = accountId.trim();
-    if (cleanAccount.isEmpty) return const [];
+    if (cleanAccount.isEmpty || cleanAccount == 'local_guest') return const [];
 
     final prefs = prefsOverride ?? await getPreferences(cleanAccount);
     if (!prefs.enabled) return const [];

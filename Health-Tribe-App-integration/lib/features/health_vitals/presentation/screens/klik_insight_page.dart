@@ -10,6 +10,7 @@ import 'package:health_tribe_app/core/providers/app_providers.dart';
 import 'package:health_tribe_app/core/services/health_provider.dart';
 import 'package:health_tribe_app/core/services/klik/klik_ai_contracts.dart';
 import 'package:health_tribe_app/core/services/klik/klik_session_guard.dart';
+import 'package:health_tribe_app/core/services/klik/klik_user_preferences_service.dart';
 import 'package:health_tribe_app/core/services/klik/meal_pattern_engine.dart';
 import 'package:health_tribe_app/core/services/klik/nutrition_trend_engine.dart';
 import 'package:health_tribe_app/core/services/nutrition_service.dart';
@@ -50,6 +51,7 @@ class _KlikInsightPageState extends ConsumerState<KlikInsightPage>
   _CalorieMeterData? _weeklyCaloriesData;
   NutritionTrendReport? _trendReport;
   MealPatternSuggestion? _patternSuggestion;
+  int _selectedTrendWindowDays = 14;
   int _lastObservedGoalsRevision = NutritionService.goalsRevision.value;
 
   @override
@@ -126,10 +128,13 @@ class _KlikInsightPageState extends ConsumerState<KlikInsightPage>
   }
 
   Future<void> _refreshNutritionData() async {
+    final session = KlikSessionGuard.capture();
     try {
       NutritionGoals goals = await NutritionService.getGoals();
+      if (!mounted || !KlikSessionGuard.isStillValid(session)) return;
       if (!goals.hasAnyTarget) {
         final seeded = await NutritionService.ensureGoalsSeededFromProfile();
+        if (!mounted || !KlikSessionGuard.isStillValid(session)) return;
         if (seeded != null && seeded.hasAnyTarget) {
           goals = seeded;
         }
@@ -149,9 +154,11 @@ class _KlikInsightPageState extends ConsumerState<KlikInsightPage>
           } catch (_) {}
         }),
       );
+      if (!mounted || !KlikSessionGuard.isStillValid(session)) return;
 
       // Now query ALL cached daily calories from SQLite
       final cachedCalories = await NutritionService.getAllCachedDailyCalories();
+      if (!mounted || !KlikSessionGuard.isStillValid(session)) return;
 
       // We also verify if there is any nutrition data at all to decide whether to show the chart
       var hasAnyWeeklyNutritionData = false;
@@ -171,19 +178,31 @@ class _KlikInsightPageState extends ConsumerState<KlikInsightPage>
         hasAnyWeeklyNutritionData = cachedCalories.values.any((c) => c > 0);
       }
 
-      if (!mounted) return;
-      final session = KlikSessionGuard.capture();
-      final trendReport = await NutritionTrendEngine.analyzeWindow(
-        windowDays: 14,
-        goals: goals,
+      final health = ref.read(healthProvider);
+      final dietaryPrefs = await KlikUserPreferencesService.loadForAccount(
+        accountId: session.accountId,
+        diseaseProfile: health.diseaseProfile,
+        goalsOverride: goals,
       );
-      final suggestions = (session.accountId != null && session.accountId!.isNotEmpty)
+      if (!mounted || !KlikSessionGuard.isStillValid(session)) return;
+
+      final trendReport = await NutritionTrendEngine.analyzeWindow(
+        windowDays: _selectedTrendWindowDays,
+        goals: goals,
+        dietaryPreferences: dietaryPrefs,
+        healthSummary: health.latestSummary,
+      );
+      if (!mounted || !KlikSessionGuard.isStillValid(session)) return;
+
+      final suggestions = (session.accountId != null &&
+              session.accountId!.isNotEmpty &&
+              session.accountId != 'local_guest')
           ? await MealPatternEngine.detectSuggestions(
               accountId: session.accountId!,
             )
           : const <MealPatternSuggestion>[];
 
-      if (!mounted) return;
+      if (!mounted || !KlikSessionGuard.isStillValid(session)) return;
       setState(() {
         _nutritionKcalValue = NumberFormat.decimalPattern().format(
           weeklyTotal.round(),
@@ -202,7 +221,7 @@ class _KlikInsightPageState extends ConsumerState<KlikInsightPage>
             : null;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || !KlikSessionGuard.isStillValid(session)) return;
       setState(() {
         _hasNutritionKcalData = false;
         _weeklyCaloriesData = null;
@@ -484,6 +503,11 @@ class _KlikInsightPageState extends ConsumerState<KlikInsightPage>
                             KlikNutritionInsightsCard(
                               report: _trendReport,
                               patternSuggestion: _patternSuggestion,
+                              selectedWindowDays: _selectedTrendWindowDays,
+                              onWindowDaysChanged: (days) {
+                                setState(() => _selectedTrendWindowDays = days);
+                                unawaited(_refreshNutritionData());
+                              },
                               onOpenChatPrompt: (prompt) {
                                 showModalBottomSheet<void>(
                                   context: context,
@@ -496,6 +520,7 @@ class _KlikInsightPageState extends ConsumerState<KlikInsightPage>
                                 );
                               },
                               onTrackPattern: (suggestion) async {
+                                final actionSession = KlikSessionGuard.capture();
                                 final savedMeal = SavedMeal(
                                   id: suggestion.savedMealId ??
                                       suggestion.suggestionId,
@@ -513,26 +538,32 @@ class _KlikInsightPageState extends ConsumerState<KlikInsightPage>
                                       context,
                                       meal: savedMeal,
                                     );
-                                if (tracked && mounted) {
+                                if (tracked &&
+                                    mounted &&
+                                    KlikSessionGuard.isStillValid(actionSession)) {
                                   setState(() => _patternSuggestion = null);
                                   unawaited(_refreshNutritionData());
                                 }
                               },
                               onDismissPatternToday: (suggestion) async {
+                                final actionSession = KlikSessionGuard.capture();
                                 await MealPatternEngine.dismissForToday(
                                   accountId: suggestion.accountId,
                                   deduplicationKey: suggestion.deduplicationKey,
                                 );
-                                if (mounted) {
+                                if (mounted &&
+                                    KlikSessionGuard.isStillValid(actionSession)) {
                                   setState(() => _patternSuggestion = null);
                                 }
                               },
                               onSuppressPatternForever: (suggestion) async {
+                                final actionSession = KlikSessionGuard.capture();
                                 await MealPatternEngine.suppressForever(
                                   accountId: suggestion.accountId,
                                   deduplicationKey: suggestion.deduplicationKey,
                                 );
-                                if (mounted) {
+                                if (mounted &&
+                                    KlikSessionGuard.isStillValid(actionSession)) {
                                   setState(() => _patternSuggestion = null);
                                 }
                               },
@@ -1816,6 +1847,8 @@ class KlikNutritionInsightsCard extends StatelessWidget {
     required this.onTrackPattern,
     required this.onDismissPatternToday,
     required this.onSuppressPatternForever,
+    this.selectedWindowDays = 14,
+    this.onWindowDaysChanged,
   });
 
   final NutritionTrendReport? report;
@@ -1824,6 +1857,8 @@ class KlikNutritionInsightsCard extends StatelessWidget {
   final ValueChanged<MealPatternSuggestion> onTrackPattern;
   final ValueChanged<MealPatternSuggestion> onDismissPatternToday;
   final ValueChanged<MealPatternSuggestion> onSuppressPatternForever;
+  final int selectedWindowDays;
+  final ValueChanged<int>? onWindowDaysChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -1862,6 +1897,22 @@ class KlikNutritionInsightsCard extends StatelessWidget {
                   ),
                 ),
               ),
+              if (onWindowDaysChanged != null)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [7, 14, 30].map((d) {
+                    final active = selectedWindowDays == d;
+                    return Padding(
+                      padding: const EdgeInsets.only(left: 4),
+                      child: ChoiceChip(
+                        label: Text('${d}d', style: const TextStyle(fontSize: 10)),
+                        selected: active,
+                        visualDensity: VisualDensity.compact,
+                        onSelected: (_) => onWindowDaysChanged!(d),
+                      ),
+                    );
+                  }).toList(),
+                ),
             ],
           ),
           if (patternSuggestion != null) ...[

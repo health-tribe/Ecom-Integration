@@ -15,4 +15,5 @@
 - **Honest Verification Boundaries:**
   - Pure-Dart intelligence logic, deterministic adapters, security isolation, synthetic multilingual dataset evaluation, and widget tests run via `flutter test`.
   - Android SDK is not installed on this workstation; Android APK/Gradle build and physical Android/iOS live ML Kit OCR/Barcode runtime benchmarks remain pending device/CI runner execution.
-  - `healthtribe_care_intelligence` package tests remain 62/62 passing without modification to Customer Care contracts.
+  - `healthtribe_care_intelligence` package inside this Stage 1B worktree (`0b824e1` baseline) stays untouched and passes **61/61** tests. Sibling workspace `~/health-tribe-integrations` (Agent 1) added test #13 (`PRODUCT_DISCOVERY EN/HI/Hinglish, non-complaint CTA params, medical & P0 exclusions` in `customer_workflows_regression_test.dart`) after branch split, bringing Agent 1's copy to **62/62**.
+  - Stage 1B Final Closure reconciled `SharedMlHub.kFoodLabelConfidenceThreshold = 0.40` (with fail-open dishware/empty labels), added `KlikUserPreferencesService` (ephemeral guest prefs, no omnivore default), structured `AllergenGroup` + boundary checks, full 7-day plan edits & grocery recalculation, saved-meal retry idempotency, and `KlikInsightPage` `KlikSessionGuard` verification (`239/239` tests green across Stage 1B + baseline + Care + Engagement).

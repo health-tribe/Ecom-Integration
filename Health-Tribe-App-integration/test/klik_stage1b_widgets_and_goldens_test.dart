@@ -13,10 +13,12 @@ import 'package:health_tribe_app/core/models/nutrition_model.dart';
 import 'package:health_tribe_app/core/models/saved_meal_model.dart';
 import 'package:health_tribe_app/core/services/api_service.dart';
 import 'package:health_tribe_app/core/services/klik/klik_session_guard.dart';
+import 'package:health_tribe_app/core/services/klik/klik_user_preferences_service.dart';
 import 'package:health_tribe_app/core/services/klik/meal_pattern_engine.dart';
 import 'package:health_tribe_app/core/services/klik/nutrition_trend_engine.dart';
 import 'package:health_tribe_app/core/services/klik/saved_meals_service.dart';
 import 'package:health_tribe_app/core/services/nutrition_service.dart';
+import 'package:health_tribe_app/core/services/onboarding_service.dart';
 import 'package:health_tribe_app/features/health_vitals/presentation/screens/klik_insight_page.dart';
 import 'package:health_tribe_app/features/nutrition/presentation/screens/nutrition_capture_result_screen.dart';
 import 'package:health_tribe_app/features/nutrition/presentation/screens/search_meals_page.dart';
@@ -151,9 +153,17 @@ void main() {
     NutritionService.testAuthDelete = null;
     NutritionService.testUserId = () async => activeAccount;
     SavedMealsService.testDiaryBatchSaver = null;
+    KlikUserPreferencesService.testOnboardingLoader = () async =>
+        const OnboardingResult(success: false);
+    KlikUserPreferencesService.testProfileLoader = () async => null;
+    KlikUserPreferencesService.testGoalsLoader = () async =>
+        const NutritionGoals.empty();
   });
 
   tearDownAll(() async {
+    KlikUserPreferencesService.testOnboardingLoader = null;
+    KlikUserPreferencesService.testProfileLoader = null;
+    KlikUserPreferencesService.testGoalsLoader = null;
     KlikSessionGuard.testSnapshotProvider = null;
     NutritionService.skipLocalDbInTests = false;
     NutritionService.testUserId = null;
@@ -576,8 +586,15 @@ void main() {
         return ApiResponse(success: true, statusCode: 200, data: {});
       };
 
-      await tester.runAsync(
-        () => SavedMealsService.saveMeal(
+      await tester.runAsync(() async {
+        await KlikUserPreferencesService.saveForAccount(
+          accountId: activeAccount,
+          preferences: const UserDietaryPreferences(
+            dietType: 'eggetarian',
+            mealsPerDayPreference: 3,
+          ),
+        );
+        await SavedMealsService.saveMeal(
           accountId: activeAccount,
           name: 'Poha + Boiled Eggs',
           defaultMealType: NutritionMealType.breakfast,
@@ -599,8 +616,8 @@ void main() {
               fiber: 0,
             ),
           ],
-        ),
-      );
+        );
+      });
 
       final boundaryKey = GlobalKey();
       await tester.pumpWidget(
@@ -645,10 +662,13 @@ void main() {
       expect(find.text('Confirm meal plan'), findsOneWidget);
 
       // 2. Scroll chat message list above pinned input bar and tap Build grocery list CTA
-      final listFinder = find.byType(ListView).first;
-      await tester.drag(listFinder, const Offset(0, -200));
+      await tester.runAsync(
+        () => Scrollable.ensureVisible(
+          tester.element(find.text('Build grocery list')),
+          alignment: 0.3,
+        ),
+      );
       await _pumpFrames(tester, count: 4);
-      await tester.ensureVisible(find.text('Build grocery list'));
       await tester.tap(find.text('Build grocery list'));
       for (var i = 0; i < 15; i++) {
         await tester.runAsync(

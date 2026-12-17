@@ -12,11 +12,11 @@ import 'package:file_picker/file_picker.dart';
 import 'package:health_tribe_app/core/models/nutrition_model.dart';
 import 'package:health_tribe_app/core/models/saved_meal_model.dart';
 import 'package:health_tribe_app/core/services/app_permission_service.dart';
-import 'package:health_tribe_app/core/services/image_compression_service.dart';
 import 'package:health_tribe_app/core/services/klik/klik_ai_contracts.dart';
 import 'package:health_tribe_app/core/services/klik/klik_chat_router.dart';
 import 'package:health_tribe_app/core/services/klik/klik_prompt_optimizer.dart';
 import 'package:health_tribe_app/core/services/klik/klik_session_guard.dart';
+import 'package:health_tribe_app/core/services/klik/klik_user_preferences_service.dart';
 import 'package:health_tribe_app/core/services/klik/meal_pattern_engine.dart';
 import 'package:health_tribe_app/core/services/klik/meal_planning_engine.dart';
 import 'package:health_tribe_app/core/services/klik/saved_meals_service.dart';
@@ -148,12 +148,26 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
         acc.isEmpty) {
       return;
     }
+    if (acc != null && acc.isNotEmpty) {
+      unawaited(_restoreActivePlan(acc));
+    }
     try {
       final list = await MealPatternEngine.detectSuggestions(accountId: acc);
       if (mounted &&
           KlikSessionGuard.isStillValid(_sessionSnapshot) &&
           list.isNotEmpty) {
         setState(() => _activePatternSuggestion = list.first);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _restoreActivePlan(String acc) async {
+    try {
+      final restored = await MealPlanningEngine.loadActivePlan(acc);
+      if (restored != null &&
+          mounted &&
+          KlikSessionGuard.isStillValid(_sessionSnapshot)) {
+        setState(() => _activeMealPlan = restored);
       }
     } catch (_) {}
   }
@@ -854,11 +868,10 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
     _scrollToBottom();
 
     try {
-      // Single-pass bounded compression matching scanFood limits (avoids double-compressing)
-      final imageFile = await ImageCompressionService.compressAndResize(
-        file: file,
-        maxDimension: 800,
-        quality: 70,
+      // Single-pass bounded preprocessing via SharedMlHub (24MP header guard + 800px q70)
+      final imageFile = await SharedMlHub.prepareFoodImageForInference(
+        file,
+        cropFoodRegion: false,
       );
       if (!_isSessionAndRequestActive(requestEpoch)) return;
       final scanResult = await NutritionService.scanFood(imageFile);
@@ -895,7 +908,7 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
         reply = buffer.toString();
       }
 
-      if (!mounted) return;
+      if (!_isSessionAndRequestActive(requestEpoch)) return;
       setState(() {
         final index = _messages.lastIndexWhere(
           (m) => m['sender'] == 'ai' && m['isLoading'] == true,
@@ -913,7 +926,7 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
       });
       _scrollToBottom();
     } catch (error) {
-      if (!mounted) return;
+      if (!_isSessionAndRequestActive(requestEpoch)) return;
       setState(() {
         final index = _messages.lastIndexWhere(
           (m) => m['sender'] == 'ai' && m['isLoading'] == true,
@@ -1407,7 +1420,7 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
         } else if (widget.captureMode == CaptureMode.nutrition) {
           final localContextual = await KlikChatRouter.tryHandleLocalIntent(
             message: trimmed,
-            accountId: _sessionSnapshot.accountId ?? 'local_guest',
+            accountId: _sessionSnapshot.accountId,
             activePlan: _activeMealPlan,
           );
           if (!_isSessionAndRequestActive(requestEpoch)) return;
@@ -1416,6 +1429,9 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
               _activeMealPlan = localContextual.generatedPlan;
             }
             aiMessageUpdate['text'] = localContextual.replyText;
+            if (localContextual.intent == KlikChatIntent.groceryList) {
+              aiMessageUpdate['type'] = 'groceryList';
+            }
             if (localContextual.ctas.isNotEmpty) {
               aiMessageUpdate['ctas'] = localContextual.ctas;
             }
@@ -2269,6 +2285,17 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
                                 msg['text'] ?? '',
                                 isError: isError,
                               ),
+                              if (msg['mealPlan'] is Map &&
+                                  msg['type'] != 'groceryList') ...[
+                                const SizedBox(height: 12),
+                                _buildInteractiveMealPlanCard(
+                                  SevenDayMealPlan.fromJson(
+                                    Map<String, dynamic>.from(
+                                      msg['mealPlan'] as Map,
+                                    ),
+                                  ),
+                                ),
+                              ],
                               if (ctas.isNotEmpty) ...[
                                 const SizedBox(height: 10),
                                 Wrap(
@@ -2292,17 +2319,8 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
                                         if (cta == 'Confirm meal plan' &&
                                             _activeMealPlan != null) {
                                           unawaited(
-                                            MealPlanningEngine.confirmAndSavePlan(
+                                            _confirmActiveMealPlan(
                                               _activeMealPlan!,
-                                            ),
-                                          );
-                                          ScaffoldMessenger.of(
-                                            context,
-                                          ).showSnackBar(
-                                            const SnackBar(
-                                              content: Text(
-                                                '7-day meal plan confirmed.',
-                                              ),
                                             ),
                                           );
                                         } else {
@@ -2610,6 +2628,284 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Future<void> _confirmActiveMealPlan(SevenDayMealPlan plan) async {
+    final requestEpoch = _requestEpoch;
+    try {
+      final saved = await MealPlanningEngine.confirmAndSavePlan(
+        plan,
+        expectedAccountId: _sessionSnapshot.accountId,
+        expectedVersion: plan.version,
+      );
+      if (!_isSessionAndRequestActive(requestEpoch)) return;
+      setState(() {
+        _activeMealPlan = saved;
+        for (final m in _messages) {
+          if (m['mealPlan'] is Map &&
+              (m['mealPlan'] as Map)['plan_id'] == saved.planId) {
+            m['mealPlan'] = saved.toJson();
+          }
+        }
+      });
+      _persistChat();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '7-day meal plan confirmed (v${saved.version}; diary untouched).',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: const Color(0xFFB91C1C),
+          content: Text('Could not confirm plan: ${_cleanError(e)}'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _replacePlanSlot(
+    SevenDayMealPlan plan,
+    int dayNumber,
+    NutritionMealType mealType,
+  ) async {
+    final requestEpoch = _requestEpoch;
+    final prefs = await KlikUserPreferencesService.loadForAccount(
+      accountId: _sessionSnapshot.accountId,
+    );
+    if (!_isSessionAndRequestActive(requestEpoch)) return;
+
+    final updated = MealPlanningEngine.replaceSingleMeal(
+      plan: plan,
+      dayNumber: dayNumber,
+      mealType: mealType,
+      preferences: prefs,
+    );
+    final updatedGrocery = MealPlanningEngine.buildGroceryList(
+      updated,
+      preferences: prefs,
+    );
+    final groceryReply = KlikChatRouter.formatGroceryReply(updatedGrocery);
+
+    if ((_sessionSnapshot.accountId ?? '').isNotEmpty) {
+      try {
+        await MealPlanningEngine.saveDraftEdits(updated);
+      } catch (_) {}
+    }
+    if (!_isSessionAndRequestActive(requestEpoch)) return;
+
+    setState(() {
+      _activeMealPlan = updated;
+      for (final m in _messages) {
+        if (m['mealPlan'] is Map &&
+            (m['mealPlan'] as Map)['plan_id'] == updated.planId) {
+          m['mealPlan'] = updated.toJson();
+          if (m['type'] == 'groceryList') {
+            m['text'] = groceryReply;
+          }
+        }
+      }
+    });
+    _persistChat();
+  }
+
+  Future<void> _cancelActiveMealPlan(SevenDayMealPlan plan) async {
+    final account = _sessionSnapshot.accountId;
+    if (account != null && account.isNotEmpty) {
+      await MealPlanningEngine.cancelPlan(
+        accountId: account,
+        planId: plan.planId,
+      );
+    }
+    if (!mounted) return;
+    setState(() {
+      if (_activeMealPlan?.planId == plan.planId) {
+        _activeMealPlan = null;
+      }
+      for (final m in _messages) {
+        if (m['mealPlan'] is Map &&
+            (m['mealPlan'] as Map)['plan_id'] == plan.planId) {
+          m['mealPlan'] = plan
+              .copyWith(isCancelled: true, isConfirmed: false)
+              .toJson();
+        }
+      }
+    });
+    _persistChat();
+  }
+
+  Widget _buildInteractiveMealPlanCard(SevenDayMealPlan plan) {
+    if (plan.isCancelled) {
+      return Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: const Color(0xFF1A2029),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.white12),
+        ),
+        child: const Text(
+          'Meal plan cancelled.',
+          style: TextStyle(color: Colors.white60, fontSize: 13),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1A2029),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFF1CB162).withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '7-Day Plan (${plan.days.length} days · v${plan.version})',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: plan.isConfirmed
+                      ? const Color(0xFF1CB162).withValues(alpha: 0.2)
+                      : Colors.white10,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  plan.isConfirmed ? 'Confirmed' : 'Draft',
+                  style: TextStyle(
+                    color: plan.isConfirmed
+                        ? const Color(0xFF1CB162)
+                        : Colors.white70,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (plan.constraintNotice != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              plan.constraintNotice!,
+              style: const TextStyle(color: Colors.amberAccent, fontSize: 11.5),
+            ),
+          ],
+          const SizedBox(height: 8),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 260),
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final day in plan.days) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6, bottom: 2),
+                      child: Text(
+                        'Day ${day.dayNumber}',
+                        style: const TextStyle(
+                          color: Color(0xFF1CB162),
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    for (final entry in day.meals.entries)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '${entry.key.label}: ${entry.value.title} (~${entry.value.estimatedCalories} kcal)',
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                            TextButton(
+                              key: Key(
+                                'swap_day_${day.dayNumber}_${entry.key.apiValue}',
+                              ),
+                              style: TextButton.styleFrom(
+                                minimumSize: Size.zero,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                              ),
+                              onPressed: () =>
+                                  _replacePlanSlot(plan, day.dayNumber, entry.key),
+                              child: const Text(
+                                'Swap',
+                                style: TextStyle(
+                                  color: Color(0xFF1CB162),
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              if (!plan.isConfirmed)
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF1CB162),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                  ),
+                  onPressed: () => _confirmActiveMealPlan(plan),
+                  child: const Text(
+                    'Confirm plan',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.white70,
+                  side: const BorderSide(color: Colors.white24),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                ),
+                onPressed: () => _cancelActiveMealPlan(plan),
+                child: const Text(
+                  'Cancel plan',
+                  style: TextStyle(fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

@@ -69,6 +69,7 @@ class SavedMealDialogs {
     var selectedType = initialMealType ?? meal.defaultMealType;
     double multiplier = 1.0;
     bool isSaving = false;
+    final stableSubmissionId = SavedMealsService.newSubmissionId(meal.id);
 
     final logged = await showModalBottomSheet<bool>(
       context: context,
@@ -177,6 +178,7 @@ class SavedMealDialogs {
                                   userConfirmed: true,
                                   mealTypeOverride: selectedType,
                                   portionMultiplier: multiplier,
+                                  clientSubmissionId: stableSubmissionId,
                                 );
                                 if (sheetCtx.mounted) {
                                   Navigator.of(sheetCtx).pop(true);

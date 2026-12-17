@@ -1,6 +1,8 @@
 import 'package:health_tribe_app/core/models/nutrition_model.dart';
 import 'package:health_tribe_app/core/models/saved_meal_model.dart';
+import 'package:health_tribe_app/core/services/health_sync_service.dart';
 import 'package:health_tribe_app/core/services/klik/klik_prompt_optimizer.dart';
+import 'package:health_tribe_app/core/services/klik/klik_user_preferences_service.dart';
 import 'package:health_tribe_app/core/services/klik/meal_planning_engine.dart';
 import 'package:health_tribe_app/core/services/klik/nutrition_trend_engine.dart';
 import 'package:health_tribe_app/core/services/klik/saved_meals_service.dart';
@@ -91,10 +93,33 @@ class KlikChatRouter {
   /// message should proceed to the existing meal parser / Gemini nutrition chat.
   static Future<KlikContextualResponse?> tryHandleLocalIntent({
     required String message,
-    required String accountId,
-    UserDietaryPreferences dietaryPreferences = const UserDietaryPreferences(),
+    String? accountId,
+    UserDietaryPreferences? dietaryPreferences,
+    Map<String, dynamic>? diseaseProfile,
+    HealthDailySummary? healthSummary,
     SevenDayMealPlan? activePlan,
   }) async {
+    final cleanAccount = accountId?.trim() ?? '';
+    final resolvedPrefs = dietaryPreferences ??
+        await KlikUserPreferencesService.loadForAccount(
+          accountId: cleanAccount,
+          diseaseProfile: diseaseProfile,
+        );
+
+    final trimmedLower = message.trim().toLowerCase();
+    // Handle quick preference capture answers directly inside chat
+    final parsedInlineDiet = _tryParseInlineDietChoice(trimmedLower);
+    if (parsedInlineDiet != null) {
+      final updated = await KlikUserPreferencesService.saveForAccount(
+        accountId: cleanAccount,
+        preferences: resolvedPrefs.copyWith(dietType: parsedInlineDiet),
+      );
+      return _buildMealPlanResponse(
+        accountId: cleanAccount,
+        prefs: updated,
+      );
+    }
+
     final intent = classifyIntent(message);
     switch (intent) {
       case KlikChatIntent.unsupportedRedirect:
@@ -112,7 +137,9 @@ class KlikChatRouter {
       case KlikChatIntent.nutritionTrends:
         final report = await NutritionTrendEngine.analyzeWindow(
           windowDays: 14,
-          dietaryPreferences: dietaryPreferences,
+          goals: resolvedPrefs.nutritionGoals,
+          dietaryPreferences: resolvedPrefs,
+          healthSummary: healthSummary,
         );
         final obsText = report.observations.isEmpty
             ? 'Your tracked meals over the past ${report.windowDays} days look balanced against your recorded entries (${report.recordedDays}/${report.windowDays} days tracked).'
@@ -133,48 +160,104 @@ class KlikChatRouter {
         );
 
       case KlikChatIntent.contextualFoodSuggestions:
-        final lower = message.toLowerCase();
+        if (!resolvedPrefs.hasConfiguredDiet) {
+          return const KlikContextualResponse(
+            intent: KlikChatIntent.contextualFoodSuggestions,
+            replyText:
+                'Before I suggest foods tailored to you, please confirm your dietary preference so I never assume one. Do you have any allergies too?',
+            ctas: [
+              'Dietary pref: Vegetarian',
+              'Dietary pref: Eggetarian',
+              'Dietary pref: Non-vegetarian',
+              'Dietary pref: Vegan',
+            ],
+          );
+        }
+
+        final lower = trimmedLower;
         final wantsFibre =
             lower.contains('fibre') || lower.contains('fiber');
         final wantsBreakfast = lower.contains('breakfast');
-        final exclusions = dietaryPreferences.allExclusions;
-        final candidates = [
-          if (wantsFibre) ...[
-            'Oats porridge with chia seeds & apple (~8g fibre)',
-            'Roasted chana & guava (~7g fibre)',
-            'Moong dal chilla with spinach (~6g fibre)',
-            'Bhindi & chana dal with whole wheat roti (~9g fibre)',
-          ] else if (wantsBreakfast) ...[
-            'Vegetable poha with peas & peanuts',
-            'Moong dal chilla with mint chutney',
-            'Boiled eggs with whole grain toast',
-            'Oats porridge with banana',
-          ] else ...[
-            'Dal tadka with brown rice & cucumber salad',
-            'Palak paneer with whole wheat roti',
-            'Roasted makhana & fruit bowl',
-          ],
-        ].where((item) {
-          final l = item.toLowerCase();
-          if (exclusions.any((ex) => l.contains(ex))) return false;
-          if (dietaryPreferences.dietType == 'vegetarian' &&
-              (l.contains('egg') || l.contains('chicken'))) {
+        final exclusions = resolvedPrefs.allExclusions;
+        final activeGroups = resolvedPrefs.effectiveAllergenGroups;
+
+        const pool = <_SuggestedFoodItem>[
+          _SuggestedFoodItem(
+            title: 'Oats porridge with chia seeds & apple (~8g fibre)',
+            tags: {AllergenGroup.gluten},
+            isFibreRich: true,
+            isBreakfast: true,
+          ),
+          _SuggestedFoodItem(
+            title: 'Roasted chana & guava (~7g fibre)',
+            tags: {},
+            isFibreRich: true,
+          ),
+          _SuggestedFoodItem(
+            title: 'Moong dal chilla with spinach (~6g fibre)',
+            tags: {},
+            isFibreRich: true,
+            isBreakfast: true,
+          ),
+          _SuggestedFoodItem(
+            title: 'Bhindi & chana dal with jowar roti (~9g fibre)',
+            tags: {},
+            isFibreRich: true,
+          ),
+          _SuggestedFoodItem(
+            title: 'Vegetable poha with peas & peanuts',
+            tags: {AllergenGroup.peanut},
+            isBreakfast: true,
+          ),
+          _SuggestedFoodItem(
+            title: 'Boiled eggs with whole grain toast',
+            tags: {AllergenGroup.egg, AllergenGroup.gluten},
+            isBreakfast: true,
+          ),
+          _SuggestedFoodItem(
+            title: 'Dal tadka with brown rice & cucumber salad',
+            tags: {},
+          ),
+          _SuggestedFoodItem(
+            title: 'Palak paneer with whole wheat roti',
+            tags: {AllergenGroup.dairy, AllergenGroup.gluten},
+          ),
+          _SuggestedFoodItem(
+            title: 'Roasted makhana & fruit bowl',
+            tags: {},
+          ),
+        ];
+
+        final filtered = pool.where((item) {
+          if (wantsFibre && !item.isFibreRich) return false;
+          if (!wantsFibre && wantsBreakfast && !item.isBreakfast) return false;
+          if (item.tags.any(activeGroups.contains)) return false;
+          final titleLower = item.title.toLowerCase();
+          if (exclusions.any((ex) => UserDietaryPreferences.textMatchesExclusion(titleLower, ex))) {
             return false;
           }
-          if (dietaryPreferences.dietType == 'vegan' &&
-              (l.contains('egg') || l.contains('paneer'))) {
+          if (resolvedPrefs.dietType == 'vegetarian' &&
+              (item.tags.contains(AllergenGroup.egg) ||
+                  UserDietaryPreferences.textMatchesExclusion(titleLower, 'chicken'))) {
+            return false;
+          }
+          if (resolvedPrefs.dietType == 'vegan' &&
+              (item.tags.contains(AllergenGroup.egg) ||
+                  item.tags.contains(AllergenGroup.dairy))) {
             return false;
           }
           return true;
         }).toList();
 
-        final body = candidates.isEmpty
-            ? 'No standard suggestions matched your active exclusions. Tell me a few ingredients you prefer and I will tailor options.'
-            : candidates.map((c) => '• $c').join('\n');
+        final caution =
+            'Filtered for your recorded diet (${resolvedPrefs.dietType})${exclusions.isNotEmpty ? ' & exclusions (${exclusions.join(', ')})' : ''}; not a medical or allergen-free guarantee—always check ingredients.';
+        final body = filtered.isEmpty
+            ? 'No standard suggestions matched all active exclusions. Please review or adjust your saved meals.'
+            : filtered.map((c) => '• ${c.title}').join('\n');
         return KlikContextualResponse(
           intent: KlikChatIntent.contextualFoodSuggestions,
           replyText:
-              'Here are practical options aligned with your preferences (${dietaryPreferences.dietType}):\n\n$body',
+              'Here are practical food ideas matching your recorded preferences:\n\n$body\n\n$caution',
           ctas: const [
             'Help me plan meals',
             'Show my recent nutrition trends',
@@ -183,7 +266,7 @@ class KlikChatRouter {
 
       case KlikChatIntent.savedMeals:
         final saved = await SavedMealsService.listSavedMeals(
-          accountId: accountId,
+          accountId: cleanAccount,
         );
         if (saved.isEmpty) {
           return const KlikContextualResponse(
@@ -208,57 +291,54 @@ class KlikChatRouter {
         );
 
       case KlikChatIntent.mealPlanning:
-        final saved = await SavedMealsService.listSavedMeals(
-          accountId: accountId,
-        );
-        final plan = MealPlanningEngine.generateSevenDayPlan(
-          accountId: accountId,
-          preferences: dietaryPreferences,
-          savedMeals: saved,
-        );
-        final summary = plan.days
-            .take(3)
-            .map((d) {
-              final b = d.meals[NutritionMealType.breakfast]?.title ?? '-';
-              final l = d.meals[NutritionMealType.lunch]?.title ?? '-';
-              final dn = d.meals[NutritionMealType.dinner]?.title ?? '-';
-              return 'Day ${d.dayNumber}: $b | $l | $dn';
-            })
-            .join('\n');
-        return KlikContextualResponse(
-          intent: KlikChatIntent.mealPlanning,
-          replyText:
-              'Created a 7-day meal plan (separate from your food diary—nothing is logged automatically).\n\n$summary\n…and 4 more days ready to review, swap single meals, or build a grocery list.',
-          ctas: const ['Build grocery list', 'Confirm meal plan'],
-          generatedPlan: plan,
+        if (!resolvedPrefs.hasConfiguredDiet) {
+          return const KlikContextualResponse(
+            intent: KlikChatIntent.mealPlanning,
+            replyText:
+                'To prepare a tailored 7-day meal plan without guessing your diet, please choose your dietary preference below (and mention any food allergies if needed):',
+            ctas: [
+              'Dietary pref: Vegetarian',
+              'Dietary pref: Eggetarian',
+              'Dietary pref: Non-vegetarian',
+              'Dietary pref: Vegan',
+            ],
+          );
+        }
+        return _buildMealPlanResponse(
+          accountId: cleanAccount,
+          prefs: resolvedPrefs,
         );
 
       case KlikChatIntent.groceryList:
         final planToUse =
             activePlan ??
-            await MealPlanningEngine.loadActivePlan(accountId) ??
-            MealPlanningEngine.generateSevenDayPlan(
-              accountId: accountId,
-              preferences: dietaryPreferences,
-            );
+            await MealPlanningEngine.loadActivePlan(cleanAccount) ??
+            (resolvedPrefs.hasConfiguredDiet
+                ? MealPlanningEngine.generateSevenDayPlan(
+                    accountId: cleanAccount,
+                    preferences: resolvedPrefs,
+                  )
+                : null);
+        if (planToUse == null) {
+          return const KlikContextualResponse(
+            intent: KlikChatIntent.groceryList,
+            replyText:
+                'I need your dietary preference or an active 7-day meal plan before building a grocery list.',
+            ctas: [
+              'Dietary pref: Vegetarian',
+              'Dietary pref: Eggetarian',
+              'Dietary pref: Non-vegetarian',
+              'Dietary pref: Vegan',
+            ],
+          );
+        }
         final grouped = MealPlanningEngine.buildGroceryList(
           planToUse,
-          preferences: dietaryPreferences,
+          preferences: resolvedPrefs,
         );
-        final buf = StringBuffer(
-          'Grocery List from your 7-day plan (approximate meal counts only):\n',
-        );
-        for (final cat in GroceryCategory.values) {
-          final items = grouped[cat] ?? const [];
-          if (items.isEmpty) continue;
-          buf.write('\n**${cat.label}**\n');
-          for (final item in items) {
-            buf.write('• ${item.ingredientName} (${item.mealOccurrences} meals)\n');
-          }
-        }
         return KlikContextualResponse(
           intent: KlikChatIntent.groceryList,
-          replyText: buf.toString(),
+          replyText: formatGroceryReply(grouped),
           ctas: const ['Help me plan meals', 'Show my recent nutrition trends'],
           generatedPlan: planToUse,
           groceryList: grouped,
@@ -270,4 +350,76 @@ class KlikChatRouter {
         return null;
     }
   }
+
+  static Future<KlikContextualResponse> _buildMealPlanResponse({
+    required String accountId,
+    required UserDietaryPreferences prefs,
+  }) async {
+    final saved = await SavedMealsService.listSavedMeals(accountId: accountId);
+    final plan = MealPlanningEngine.generateSevenDayPlan(
+      accountId: accountId,
+      preferences: prefs,
+      savedMeals: saved,
+    );
+    final grouped = MealPlanningEngine.buildGroceryList(plan, preferences: prefs);
+    final noticeLine = plan.constraintNotice != null
+        ? '\n\nNote: ${plan.constraintNotice}'
+        : '';
+    return KlikContextualResponse(
+      intent: KlikChatIntent.mealPlanning,
+      replyText:
+          'Created a 7-day meal plan (${prefs.dietType}; separate from your food diary—nothing is logged automatically). Review all 7 days below, swap individual meals, build a grocery list, or confirm:$noticeLine',
+      ctas: const ['Build grocery list', 'Confirm meal plan'],
+      generatedPlan: plan,
+      groceryList: grouped,
+    );
+  }
+
+  /// Renders grouped grocery items distinguishing reliable counts vs approximate quantities.
+  static String formatGroceryReply(
+    Map<GroceryCategory, List<ConsolidatedGroceryItem>> grouped,
+  ) {
+    final buf = StringBuffer(
+      'Grocery List from your 7-day plan (quantities marked "approx" reflect unestablished household amounts):\n',
+    );
+    for (final cat in GroceryCategory.values) {
+      final items = grouped[cat] ?? const [];
+      if (items.isEmpty) continue;
+      buf.write('\n**${cat.label}**\n');
+      for (final item in items) {
+        buf.write('• ${item.ingredientName} — ${item.quantityDisplay}\n');
+      }
+    }
+    return buf.toString();
+  }
+
+  static String? _tryParseInlineDietChoice(String lower) {
+    if (lower == 'dietary pref: vegetarian' || lower == 'vegetarian' || lower == 'pure vegetarian') {
+      return 'vegetarian';
+    }
+    if (lower == 'dietary pref: eggetarian' || lower == 'eggetarian') {
+      return 'eggetarian';
+    }
+    if (lower == 'dietary pref: non-vegetarian' || lower == 'non-vegetarian' || lower == 'omnivore') {
+      return 'omnivore';
+    }
+    if (lower == 'dietary pref: vegan' || lower == 'vegan') {
+      return 'vegan';
+    }
+    return null;
+  }
+}
+
+class _SuggestedFoodItem {
+  const _SuggestedFoodItem({
+    required this.title,
+    required this.tags,
+    this.isFibreRich = false,
+    this.isBreakfast = false,
+  });
+
+  final String title;
+  final Set<AllergenGroup> tags;
+  final bool isFibreRich;
+  final bool isBreakfast;
 }
