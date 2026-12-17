@@ -314,5 +314,6 @@ final commerceControllerProvider =
         controller.setDeliveryAddress(next);
       });
       unawaited(controller.initialize());
+      ref.onDispose(() => controller.resetForAccountSwitch(notify: false));
       return controller;
     });

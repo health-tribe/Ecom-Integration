@@ -706,6 +706,81 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage>
           ),
         ];
 
+      case DiscoveryContentType.product:
+        return [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 8, 18, 16),
+              child: Material(
+                color: isDark ? const Color(0xFF1E2228) : Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => openCommerceShop(context),
+                  child: Container(
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: const Color(0xFF14AE5C).withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: const Color(0x1A14AE5C),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            Icons.shopping_bag_outlined,
+                            color: Color(0xFF0B6234),
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Health Tribe Products',
+                                style: GoogleFonts.dmSans(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  color: isDark
+                                      ? Colors.white
+                                      : const Color(0xFF202020),
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                'Browse curated wellness gear, nutrition & categories',
+                                style: GoogleFonts.dmSans(
+                                  fontSize: 12.5,
+                                  color: isDark
+                                      ? Colors.white70
+                                      : const Color(0xFF606060),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(
+                          Icons.arrow_forward_ios_rounded,
+                          size: 16,
+                          color: Color(0xFF0B6234),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ];
+
       case DiscoveryContentType.unknown:
         return [
           SliverToBoxAdapter(
@@ -1083,9 +1158,13 @@ class _DiscoverFilterBar extends ConsumerWidget {
         ref.watch(discoveryProvider.select((s) => s.isLoadingFilters));
     final filtersError =
         ref.watch(discoveryProvider.select((s) => s.filtersError));
+    final isProductsFeatureEnabled = ref.watch(discoverProductsEnabledProvider);
 
     if (filters.isNotEmpty) {
       final activeId = selectedFilterId ?? filters.first.id;
+      final hasBackendProductTab = filters.any(
+        (f) => f.contentType == DiscoveryContentType.product,
+      );
       return _SlideFadeTransition(
         animation: headerAnimation,
         beginOffset: const Offset(0, -0.02),
@@ -1093,48 +1172,58 @@ class _DiscoverFilterBar extends ConsumerWidget {
           scrollDirection: Axis.horizontal,
           physics: const BouncingScrollPhysics(),
           child: Row(
-            children: filters.map((filter) {
-              final isSelected = activeId == filter.id;
-              return Padding(
-                key: ValueKey('filter_chip_${filter.id}'),
-                padding: const EdgeInsets.only(right: 8),
-                child: GestureDetector(
-                  onTap: () {
-                    ref.read(discoveryProvider.notifier).selectFilter(filter.id);
-                  },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    height: 24,
-                    alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? (isDark
-                              ? const Color(0xFF0F5132)
-                              : const Color(0xFFDDF4E8))
-                          : (isDark
-                              ? Colors.white.withOpacity(0.06)
-                              : const Color(0xFFF4F5F7)),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      filter.name,
-                      style: GoogleFonts.dmSans(
-                        fontSize: 12,
-                        height: 1.0,
-                        fontWeight:
-                            isSelected ? FontWeight.w600 : FontWeight.w500,
+            children: [
+              ...filters.map((filter) {
+                final isSelected = activeId == filter.id;
+                return Padding(
+                  key: ValueKey('filter_chip_${filter.id}'),
+                  padding: const EdgeInsets.only(right: 8),
+                  child: GestureDetector(
+                    onTap: () {
+                      if (filter.contentType == DiscoveryContentType.product) {
+                        openCommerceShop(context);
+                        return;
+                      }
+                      ref.read(discoveryProvider.notifier).selectFilter(filter.id);
+                    },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      height: 24,
+                      alignment: Alignment.center,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
                         color: isSelected
                             ? (isDark
-                                ? const Color(0xFF75B798)
-                                : const Color(0xFF14AE5C))
-                            : (isDark ? Colors.white70 : const Color(0xFF18181B)),
+                                ? const Color(0xFF0F5132)
+                                : const Color(0xFFDDF4E8))
+                            : (isDark
+                                ? Colors.white.withOpacity(0.06)
+                                : const Color(0xFFF4F5F7)),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        filter.name,
+                        style: GoogleFonts.dmSans(
+                          fontSize: 12,
+                          height: 1.0,
+                          fontWeight:
+                              isSelected ? FontWeight.w600 : FontWeight.w500,
+                          color: isSelected
+                              ? (isDark
+                                  ? const Color(0xFF75B798)
+                                  : const Color(0xFF14AE5C))
+                              : (isDark
+                                  ? Colors.white70
+                                  : const Color(0xFF18181B)),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              );
-            }).toList(growable: false),
+                );
+              }),
+              if (!hasBackendProductTab && isProductsFeatureEnabled)
+                _buildProductsEntryChip(context, isDark),
+            ],
           ),
         ),
       );
@@ -1187,7 +1276,42 @@ class _DiscoverFilterBar extends ConsumerWidget {
       );
     }
 
-    return const SizedBox.shrink();
+    if (!isProductsFeatureEnabled) {
+      return const SizedBox.shrink();
+    }
+    return Row(
+      children: [_buildProductsEntryChip(context, isDark)],
+    );
+  }
+
+  Widget _buildProductsEntryChip(BuildContext context, bool isDark) {
+    return Padding(
+      key: const ValueKey('filter_chip_products_entry'),
+      padding: const EdgeInsets.only(right: 8),
+      child: GestureDetector(
+        onTap: () => openCommerceShop(context),
+        child: Container(
+          height: 24,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: isDark
+                ? Colors.white.withOpacity(0.06)
+                : const Color(0xFFF4F5F7),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            'Products',
+            style: GoogleFonts.dmSans(
+              fontSize: 12,
+              height: 1.0,
+              fontWeight: FontWeight.w500,
+              color: isDark ? Colors.white70 : const Color(0xFF18181B),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 

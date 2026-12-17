@@ -34,6 +34,29 @@ String _resolveApiMediaUrl(String raw, {String? baseUrl}) {
   return '$base$path';
 }
 
+/// Explicit QA catalogue mode distinguishing live local backend UAT from
+/// isolated offline widget/golden fixtures. Production builds always use
+/// authoritative backend calls via [ApiCommerceRepository].
+enum QaCatalogMode {
+  liveLocalBackend,
+  offlineFixtures,
+}
+
+abstract final class QaCatalogConfig {
+  static const String _rawMode = String.fromEnvironment(
+    'QA_CATALOG_MODE',
+    defaultValue: 'live_local_backend',
+  );
+
+  static QaCatalogMode resolve() {
+    if (Env.isProd) return QaCatalogMode.liveLocalBackend;
+    if (_rawMode.trim().toLowerCase() == 'offline_fixtures') {
+      return QaCatalogMode.offlineFixtures;
+    }
+    return QaCatalogMode.liveLocalBackend;
+  }
+}
+
 abstract interface class CommerceRepository {
   Future<List<Product>> catalog({
     String? query,
@@ -257,19 +280,16 @@ class ApiCommerceRepository implements CommerceRepository {
     String? brandId,
     String? categoryId,
   }) async {
-    final qp = <String, String>{};
-    if (query != null && query.trim().isNotEmpty) {
-      qp['q'] = query.trim();
-    }
-    if (brandId != null && brandId.trim().isNotEmpty) {
-      qp['brand_id'] = brandId.trim();
-    }
-    if (categoryId != null && categoryId.trim().isNotEmpty) {
-      qp['category_id'] = categoryId.trim();
-    }
+    final qp = <String, String>{
+      if (query != null && query.trim().isNotEmpty) 'q': query.trim(),
+      if (brandId != null && brandId.trim().isNotEmpty)
+        'brand_id': brandId.trim(),
+      if (categoryId != null && categoryId.trim().isNotEmpty)
+        'category_id': categoryId.trim(),
+    };
     final path = qp.isEmpty
         ? '$_base/products'
-        : Uri(path: '$_base/products', queryParameters: qp).toString();
+        : '$_base/products?${Uri(queryParameters: qp).query}';
     final data = await _call('GET', path);
     final rawItems = data['items'];
     if (rawItems is! List) return const [];
@@ -279,35 +299,10 @@ class ApiCommerceRepository implements CommerceRepository {
       final m = Map<String, dynamic>.from(raw);
       final id = (m['id'] ?? '').toString();
       if (id.isEmpty) continue;
-      final rawGallery = (m['gallery_images'] as List?) ?? const [];
-      final imgs = rawGallery
-          .map((e) => _resolveApiMediaUrl(e.toString(), baseUrl: mediaBaseUrl))
-          .where((s) => s.isNotEmpty)
-          .toList();
-      final primary = (m['primary_media_url'] ?? '').toString().trim();
-      if (imgs.isEmpty && primary.isNotEmpty) {
-        imgs.add(_resolveApiMediaUrl(primary, baseUrl: mediaBaseUrl));
-      }
-      final price = (m['min_selling_price_paise'] as num?)?.toInt() ?? 0;
-      final mrp = (m['min_mrp_paise'] as num?)?.toInt() ?? price;
-      final stock = (m['total_available_stock'] as num?)?.toInt() ?? 0;
       products.add(
-        Product(
-          id: id,
-          brand: (m['brand_name'] ?? 'HealthTribe').toString(),
-          title: (m['name'] ?? 'Product').toString(),
-          images: imgs,
-          listings: [
-            Listing(
-              id,
-              (m['subtitle'] ?? 'Default').toString(),
-              price,
-              mrp,
-              stock,
-              0,
-            ),
-          ],
-          sections: const {},
+        Product.fromBackendCatalogJson(
+          m,
+          resolveMediaUrl: (u) => _resolveApiMediaUrl(u, baseUrl: mediaBaseUrl),
         ),
       );
     }
@@ -484,6 +479,13 @@ class ApiCommerceRepository implements CommerceRepository {
       sections: sections,
       offers: offers,
       lowStockThreshold: lowStockThreshold,
+      productCode: prod['product_code']?.toString(),
+      subtitle: prod['subtitle']?.toString(),
+      brandId: prod['brand_id']?.toString(),
+      categoryCode: prod['category_code']?.toString(),
+      categoryName: prod['category_name']?.toString(),
+      subcategory: prod['subcategory']?.toString(),
+      tags: List<String>.from(prod['tags'] as List? ?? const []),
     );
   }
 

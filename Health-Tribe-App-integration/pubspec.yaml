@@ -150,6 +150,7 @@ flutter:
   assets:
     - assets/images/
     - assets/images/commerce/
+    - assets/images/commerce/discover/
     - assets/images/buddy_matching/
     - assets/images/reminders/
     - assets/images/Reset/

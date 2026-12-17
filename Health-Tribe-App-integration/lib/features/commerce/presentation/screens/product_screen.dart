@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:health_tribe_app/features/customer_support/presentation/support_navigation.dart';
 import 'package:health_tribe_app/features/rewards/widgets/reward_coin_image.dart';
 
 import '../../data/models/commerce_models.dart';
 import '../../providers/commerce_provider.dart';
+import '../commerce_routes.dart';
 import '../widgets/commerce_format.dart';
 import '../widgets/commerce_ui.dart';
+import '../widgets/product_discover_cards.dart';
+import '../widgets/product_discover_helpers.dart';
 
 class ProductScreen extends ConsumerStatefulWidget {
   const ProductScreen({
@@ -17,11 +21,15 @@ class ProductScreen extends ConsumerStatefulWidget {
     required this.openChallenge,
     required this.openShop,
     this.onShare,
+    this.initialSkuId,
+    this.onReturnToSupport,
   });
   final String id;
   final VoidCallback openCart, openShop;
   final void Function(ChallengeLink) openChallenge;
   final Future<void> Function(Product product)? onShare;
+  final String? initialSkuId;
+  final VoidCallback? onReturnToSupport;
 
   @override
   ConsumerState<ProductScreen> createState() => _ProductScreenState();
@@ -58,9 +66,20 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
           .repository
           .product(widget.id);
       if (mounted) {
+        var initialVariantIndex = 0;
+        final skuTarget = widget.initialSkuId?.trim();
+        if (skuTarget != null && skuTarget.isNotEmpty) {
+          final idx = product.listings.indexWhere(
+            (l) =>
+                l.skuId == skuTarget ||
+                l.skuCode == skuTarget ||
+                l.id == skuTarget,
+          );
+          if (idx >= 0) initialVariantIndex = idx;
+        }
         setState(() {
           _product = product;
-          _variant = 0;
+          _variant = initialVariantIndex;
           _image = 0;
           _section = 0;
         });
@@ -256,6 +275,10 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                         padding: const EdgeInsets.fromLTRB(14, 10, 19, 14),
                         child: Column(
                           children: [
+                            if (widget.onReturnToSupport != null)
+                              ReturnToCareBanner(
+                                onReturn: widget.onReturnToSupport!,
+                              ),
                             _productInfo(product, listing),
                             if (product.challenges.isNotEmpty) ...[
                               const SizedBox(height: 10),
@@ -265,6 +288,9 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                               const SizedBox(height: 10),
                               _sections(product),
                             ],
+                            _relatedCatalogProducts(controller, product),
+                            const SizedBox(height: 10),
+                            _supportEntryPanel(product),
                           ],
                         ),
                       ),
@@ -671,6 +697,127 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
     );
   }
 
+  Widget _relatedCatalogProducts(
+    CommerceController controller,
+    Product product,
+  ) {
+    final all = controller.products ?? const <Product>[];
+    final related = all
+        .where(
+          (p) =>
+              p.id != product.id &&
+              ((product.categoryName != null &&
+                      p.categoryName?.toLowerCase() ==
+                          product.categoryName!.toLowerCase()) ||
+                  p.brand.toLowerCase() == product.brand.toLowerCase()),
+        )
+        .take(6)
+        .toList(growable: false);
+    if (related.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      children: [
+        const SizedBox(height: 10),
+        Panel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Label('Related products', weight: FontWeight.w800),
+              const SizedBox(height: 10),
+              SizedBox(
+                height: 262,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: related.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 10),
+                  itemBuilder: (_, index) {
+                    final item = related[index];
+                    return ProductHubCarouselCard(
+                      product: item,
+                      cartQuantity: ProductDiscoverHelpers.cartQuantityForProduct(
+                        controller,
+                        item,
+                      ),
+                      busy: controller.busy,
+                      onTap: () => openCommerceProduct(
+                        context,
+                        ref,
+                        item.id,
+                        onReturnToSupport: widget.onReturnToSupport,
+                      ),
+                      onQuickAdd: () => ProductDiscoverHelpers.adjustCartQuantity(
+                        context,
+                        controller,
+                        item,
+                        delta: 1,
+                      ),
+                      onDecrement: () =>
+                          ProductDiscoverHelpers.adjustCartQuantity(
+                        context,
+                        controller,
+                        item,
+                        delta: -1,
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _supportEntryPanel(Product product) => Panel(
+    child: InkWell(
+      onTap: () => CustomerSupportNavigator.openFromProduct(
+        context,
+        ref,
+        productId: product.id,
+        title: product.title,
+      ),
+      borderRadius: BorderRadius.circular(10),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: brightGreen.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            alignment: Alignment.center,
+            child: const Icon(
+              Icons.support_agent_rounded,
+              size: 18,
+              color: green,
+            ),
+          ),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Label(
+                  'Need help with this product?',
+                  size: 13,
+                  weight: FontWeight.w700,
+                ),
+                Label(
+                  'Ask Customer Care about variants or delivery',
+                  size: 11.5,
+                  color: muted,
+                ),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_right_rounded, color: muted),
+        ],
+      ),
+    ),
+  );
+
   Widget _productActions(
     CommerceController controller,
     int quantity,
@@ -771,7 +918,42 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                 ),
                 const SizedBox(width: 10),
               ],
+              if (!inCart &&
+                  controller.session?.isOpen != true &&
+                  controller.quote != null &&
+                  selection != null &&
+                  limit > 0) ...[
+                Expanded(
+                  flex: 2,
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: brightGreen,
+                      side: const BorderSide(color: brightGreen),
+                      minimumSize: const Size(0, 48),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                    ),
+                    onPressed: controller.locked
+                        ? null
+                        : () async {
+                            await controller.setListingQuantity(selection, 1);
+                            if (mounted && controller.error == null) {
+                              widget.openCart();
+                            }
+                          },
+                    child: const Text(
+                      'Buy now',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+              ],
               Expanded(
+                flex: 3,
                 child: FilledButton(
                   style: FilledButton.styleFrom(
                     backgroundColor: brightGreen,

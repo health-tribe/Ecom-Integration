@@ -18,6 +18,8 @@ class FeatureFlagKeys {
       'discover_trending_posts_title';
   static const String discoverSeriesProgramsEnabled =
       'discover_series_programs_enabled';
+  static const String discoverProductsEnabled =
+      'discover_products_enabled';
 }
 
 class FeatureFlagsState {
@@ -27,6 +29,7 @@ class FeatureFlagsState {
   final bool discoverTrendingPostsEnabled;
   final String discoverTrendingPostsTitle;
   final bool discoverSeriesProgramsEnabled;
+  final bool discoverProductsEnabled;
   final bool isLoading;
   final DateTime? lastSyncedAt;
 
@@ -34,6 +37,7 @@ class FeatureFlagsState {
     required this.discoverTrendingPostsEnabled,
     this.discoverTrendingPostsTitle = defaultTrendingPostsTitle,
     this.discoverSeriesProgramsEnabled = false,
+    this.discoverProductsEnabled = false,
     this.isLoading = false,
     this.lastSyncedAt,
   });
@@ -54,6 +58,7 @@ class FeatureFlagsState {
     bool? discoverTrendingPostsEnabled,
     String? discoverTrendingPostsTitle,
     bool? discoverSeriesProgramsEnabled,
+    bool? discoverProductsEnabled,
     bool? isLoading,
     DateTime? lastSyncedAt,
   }) {
@@ -64,6 +69,8 @@ class FeatureFlagsState {
           discoverTrendingPostsTitle ?? this.discoverTrendingPostsTitle,
       discoverSeriesProgramsEnabled:
           discoverSeriesProgramsEnabled ?? this.discoverSeriesProgramsEnabled,
+      discoverProductsEnabled:
+          discoverProductsEnabled ?? this.discoverProductsEnabled,
       isLoading: isLoading ?? this.isLoading,
       lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
     );
@@ -76,6 +83,8 @@ class FeatureFlagsNotifier extends StateNotifier<FeatureFlagsState> {
   static const String _titleCacheKey = 'ff_discover_trending_posts_title_v1';
   static const String _seriesEnabledCacheKey =
       'ff_discover_series_programs_enabled_v1';
+  static const String _productsEnabledCacheKey =
+      'ff_discover_products_enabled_v1';
   static const Duration _refreshTtl = Duration(minutes: 5);
 
   /// Compile-time fallback before the first remote sync completes.
@@ -87,6 +96,13 @@ class FeatureFlagsNotifier extends StateNotifier<FeatureFlagsState> {
     'ENABLE_DISCOVER_SERIES_PROGRAMS',
     defaultValue: false,
   );
+  static const bool _qaProductsOverride = bool.fromEnvironment(
+    'ENABLE_DISCOVER_PRODUCTS',
+    defaultValue: false,
+  );
+
+  /// QA-only compile-time override for local testing (ignored in production).
+  static bool get isProductsQaOverrideEnabled => !Env.isProd && _qaProductsOverride;
 
   final Future<Map<String, dynamic>?> Function()? _remoteFetcher;
   bool _initialized = false;
@@ -100,6 +116,7 @@ class FeatureFlagsNotifier extends StateNotifier<FeatureFlagsState> {
             discoverTrendingPostsEnabled:
                 (!Env.isProd || kDebugMode) ? true : _compileDefaultEnabled,
             discoverSeriesProgramsEnabled: _compileSeriesDefaultEnabled,
+            discoverProductsEnabled: isProductsQaOverrideEnabled,
           ),
         );
 
@@ -135,6 +152,7 @@ class FeatureFlagsNotifier extends StateNotifier<FeatureFlagsState> {
       final cachedEnabled = prefs.getBool(_enabledCacheKey);
       final cachedTitle = prefs.getString(_titleCacheKey);
       final cachedSeriesEnabled = prefs.getBool(_seriesEnabledCacheKey);
+      final cachedProductsEnabled = prefs.getBool(_productsEnabledCacheKey);
 
       if (!mounted) return;
       state = state.copyWith(
@@ -145,6 +163,8 @@ class FeatureFlagsNotifier extends StateNotifier<FeatureFlagsState> {
             : state.discoverTrendingPostsTitle,
         discoverSeriesProgramsEnabled:
             cachedSeriesEnabled ?? state.discoverSeriesProgramsEnabled,
+        discoverProductsEnabled: isProductsQaOverrideEnabled ||
+            (cachedProductsEnabled ?? state.discoverProductsEnabled),
       );
     } catch (e) {
       debugPrint('FeatureFlagsNotifier._loadCachedState warning: $e');
@@ -164,6 +184,7 @@ class FeatureFlagsNotifier extends StateNotifier<FeatureFlagsState> {
         bool nextEnabled = state.discoverTrendingPostsEnabled;
         String nextTitle = state.discoverTrendingPostsTitle;
         bool nextSeriesEnabled = state.discoverSeriesProgramsEnabled;
+        bool nextProductsEnabled = state.discoverProductsEnabled;
         final prefs = await SharedPreferences.getInstance();
 
         if (payload.containsKey(FeatureFlagKeys.discoverTrendingPostsEnabled)) {
@@ -187,11 +208,20 @@ class FeatureFlagsNotifier extends StateNotifier<FeatureFlagsState> {
           await prefs.setBool(_seriesEnabledCacheKey, nextSeriesEnabled);
         }
 
+        if (payload.containsKey(FeatureFlagKeys.discoverProductsEnabled)) {
+          final rawProducts = payload[FeatureFlagKeys.discoverProductsEnabled];
+          final remoteEnabled =
+              rawProducts == true || rawProducts?.toString().toLowerCase() == 'true';
+          nextProductsEnabled = isProductsQaOverrideEnabled || remoteEnabled;
+          await prefs.setBool(_productsEnabledCacheKey, remoteEnabled);
+        }
+
         if (!mounted) return;
         state = state.copyWith(
           discoverTrendingPostsEnabled: nextEnabled,
           discoverTrendingPostsTitle: nextTitle,
           discoverSeriesProgramsEnabled: nextSeriesEnabled,
+          discoverProductsEnabled: nextProductsEnabled,
           isLoading: false,
           lastSyncedAt: DateTime.now(),
         );
@@ -253,5 +283,15 @@ final discoverTrendingPostsTitleProvider = Provider<String>(
 final discoverSeriesProgramsEnabledProvider = Provider<bool>(
   (ref) => ref.watch(
     featureFlagsProvider.select((s) => s.discoverSeriesProgramsEnabled),
+  ),
+);
+
+final discoverProductsEnabledProvider = Provider<bool>(
+  (ref) => ref.watch(
+    featureFlagsProvider.select(
+      (s) =>
+          s.discoverProductsEnabled ||
+          FeatureFlagsNotifier.isProductsQaOverrideEnabled,
+    ),
   ),
 );
