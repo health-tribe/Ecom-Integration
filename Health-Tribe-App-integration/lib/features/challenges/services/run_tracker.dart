@@ -75,9 +75,10 @@ class RunTracker extends ChangeNotifier {
     RecordedRun? draft,
     this.now = DateTime.now,
     Duration Function()? monotonicNow,
-    this.autoPauseEnabled = false,
+    bool autoPauseEnabled = false,
     this.batterySaverMode = false,
-  }) : _monotonicNow = monotonicNow,
+  }) : autoPauseEnabled = autoPauseEnabled || (draft?.autoPauseUsed ?? false),
+       _monotonicNow = monotonicNow,
        started = draft?.started ?? now(),
        id = draft?.id ?? const Uuid().v4(),
        state = draft == null ? RunState.idle : RunState.paused,
@@ -637,6 +638,7 @@ class RunTracker extends ChangeNotifier {
     pointCount: _count,
     meters: meters,
     route: route.where((leg) => leg.isNotEmpty).map((leg) => [...leg]).toList(),
+    autoPauseUsed: autoPauseEnabled,
   );
 
   Future<void> checkpoint({DateTime? end}) {
@@ -671,6 +673,7 @@ class RunTracker extends ChangeNotifier {
             end: end,
             pausedDuration: currentPaused,
             elevationGainMeters: currentElevation,
+            autoPauseUsed: autoPauseEnabled,
           );
           _pending.removeWhere((i, _) => i < count);
         }

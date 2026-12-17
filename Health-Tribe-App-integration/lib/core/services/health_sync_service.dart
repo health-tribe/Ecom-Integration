@@ -1,10 +1,13 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:health/health.dart';
 import 'package:pedometer/pedometer.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../features/challenges/services/run_challenge_store.dart';
+import '../../features/challenges/services/run_health_dedup.dart';
 import 'api_service.dart';
 import 'engagement/engagement_hooks.dart';
 
@@ -74,9 +77,61 @@ class HealthDailySummary {
 /// Central service for HealthKit (iOS), Health Connect (Android), and Live Pedometer
 class HealthSyncService {
   static final HealthSyncService instance = HealthSyncService._internal();
-  HealthSyncService._internal();
+  HealthSyncService._internal() : _health = Health();
 
-  final Health _health = Health();
+  @visibleForTesting
+  HealthSyncService.forTesting({Health? health})
+    : _health = health ?? Health();
+
+  final Health _health;
+  Future<List<RecordedGpsRunWindow>> Function(DateTime dayStart, DateTime dayEnd)?
+  _gpsRunWindowLoader;
+
+  /// Registers an optional account-scoped GPS run loader so [fetchTodaySummary]
+  /// deduplicates HealthKit / Health Connect workouts against local/synced runs.
+  void configureGpsRunWindowLoader(
+    Future<List<RecordedGpsRunWindow>> Function(
+      DateTime dayStart,
+      DateTime dayEnd,
+    )?
+    loader,
+  ) {
+    _gpsRunWindowLoader = loader;
+  }
+
+  /// Helper building [RecordedGpsRunWindow] items from [RunChallengeStore] history
+  /// (including offline pending runs so they are never double-counted).
+  static Future<List<RecordedGpsRunWindow>> loadGpsRunWindowsForAccount(
+    String accountId, {
+    required DateTime dayStart,
+    required DateTime dayEnd,
+    RunChallengeStore? store,
+  }) async {
+    if (accountId.trim().isEmpty) return const [];
+    final runStore = store ?? RunChallengeStore(accountId);
+    final runs = await runStore.loadActivityHistory();
+    final windows = <RecordedGpsRunWindow>[];
+    for (final run in runs) {
+      if (run.rejected || !run.meters.isFinite || run.meters <= 0) continue;
+      final runStart = run.started.toUtc();
+      final runEnd = (run.ended ?? run.started.add(run.elapsed)).toUtc();
+      if (runEnd.isBefore(dayStart.toUtc()) || runStart.isAfter(dayEnd.toUtc())) {
+        continue;
+      }
+      windows.add(
+        RecordedGpsRunWindow(
+          sessionId: run.id,
+          serverSessionId: run.serverSessionId,
+          start: runStart,
+          end: runEnd,
+          distanceMeters: run.meters,
+          isServerConfirmed: run.hasAuthoritativeServerConfirmation,
+          isRejected: run.rejected,
+        ),
+      );
+    }
+    return windows;
+  }
   static const String _prefKeyConnected = 'health_sync_connected';
   static const String _prefKeyPermissionDenied =
       'health_sync_permission_denied';
@@ -252,9 +307,19 @@ class HealthSyncService {
     }
   }
 
-  /// Fetch comprehensive daily summary for today
-  Future<HealthDailySummary> fetchTodaySummary() async {
-    final now = DateTime.now();
+  /// Fetch comprehensive daily summary for today.
+  ///
+  /// When GPS runs are available via [gpsRuns] or [configureGpsRunWindowLoader],
+  /// imported HealthKit/Health Connect workouts are filtered through
+  /// [RunHealthDeduplication.filterExternalWorkouts] without subtracting daily steps
+  /// or inventing calorie estimation math.
+  Future<HealthDailySummary> fetchTodaySummary({
+    Iterable<RecordedGpsRunWindow>? gpsRuns,
+    DateTime? referenceNow,
+    List<HealthDataPoint>? overrideDataPoints,
+    int? overrideSteps,
+  }) async {
+    final now = referenceNow ?? DateTime.now();
     final midnight = DateTime(now.year, now.month, now.day);
 
     int? totalSteps;
@@ -275,10 +340,12 @@ class HealthSyncService {
     int? lastWorkoutMinutes;
     DateTime? lastWorkoutEnd;
     final Set<String> sources = {};
+    final List<(HealthDataPoint point, ExternalHealthWorkoutInterval interval)>
+    workoutEntries = [];
 
-    // 1. Fetch aggregate steps first for guaranteed accuracy
+    // 1. Fetch aggregate steps first for guaranteed accuracy (never subtracted on workout overlap)
     try {
-      totalSteps = await fetchTodaySteps();
+      totalSteps = overrideSteps ?? await fetchTodaySteps();
     } catch (e) {
       debugPrint(
         '[HealthSyncService] Error fetching today steps in summary: $e',
@@ -287,11 +354,13 @@ class HealthSyncService {
 
     // 2. Query detailed vitals in separate block so unrelated metric failures never crash step summary
     try {
-      final dataPoints = await _health.getHealthDataFromTypes(
-        types: platformReadTypes,
-        startTime: midnight,
-        endTime: now,
-      );
+      final dataPoints =
+          overrideDataPoints ??
+          await _health.getHealthDataFromTypes(
+            types: platformReadTypes,
+            startTime: midnight,
+            endTime: now,
+          );
 
       for (final point in dataPoints) {
         if (point.sourceName.isNotEmpty) {
@@ -345,21 +414,77 @@ class HealthSyncService {
             sleepDurationMinutes += duration;
           }
         } else if (point.type == HealthDataType.WORKOUT) {
+          final workoutVal = value is WorkoutHealthValue ? value : null;
+          final rawActivity =
+              workoutVal?.workoutActivityType.name ?? 'unknown';
+          final metaSessionId =
+              point.metadata?['health_tribe_session_id']?.toString() ??
+              point.metadata?['client_session_id']?.toString();
+          final interval = ExternalHealthWorkoutInterval(
+            start: point.dateFrom,
+            end: point.dateTo,
+            distanceMeters: (workoutVal?.totalDistance ?? 0).toDouble(),
+            externalWorkoutId: point.uuid,
+            healthTribeSessionId: metaSessionId,
+            sourceId: point.sourceId,
+            sourceName: point.sourceName,
+            activityType: rawActivity,
+            calories: workoutVal?.totalEnergyBurned?.toDouble(),
+            isManualEntry: point.recordingMethod == RecordingMethod.manual,
+          );
+          workoutEntries.add((point, interval));
+        }
+      }
+
+      final activeGpsRuns =
+          gpsRuns?.toList() ??
+          (await _gpsRunWindowLoader?.call(midnight, now)) ??
+          const <RecordedGpsRunWindow>[];
+
+      if (workoutEntries.isNotEmpty || activeGpsRuns.isNotEmpty) {
+        final dedup = RunHealthDeduplication.filterExternalWorkouts(
+          gpsRuns: activeGpsRuns,
+          externalWorkouts: workoutEntries.map((e) => e.$2),
+        );
+        final keptSet = dedup.keptExternalWorkouts.toSet();
+        for (final entry in workoutEntries) {
+          if (!keptSet.contains(entry.$2)) continue;
+          final point = entry.$1;
           final duration = point.dateTo.difference(point.dateFrom).inMinutes;
           if (duration > 0) {
             workoutMinutes += duration;
             if (lastWorkoutEnd == null || point.dateTo.isAfter(lastWorkoutEnd)) {
               lastWorkoutEnd = point.dateTo;
               lastWorkoutMinutes = duration;
-              if (value is WorkoutHealthValue) {
-                lastWorkoutName = _formatWorkoutType(
-                  value.workoutActivityType.name,
-                );
-              } else {
-                lastWorkoutName = 'Workout';
-              }
+              final val = point.value;
+              lastWorkoutName = val is WorkoutHealthValue
+                  ? _formatWorkoutType(val.workoutActivityType.name)
+                  : 'Workout';
             }
           }
+        }
+        for (final run in activeGpsRuns) {
+          if (!run.isRejected && run.duration.inMinutes > 0) {
+            workoutMinutes += run.duration.inMinutes;
+            if (lastWorkoutEnd == null || run.end.isAfter(lastWorkoutEnd)) {
+              lastWorkoutEnd = run.end;
+              lastWorkoutMinutes = run.duration.inMinutes;
+              lastWorkoutName = 'Running';
+            }
+          }
+        }
+        // Only deduct calories explicitly reported by excluded duplicate workouts when positive.
+        if (totalCalories > 0) {
+          for (final dup in dedup.excludedWorkouts) {
+            final cal = dup.interval.calories;
+            if (cal != null && cal.isFinite && cal > 0 && totalCalories >= cal) {
+              totalCalories -= cal;
+            }
+          }
+        }
+        if (dedup.totalDistanceMeters > totalDistanceMeters &&
+            totalDistanceMeters == 0) {
+          totalDistanceMeters = dedup.totalDistanceMeters;
         }
       }
     } catch (e) {

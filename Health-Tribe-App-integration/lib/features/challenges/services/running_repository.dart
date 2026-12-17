@@ -12,6 +12,21 @@ typedef RunJson = Map<String, dynamic>;
 const int minRunningPoints = 2;
 const int maxRunningPoints = 20000;
 
+class RunTimestampIntegrity {
+  const RunTimestampIntegrity({
+    required this.missingRecordedAtCount,
+    required this.outOfOrderCount,
+    required this.hasNegativeClockSkewEnd,
+  });
+
+  final int missingRecordedAtCount;
+  final int outOfOrderCount;
+  final bool hasNegativeClockSkewEnd;
+
+  bool get isValid =>
+      missingRecordedAtCount == 0 && outOfOrderCount == 0;
+}
+
 class RunSubmission {
   RunSubmission(this.run, this.end);
   final RecordedRun run;
@@ -19,6 +34,76 @@ class RunSubmission {
 
   int get pointCount =>
       run.route.fold<int>(0, (sum, leg) => sum + leg.length);
+
+  RunTimestampIntegrity inspectTimestampIntegrity() {
+    var missing = 0;
+    var outOfOrder = 0;
+    DateTime? prev;
+    for (final leg in run.route) {
+      for (final pt in leg) {
+        final ts = pt.recordedAt?.toUtc();
+        if (ts == null) {
+          missing++;
+          continue;
+        }
+        if (prev != null && ts.isBefore(prev)) {
+          outOfOrder++;
+        }
+        prev = ts;
+      }
+    }
+    return RunTimestampIntegrity(
+      missingRecordedAtCount: missing,
+      outOfOrderCount: outOfOrder,
+      hasNegativeClockSkewEnd: end.isBefore(_effectiveStarted),
+    );
+  }
+
+  /// Splits points into server-compatible batches (default <= 5,000 points/chunk)
+  /// for the proposed `POST /api/v1/activity/running/{session_id}/points` extension.
+  List<RunJson> buildChunkedPointBatches({int maxPointsPerChunk = 5000}) {
+    if (maxPointsPerChunk <= 0) {
+      throw ArgumentError.value(
+        maxPointsPerChunk,
+        'maxPointsPerChunk',
+        'Must be positive.',
+      );
+    }
+    final allPoints = <Map<String, dynamic>>[];
+    var sequence = 0;
+    for (final (index, leg) in run.route.indexed) {
+      for (final point in leg) {
+        final recorded = point.recordedAt;
+        if (recorded == null) {
+          throw StateError('Missing recordedAt timestamp on GPS point $sequence.');
+        }
+        allPoints.add({
+          'sequence_number': sequence++,
+          'segment_index': index,
+          'latitude': point.latitude,
+          'longitude': point.longitude,
+          'accuracy_metres': point.accuracy ?? 0.0,
+          if (point.altitude != null) 'altitude_metres': point.altitude,
+          'recorded_at': recorded.toUtc().toIso8601String(),
+        });
+      }
+    }
+    final batches = <RunJson>[];
+    for (var offset = 0; offset < allPoints.length; offset += maxPointsPerChunk) {
+      final slice = allPoints.sublist(
+        offset,
+        math.min(offset + maxPointsPerChunk, allPoints.length),
+      );
+      batches.add({
+        'client_session_id': run.id,
+        'chunk_index': batches.length,
+        'start_sequence': offset,
+        'total_points': allPoints.length,
+        'points': slice,
+      });
+    }
+    return batches;
+  }
 
   DateTime get _effectiveStarted {
     DateTime? firstFix;
@@ -85,7 +170,13 @@ class RunSubmission {
               'longitude': point.longitude,
               'accuracy_metres': point.accuracy ?? 0.0,
               if (point.altitude != null) 'altitude_metres': point.altitude,
-              'recorded_at': point.recordedAt!.toUtc().toIso8601String(),
+              // Never fabricate timestamps for corrupted missing-timestamp points.
+              'recorded_at': (point.recordedAt ??
+                      (throw StateError(
+                        'Missing recordedAt timestamp on GPS point $sequence.',
+                      )))
+                  .toUtc()
+                  .toIso8601String(),
             },
       ],
     };
@@ -362,7 +453,7 @@ class RunningQueue {
               : 'permanentOversizedPayload';
           final message = points < minRunningPoints
               ? 'Run has fewer than $minRunningPoints GPS points.'
-              : 'Run exceeds the $maxRunningPoints GPS point upload limit.';
+              : 'Saved on device. Runs over $maxRunningPoints GPS points exceed the current single-upload limit pending chunked sync.';
           await store.mark(
             run.id,
             RunState.syncFailed,

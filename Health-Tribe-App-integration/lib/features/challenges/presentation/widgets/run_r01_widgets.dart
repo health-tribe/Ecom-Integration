@@ -215,6 +215,7 @@ class RunProductOfferCard extends StatefulWidget {
     super.key,
     required this.fallbackTitle,
     required this.fallbackSubtitle,
+    this.fallbackEyebrow = 'RUNNING CHALLENGE',
     this.offer,
     this.initiallyExpanded = false,
     this.onCommit,
@@ -222,6 +223,7 @@ class RunProductOfferCard extends StatefulWidget {
 
   final String fallbackTitle;
   final String fallbackSubtitle;
+  final String fallbackEyebrow;
   final RunProductOfferData? offer;
   final bool initiallyExpanded;
   final VoidCallback? onCommit;
@@ -242,13 +244,13 @@ class _RunProductOfferCardState extends State<RunProductOfferCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               children: [
-                Icon(Icons.directions_run, color: Colors.white, size: 18),
-                SizedBox(width: 6),
+                const Icon(Icons.directions_run, color: Colors.white, size: 18),
+                const SizedBox(width: 6),
                 Text(
-                  'RUNNING CHALLENGE',
-                  style: TextStyle(
+                  widget.fallbackEyebrow,
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
