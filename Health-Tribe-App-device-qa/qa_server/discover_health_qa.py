@@ -284,9 +284,13 @@ def register_qa_discover_health_routes(
         unit: str,
         source: str,
         recorded_at: str,
+        *,
+        source_name: Optional[str] = None,
+        extra: Optional[dict[str, Any]] = None,
     ) -> dict[str, Any]:
         vitals: list[dict[str, Any]] = u_state.setdefault("vitals", [])
         date_prefix = recorded_at[:10]
+        is_manual = source.strip().lower() in {"manual", "fitness_manual"}
         existing = next(
             (
                 v
@@ -302,6 +306,11 @@ def register_qa_discover_health_routes(
             existing["unit"] = unit
             existing["recorded_at"] = recorded_at
             existing["updated_at"] = recorded_at
+            existing["is_manual"] = is_manual
+            if source_name:
+                existing["source_name"] = source_name
+            if extra:
+                existing.update(extra)
             return existing
         row = {
             "id": f"vit-{uuid.uuid4().hex[:10]}",
@@ -309,10 +318,14 @@ def register_qa_discover_health_routes(
             "value": value,
             "unit": unit,
             "source": source,
+            "source_name": source_name or ("Manual Entry" if is_manual else "Apple Health" if source == "apple_health" else source),
+            "is_manual": is_manual,
             "recorded_at": recorded_at,
             "created_at": recorded_at,
             "updated_at": recorded_at,
         }
+        if extra:
+            row.update(extra)
         vitals.insert(0, row)
         u_state["vitals"] = vitals[:250]
         return row
@@ -561,7 +574,7 @@ def register_qa_discover_health_routes(
         saved = []
 
         metric_map = [
-            ("steps", body.get("steps"), "count"),
+            ("steps", body.get("steps") if body.get("has_steps", True) else None, "count"),
             ("active_calories", body.get("active_calories"), "kcal"),
             ("exercise_time", body.get("active_minutes"), "mins"),
             (
@@ -573,6 +586,7 @@ def register_qa_discover_health_routes(
             ),
             ("heart_rate", body.get("avg_heart_rate"), "bpm"),
             ("resting_heart_rate", body.get("resting_heart_rate"), "bpm"),
+            ("hrv_sdnn", body.get("hrv_sdnn_ms"), "ms"),
             ("sleep", body.get("sleep_minutes"), "minutes"),
             ("weight", body.get("weight_kg"), "kg"),
             ("blood_pressure_systolic", body.get("systolic_bp"), "mmHg"),
@@ -587,13 +601,29 @@ def register_qa_discover_health_routes(
             ),
         ]
 
+        source_apps = body.get("source_apps") or []
         for metric_type, val, unit in metric_map:
             if val is None:
                 continue
             if metric_type in {"active_calories", "exercise_time", "distance", "sleep", "workout"} and float(val) <= 0:
                 continue
+            extra = None
+            if metric_type == "sleep" and body.get("sleep_stages"):
+                extra = {
+                    "sleep_stages": body.get("sleep_stages"),
+                    "sleep_session_count": body.get("sleep_session_count", 1),
+                }
             saved.append(
-                _upsert_vital(u_state, metric_type, float(val), unit, source, recorded_at)
+                _upsert_vital(
+                    u_state,
+                    metric_type,
+                    float(val),
+                    unit,
+                    source,
+                    recorded_at,
+                    source_name=source_apps[0] if source_apps else "Apple Health",
+                    extra=extra,
+                )
             )
 
         u_state["last_summary"] = body
@@ -617,16 +647,68 @@ def register_qa_discover_health_routes(
         metric_type = str(body.get("metric_type") or "").strip().lower()
         if not metric_type:
             raise HTTPException(status_code=400, detail="metric_type required")
+        source = str(body.get("source") or "apple_health").strip().lower()
+        is_manual = source in {"manual", "fitness_manual"} or bool(body.get("is_manual", False))
+        recorded_at = str(body.get("recorded_at") or _now_iso())
+        date_prefix = recorded_at[:10]
+
+        # Part E3: Synchronized external health hub records are immutable from manual writes
+        target_id = str(body.get("id") or "").strip()
+        if target_id:
+            target_row = next((v for v in u_state.get("vitals", []) if v.get("id") == target_id), None)
+            if target_row and str(target_row.get("source") or "").lower() not in {"manual", "fitness_manual"}:
+                raise HTTPException(
+                    status_code=403,
+                    detail="Synchronized health records are read-only and cannot be edited manually",
+                )
+        if is_manual:
+            existing_synced = next(
+                (
+                    v
+                    for v in u_state.get("vitals", [])
+                    if v.get("metric_type") == metric_type
+                    and str(v.get("recorded_at", ""))[:10] == date_prefix
+                    and str(v.get("source") or "").lower() not in {"manual", "fitness_manual"}
+                ),
+                None,
+            )
+            if existing_synced is not None:
+                raise HTTPException(
+                    status_code=403,
+                    detail=f"Synced {metric_type} record from {existing_synced.get('source')} is read-only",
+                )
+
         row = _upsert_vital(
             u_state,
             metric_type=metric_type,
             value=body.get("value"),
             unit=str(body.get("unit") or ""),
-            source=str(body.get("source") or "apple_health"),
-            recorded_at=str(body.get("recorded_at") or _now_iso()),
+            source=source,
+            recorded_at=recorded_at,
+            source_name=body.get("source_name"),
         )
         _save_health_state(health_store, effective_health_path)
         return {"success": True, "vital": row}
+
+    @app.delete("/api/health/vitals/{vital_id}")
+    async def qa_delete_health_vital(
+        vital_id: str,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        user = resolve_qa_user(authorization)
+        u_state = _get_health_user(user)
+        vitals = u_state.get("vitals", [])
+        target = next((v for v in vitals if v.get("id") == vital_id), None)
+        if not target:
+            raise HTTPException(status_code=404, detail="Vital not found")
+        if str(target.get("source") or "").lower() not in {"manual", "fitness_manual"}:
+            raise HTTPException(
+                status_code=403,
+                detail="Synchronized health records are read-only and cannot be deleted manually",
+            )
+        u_state["vitals"] = [v for v in vitals if v.get("id") != vital_id]
+        _save_health_state(health_store, effective_health_path)
+        return {"success": True, "deleted_id": vital_id}
 
     @app.get("/api/health/vitals")
     async def qa_get_health_vitals(
