@@ -74,7 +74,7 @@ index 6fbe60d..c58810c 100644
        ),
        bottomNavigationBar: Container(
 diff --git a/Health-Tribe-App-integration/lib/features/challenges/presentation/screens/run_challenge_page.dart b/Health-Tribe-App-integration/lib/features/challenges/presentation/screens/run_challenge_page.dart
-index 373f1d0..c5342a1 100644
+index 373f1d0..1f9792e 100644
 --- a/Health-Tribe-App-integration/lib/features/challenges/presentation/screens/run_challenge_page.dart
 +++ b/Health-Tribe-App-integration/lib/features/challenges/presentation/screens/run_challenge_page.dart
 @@ -16,6 +16,7 @@ import 'package:health_tribe_app/features/commerce/providers/commerce_provider.d
@@ -85,17 +85,25 @@ index 373f1d0..c5342a1 100644
  
  import '../../domain/models/discover_challenge_model.dart';
  import '../../providers/running_sync_coordinator.dart';
-@@ -962,6 +963,21 @@ class _RunChallengePageState extends ConsumerState<RunChallengePage> {
+@@ -962,6 +963,29 @@ class _RunChallengePageState extends ConsumerState<RunChallengePage> {
      return RunPage(
        title: 'Challenge of you',
        headerColor: _runHeroColor,
 +      actions: [
 +        IconButton(
 +          tooltip: 'Running challenge support',
-+          onPressed: () => CustomerSupportNavigator.openFromRunningChallenge(
++          onPressed: () => CustomerSupportNavigator.openFromRunningSessionSelection(
 +            context,
 +            ref,
-+            sessionId: _runs.isNotEmpty ? _runs.last.id : '',
++            sessions: _runs
++                .map(
++                  (r) => (
++                    id: r.id,
++                    label: '${(r.meters / 1000).toStringAsFixed(2)} km run (${r.elapsed.inMinutes}m)',
++                    subtitle: '${r.started.toLocal().toString().split('.').first}${r.rejected ? ' · Flagged' : ''}',
++                  ),
++                )
++                .toList(growable: false),
 +            challengeId: _joined != null ? localRunChallengeCard.id : null,
 +            status: completed
 +                ? 'COMPLETED'
@@ -885,7 +893,7 @@ index 67c92a2..2f7c05b 100644
      });
    }
 diff --git a/Health-Tribe-App-integration/lib/features/customer_support/presentation/support_navigation.dart b/Health-Tribe-App-integration/lib/features/customer_support/presentation/support_navigation.dart
-index 009cb66..a6383a6 100644
+index 009cb66..504a7fd 100644
 --- a/Health-Tribe-App-integration/lib/features/customer_support/presentation/support_navigation.dart
 +++ b/Health-Tribe-App-integration/lib/features/customer_support/presentation/support_navigation.dart
 @@ -6,6 +6,7 @@ import '../data/care_repository.dart';
@@ -1704,7 +1712,7 @@ index 009cb66..a6383a6 100644
    );
  
    static Future<void> openFromChallenge(
-@@ -453,94 +881,172 @@ class CustomerSupportNavigator {
+@@ -453,94 +881,252 @@ class CustomerSupportNavigator {
      WidgetRef ref, {
      required String challengeId,
      String? status,
@@ -1790,9 +1798,6 @@ index 009cb66..a6383a6 100644
 -      entityType: 'CHALLENGE',
 -      entityId: sessionId,
 -      label: 'Run session $sessionId',
--      status: status,
--    ),
--  );
 +  }) {
 +    final cleanChallengeId = _clean(challengeId);
 +    final validChallengeId =
@@ -1837,6 +1842,88 @@ index 009cb66..a6383a6 100644
 +      ref,
 +      surface: SupportEntrySurface.runningChallenge,
 +      entryContext: resolvedContext,
++    );
++  }
++
++  /// Opens Running support without blindly binding to the latest run when multiple
++  /// sessions exist. Prompts the user to select the specific run or opt into general
++  /// running help; cancelling the sheet aborts navigation safely.
++  static Future<void> openFromRunningSessionSelection(
++    BuildContext context,
++    WidgetRef ref, {
++    required List<({String id, String label, String subtitle})> sessions,
++    String? challengeId,
++    String? status,
++  }) async {
++    if (sessions.isEmpty) {
++      await openFromRunningChallenge(
++        context,
++        ref,
++        sessionId: '',
++        challengeId: challengeId,
++        status: status,
++      );
++      return;
++    }
++    if (sessions.length == 1) {
++      await openFromRunningChallenge(
++        context,
++        ref,
++        sessionId: sessions.single.id,
++        challengeId: challengeId,
++        status: status,
++      );
++      return;
++    }
++
++    final selection = await showModalBottomSheet<({bool general, String? sessionId})>(
++      context: context,
++      builder: (ctx) => SafeArea(
++        child: Padding(
++          padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
++          child: Column(
++            mainAxisSize: MainAxisSize.min,
++            crossAxisAlignment: CrossAxisAlignment.stretch,
++            children: [
++              Text(
++                'Select a run session for support',
++                style: Theme.of(ctx).textTheme.titleMedium,
++              ),
++              const SizedBox(height: 8),
++              Flexible(
++                child: ListView(
++                  shrinkWrap: true,
++                  children: [
++                    for (final s in sessions.reversed)
++                      ListTile(
++                        title: Text(s.label),
++                        subtitle: Text(s.subtitle),
++                        trailing: const Icon(Icons.chevron_right_rounded),
++                        onTap: () => Navigator.of(ctx).pop((general: false, sessionId: s.id)),
++                      ),
++                    ListTile(
++                      leading: const Icon(Icons.support_agent_outlined),
++                      title: const Text('General running help (no specific run)'),
++                      onTap: () => Navigator.of(ctx).pop((general: true, sessionId: null)),
++                    ),
++                  ],
++                ),
++              ),
++            ],
++          ),
++        ),
++      ),
++    );
++
++    if (selection == null || !context.mounted) return;
++    await openFromRunningChallenge(
++      context,
++      ref,
++      sessionId: selection.general ? '' : (selection.sessionId ?? ''),
++      challengeId: challengeId,
+       status: status,
+-    ),
+-  );
 +    );
 +  }
  
@@ -2270,7 +2357,7 @@ index 87670d2..57411de 100644
    - Android SDK is not installed on this workstation; Android APK/Gradle build and physical Android/iOS live ML Kit OCR/Barcode runtime benchmarks remain pending device/CI runner execution.
 +  - 2026-12-17 Host Continuation: Wired into all 17 connected Flutter Customer Care entry surfaces inside `Health-Tribe-App-integration/`; `62/62` package tests green.
 diff --git a/Health-Tribe-App-integration/test/customer_support_host_integration_test.dart b/Health-Tribe-App-integration/test/customer_support_host_integration_test.dart
-index 7fcf00a..b105cff 100644
+index 7fcf00a..f9efaab 100644
 --- a/Health-Tribe-App-integration/test/customer_support_host_integration_test.dart
 +++ b/Health-Tribe-App-integration/test/customer_support_host_integration_test.dart
 @@ -10,12 +10,28 @@ import 'package:health_tribe_app/core/services/auth_provider.dart';
@@ -2324,7 +2411,7 @@ index 7fcf00a..b105cff 100644
        expect(CustomerSupportNavigator.isValidEntityId('ord-123_a'), isTrue);
        expect(CustomerSupportNavigator.isValidEntityId('../admin'), isFalse);
      },
-@@ -344,4 +356,596 @@ void main() {
+@@ -344,4 +356,636 @@ void main() {
        expect(prefs.getString('ht_notification_pending_action_v2'), isNull);
      },
    );
@@ -2792,6 +2879,46 @@ index 7fcf00a..b105cff 100644
 +      expect(chgCare.entryContext?.entityId, 'local_run_your_way');
 +      expect(chgCare.entryContext?.metadata['challenge_id'], 'local_run_your_way');
 +      expect(chgCare.entryContext?.metadata['run_session_id'], 'run-sess-42');
++
++      // 3. Multiple general runs MUST prompt explicit selection instead of blindly picking latest
++      Navigator.of(tester.element(find.byType(CustomerCarePage))).pop();
++      await tester.pumpAndSettle();
++      await tester.pumpWidget(
++        ProviderScope(
++          key: const ValueKey('scope-multi-run-picker'),
++          overrides: overrides,
++          child: MaterialApp(
++            home: Consumer(
++              builder: (context, ref, _) => Scaffold(
++                body: ElevatedButton(
++                  key: const ValueKey('btn-multi-run'),
++                  onPressed: () => CustomerSupportNavigator.openFromRunningSessionSelection(
++                    context,
++                    ref,
++                    sessions: const [
++                      (id: 'run-old-1', label: '2.10 km run (14m)', subtitle: '2026-12-15'),
++                      (id: 'run-latest-2', label: '5.00 km run (29m)', subtitle: '2026-12-17'),
++                    ],
++                    challengeId: null,
++                    status: 'GENERAL_RUN',
++                  ),
++                  child: const Text('Multi Run'),
++                ),
++              ),
++            ),
++          ),
++        ),
++      );
++      await tester.tap(find.byKey(const ValueKey('btn-multi-run')));
++      await tester.pumpAndSettle();
++      expect(find.text('Select a run session for support'), findsOneWidget);
++      await tester.tap(find.text('2.10 km run (14m)'));
++      await tester.pumpAndSettle();
++      final pickedRunCare = tester.widget<CustomerCarePage>(find.byType(CustomerCarePage));
++      expect(pickedRunCare.entryContext?.entityType, 'GENERAL');
++      expect(pickedRunCare.entryContext?.entityId, 'run-old-1');
++      expect(pickedRunCare.entryContext?.metadata['run_session_id'], 'run-old-1');
++      expect(pickedRunCare.entryContext?.metadata.containsKey('challenge_id'), isFalse);
 +    },
 +  );
 +}

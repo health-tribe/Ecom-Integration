@@ -738,4 +738,127 @@ describe('CustomerSupportAdminPlugin', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Callbacks & Channels' }));
     expect(seenSections).toContain('callbacks');
   });
+
+  it('enforces host authGeneration isolation on held adapters, delayed 401 reuse, idempotency, export cancel, and React adapter swap', async () => {
+    const originalFetch = globalThis.fetch;
+    try {
+      // 1. Delayed 401 after same-session refresh reuses rotated token WITHOUT redundant refresh
+      let hostGen = 10;
+      let token = 'tok-old';
+      let refreshCalls = 0;
+      let delayedRejectCount = 0;
+      globalThis.fetch = (async (_url: RequestInfo | URL, init?: RequestInit) => {
+        const auth = (init?.headers as Record<string, string> | undefined)?.Authorization;
+        if (auth === 'Bearer tok-old') {
+          delayedRejectCount += 1;
+          if (delayedRejectCount === 2) {
+            await new Promise((r) => setTimeout(r, 25));
+          }
+          return new Response(JSON.stringify({ detail: 'Expired' }), { status: 401 });
+        }
+        return new Response(JSON.stringify([]), { status: 200 });
+      }) as typeof fetch;
+
+      const delayedClient = new SupportAdminClient({
+        apiBaseUrl: 'http://127.0.0.1:8765',
+        actor: { id: 'ops-1', role: 'OPERATIONS_ADMIN', principalType: 'ADMIN' },
+        sessionKey: 'gen10:ops-1',
+        getSessionState: () => ({ authGeneration: hostGen, scopeKey: 'ops-1', isAuthenticated: true }),
+        getAccessToken: () => token,
+        refreshAccessToken: async () => {
+          refreshCalls += 1;
+          token = 'tok-new';
+          return token;
+        },
+      });
+      await Promise.all([delayedClient.listTickets(), delayedClient.listTickets()]);
+      expect(refreshCalls).toBe(1);
+
+      // 2. Non-idempotent POST mutation rejected with 401 is NEVER automatically retried
+      token = 'tok-old';
+      globalThis.fetch = (async () =>
+        new Response(JSON.stringify({ detail: 'Expired' }), { status: 401 })) as typeof fetch;
+      const mutClient = new SupportAdminClient({
+        apiBaseUrl: 'http://127.0.0.1:8765',
+        actor: { id: 'ops-1', role: 'OPERATIONS_ADMIN', principalType: 'ADMIN' },
+        getSessionState: () => ({ authGeneration: hostGen, scopeKey: 'ops-1', isAuthenticated: true }),
+        getAccessToken: () => token,
+        refreshAccessToken: async () => 'tok-should-not-run',
+      });
+      await expect(
+        mutClient.request('POST', '/api/v1/support/admin/tickets/t1/notes', { body: { text: 'hi' } }),
+      ).rejects.toThrow(/Non-idempotent mutation rejected/i);
+
+      // 3. Held old adapter with unchanged actor prop STILL aborts when host authGeneration advances (even without mutating adapter.actor)
+      let unauthCalls = 0;
+      let userBRefreshCalls = 0;
+      const oldAdapter: SupportAdminHostAdapter = {
+        apiBaseUrl: 'http://127.0.0.1:8765',
+        actor: { id: 'ops-1', role: 'OPERATIONS_ADMIN', principalType: 'ADMIN' },
+        getSessionState: () => ({ authGeneration: hostGen, scopeKey: hostGen === 10 ? 'ops-1' : 'ops-2', isAuthenticated: true }),
+        getAccessToken: () => 'ops-1-tok',
+        refreshAccessToken: async () => {
+          userBRefreshCalls += 1;
+          return 'ops-2-new-tok';
+        },
+        onUnauthorized: () => {
+          unauthCalls += 1;
+        },
+      };
+      const heldOldClient = new SupportAdminClient(oldAdapter);
+      globalThis.fetch = (async () => {
+        hostGen = 11; // User switched on host while User A request was in flight
+        return new Response(JSON.stringify({ detail: 'Expired' }), { status: 401 });
+      }) as typeof fetch;
+      await expect(heldOldClient.listTickets()).rejects.toThrow(/Session identity changed/i);
+      expect(userBRefreshCalls).toBe(0);
+      expect(unauthCalls).toBe(0);
+
+      // 4. Stale export download aborted cleanly on destroy/logout
+      hostGen = 12;
+      const expClient = new SupportAdminClient({
+        apiBaseUrl: 'http://127.0.0.1:8765',
+        actor: { id: 'ops-1', role: 'OPERATIONS_ADMIN', principalType: 'ADMIN' },
+        getSessionState: () => ({ authGeneration: hostGen, scopeKey: 'ops-1', isAuthenticated: true }),
+        getAccessToken: () => 'ops-1-tok',
+      });
+      globalThis.fetch = (async () => {
+        hostGen = 13;
+        return new Response(new Blob(['secret-csv']), { status: 200 });
+      }) as typeof fetch;
+      await expect(expClient.downloadExportBlob('exp-1')).rejects.toThrow(/Session (?:identity changed|invalidated)/i);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+
+    // 5. Real React adapter replacement resets plugin UI state & aborts old work cleanly
+    const mockA = createMockTransport();
+    const mockB = createMockTransport();
+    const { rerender } = render(
+      <CustomerSupportAdminPlugin
+        adapter={{
+          apiBaseUrl: 'http://127.0.0.1:8765',
+          sessionKey: '1:ops-1',
+          actor: { id: 'ops-1', role: 'OPERATIONS_ADMIN', principalType: 'ADMIN' },
+          getAccessToken: () => 'tok-a',
+          transport: mockA.transport,
+        }}
+        initialSection="tickets"
+      />,
+    );
+    await waitFor(() => expect(screen.getByText(/Customer Support/i)).toBeInTheDocument());
+    rerender(
+      <CustomerSupportAdminPlugin
+        adapter={{
+          apiBaseUrl: 'http://127.0.0.1:8765',
+          sessionKey: '2:partner-1',
+          actor: { id: 'ptr-1', role: 'PARTNER_ADMIN', principalType: 'PARTNER', partnerIds: ['partner-forme'] },
+          getAccessToken: () => 'tok-b',
+          transport: mockB.transport,
+        }}
+        initialSection="partners"
+      />,
+    );
+    await waitFor(() => expect(screen.getByText(/PARTNER_ADMIN \(ptr-1\)/)).toBeInTheDocument());
+  });
 });

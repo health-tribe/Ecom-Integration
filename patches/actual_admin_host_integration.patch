@@ -1,8 +1,8 @@
 diff --git a/memory.md b/memory.md
-index 8729923..d9cbb3b 100644
+index 8729923..1544d9f 100644
 --- a/memory.md
 +++ b/memory.md
-@@ -72,3 +72,18 @@
+@@ -72,3 +72,27 @@
  - Preserved — expected_version, per-step pin version sync, partial-swap recovery, and explicit 409 reload. Existing backend endpoints and React Strict Mode are unchanged.
  - Verification — Vitest passed 33/33, including Strict Mode, parent rerenders, filter-switch races, debounce and existing pin/409 coverage. Vite production build passed. The application TypeScript check reports 17 pre-existing errors outside the Discovery changes. No live browser/API test was run.
  - Rollback — revert the DiscoveryManager, CuratedItemsPanel, phase B/C test, and memory edits introduced by this task. No migration or data cleanup is required.
@@ -21,6 +21,15 @@ index 8729923..d9cbb3b 100644
 +  - `npm run build` (`vite build`): **PASS** — PWA precache `167` entries built cleanly. (`npx tsc --noEmit` still reports `25` pre-existing errors in `11` unrelated untouched `learn-hub` files; `0` TypeScript errors in any file added or modified for `/support-admin/*`.)
 +  - Live Browser E2E (`qa_tools/run_actual_host_e2e.py` against `vite preview` at `http://127.0.0.1:4175` + isolated temp QA backend at `http://127.0.0.1:8791`): **PASS** across unauth redirect, plain-user `403`, single-flight `401` `/api/auth/refresh` (`refreshPostCount=1`), all 8 Support sections, FORME attribution & resolution, partner isolation, and financial maker-checker self-approve `403` -> dual-actor execute.
 +- **Rollback:** `git checkout local_testing` inside `/Users/nirmalapanchole/health-tribe-admin-host` (or reverse-apply `patches/actual_admin_host_integration.patch` + `patches/actual_admin_host_pkg_lock.patch` and remove `packages/customer-support-web-admin/`). No DB migrations or production credentials were touched.
++
++### Phase 5 — Admin Session Isolation & Safety Closure (Completed 2026-12-17)
++- **Files Updated:**
++  - `src/lib/auth-session.ts`: Split `authGeneration` (logout/login/role-or-partner scope changes via `setSessionScopeKey`, cross-tab `StorageEvent`) from `tokenGeneration` (`rotateAuthSessionTokens` on same-session refresh); added `AbortController` registration (`registerSessionAbortController`, `abortActiveSessionRequests`) & `subscribeAuthSessionChange`.
++  - `src/lib/api-client.ts`: Hardened `request()`, `downloadBlob()`, and `stream()` with `AbortController` signals, `authGeneration` checks before/after retry and delivery, `isSafeHostMutationRetry()`, and same-session delayed `401` rotated token reuse (`latestAccess !== failedAccessToken`) without redundant refresh POSTs.
++  - `src/contexts/AuthContext.tsx`: Partitioned `queryClient?.clear()` & subscribed to `subscribeAuthSessionChange` for cross-tab logout/revalidation.
++  - `src/lib/support-admin-adapter.ts` & `src/pages/SupportAdmin.tsx`: Added `resolveSupportApiBaseUrl()` origin allowlist (`UNAPPROVED_SUPPORT_API_ORIGIN`), bound `getSessionState()` + `sessionKey` to `<CustomerSupportAdminPlugin key={adapter.sessionKey} />`, and prevented stale `onUnauthorized` calls from prior `authGeneration`.
++  - `packages/customer-support-web-admin/src/`: Synced identically with hardened `hostAdapter.ts`, `supportAdminClient.ts` (`destroy()`, `AbortController`, `MUTATION_RETRY_BLOCKED`), `CustomerSupportAdminPlugin.tsx` (keyed `SupportSectionErrorBoundary` + state reset), and `OperationsDashboardScreen.tsx` (`p0_safety` fallback aligned strictly to `priority === 'P0'`).
++  - `src/test/support-admin-host.test.tsx`: Expanded to `11` Vitest files, `78/78` passed (`vite build` clean in `8.74s`; `25` unrelated pre-existing `tsc` errors remain untouched).
 diff --git a/packages/customer-support-web-admin/package.json b/packages/customer-support-web-admin/package.json
 new file mode 100644
 index 0000000..bb1e368
@@ -54,10 +63,10 @@ index 0000000..bb1e368
 +}
 diff --git a/packages/customer-support-web-admin/src/api/supportAdminClient.ts b/packages/customer-support-web-admin/src/api/supportAdminClient.ts
 new file mode 100644
-index 0000000..a9f681a
+index 0000000..84b9f86
 --- /dev/null
 +++ b/packages/customer-support-web-admin/src/api/supportAdminClient.ts
-@@ -0,0 +1,761 @@
+@@ -0,0 +1,897 @@
 +import type { SupportAdminHostAdapter } from '../contracts/hostAdapter';
 +import type {
 +  AdminTicketDto,
@@ -110,14 +119,106 @@ index 0000000..a9f681a
 +  return `${actor.id}|${actor.role}|${actor.principalType}|${partners}|${teams}`;
 +}
 +
++interface BoundSessionSnapshot {
++  actorKey: string;
++  authGeneration: number | null;
++  scopeKey: string | null;
++}
++
++function isSafeRetryableMutation(method: string, urlStr: string, bodyStr?: string): boolean {
++  const upper = method.toUpperCase();
++  if (upper === 'GET' || upper === 'HEAD') return true;
++  let path = '';
++  try {
++    path = new URL(urlStr, 'http://localhost').pathname;
++  } catch {
++    path = urlStr;
++  }
++  // Read-only search endpoint uses POST for structured filter body.
++  if (upper === 'POST' && path.endsWith('/admin/tickets/search')) return true;
++  if (!bodyStr) return false;
++  try {
++    const parsed = JSON.parse(bodyStr) as Record<string, unknown> | null;
++    if (!parsed || typeof parsed !== 'object') return false;
++    if (typeof parsed.idempotency_key === 'string' && parsed.idempotency_key.trim().length > 0) {
++      return true;
++    }
++    if (typeof parsed.expected_row_version === 'number') return true;
++    if (typeof parsed.expected_payload_hash === 'string' && parsed.expected_payload_hash.length > 0) {
++      return true;
++    }
++    if (
++      Array.isArray(parsed.items) &&
++      parsed.items.length > 0 &&
++      parsed.items.every(
++        (it) => it && typeof it === 'object' && typeof (it as { expected_row_version?: unknown }).expected_row_version === 'number',
++      )
++    ) {
++      return true;
++    }
++  } catch {
++    return false;
++  }
++  return false;
++}
++
 +export class SupportAdminClient {
++  private destroyed = false;
++  private readonly activeControllers = new Set<AbortController>();
 +  private inFlightRefresh: {
 +    actorKey: string;
++    authGeneration: number | null;
 +    token: string;
 +    promise: Promise<string | null>;
 +  } | null = null;
 +
 +  constructor(private readonly adapter: SupportAdminHostAdapter) {}
++
++  destroy(): void {
++    this.destroyed = true;
++    this.inFlightRefresh = null;
++    for (const ctrl of this.activeControllers) {
++      ctrl.abort();
++    }
++    this.activeControllers.clear();
++  }
++
++  private captureSessionSnapshot(): BoundSessionSnapshot | null {
++    if (this.destroyed || !this.adapter.actor) return null;
++    const hostState = this.adapter.getSessionState?.();
++    if (hostState && !hostState.isAuthenticated) return null;
++    return {
++      actorKey: actorFingerprint(this.adapter.actor),
++      authGeneration: hostState ? hostState.authGeneration : null,
++      scopeKey: hostState ? hostState.scopeKey : (this.adapter.sessionKey ?? null),
++    };
++  }
++
++  private isSameActiveSession(expected: BoundSessionSnapshot): boolean {
++    if (this.destroyed || !this.adapter.actor) return false;
++    if (actorFingerprint(this.adapter.actor) !== expected.actorKey) return false;
++    const hostState = this.adapter.getSessionState?.();
++    if (hostState) {
++      if (!hostState.isAuthenticated) return false;
++      if (expected.authGeneration !== null && hostState.authGeneration !== expected.authGeneration) {
++        return false;
++      }
++      if (expected.scopeKey !== null && hostState.scopeKey !== expected.scopeKey) {
++        return false;
++      }
++    } else if (expected.scopeKey !== null && (this.adapter.sessionKey ?? null) !== expected.scopeKey) {
++      return false;
++    }
++    return true;
++  }
++
++  private notifyUnauthorizedIfSameSession(expected: BoundSessionSnapshot): void {
++    if (!this.isSameActiveSession(expected)) return;
++    this.adapter.onUnauthorized?.({
++      authGeneration: expected.authGeneration ?? undefined,
++      scopeKey: expected.scopeKey ?? undefined,
++    });
++  }
 +
 +  private buildUrl(
 +    path: string,
@@ -140,37 +241,50 @@ index 0000000..a9f681a
 +  }
 +
 +  private async singleFlightRefresh(
-+    requestActorKey: string,
++    expected: BoundSessionSnapshot,
 +    failedToken: string,
 +  ): Promise<string | null> {
-+    if (!this.adapter.refreshAccessToken) return null;
-+    if (actorFingerprint(this.adapter.actor) !== requestActorKey) {
++    if (!this.adapter.refreshAccessToken || !this.isSameActiveSession(expected)) {
 +      this.inFlightRefresh = null;
 +      return null;
 +    }
++
++    // Delayed 401 after another same-session call already rotated credentials: reuse current token without redundant refresh.
++    const latestToken = await this.adapter.getAccessToken();
++    if (!this.isSameActiveSession(expected)) {
++      this.inFlightRefresh = null;
++      return null;
++    }
++    if (latestToken && latestToken !== failedToken) {
++      return latestToken;
++    }
++
 +    if (
 +      this.inFlightRefresh &&
-+      this.inFlightRefresh.actorKey === requestActorKey &&
++      this.inFlightRefresh.actorKey === expected.actorKey &&
++      this.inFlightRefresh.authGeneration === expected.authGeneration &&
 +      this.inFlightRefresh.token === failedToken
 +    ) {
 +      return this.inFlightRefresh.promise;
 +    }
 +
 +    const refreshFn = this.adapter.refreshAccessToken;
-+    const entry: { actorKey: string; token: string; promise: Promise<string | null> } = {
-+      actorKey: requestActorKey,
++    const entry: {
++      actorKey: string;
++      authGeneration: number | null;
++      token: string;
++      promise: Promise<string | null>;
++    } = {
++      actorKey: expected.actorKey,
++      authGeneration: expected.authGeneration,
 +      token: failedToken,
 +      promise: Promise.resolve(null),
 +    };
 +    entry.promise = (async () => {
 +      try {
 +        const nextToken = await refreshFn();
-+        // Do not reuse a refreshed token if logout or account/role/partner switch occurred mid-refresh.
-+        if (
-+          !nextToken ||
-+          actorFingerprint(this.adapter.actor) !== requestActorKey ||
-+          !this.adapter.actor
-+        ) {
++        // Do not reuse a refreshed token if logout, cross-tab switch, or account/role/partner switch occurred mid-refresh.
++        if (!nextToken || !this.isSameActiveSession(expected)) {
 +          return null;
 +        }
 +        return nextToken;
@@ -190,59 +304,83 @@ index 0000000..a9f681a
 +  private async fetchWithSingleFlightAuth(
 +    url: string,
 +    init: { method: string; body?: string },
-+  ): Promise<Response> {
-+    const initialActorKey = actorFingerprint(this.adapter.actor);
-+    if (!this.adapter.actor) {
++  ): Promise<{ response: Response; session: BoundSessionSnapshot; controller: AbortController }> {
++    const bound = this.captureSessionSnapshot();
++    if (!bound) {
 +      this.inFlightRefresh = null;
 +      throw new SupportApiError('Authenticated actor required', 401, 'UNAUTHENTICATED');
 +    }
 +
-+    const token = await this.adapter.getAccessToken();
-+    if (!token || actorFingerprint(this.adapter.actor) !== initialActorKey) {
-+      this.adapter.onUnauthorized?.();
-+      throw new SupportApiError('Authentication token missing', 401, 'UNAUTHENTICATED');
-+    }
++    const controller = new AbortController();
++    this.activeControllers.add(controller);
 +
-+    const performFetch = (rawToken: string) => {
-+      const headers: Record<string, string> = {
-+        Authorization: rawToken.startsWith('Bearer ') ? rawToken : `Bearer ${rawToken}`,
-+        'Cache-Control': 'no-store',
++    try {
++      const token = await this.adapter.getAccessToken();
++      if (!token) {
++        if (this.isSameActiveSession(bound)) {
++          this.notifyUnauthorizedIfSameSession(bound);
++        }
++        throw new SupportApiError('Authentication token missing', 401, 'UNAUTHENTICATED');
++      }
++      if (!this.isSameActiveSession(bound) || controller.signal.aborted) {
++        throw new SupportApiError('Session identity changed before request dispatch', 401, 'IDENTITY_CHANGED');
++      }
++
++      const performFetch = (rawToken: string) => {
++        const headers: Record<string, string> = {
++          Authorization: rawToken.startsWith('Bearer ') ? rawToken : `Bearer ${rawToken}`,
++          'Cache-Control': 'no-store',
++        };
++        if (init.body !== undefined) {
++          headers['Content-Type'] = 'application/json';
++        }
++        return fetch(url, {
++          method: init.method,
++          headers,
++          body: init.body,
++          signal: controller.signal,
++        });
 +      };
-+      if (init.body !== undefined) {
-+        headers['Content-Type'] = 'application/json';
++
++      let res = await performFetch(token);
++
++      if (!this.isSameActiveSession(bound) || controller.signal.aborted) {
++        throw new SupportApiError('Session identity changed while request was in flight', 401, 'IDENTITY_CHANGED');
 +      }
-+      return fetch(url, {
-+        method: init.method,
-+        headers,
-+        body: init.body,
-+      });
-+    };
 +
-+    let res = await performFetch(token);
-+
-+    if (actorFingerprint(this.adapter.actor) !== initialActorKey || !this.adapter.actor) {
-+      throw new SupportApiError('Session identity changed while request was in flight', 401, 'IDENTITY_CHANGED');
-+    }
-+
-+    if (res.status === 401 && this.adapter.refreshAccessToken) {
-+      const refreshed = await this.singleFlightRefresh(initialActorKey, token);
-+      if (actorFingerprint(this.adapter.actor) !== initialActorKey || !this.adapter.actor) {
-+        throw new SupportApiError('Session invalidated before retry', 401, 'IDENTITY_CHANGED');
-+      }
-+      if (refreshed && refreshed !== token) {
-+        // Maximum 1 retry per request after single-flight refresh; never replay if identity changed.
-+        res = await performFetch(refreshed);
-+        if (actorFingerprint(this.adapter.actor) !== initialActorKey || !this.adapter.actor) {
-+          throw new SupportApiError('Session identity changed after retry', 401, 'IDENTITY_CHANGED');
++      if (res.status === 401 && this.adapter.refreshAccessToken) {
++        if (!isSafeRetryableMutation(init.method, url, init.body)) {
++          this.notifyUnauthorizedIfSameSession(bound);
++          throw new SupportApiError(
++            'Non-idempotent mutation rejected with 401 and will not be automatically retried',
++            401,
++            'MUTATION_RETRY_BLOCKED',
++          );
++        }
++        const refreshed = await this.singleFlightRefresh(bound, token);
++        if (!this.isSameActiveSession(bound) || controller.signal.aborted) {
++          throw new SupportApiError('Session invalidated before retry', 401, 'IDENTITY_CHANGED');
++        }
++        if (refreshed && refreshed !== token) {
++          // Maximum 1 retry per eligible request after single-flight refresh; never replay if identity changed.
++          res = await performFetch(refreshed);
++          if (!this.isSameActiveSession(bound) || controller.signal.aborted) {
++            throw new SupportApiError('Session identity changed after retry', 401, 'IDENTITY_CHANGED');
++          }
++        } else if (!refreshed && this.isSameActiveSession(bound)) {
++          this.notifyUnauthorizedIfSameSession(bound);
++          return { response: res, session: bound, controller };
 +        }
 +      }
-+    }
 +
-+    if (res.status === 401) {
-+      this.adapter.onUnauthorized?.();
-+    }
++      if (res.status === 401) {
++        this.notifyUnauthorizedIfSameSession(bound);
++      }
 +
-+    return res;
++      return { response: res, session: bound, controller };
++    } finally {
++      this.activeControllers.delete(controller);
++    }
 +  }
 +
 +  async request<T>(
@@ -264,9 +402,12 @@ index 0000000..a9f681a
 +
 +    const url = this.buildUrl(path, opts?.query);
 +    const bodyStr = opts?.body === undefined ? undefined : JSON.stringify(opts.body);
-+    const res = await this.fetchWithSingleFlightAuth(url, { method, body: bodyStr });
++    const { response: res, session, controller } = await this.fetchWithSingleFlightAuth(url, { method, body: bodyStr });
 +
 +    const rawText = await res.text();
++    if (!this.isSameActiveSession(session) || controller.signal.aborted) {
++      throw new SupportApiError('Session invalidated before response delivery', 401, 'IDENTITY_CHANGED');
++    }
 +    let parsed: unknown = null;
 +    if (rawText) {
 +      try {
@@ -299,13 +440,17 @@ index 0000000..a9f681a
 +
 +  async downloadExportBlob(exportId: string): Promise<Blob> {
 +    const url = this.buildUrl(`/api/v1/support/admin/exports/${encodeURIComponent(exportId)}/download`);
-+    const res = await this.fetchWithSingleFlightAuth(url, { method: 'GET' });
++    const { response: res, session, controller } = await this.fetchWithSingleFlightAuth(url, { method: 'GET' });
 +    if (!res.ok) {
 +      const errBody = await res.json().catch(() => ({}));
 +      const msg = errBody?.detail?.message ?? `Download failed HTTP ${res.status}`;
 +      throw new SupportApiError(msg, res.status, errBody?.detail?.code ?? `HTTP_${res.status}`, errBody);
 +    }
-+    return res.blob();
++    const blob = await res.blob();
++    if (!this.isSameActiveSession(session) || controller.signal.aborted) {
++      throw new SupportApiError('Session invalidated before download completion', 401, 'IDENTITY_CHANGED');
++    }
++    return blob;
 +  }
 +
 +  // --- Operations Dashboard, Intelligence, Buckets, Search, Bulk Ops, Views, Downloads & SLA ---
@@ -988,10 +1133,10 @@ index 0000000..935dd34
 +}
 diff --git a/packages/customer-support-web-admin/src/contracts/hostAdapter.ts b/packages/customer-support-web-admin/src/contracts/hostAdapter.ts
 new file mode 100644
-index 0000000..747c1c5
+index 0000000..b31b950
 --- /dev/null
 +++ b/packages/customer-support-web-admin/src/contracts/hostAdapter.ts
-@@ -0,0 +1,73 @@
+@@ -0,0 +1,81 @@
 +import type { AdminCapability, SupportActor } from './types';
 +
 +export interface SupportAdminThemeTokens {
@@ -1039,12 +1184,20 @@ index 0000000..747c1c5
 +  apiBaseUrl: string;
 +  /** Authenticated operator or partner principal resolved by host Admin auth. */
 +  actor: SupportActor | null;
++  /** Optional host-managed session scope key partitioning UI/client state across identity or role changes. */
++  sessionKey?: string;
++  /** Optional live host session state used to detect logout, cross-tab switch, or role change mid-request. */
++  getSessionState?: () => {
++    authGeneration: number;
++    scopeKey: string;
++    isAuthenticated: boolean;
++  };
 +  /** Returns current bearer token without embedding login UI or secret keys in the plugin. */
 +  getAccessToken: () => Promise<string | null> | string | null;
 +  /** Optional single-flight refresh callback invoked on HTTP 401 before falling back to [onUnauthorized]. */
 +  refreshAccessToken?: () => Promise<string | null>;
-+  /** Called immediately when backend returns HTTP 401 so host clears/refreshes session. */
-+  onUnauthorized?: () => void;
++  /** Called when backend returns HTTP 401 for the currently active session. */
++  onUnauthorized?: (context?: { authGeneration?: number; scopeKey?: string }) => void;
 +  /** Optional host-managed fetch/axios transport override. */
 +  transport?: SupportAdminTransport;
 +  /** Optional host design system tokens merged over compact desktop defaults. */
@@ -1695,10 +1848,10 @@ index 0000000..4c9481a
 +export { DownloadsConsoleScreen } from './screens/DownloadsConsoleScreen';
 diff --git a/packages/customer-support-web-admin/src/plugin/CustomerSupportAdminPlugin.tsx b/packages/customer-support-web-admin/src/plugin/CustomerSupportAdminPlugin.tsx
 new file mode 100644
-index 0000000..629d89a
+index 0000000..f7a9fbe
 --- /dev/null
 +++ b/packages/customer-support-web-admin/src/plugin/CustomerSupportAdminPlugin.tsx
-@@ -0,0 +1,251 @@
+@@ -0,0 +1,271 @@
 +import React, { useEffect, useMemo, useState } from 'react';
 +import {
 +  LayoutDashboard,
@@ -1793,6 +1946,18 @@ index 0000000..629d89a
 +  headerSlot?: React.ReactNode;
 +}) {
 +  const client = useMemo(() => new SupportAdminClient(adapter), [adapter]);
++  const actorScopeKey = useMemo(() => {
++    const a = adapter.actor;
++    const base = a
++      ? `${a.id}|${a.role}|${a.principalType}|${[...(a.partnerIds ?? [])].sort().join(',')}|${[...(a.teamScopes ?? [])].sort().join(',')}`
++      : 'ANON';
++    return `${adapter.sessionKey ?? ''}:${base}`;
++  }, [adapter.actor, adapter.sessionKey]);
++
++  useEffect(() => () => {
++    client.destroy();
++  }, [client]);
++
 +  const visibleItems = useMemo(
 +    () =>
 +      SUPPORT_ADMIN_SIDEBAR_ITEMS.filter((item) =>
@@ -1809,6 +1974,14 @@ index 0000000..629d89a
 +  const [drillLabel, setDrillLabel] = useState<string | null>(null);
 +  const [callbackView, setCallbackView] = useState<string>('ALL_OPEN');
 +  const [exportSelectedIds, setExportSelectedIds] = useState<string[]>([]);
++
++  useEffect(() => {
++    setSelectedTicketId(null);
++    setDrillFilters(null);
++    setDrillLabel(null);
++    setCallbackView('ALL_OPEN');
++    setExportSelectedIds([]);
++  }, [actorScopeKey]);
 +
 +  useEffect(() => {
 +    if (initialSection && initialSection !== section) {
@@ -1877,7 +2050,7 @@ index 0000000..629d89a
 +          {!adapter.actor || !isAuthorizedForSection ? (
 +            <UnauthorizedPanel role={adapter.actor?.role} action={activeItem?.label ?? section} />
 +          ) : (
-+            <SupportSectionErrorBoundary section={section}>
++            <SupportSectionErrorBoundary key={actorScopeKey} section={section}>
 +              {section === 'dashboard' && (
 +                <OperationsDashboardScreen
 +                  client={client}
@@ -3755,7 +3928,7 @@ index 0000000..f859eec
 +}
 diff --git a/packages/customer-support-web-admin/src/screens/OperationsDashboardScreen.tsx b/packages/customer-support-web-admin/src/screens/OperationsDashboardScreen.tsx
 new file mode 100644
-index 0000000..61046af
+index 0000000..6840475
 --- /dev/null
 +++ b/packages/customer-support-web-admin/src/screens/OperationsDashboardScreen.tsx
 @@ -0,0 +1,340 @@
@@ -3845,7 +4018,7 @@ index 0000000..61046af
 +    {
 +      key: 'p0_safety',
 +      label: 'P0 Safety Escalations',
-+      count: ind?.p0_safety ?? openTickets.filter((t) => t.priority === 'P0' || t.domain_category === 'FOOD_SAFETY').length,
++      count: ind?.p0_safety ?? openTickets.filter((t) => t.priority === 'P0').length,
 +      tone: 'critical',
 +      filters: { priorities: ['P0'] },
 +    },
@@ -5924,18 +6097,22 @@ index 4d1d238..7c17efe 100644
                <Button variant="ghost" size="sm" onClick={() => { signOut(); setMenuOpen(false); }} className="w-full justify-start text-muted-foreground text-sm">
                  <LogOut className="h-4 w-4 mr-2" /> Sign Out
 diff --git a/src/contexts/AuthContext.tsx b/src/contexts/AuthContext.tsx
-index ca05161..e159949 100644
+index ca05161..de6e081 100644
 --- a/src/contexts/AuthContext.tsx
 +++ b/src/contexts/AuthContext.tsx
-@@ -13,6 +13,7 @@ import {
+@@ -11,8 +11,11 @@ import { QueryClientContext } from "@tanstack/react-query";
+ import {
+   clearAuthSession,
    getStoredSession,
++  setSessionScopeKey,
++  subscribeAuthSessionChange,
    type AuthSession,
  } from "@/lib/auth-session";
 +import { clearLogoutGuard, resetRefreshCoordinator } from "@/lib/api-client";
  
  import {
    authService,
-@@ -25,6 +26,8 @@ interface AuthContextType {
+@@ -25,6 +28,8 @@ interface AuthContextType {
    loading: boolean;
    isAdmin: boolean;
    isExpert: boolean;
@@ -5944,7 +6121,7 @@ index ca05161..e159949 100644
    refreshAuth: () => Promise<void>;
    signOut: () => Promise<void>;
  }
-@@ -35,6 +38,8 @@ const AuthContext = createContext<AuthContextType>({
+@@ -35,6 +40,8 @@ const AuthContext = createContext<AuthContextType>({
    loading: true,
    isAdmin: false,
    isExpert: false,
@@ -5953,7 +6130,7 @@ index ca05161..e159949 100644
    refreshAuth: async () => {},
    signOut: async () => {},
  });
-@@ -63,6 +68,12 @@ export const AuthProvider = ({
+@@ -63,6 +70,12 @@ export const AuthProvider = ({
    const [isExpert, setIsExpert] =
      useState(false);
  
@@ -5966,7 +6143,7 @@ index ca05161..e159949 100644
    const queryClient = useContext(QueryClientContext);
  
    const clearLocalState = useCallback(() => {
-@@ -72,6 +83,8 @@ export const AuthProvider = ({
+@@ -72,6 +85,8 @@ export const AuthProvider = ({
      setUser(null);
      setIsAdmin(false);
      setIsExpert(false);
@@ -5975,7 +6152,7 @@ index ca05161..e159949 100644
    }, [queryClient]);
  
    const refreshAuth = useCallback(async () => {
-@@ -82,10 +95,13 @@ export const AuthProvider = ({
+@@ -82,10 +97,13 @@ export const AuthProvider = ({
        setUser(null);
        setIsAdmin(false);
        setIsExpert(false);
@@ -5989,14 +6166,13 @@ index ca05161..e159949 100644
      setSession(stored);
  
      try {
-@@ -113,15 +129,24 @@ export const AuthProvider = ({
-         id: resolvedId,
-       });
+@@ -108,20 +126,36 @@ export const AuthProvider = ({
+         );
+       }
  
--      const roles =
 +      const resolvedRoles =
-         backendSession.roles ?? [];
- 
++        backendSession.roles ?? [];
++
 +      const rawPartners =
 +        backendSession.partner_ids ??
 +        (Array.isArray(profile?.partner_ids) ? profile?.partner_ids : []);
@@ -6004,6 +6180,21 @@ index ca05161..e159949 100644
 +        ? rawPartners.map((p) => String(p).trim()).filter(Boolean)
 +        : [];
 +
++      const scopeChanged = setSessionScopeKey(
++        `${resolvedId}|${[...resolvedRoles].map((r) => String(r).toLowerCase()).sort().join(",")}|${[...resolvedPartnerIds].sort().join(",")}`,
++      );
++      if (scopeChanged) {
++        queryClient?.clear();
++      }
++
+       setUser({
+         ...(profile ?? {}),
+         id: resolvedId,
+       });
+ 
+-      const roles =
+-        backendSession.roles ?? [];
+-
 +      setRoles(resolvedRoles);
 +      setPartnerIds(resolvedPartnerIds);
        setIsAdmin(
@@ -6017,15 +6208,41 @@ index ca05161..e159949 100644
        );
  
        setSession(
-@@ -139,6 +164,7 @@ export const AuthProvider = ({
+@@ -132,13 +166,32 @@ export const AuthProvider = ({
+     } finally {
+       setLoading(false);
+     }
+-  }, [clearLocalState]);
++  }, [clearLocalState, queryClient]);
+ 
+   useEffect(() => {
+     void refreshAuth();
    }, [refreshAuth]);
  
++  useEffect(() => {
++    return subscribeAuthSessionChange(() => {
++      const latest = getStoredSession();
++      if (!latest) {
++        queryClient?.clear();
++        setSession(null);
++        setUser(null);
++        setIsAdmin(false);
++        setIsExpert(false);
++        setRoles([]);
++        setPartnerIds([]);
++      } else {
++        setSession(latest);
++        void refreshAuth();
++      }
++    });
++  }, [queryClient, refreshAuth]);
++
    const signOut = async () => {
 +    resetRefreshCoordinator(true);
      try {
        await authService.logout();
      } catch {
-@@ -156,6 +182,8 @@ export const AuthProvider = ({
+@@ -156,6 +209,8 @@ export const AuthProvider = ({
          loading,
          isAdmin,
          isExpert,
@@ -6035,26 +6252,38 @@ index ca05161..e159949 100644
          signOut,
        }}
 diff --git a/src/lib/api-client.ts b/src/lib/api-client.ts
-index 2687219..faccf4b 100644
+index 2687219..2fff695 100644
 --- a/src/lib/api-client.ts
 +++ b/src/lib/api-client.ts
-@@ -1,7 +1,9 @@
+@@ -1,8 +1,12 @@
  import {
-+  bumpSessionEpoch,
    clearAuthSession,
    getAccessToken,
++  getAuthGeneration,
    getRefreshToken,
-+  getSessionEpoch,
-   saveAuthSession,
+-  saveAuthSession,
++  registerSessionAbortController,
++  rotateAuthSessionTokens,
++  unregisterSessionAbortController,
++  bumpSessionEpoch,
  } from "@/lib/auth-session";
  
-@@ -41,52 +43,110 @@ interface RefreshPayload {
+ export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL?.trim() ?? "").replace(/\/$/, "");
+@@ -30,6 +34,7 @@ interface RequestOptions {
+   headers?: Record<string, string>;
+   params?: Record<string, string | number | boolean | undefined>;
+   noAuth?: boolean;
++  retryOn401?: boolean;
+ }
+ 
+ interface RefreshPayload {
+@@ -41,52 +46,162 @@ interface RefreshPayload {
    };
  }
  
 -async function refreshAccessToken(): Promise<string | null> {
 +let inFlightRefresh: {
-+  epoch: number;
++  authGen: number;
 +  refreshToken: string;
 +  promise: Promise<string | null>;
 +} | null = null;
@@ -6070,11 +6299,56 @@ index 2687219..faccf4b 100644
 +  loggingOut = false;
 +}
 +
-+export async function refreshAccessTokenSingleFlight(): Promise<string | null> {
++function isSafeHostMutationRetry(
++  method: string,
++  path: string,
++  headers: Record<string, string>,
++  body: unknown,
++  explicitAllow?: boolean,
++): boolean {
++  if (explicitAllow) return true;
++  const upper = method.toUpperCase();
++  if (upper === "GET" || upper === "HEAD" || upper === "OPTIONS") return true;
++  if (
++    upper === "POST" &&
++    (path.endsWith("/search") || path.endsWith("/preview") || path.endsWith("/stream"))
++  ) {
++    return true;
++  }
++  if (Object.keys(headers).some((k) => k.toLowerCase() === "idempotency-key")) {
++    return true;
++  }
++  if (body && typeof body === "object" && !(body instanceof FormData)) {
++    const obj = body as Record<string, unknown>;
++    if (
++      (typeof obj.idempotency_key === "string" && obj.idempotency_key.trim().length > 0) ||
++      typeof obj.expected_row_version === "number" ||
++      (typeof obj.expected_payload_hash === "string" && obj.expected_payload_hash.length > 0)
++    ) {
++      return true;
++    }
++  }
++  return false;
++}
++
++export async function refreshAccessTokenSingleFlight(
++  failedAccessToken?: string | null,
++  expectedAuthGen?: number,
++): Promise<string | null> {
 +  if (loggingOut) return null;
++  const currentGen = getAuthGeneration();
++  if (expectedAuthGen !== undefined && currentGen !== expectedAuthGen) {
++    return null;
++  }
++
++  // Delayed 401 after another same-session call already rotated credentials: reuse current token without redundant refresh.
++  const latestAccess = getAccessToken();
++  if (failedAccessToken && latestAccess && latestAccess !== failedAccessToken) {
++    return latestAccess;
++  }
++
    const refreshToken = getRefreshToken();
    if (!refreshToken) return null;
-+  const currentEpoch = getSessionEpoch();
  
 -  try {
 -    const res = await fetch(`${API_BASE_URL}/api/auth/refresh`, {
@@ -6088,7 +6362,7 @@ index 2687219..faccf4b 100644
 -    });
 +  if (
 +    inFlightRefresh &&
-+    inFlightRefresh.epoch === currentEpoch &&
++    inFlightRefresh.authGen === currentGen &&
 +    inFlightRefresh.refreshToken === refreshToken
 +  ) {
 +    return inFlightRefresh.promise;
@@ -6099,11 +6373,11 @@ index 2687219..faccf4b 100644
 -      return null;
 -    }
 +  const entry: {
-+    epoch: number;
++    authGen: number;
 +    refreshToken: string;
 +    promise: Promise<string | null>;
 +  } = {
-+    epoch: currentEpoch,
++    authGen: currentGen,
 +    refreshToken,
 +    promise: Promise.resolve(null),
 +  };
@@ -6119,24 +6393,26 @@ index 2687219..faccf4b 100644
 +          refresh_token: refreshToken,
 +        }),
 +      });
- 
--    const payload = (await res.json()) as RefreshPayload;
-+      if (loggingOut || getSessionEpoch() !== currentEpoch) {
++
++      if (loggingOut || getAuthGeneration() !== entry.authGen) {
 +        return null;
 +      }
 +
 +      if (!res.ok) {
-+        clearAuthSession();
++        if (getAuthGeneration() === entry.authGen) {
++          clearAuthSession();
++        }
 +        return null;
 +      }
+ 
+-    const payload = (await res.json()) as RefreshPayload;
++      const payload = (await res.json()) as RefreshPayload;
  
 -    const accessToken =
 -      payload.session?.access_token ??
 -      payload.access_token ??
 -      null;
-+      const payload = (await res.json()) as RefreshPayload;
-+
-+      if (loggingOut || getSessionEpoch() !== currentEpoch) {
++      if (loggingOut || getAuthGeneration() !== entry.authGen) {
 +        return null;
 +      }
 +
@@ -6151,7 +6427,9 @@ index 2687219..faccf4b 100644
 +        refreshToken;
 +
 +      if (!accessToken) {
-+        clearAuthSession();
++        if (getAuthGeneration() === entry.authGen) {
++          clearAuthSession();
++        }
 +        return null;
 +      }
  
@@ -6159,7 +6437,7 @@ index 2687219..faccf4b 100644
 -      payload.session?.refresh_token ??
 -      payload.refresh_token ??
 -      refreshToken;
-+      saveAuthSession({
++      rotateAuthSessionTokens({
 +        access_token: accessToken,
 +        refresh_token: nextRefreshToken,
 +      });
@@ -6188,106 +6466,543 @@ index 2687219..faccf4b 100644
 -  } catch {
 -    return null;
 -  }
-+async function refreshAccessToken(): Promise<string | null> {
-+  return refreshAccessTokenSingleFlight();
++async function refreshAccessToken(
++  failedAccessToken?: string | null,
++  expectedAuthGen?: number,
++): Promise<string | null> {
++  return refreshAccessTokenSingleFlight(failedAccessToken, expectedAuthGen);
  }
  
  async function request<T = any>(
-@@ -132,16 +192,24 @@ async function request<T = any>(
+@@ -99,10 +214,11 @@ async function request<T = any>(
+     ...options.headers,
+   };
+ 
++  let initialToken: string | null = null;
+   if (!options.noAuth) {
+-    const token = getAccessToken();
+-    if (token) {
+-      headers["Authorization"] = `Bearer ${token}`;
++    initialToken = getAccessToken();
++    if (initialToken) {
++      headers["Authorization"] = `Bearer ${initialToken}`;
+     }
+   }
+ 
+@@ -132,25 +248,50 @@ async function request<T = any>(
          ? JSON.stringify(body)
          : undefined;
  
-+  const requestEpoch = getSessionEpoch();
-+
-   let res = await fetch(url, {
-     method,
-     headers,
-     body: requestBody,
-   });
+-  let res = await fetch(url, {
+-    method,
+-    headers,
+-    body: requestBody,
+-  });
++  const reqAuthGen = getAuthGeneration();
++  const controller = options.noAuth ? null : registerSessionAbortController();
  
 -  if (res.status === 401 && !options.noAuth && getRefreshToken()) {
-+  if (
-+    res.status === 401 &&
-+    !options.noAuth &&
-+    !loggingOut &&
-+    getSessionEpoch() === requestEpoch &&
-+    getRefreshToken()
-+  ) {
-     const refreshedToken = await refreshAccessToken();
+-    const refreshedToken = await refreshAccessToken();
++  try {
++    let res = await fetch(url, {
++      method,
++      headers,
++      body: requestBody,
++      ...(controller ? { signal: controller.signal } : {}),
++    });
  
 -    if (refreshedToken) {
-+    if (refreshedToken && !loggingOut && getAccessToken() === refreshedToken) {
-       headers["Authorization"] = `Bearer ${refreshedToken}`;
+-      headers["Authorization"] = `Bearer ${refreshedToken}`;
++    if (!options.noAuth && (loggingOut || getAuthGeneration() !== reqAuthGen || controller?.signal.aborted)) {
++      throw new ApiError(401, "Session changed while request was in flight", "IDENTITY_CHANGED");
++    }
  
-       res = await fetch(url, {
-@@ -326,6 +394,7 @@ export const api = {
+-      res = await fetch(url, {
+-        method,
+-        headers,
+-        body: requestBody,
+-      });
++    if (
++      res.status === 401 &&
++      !options.noAuth &&
++      !loggingOut &&
++      getAuthGeneration() === reqAuthGen &&
++      getRefreshToken() &&
++      isSafeHostMutationRetry(method, path, headers, body, options.retryOn401)
++    ) {
++      const refreshedToken = await refreshAccessToken(initialToken, reqAuthGen);
++
++      if (loggingOut || getAuthGeneration() !== reqAuthGen || controller?.signal.aborted) {
++        throw new ApiError(401, "Session changed before retry", "IDENTITY_CHANGED");
++      }
++
++      if (refreshedToken && refreshedToken !== initialToken && getAccessToken() === refreshedToken) {
++        headers["Authorization"] = `Bearer ${refreshedToken}`;
++
++        res = await fetch(url, {
++          method,
++          headers,
++          body: requestBody,
++          ...(controller ? { signal: controller.signal } : {}),
++        });
++
++        if (loggingOut || getAuthGeneration() !== reqAuthGen || controller?.signal.aborted) {
++          throw new ApiError(401, "Session changed after retry", "IDENTITY_CHANGED");
++        }
++      }
+     }
+-  }
+ 
+   if (!res.ok) {
+     const error = await res.json().catch(() => ({
+@@ -209,6 +350,11 @@ async function request<T = any>(
+   }
+ 
+   return res.text() as unknown as T;
++  } finally {
++    if (controller) {
++      unregisterSessionAbortController(controller);
++    }
++  }
+ }
+ 
+ export class ApiError extends Error {
+@@ -280,44 +426,76 @@ export const api = {
+       if (qs) url += `?${qs}`;
+     }
+ 
+-    let res = await fetch(url, {
+-      method: "GET",
+-      headers: buildHeaders(getAccessToken()),
+-    });
++    const reqAuthGen = getAuthGeneration();
++    const initialToken = options.noAuth ? null : getAccessToken();
++    const controller = options.noAuth ? null : registerSessionAbortController();
+ 
+-    if (res.status === 401 && !options.noAuth && getRefreshToken()) {
+-      const refreshedToken = await refreshAccessToken();
+-      if (refreshedToken) {
+-        res = await fetch(url, {
+-          method: "GET",
+-          headers: buildHeaders(refreshedToken),
+-        });
++    try {
++      let res = await fetch(url, {
++        method: "GET",
++        headers: buildHeaders(initialToken),
++        ...(controller ? { signal: controller.signal } : {}),
++      });
++
++      if (!options.noAuth && (loggingOut || getAuthGeneration() !== reqAuthGen || controller?.signal.aborted)) {
++        throw new ApiError(401, "Session invalidated during download", "IDENTITY_CHANGED");
+       }
+-    }
+ 
+-    if (!res.ok) {
+-      const error = await res.json().catch(() => ({ detail: res.statusText }));
+-      const errorMsg =
+-        error?.error?.message ||
+-        (typeof error?.detail === "string" ? error.detail : null) ||
+-        error?.message ||
+-        res.statusText ||
+-        `Download failed (${res.status})`;
+-      throw new ApiError(
+-        res.status,
+-        errorMsg,
+-        typeof error?.error?.code === "string" ? error.error.code : undefined,
+-        error?.error?.details ?? error?.detail,
+-      );
+-    }
++      if (
++        res.status === 401 &&
++        !options.noAuth &&
++        !loggingOut &&
++        getAuthGeneration() === reqAuthGen &&
++        getRefreshToken()
++      ) {
++        const refreshedToken = await refreshAccessToken(initialToken, reqAuthGen);
++        if (loggingOut || getAuthGeneration() !== reqAuthGen || controller?.signal.aborted) {
++          throw new ApiError(401, "Session invalidated before download retry", "IDENTITY_CHANGED");
++        }
++        if (refreshedToken && refreshedToken !== initialToken && getAccessToken() === refreshedToken) {
++          res = await fetch(url, {
++            method: "GET",
++            headers: buildHeaders(refreshedToken),
++            ...(controller ? { signal: controller.signal } : {}),
++          });
++          if (loggingOut || getAuthGeneration() !== reqAuthGen || controller?.signal.aborted) {
++            throw new ApiError(401, "Session invalidated after download retry", "IDENTITY_CHANGED");
++          }
++        }
++      }
+ 
+-    const disposition = res.headers.get("content-disposition") || "";
+-    const match = disposition.match(/filename="?([^"]+)"?/i);
+-    return {
+-      blob: await res.blob(),
+-      filename: match ? match[1] : null,
+-      contentType: res.headers.get("content-type") || "application/octet-stream",
+-    };
++      if (!res.ok) {
++        const error = await res.json().catch(() => ({ detail: res.statusText }));
++        const errorMsg =
++          error?.error?.message ||
++          (typeof error?.detail === "string" ? error.detail : null) ||
++          error?.message ||
++          res.statusText ||
++          `Download failed (${res.status})`;
++        throw new ApiError(
++          res.status,
++          errorMsg,
++          typeof error?.error?.code === "string" ? error.error.code : undefined,
++          error?.error?.details ?? error?.detail,
++        );
++      }
++
++      const disposition = res.headers.get("content-disposition") || "";
++      const match = disposition.match(/filename="?([^"]+)"?/i);
++      const blob = await res.blob();
++      if (!options.noAuth && (loggingOut || getAuthGeneration() !== reqAuthGen || controller?.signal.aborted)) {
++        throw new ApiError(401, "Session invalidated before delivering downloaded blob", "IDENTITY_CHANGED");
++      }
++      return {
++        blob,
++        filename: match ? match[1] : null,
++        contentType: res.headers.get("content-type") || "application/octet-stream",
++      };
++    } finally {
++      if (controller) {
++        unregisterSessionAbortController(controller);
++      }
++    }
+   },
+ 
+   stream: async (
+@@ -325,7 +503,9 @@ export const api = {
+     body: unknown,
      onChunk: (content: string) => void,
    ) => {
-     let token = getAccessToken();
-+    const requestEpoch = getSessionEpoch();
+-    let token = getAccessToken();
++    const initialToken = getAccessToken();
++    const reqAuthGen = getAuthGeneration();
++    const controller = registerSessionAbortController();
  
      const makeRequest = (bearer: string | null) =>
        fetch(`${API_BASE_URL}${path}`, {
-@@ -341,10 +410,15 @@ export const api = {
+@@ -337,60 +517,93 @@ export const api = {
+             : {}),
+         },
+         body: JSON.stringify(body),
++        signal: controller.signal,
+       });
  
-     let res = await makeRequest(token);
- 
+-    let res = await makeRequest(token);
+-
 -    if (res.status === 401 && getRefreshToken()) {
-+    if (
-+      res.status === 401 &&
-+      !loggingOut &&
-+      getSessionEpoch() === requestEpoch &&
-+      getRefreshToken()
-+    ) {
-       token = await refreshAccessToken();
+-      token = await refreshAccessToken();
++    try {
++      let res = await makeRequest(initialToken);
  
 -      if (token) {
-+      if (token && !loggingOut && getAccessToken() === token) {
-         res = await makeRequest(token);
+-        res = await makeRequest(token);
++      if (loggingOut || getAuthGeneration() !== reqAuthGen || controller.signal.aborted) {
++        throw new ApiError(401, "Session changed before stream started", "IDENTITY_CHANGED");
        }
+-    }
+ 
+-    if (!res.ok) {
+-      const error = await res.json().catch(() => ({
+-        detail: res.statusText,
+-      }));
++      if (
++        res.status === 401 &&
++        !loggingOut &&
++        getAuthGeneration() === reqAuthGen &&
++        getRefreshToken()
++      ) {
++        const refreshed = await refreshAccessToken(initialToken, reqAuthGen);
+ 
+-      throw new ApiError(
+-        res.status,
+-        error.detail || "Stream request failed",
+-      );
+-    }
++        if (loggingOut || getAuthGeneration() !== reqAuthGen || controller.signal.aborted) {
++          throw new ApiError(401, "Session changed before stream retry", "IDENTITY_CHANGED");
++        }
++
++        if (refreshed && refreshed !== initialToken && getAccessToken() === refreshed) {
++          res = await makeRequest(refreshed);
++          if (loggingOut || getAuthGeneration() !== reqAuthGen || controller.signal.aborted) {
++            throw new ApiError(401, "Session changed after stream retry", "IDENTITY_CHANGED");
++          }
++        }
++      }
++
++      if (!res.ok) {
++        const error = await res.json().catch(() => ({
++          detail: res.statusText,
++        }));
+ 
+-    const reader = res.body?.getReader();
+-    if (!reader) throw new Error("No response body");
++        throw new ApiError(
++          res.status,
++          error.detail || "Stream request failed",
++        );
++      }
+ 
+-    const decoder = new TextDecoder();
+-    let buffer = "";
++      const reader = res.body?.getReader();
++      if (!reader) throw new Error("No response body");
+ 
+-    while (true) {
+-      const { done, value } = await reader.read();
+-      if (done) break;
++      const decoder = new TextDecoder();
++      let buffer = "";
+ 
+-      buffer += decoder.decode(value, { stream: true });
++      while (true) {
++        if (loggingOut || getAuthGeneration() !== reqAuthGen || controller.signal.aborted) {
++          await reader.cancel().catch(() => {});
++          break;
++        }
++        const { done, value } = await reader.read();
++        if (done) break;
++        if (loggingOut || getAuthGeneration() !== reqAuthGen || controller.signal.aborted) {
++          await reader.cancel().catch(() => {});
++          break;
++        }
+ 
+-      const lines = buffer.split("\n");
+-      buffer = lines.pop() || "";
++        buffer += decoder.decode(value, { stream: true });
+ 
+-      for (const line of lines) {
+-        if (
+-          line.startsWith("data: ") &&
+-          line !== "data: [DONE]"
+-        ) {
+-          try {
+-            const json = JSON.parse(line.slice(6));
+-            const content =
+-              json?.choices?.[0]?.delta?.content;
++        const lines = buffer.split("\n");
++        buffer = lines.pop() || "";
+ 
+-            if (content) onChunk(content);
+-          } catch {
+-            // Ignore malformed SSE line.
++        for (const line of lines) {
++          if (loggingOut || getAuthGeneration() !== reqAuthGen || controller.signal.aborted) {
++            await reader.cancel().catch(() => {});
++            return;
++          }
++          if (
++            line.startsWith("data: ") &&
++            line !== "data: [DONE]"
++          ) {
++            try {
++              const json = JSON.parse(line.slice(6));
++              const content =
++                json?.choices?.[0]?.delta?.content;
++
++              if (content) onChunk(content);
++            } catch {
++              // Ignore malformed SSE line.
++            }
+           }
+         }
+       }
++    } finally {
++      unregisterSessionAbortController(controller);
      }
+   },
+ };
 diff --git a/src/lib/auth-session.ts b/src/lib/auth-session.ts
-index ed8baf4..c476834 100644
+index ed8baf4..6f75d90 100644
 --- a/src/lib/auth-session.ts
 +++ b/src/lib/auth-session.ts
-@@ -6,11 +6,23 @@ export interface AuthSession {
+@@ -6,15 +6,119 @@ export interface AuthSession {
  const ACCESS_TOKEN_KEY = "healthtribe_access_token";
  const REFRESH_TOKEN_KEY = "healthtribe_refresh_token";
  
-+let sessionEpoch = 0;
++let authGeneration = 0;
++let tokenGeneration = 0;
++let currentScopeKey: string | null = null;
++
++const activeControllers = new Set<AbortController>();
++const sessionListeners = new Set<() => void>();
++let storageListenerAttached = false;
 +
  function storageAvailable(): boolean {
    return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
  }
  
++function notifySessionListeners(): void {
++  for (const listener of Array.from(sessionListeners)) {
++    try {
++      listener();
++    } catch {
++      // Ignore subscriber errors during session teardown.
++    }
++  }
++}
++
++export function abortActiveSessionRequests(): void {
++  for (const controller of Array.from(activeControllers)) {
++    controller.abort();
++  }
++  activeControllers.clear();
++}
++
++export function registerSessionAbortController(): AbortController {
++  const controller = new AbortController();
++  activeControllers.add(controller);
++  return controller;
++}
++
++export function unregisterSessionAbortController(controller: AbortController): void {
++  activeControllers.delete(controller);
++}
++
++export function getAuthGeneration(): number {
++  return authGeneration;
++}
++
++export function getTokenGeneration(): number {
++  return tokenGeneration;
++}
++
++export function getSessionScopeKey(): string | null {
++  return currentScopeKey;
++}
++
 +export function getSessionEpoch(): number {
-+  return sessionEpoch;
++  return authGeneration;
 +}
 +
 +export function bumpSessionEpoch(): number {
-+  sessionEpoch += 1;
-+  return sessionEpoch;
++  authGeneration += 1;
++  abortActiveSessionRequests();
++  notifySessionListeners();
++  return authGeneration;
 +}
 +
++/**
++ * Updates authorization scope (user id + normalized roles + partner ids).
++ * Changing user/role/partner scope bumps authGeneration and aborts stale requests
++ * without re-triggering AuthProvider listeners synchronously.
++ */
++export function setSessionScopeKey(nextScopeKey: string | null): boolean {
++  if (currentScopeKey === nextScopeKey) {
++    return false;
++  }
++  const hadScope = currentScopeKey !== null;
++  currentScopeKey = nextScopeKey;
++  if (hadScope) {
++    authGeneration += 1;
++    abortActiveSessionRequests();
++    return true;
++  }
++  return false;
++}
++
++/**
++ * Stores a brand-new authenticated session (login / account switch).
++ * Bumps authGeneration and aborts requests from any previous session.
++ */
  export function saveAuthSession(session: AuthSession): void {
-+  sessionEpoch += 1;
-   if (!storageAvailable()) return;
+-  if (!storageAvailable()) return;
++  const refreshChanged =
++    storageAvailable() &&
++    localStorage.getItem(REFRESH_TOKEN_KEY) !== null &&
++    localStorage.getItem(REFRESH_TOKEN_KEY) !== session.refresh_token;
++  const isNewSession = !storageAvailable() || !localStorage.getItem(ACCESS_TOKEN_KEY) || refreshChanged;
++  if (isNewSession) {
++    currentScopeKey = null;
++    tokenGeneration += 1;
++    authGeneration += 1;
++    abortActiveSessionRequests();
++  }
++  if (storageAvailable()) {
++    localStorage.setItem(ACCESS_TOKEN_KEY, session.access_token);
++    localStorage.setItem(REFRESH_TOKEN_KEY, session.refresh_token);
++  }
++}
  
-   localStorage.setItem(ACCESS_TOKEN_KEY, session.access_token);
-@@ -40,6 +52,7 @@ export function getStoredSession(): AuthSession | null {
+-  localStorage.setItem(ACCESS_TOKEN_KEY, session.access_token);
+-  localStorage.setItem(REFRESH_TOKEN_KEY, session.refresh_token);
++/**
++ * Updates tokens during same-session refresh rotation WITHOUT incrementing authGeneration
++ * so legitimate concurrent requests from the same session remain valid.
++ */
++export function rotateAuthSessionTokens(session: AuthSession): void {
++  if (storageAvailable()) {
++    localStorage.setItem(ACCESS_TOKEN_KEY, session.access_token);
++    localStorage.setItem(REFRESH_TOKEN_KEY, session.refresh_token);
++  }
++  tokenGeneration += 1;
+ }
+ 
+ export function getAccessToken(): string | null {
+@@ -40,8 +144,45 @@ export function getStoredSession(): AuthSession | null {
  }
  
  export function clearAuthSession(): void {
-+  sessionEpoch += 1;
-   if (!storageAvailable()) return;
+-  if (!storageAvailable()) return;
++  currentScopeKey = null;
++  if (storageAvailable()) {
++    localStorage.removeItem(ACCESS_TOKEN_KEY);
++    localStorage.removeItem(REFRESH_TOKEN_KEY);
++  }
++  tokenGeneration = 0;
++  authGeneration += 1;
++  abortActiveSessionRequests();
++}
  
-   localStorage.removeItem(ACCESS_TOKEN_KEY);
+-  localStorage.removeItem(ACCESS_TOKEN_KEY);
+-  localStorage.removeItem(REFRESH_TOKEN_KEY);
++function attachCrossTabStorageListener(): void {
++  if (storageListenerAttached || typeof window === "undefined" || typeof window.addEventListener !== "function") {
++    return;
++  }
++  storageListenerAttached = true;
++  window.addEventListener("storage", (event: StorageEvent) => {
++    if (event.key !== ACCESS_TOKEN_KEY && event.key !== REFRESH_TOKEN_KEY && event.key !== null) {
++      return;
++    }
++    if (event.key === null || event.key === REFRESH_TOKEN_KEY || event.newValue === null) {
++      if (event.newValue === null && storageAvailable()) {
++        if (event.key === null || event.key === ACCESS_TOKEN_KEY) {
++          localStorage.removeItem(ACCESS_TOKEN_KEY);
++        }
++        if (event.key === null || event.key === REFRESH_TOKEN_KEY) {
++          localStorage.removeItem(REFRESH_TOKEN_KEY);
++        }
++      }
++      currentScopeKey = null;
++      tokenGeneration += 1;
++      bumpSessionEpoch();
++    }
++  });
++}
++
++export function subscribeAuthSessionChange(listener: () => void): () => void {
++  attachCrossTabStorageListener();
++  sessionListeners.add(listener);
++  return () => {
++    sessionListeners.delete(listener);
++  };
+ }
 diff --git a/src/lib/support-admin-adapter.ts b/src/lib/support-admin-adapter.ts
 new file mode 100644
-index 0000000..8ca7323
+index 0000000..9731208
 --- /dev/null
 +++ b/src/lib/support-admin-adapter.ts
-@@ -0,0 +1,124 @@
+@@ -0,0 +1,225 @@
 +import {
 +  SUPPORT_ADMIN_SIDEBAR_ITEMS,
 +  hasCapability,
@@ -6297,7 +7012,11 @@ index 0000000..8ca7323
 +  type SupportRole,
 +} from "@healthtribe/customer-support-web-admin";
 +import { API_BASE_URL, refreshAccessTokenSingleFlight } from "@/lib/api-client";
-+import { getAccessToken } from "@/lib/auth-session";
++import {
++  getAccessToken,
++  getAuthGeneration,
++  getSessionScopeKey,
++} from "@/lib/auth-session";
 +import type { AuthUser } from "@/services/auth";
 +
 +const ROLE_PRIORITY: ReadonlyArray<readonly [string, SupportRole]> = [
@@ -6330,9 +7049,88 @@ index 0000000..8ca7323
 +  return SUPPORT_SECTIONS.has(normalized) ? normalized : null;
 +}
 +
-+export function resolveSupportApiBaseUrl(): string {
-+  const override = (import.meta.env.VITE_SUPPORT_API_BASE_URL ?? "").trim().replace(/\/$/, "");
-+  return override || API_BASE_URL;
++function isPrivateOrLoopbackHost(hostname: string): boolean {
++  const lower = hostname.toLowerCase();
++  if (lower === "localhost" || lower === "127.0.0.1" || lower === "::1") return true;
++  if (/^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(lower)) return true;
++  if (/^192\.168\.\d{1,3}\.\d{1,3}$/.test(lower)) return true;
++  const match172 = lower.match(/^172\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/);
++  if (match172) {
++    const second = Number(match172[1]);
++    return second >= 16 && second <= 31;
++  }
++  return false;
++}
++
++/**
++ * Validates optional VITE_SUPPORT_API_BASE_URL overrides so bearer tokens can never
++ * be routed to unapproved external origins.
++ */
++export function resolveSupportApiBaseUrl(
++  overrideRaw?: string,
++  hostApiBaseRaw: string = API_BASE_URL,
++): string {
++  const override = (overrideRaw ?? import.meta.env.VITE_SUPPORT_API_BASE_URL ?? "")
++    .trim()
++    .replace(/\/$/, "");
++  const fallback = hostApiBaseRaw.trim().replace(/\/$/, "");
++  if (!override) return fallback;
++
++  let parsed: URL;
++  try {
++    parsed = new URL(override, typeof window !== "undefined" ? window.location.origin : "http://127.0.0.1");
++  } catch {
++    throw new Error("UNAPPROVED_SUPPORT_API_ORIGIN: Invalid VITE_SUPPORT_API_BASE_URL");
++  }
++
++  const allowedOrigins = new Set<string>();
++  if (fallback) {
++    try {
++      allowedOrigins.add(new URL(fallback).origin);
++    } catch {
++      // ignore relative fallback
++    }
++  }
++  if (typeof window !== "undefined" && window.location?.origin) {
++    allowedOrigins.add(window.location.origin);
++  }
++  const extraApproved = (import.meta.env.VITE_APPROVED_SUPPORT_ORIGINS ?? "").trim();
++  if (extraApproved) {
++    for (const item of extraApproved.split(",")) {
++      const cleaned = item.trim();
++      if (!cleaned) continue;
++      try {
++        const u = new URL(cleaned);
++        if (u.protocol === "https:") {
++          allowedOrigins.add(u.origin);
++        }
++      } catch {
++        // ignore invalid origin list entries
++      }
++    }
++  }
++
++  const isDevOrTest = Boolean(import.meta.env.DEV || import.meta.env.MODE === "test");
++  const isApproved =
++    allowedOrigins.has(parsed.origin) ||
++    (isDevOrTest &&
++      (parsed.protocol === "http:" || parsed.protocol === "https:") &&
++      isPrivateOrLoopbackHost(parsed.hostname));
++
++  if (!isApproved) {
++    throw new Error(
++      `UNAPPROVED_SUPPORT_API_ORIGIN: "${parsed.origin}" is not in approved host/environment origins`,
++    );
++  }
++
++  return override;
++}
++
++export function buildActorScopeKey(actor: SupportActor | null): string {
++  if (!actor) return "ANON";
++  const partners = [...(actor.partnerIds ?? [])].sort().join(",");
++  const teams = [...(actor.teamScopes ?? [])].sort().join(",");
++  return `${actor.id}|${actor.role}|${actor.principalType}|${partners}|${teams}`;
 +}
 +
 +export function mapHostUserToSupportActor(
@@ -6397,18 +7195,36 @@ index 0000000..8ca7323
 +  onUnauthorized,
 +}: {
 +  actor: SupportActor | null;
-+  onUnauthorized: () => void;
++  onUnauthorized: (context?: { authGeneration?: number; scopeKey?: string }) => void;
 +}): SupportAdminHostAdapter {
++  const boundAuthGen = getAuthGeneration();
++  const actorScope = buildActorScopeKey(actor);
++  const sessionKey = `${boundAuthGen}:${actorScope}`;
++
 +  return {
 +    apiBaseUrl: resolveSupportApiBaseUrl(),
 +    actor,
++    sessionKey,
++    getSessionState: () => ({
++      authGeneration: getAuthGeneration(),
++      scopeKey: getSessionScopeKey() ?? actorScope,
++      isAuthenticated: Boolean(getAccessToken()),
++    }),
 +    getAccessToken: () => getAccessToken(),
-+    refreshAccessToken: () => refreshAccessTokenSingleFlight(),
-+    onUnauthorized,
++    refreshAccessToken: () => refreshAccessTokenSingleFlight(getAccessToken(), boundAuthGen),
++    onUnauthorized: (ctx) => {
++      if (ctx?.authGeneration !== undefined && ctx.authGeneration !== getAuthGeneration()) {
++        return;
++      }
++      onUnauthorized(ctx);
++    },
 +    mountBasePath: "/support-admin",
 +    isDevPreviewHarness: false,
 +    themeTokens: {
 +      primaryColor: "#14ae5c",
++      surfaceBg: "#f8fafc",
++      cardBg: "#ffffff",
++      borderColor: "#e2e8f0",
 +    },
 +  };
 +}
@@ -6428,16 +7244,18 @@ index 2a2d263..718b341 100644
          {/* Tabs */}
 diff --git a/src/pages/SupportAdmin.tsx b/src/pages/SupportAdmin.tsx
 new file mode 100644
-index 0000000..2d848cf
+index 0000000..e68a55f
 --- /dev/null
 +++ b/src/pages/SupportAdmin.tsx
-@@ -0,0 +1,95 @@
+@@ -0,0 +1,103 @@
 +import { useCallback, useEffect, useMemo } from "react";
 +import { Link, useNavigate, useParams } from "react-router-dom";
 +import { CustomerSupportAdminPlugin } from "@healthtribe/customer-support-web-admin";
 +import { Button } from "@/components/ui/button";
 +import { useAuth } from "@/contexts/AuthContext";
++import { getAuthGeneration } from "@/lib/auth-session";
 +import {
++  buildActorScopeKey,
 +  createHostSupportAdminAdapter,
 +  getDefaultSupportSection,
 +  mapHostUserToSupportActor,
@@ -6454,6 +7272,8 @@ index 0000000..2d848cf
 +    () => mapHostUserToSupportActor(user, roles, partnerIds, isAdmin),
 +    [user, roles, partnerIds, isAdmin],
 +  );
++  const authGen = getAuthGeneration();
++  const actorScope = useMemo(() => buildActorScopeKey(actor), [actor]);
 +
 +  const defaultSection = useMemo(() => getDefaultSupportSection(actor), [actor]);
 +  const parsedSection = useMemo(() => parseSupportSection(rawSection), [rawSection]);
@@ -6464,7 +7284,10 @@ index 0000000..2d848cf
 +    }
 +  }, [rawSection, defaultSection, navigate]);
 +
-+  const handleUnauthorized = useCallback(() => {
++  const handleUnauthorized = useCallback((ctx?: { authGeneration?: number; scopeKey?: string }) => {
++    if (ctx?.authGeneration !== undefined && ctx.authGeneration !== getAuthGeneration()) {
++      return;
++    }
 +    void signOut().finally(() => {
 +      navigate(`/auth?next=${encodeURIComponent(`/support-admin/${rawSection ?? defaultSection ?? "dashboard"}`)}`, {
 +        replace: true,
@@ -6478,7 +7301,7 @@ index 0000000..2d848cf
 +        actor,
 +        onUnauthorized: handleUnauthorized,
 +      }),
-+    [actor, handleUnauthorized],
++    [actor, authGen, actorScope, handleUnauthorized],
 +  );
 +
 +  if (rawSection && !parsedSection) {
@@ -6507,6 +7330,7 @@ index 0000000..2d848cf
 +
 +  return (
 +    <CustomerSupportAdminPlugin
++      key={adapter.sessionKey ?? `${authGen}:${actorScope}`}
 +      adapter={adapter}
 +      initialSection={activeSection}
 +      onSectionChange={(next) => {
@@ -6541,10 +7365,10 @@ index 06ca039..e181d41 100644
  type RawAuthResponse = {
 diff --git a/src/test/support-admin-host.test.tsx b/src/test/support-admin-host.test.tsx
 new file mode 100644
-index 0000000..08b5ac2
+index 0000000..2869d2e
 --- /dev/null
 +++ b/src/test/support-admin-host.test.tsx
-@@ -0,0 +1,214 @@
+@@ -0,0 +1,336 @@
 +import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 +import { render, screen, waitFor } from "@testing-library/react";
 +import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -6757,5 +7581,127 @@ index 0000000..08b5ac2
 +    saveAuthSession({ access_token: "expired-ops-tok", refresh_token: "ops-ref-3" });
 +    resetRefreshCoordinator(true);
 +    expect(await refreshAccessTokenSingleFlight()).toBeNull();
++  });
++
++  it("enforces VITE_SUPPORT_API_BASE_URL origin allowlist, host-wide downloadBlob/stream cancellation, same-session delayed 401 reuse, and React adapter swap without cross-account leakage", async () => {
++    const { api } = await import("@/lib/api-client");
++    const { resolveSupportApiBaseUrl } = await import("@/lib/support-admin-adapter");
++
++    // 1. Origin allowlist blocks unapproved third-party override
++    expect(() => resolveSupportApiBaseUrl("https://evil.untrusted.example", "https://api.healthtribe.in")).toThrow(
++      /UNAPPROVED_SUPPORT_API_ORIGIN/i,
++    );
++    expect(resolveSupportApiBaseUrl("http://127.0.0.1:8765", "http://127.0.0.1:8791")).toBe("http://127.0.0.1:8765");
++
++    // 2. Host downloadBlob aborts cleanly on logout (never leaks stale blob)
++    clearLogoutGuard();
++    saveAuthSession({ access_token: "dl-tok", refresh_token: "dl-ref" });
++    globalThis.fetch = (async () => {
++      resetRefreshCoordinator(true);
++      return new Response("col1\nval1\n", {
++        status: 200,
++        headers: { "content-type": "text/csv", "content-disposition": 'attachment; filename="out.csv"' },
++      });
++    }) as typeof fetch;
++    await expect(api.downloadBlob("/api/exports/1/download")).rejects.toThrow(/Session invalidated/i);
++
++    // 3. Host stream() stops invoking onChunk callback immediately when identity changes
++    clearLogoutGuard();
++    saveAuthSession({ access_token: "stream-tok", refresh_token: "stream-ref" });
++    const encoder = new TextEncoder();
++    const chunksDelivered: string[] = [];
++    let chunkPull = 0;
++    const body = new ReadableStream({
++      async pull(controller) {
++        chunkPull += 1;
++        if (chunkPull === 1) {
++          controller.enqueue(encoder.encode('data: {"choices":[{"delta":{"content":"first"}}]}\n'));
++        } else if (chunkPull === 2) {
++          await new Promise((r) => setTimeout(r, 15));
++          controller.enqueue(encoder.encode('data: {"choices":[{"delta":{"content":"LEAKED_AFTER_SWITCH"}}]}\n'));
++        } else {
++          controller.close();
++        }
++      },
++    });
++    globalThis.fetch = (async () => new Response(body, { status: 200 })) as typeof fetch;
++    await api.stream("/api/chat/stream", { prompt: "hi" }, (chunk) => {
++      chunksDelivered.push(chunk);
++      // Account switches to user B after first chunk is processed
++      saveAuthSession({ access_token: "user-b-tok", refresh_token: "user-b-ref" });
++    });
++    expect(chunksDelivered).toEqual(["first"]);
++
++    // 4. Delayed 401 from same-session credentials reuses rotated token cleanly without extra refresh POST
++    clearLogoutGuard();
++    saveAuthSession({ access_token: "stale-tok-a", refresh_token: "ref-a" });
++    let hostRefreshPosts = 0;
++    let firstDelayDone = false;
++    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
++      const url = typeof input === "string" ? input : input.toString();
++      const auth = (init?.headers as Record<string, string> | undefined)?.Authorization;
++      if (url.endsWith("/api/auth/refresh")) {
++        hostRefreshPosts += 1;
++        return jsonResponse({ access_token: "rotated-tok-a", refresh_token: "ref-a" });
++      }
++      if (auth === "Bearer stale-tok-a") {
++        if (!firstDelayDone) {
++          firstDelayDone = true;
++        } else {
++          await new Promise((r) => setTimeout(r, 20));
++        }
++        return jsonResponse({ detail: "Expired" }, 401);
++      }
++      return jsonResponse({ ok: auth === "Bearer rotated-tok-a" });
++    }) as typeof fetch;
++    const [res1, res2] = await Promise.all([api.get("/api/ok1"), api.get("/api/ok2")]);
++    expect(res1.ok).toBe(true);
++    expect(res2.ok).toBe(true);
++    expect(hostRefreshPosts).toBe(1);
++
++    // 5. Real React host <SupportAdmin /> transition: switching logged-in account clears scope cleanly & cross-tab storage wipe logs out
++    clearLogoutGuard();
++    saveAuthSession({ access_token: "ops-user-1", refresh_token: "ops-ref-1" });
++    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
++      const url = typeof input === "string" ? input : input.toString();
++      const auth = (init?.headers as Record<string, string> | undefined)?.Authorization;
++      if (url.endsWith("/api/auth/session")) {
++        return jsonResponse(
++          auth === "Bearer partner-user-2"
++            ? { user_id: "ptr-2", user: { id: "ptr-2", full_name: "Partner User Two" }, roles: ["partner_admin"], partner_ids: ["partner-forme"] }
++            : { user_id: "ops-1", user: { id: "ops-1", full_name: "Ops One" }, roles: ["operations_admin"] },
++        );
++      }
++      if (url.includes("/api/v1/support/admin/tickets/search")) {
++        return jsonResponse({ items: [], total: 0 });
++      }
++      return jsonResponse({ items: [], summary: {}, indicators: {}, priority_buckets: [] });
++    }) as typeof fetch;
++
++    renderHostApp("/support-admin/tickets");
++    await waitFor(() => expect(screen.getByText(/OPERATIONS_ADMIN \(ops-1\)/)).toBeInTheDocument());
++
++    // Switch account via storage + AuthProvider revalidation without stale Ops UI persisting
++    saveAuthSession({ access_token: "partner-user-2", refresh_token: "partner-ref-2" });
++    window.dispatchEvent(
++      new StorageEvent("storage", {
++        key: "healthtribe_refresh_token",
++        oldValue: "ops-ref-1",
++        newValue: "partner-ref-2",
++      }),
++    );
++    await waitFor(() => expect(screen.getByText(/PARTNER_ADMIN \(ptr-2\)/)).toBeInTheDocument());
++    expect(screen.queryByText(/OPERATIONS_ADMIN \(ops-1\)/)).not.toBeInTheDocument();
++
++    // Cross-tab storage removal signs out host session safely
++    localStorage.removeItem("healthtribe_access_token");
++    window.dispatchEvent(
++      new StorageEvent("storage", {
++        key: "healthtribe_access_token",
++        oldValue: "partner-user-2",
++        newValue: null,
++      }),
++    );
++    await waitFor(() => expect(screen.queryByText(/PARTNER_ADMIN \(ptr-2\)/)).not.toBeInTheDocument());
 +  });
 +});

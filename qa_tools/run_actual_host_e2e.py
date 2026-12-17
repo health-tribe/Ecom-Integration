@@ -347,6 +347,14 @@ def main() -> int:
                 "entity_links": [{"entity_type": "ORDER", "entity_id": order_id, "partner_id": "partner-forme"}],
             })
             assert t_safety.status_code == 201, t_safety.text
+            t_safety_body = t_safety.json()
+            assert t_safety_body.get("priority") == "P0", f"Safety-critical ticket must persist priority P0, got {t_safety_body}"
+            intel_check = c.get("/api/v1/support/admin/dashboard/intelligence", headers=ops).json()
+            p0_bucket = next(b for b in intel_check["priority_buckets"] if b["bucket_id"] == "prio:p0-safety")
+            assert intel_check["indicators"]["p0_safety"] == p0_bucket["distinct_open_ticket_count"] >= 1, intel_check
+            assert p0_bucket["p0_p1_count"] == p0_bucket["distinct_open_ticket_count"] >= 1, p0_bucket
+            drill_p0 = c.post("/api/v1/support/admin/tickets/search", headers=ops, json=p0_bucket["filter_preset"]).json()
+            assert any(item["id"] == t_safety_body["id"] for item in drill_p0["items"]), drill_p0
             sup_sum = c.get("/api/v1/support/customer/suppression-summary", headers=c1).json()
             assert sup_sum.get("suppression_status") == "UNRESOLVED_COMPLAINT" and sup_sum.get("has_safety_escalation") is True, sup_sum
 

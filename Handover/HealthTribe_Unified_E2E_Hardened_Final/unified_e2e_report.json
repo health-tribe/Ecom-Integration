@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-17T07:49:02Z",
-  "commit": "41979a3",
+  "timestamp": "2026-12-17T08:21:49Z",
+  "commit": "0b824e1",
   "interactive_isolation_verified": true,
   "interactive_sha256_before": {
     "Health-Tribe-App-device-qa/qa_server/qa_commerce_state.json": "8cac814d88232e5cf13f5b4adb09afb3be637380d7964293b52a19164eae7439",
@@ -15,18 +15,18 @@
     "Health-Tribe-App-device-qa/qa_server/qa_forme_demo.json": "1400509a02181e394693ea67b009c46594eac8cc4f6fed71372d0c92b7377c4f"
   },
   "evidence": {
-    "commit": "41979a3",
+    "commit": "0b824e1",
     "customer_id": "cust-demo-1",
-    "order_id": "ord_18dc94d16f",
+    "order_id": "ord_e953e96d64",
     "order_number": "HT-QA-1001",
     "partner_id": "partner-forme",
     "shopify_event_id": "wh-partial-1",
-    "ticket_id": "bfd4fb74-3276-41bc-949a-879562ab5f1e",
-    "ticket_number": "HT-E0633C3A",
-    "attachment_id": "att_5cdd934e067f47",
-    "callback_id": "cb_467e6a6f540845",
-    "callback_number": "CB-20261217-6E9DC2",
-    "refund_action_id": "act_baeac9753d654b"
+    "ticket_id": "1b1c5860-b8ee-4b19-bbdc-a754567b5b10",
+    "ticket_number": "HT-89DC70D0",
+    "attachment_id": "att_9a26d859015848",
+    "callback_id": "cb_09c3907affa84d",
+    "callback_number": "CB-20261217-CA648B",
+    "refund_action_id": "act_0c1489a643f541"
   },
   "status_counts": {
     "PASS_LIVE_HTTP": 16,
@@ -45,17 +45,17 @@
       "command": "/Users/nirmalapanchole/health-tribe-integrations/shopify/.venv/bin/python -m pytest -q qa_tools/tests/test_hardening_boundaries.py",
       "cwd": ".",
       "exit_code": 0,
-      "timestamp": "2026-12-17T07:48:33Z",
-      "commit": "41979a3",
-      "tail_output": "......                                                                   [100%]\n6 passed in 3.74s\n"
+      "timestamp": "2026-12-17T08:21:19Z",
+      "commit": "0b824e1",
+      "tail_output": "......                                                                   [100%]\n6 passed in 3.89s\n"
     },
     "care_ml_flutter": {
       "label": "Flutter Host Care ML Integration Tests",
       "command": "flutter test --dart-define=FLAVOR=dev --dart-define=API_BASE_URL=http://127.0.0.1:8799 test/customer_support_care_ml_integration_test.dart",
       "cwd": "Health-Tribe-App-device-qa",
       "exit_code": 0,
-      "timestamp": "2026-12-17T07:48:37Z",
-      "commit": "41979a3",
+      "timestamp": "2026-12-17T08:21:23Z",
+      "commit": "0b824e1",
       "tail_output": "00:00 +0: loading /Users/nirmalapanchole/health-tribe-integrations/Health-Tribe-App-device-qa/test/customer_support_care_ml_integration_test.dart\n00:00 +0: HostCareTransport + ApiCareRepository sends ONLY minimal ml_kit_candidates and strips QR/UPI/secrets\n00:00 +1: Chat retry preserves exact client_message_id and confirmed ml_kit_candidates without later message pollution\n00:00 +2: Clause-aware P0 safety routing works even when Care ML flags are disabled, and failed OCR never blocks evidence\n00:00 +3: App-root SharedMlService outlives Care disposal and clears session atomically on auth change\n00:00 +4: CustomerCarePage shows zero ML UI when productionDisabled\n00:00 +5: CustomerCarePage renders assistant suggestion chip when QA-enabled and preserves confirmation\n00:00 +6: Top-5 intent CTAs cap at 5, hide rule codes/negations/disabled channels, and trigger real backend quick-action HTTP + category/fallback journeys\n00:01 +7: Stale-revision CTA selection and account-switched CTA calls fail closed without HTTP submission\n00:01 +8: Pending confirmation blocks non-safety CTAs, context selection resumes preserved intent, and broad domain fallback is avoided\n00:01 +9: PRODUCT_DISCOVERY CTA & manual Find a product open Shop with zero tickets & preserved chat\n[DemoCommerceRepository] Live catalog fallback: LateInitializationError: Field 'dio' has not been initialized.\n[DemoCommerceRepository] Live catalog fallback: LateInitializationError: Field 'dio' has not been initialized.\n00:01 +10: All tests passed!\n"
     },
     "care_intel_pkg": {
@@ -63,26 +63,26 @@
       "command": "flutter test",
       "cwd": "healthtribe_care_intelligence",
       "exit_code": 0,
-      "timestamp": "2026-12-17T07:48:42Z",
-      "commit": "41979a3",
-      "tail_output": "00:02 +51: /Users/nirmalapanchole/health-tribe-integrations/healthtribe_care_intelligence/test/multilingual/dataset_accuracy_evaluation_test.dart: Evaluates held-out synthetic multilingual QA dataset and verifies targets\n00:02 +52: /Users/nirmalapanchole/health-tribe-integrations/healthtribe_care_intelligence/test/multilingual/dataset_accuracy_evaluation_test.dart: Evaluates held-out synthetic multilingual QA dataset and verifies targets\n00:02 +53: /Users/nirmalapanchole/health-tribe-integrations/healthtribe_care_intelligence/test/multilingual/dataset_accuracy_evaluation_test.dart: Evaluates held-out synthetic multilingual QA dataset and verifies targets\n00:02 +54: /Users/nirmalapanchole/health-tribe-integrations/healthtribe_care_intelligence/test/multilingual/dataset_accuracy_evaluation_test.dart: Evaluates held-out synthetic multilingual QA dataset and verifies targets\n00:02 +55: /Users/nirmalapanchole/health-tribe-integrations/healthtribe_care_intelligence/test/multilingual/dataset_accuracy_evaluation_test.dart: Evaluates held-out synthetic multilingual QA dataset and verifies targets\n00:02 +56: /Users/nirmalapanchole/health-tribe-integrations/healthtribe_care_intelligence/test/multilingual/dataset_accuracy_evaluation_test.dart: Evaluates held-out synthetic multilingual QA dataset and verifies targets\n00:03 +57: /Users/nirmalapanchole/health-tribe-integrations/healthtribe_care_intelligence/test/multilingual/dataset_accuracy_evaluation_test.dart: Evaluates held-out synthetic multilingual QA dataset and verifies targets\n00:03 +58: /Users/nirmalapanchole/health-tribe-integrations/healthtribe_care_intelligence/test/multilingual/dataset_accuracy_evaluation_test.dart: Evaluates held-out synthetic multilingual QA dataset and verifies targets\n00:03 +58: /Users/nirmalapanchole/health-tribe-integrations/healthtribe_care_intelligence/test/performance/benchmark_test.dart: Measures pure-Dart P50/P95 latencies (zero fabricated timings)\nBENCHMARK_METRICS_JSON={\"cold_init_ms\":\"3.043\",\"language_id_ms\":{\"p50\":\"0.263\",\"p95\":\"0.561\"},\"intent_classification_ms\":{\"p50\":\"3.685\",\"p95\":\"5.089\"},\"entity_extraction_ms\":{\"p50\":\"0.135\",\"p95\":\"0.334\"},\"full_text_pipeline_ms\":{\"p50\":\"4.030\",\"p95\":\"5.872\"},\"image_quality_800x600_ms\":{\"p50\":\"7.086\",\"p95\":\"27.814\"}}\n00:03 +59: /Users/nirmalapanchole/health-tribe-integrations/healthtribe_care_intelligence/test/multilingual/dataset_accuracy_evaluation_test.dart: Evaluates held-out synthetic multilingual QA dataset and verifies targets\n00:03 +59: /Users/nirmalapanchole/health-tribe-integrations/healthtribe_care_intelligence/test/multilingual/top5_cta_and_safety_eval_test.dart: Section 2 & 8: Top-5 CTA Ranking, Deduplication, Suppression & Evaluation computes Top-1, Top-3, Top-5 hit rates, avg CTA count, fallback rate, irrelevant CTA rate, and safety recall across held-out datasets\nTOP5_CTA_EVALUATION_JSON={\"total_fixtures\":660,\"top1_accuracy\":0.8939,\"top3_hit_rate\":0.9076,\"top5_hit_rate\":0.9076,\"avg_relevant_cta_count\":1.0258,\"no_match_fallback_rate\":0.0758,\"irrelevant_cta_rate\":0.1152,\"safety_total\":55,\"safety_recall\":1.0}\n00:03 +60: /Users/nirmalapanchole/health-tribe-integrations/healthtribe_care_intelligence/test/multilingual/dataset_accuracy_evaluation_test.dart: Evaluates held-out synthetic multilingual QA dataset and verifies targets\n00:04 +60: /Users/nirmalapanchole/health-tribe-integrations/healthtribe_care_intelligence/test/multilingual/v1_1_detailed_accuracy_test.dart: V1.1 Detailed Entity Precision/Recall, Confusion Matrices, Ambiguity Separation & Independent Challenge Set\nV1_1_DETAILED_METRICS_JSON={\"entity_overall\":{\"tp\":37,\"fp\":0,\"fn\":0,\"precision\":1.0,\"recall\":1.0},\"per_entity\":{\"HEALTH_TRIBE_ORDER_ID\":{\"tp\":4,\"fp\":0,\"fn\":0,\"precision\":1.0,\"recall\":1.0,\"exact_norm_acc\":1.0},\"PAYMENT_ID\":{\"tp\":2,\"fp\":0,\"fn\":0,\"precision\":1.0,\"recall\":1.0,\"exact_norm_acc\":1.0},\"UTR_REFERENCE\":{\"tp\":2,\"fp\":0,\"fn\":0,\"precision\":1.0,\"recall\":1.0,\"exact_norm_acc\":1.0},\"RRN_REFERENCE\":{\"tp\":1,\"fp\":0,\"fn\":0,\"precision\":1.0,\"recall\":1.0,\"exact_norm_acc\":1.0},\"UPI_TRANSACTION_ID\":{\"tp\":2,\"fp\":0,\"fn\":0,\"precision\":1.0,\"recall\":1.0,\"exact_norm_acc\":1.0},\"REFUND_ID\":{\"tp\":2,\"fp\":0,\"fn\":0,\"precision\":1.0,\"recall\":1.0,\"exact_norm_acc\":1.0},\"SHIPMENT_ID\":{\"tp\":2,\"fp\":0,\"fn\":0,\"precision\":1.0,\"recall\":1.0,\"exact_norm_acc\":1.0},\"AWB_TRACKING_REF\":{\"tp\":3,\"fp\":0,\"fn\":0,\"precision\":1.0,\"recall\":1.0,\"exact_norm_acc\":1.0},\"INVOICE_NUMBER\":{\"tp\":3,\"fp\":0,\"fn\":0,\"precision\":1.0,\"recall\":1.0,\"exact_norm_acc\":1.0},\"SKU\":{\"tp\":2,\"fp\":0,\"fn\":0,\"precision\":1.0,\"recall\":1.0,\"exact_norm_acc\":1.0},\"BATCH_LOT_NUMBER\":{\"tp\":3,\"fp\":0,\"fn\":0,\"precision\":1.0,\"recall\":1.0,\"exact_norm_acc\":1.0},\"MANUFACTURING_DATE\":{\"tp\":3,\"fp\":0,\"fn\":0,\"precision\":1.0,\"recall\":1.0,\"exact_norm_acc\":1.0},\"EXPIRY_DATE\":{\"tp\":3,\"fp\":0,\"fn\":0,\"precision\":1.0,\"recall\":1.0,\"exact_norm_acc\":1.0},\"TRANSACTION_AMOUNT\":{\"tp\":5,\"fp\":0,\"fn\":0,\"precision\":1.0,\"recall\":1.0,\"exact_norm_acc\":1.0}},\"splits\":{\"english\":{\"total\":200,\"class_count\":36,\"macro_f1\":0.9061,\"top_confusions\":{\"ORDER_STATUS->GENERAL_SUPPORT\":4,\"PAYMENT_DEDUCTED_NO_ORDER->GENERAL_SUPPORT\":3,\"DELIVERY_DELAYED->GENERAL_SUPPORT\":2,\"MISSING_GOLD_SILVER->REWARD_DISCREPANCY\":2,\"MISSING_PRODUCT->GENERAL_SUPPORT\":1,\"WRONG_PRODUCT->GENERAL_SUPPORT\":1}},\"hindi\":{\"total\":150,\"class_count\":35,\"macro_f1\":0.9079,\"top_confusions\":{\"ORDER_STATUS->GENERAL_SUPPORT\":3,\"ORDER_REPLACEMENT->DAMAGED_PRODUCT\":3,\"EXPIRY_BATCH_COMPLAINT->SAFETY_PRODUCT_CONCERN\":3,\"DELIVERY_DELAYED->GENERAL_SUPPORT\":2}},\"hinglish\":{\"total\":250,\"class_count\":34,\"macro_f1\":0.9708,\"top_confusions\":{\"ORDER_STATUS->GENERAL_SUPPORT\":8,\"DELIVERY_DELAYED->GENERAL_SUPPORT\":4}}},\"ambiguity_separation\":{\"ambiguous_or_negated_count\":59,\"ambiguous_fallback_success\":56,\"ambiguous_fallback_rate\":0.9492,\"forced_top1_rate\":0.49},\"independent_challenge_set\":{\"total\":40,\"lang_acc\":0.95,\"top1_acc\":0.775,\"top3_acc\":0.85,\"safety_expected\":6,\"safety_fn\":0}}\n00:04 +61: /Users/nirmalapanchole/health-tribe-integrations/healthtribe_care_intelligence/test/multilingual/dataset_accuracy_evaluation_test.dart: Evaluates held-out synthetic multilingual QA dataset and verifies targets\nEVALUATION_METRICS_JSON={\"english\":{\"total\":200,\"lang_acc\":\"0.9900\",\"top1_acc\":\"0.8900\",\"top3_acc\":\"0.9050\",\"macro_f1\":\"0.9061\",\"entity_recall\":\"0.9505\",\"safety_fn\":0},\"hindi\":{\"total\":150,\"lang_acc\":\"0.9867\",\"top1_acc\":\"0.9267\",\"top3_acc\":\"0.9667\",\"macro_f1\":\"0.9079\",\"safety_fn\":0},\"hinglish\":{\"total\":250,\"lang_acc\":\"0.9600\",\"top1_acc\":\"0.9520\",\"top3_acc\":\"0.9520\",\"macro_f1\":\"0.9708\",\"safety_fn\":0},\"ambiguous_negated_multi\":{\"total\":100,\"top3_acc\":\"0.7100\",\"safety_fn\":0},\"adversarial_privacy\":{\"total\":50,\"safety_fn\":0},\"images_quality_passed\":\"100/100\",\"labels_expiry_passed\":\"40/40\",\"barcodes_passed\":\"40/40\"}\n00:04 +62: All tests passed!\n"
+      "timestamp": "2026-12-17T08:21:29Z",
+      "commit": "0b824e1",
+      "tail_output": "00:03 +50: /Users/nirmalapanchole/health-tribe-integrations/healthtribe_care_intelligence/test/multilingual/v1_1_detailed_accuracy_test.dart: V1.1 Detailed Entity Precision/Recall, Confusion Matrices, Ambiguity Separation & Independent Challenge Set\n00:03 +51: /Users/nirmalapanchole/health-tribe-integrations/healthtribe_care_intelligence/test/multilingual/v1_1_detailed_accuracy_test.dart: V1.1 Detailed Entity Precision/Recall, Confusion Matrices, Ambiguity Separation & Independent Challenge Set\n00:03 +52: /Users/nirmalapanchole/health-tribe-integrations/healthtribe_care_intelligence/test/multilingual/v1_1_detailed_accuracy_test.dart: V1.1 Detailed Entity Precision/Recall, Confusion Matrices, Ambiguity Separation & Independent Challenge Set\n00:03 +53: /Users/nirmalapanchole/health-tribe-integrations/healthtribe_care_intelligence/test/multilingual/v1_1_detailed_accuracy_test.dart: V1.1 Detailed Entity Precision/Recall, Confusion Matrices, Ambiguity Separation & Independent Challenge Set\n00:04 +54: /Users/nirmalapanchole/health-tribe-integrations/healthtribe_care_intelligence/test/multilingual/v1_1_detailed_accuracy_test.dart: V1.1 Detailed Entity Precision/Recall, Confusion Matrices, Ambiguity Separation & Independent Challenge Set\n00:04 +55: /Users/nirmalapanchole/health-tribe-integrations/healthtribe_care_intelligence/test/multilingual/v1_1_detailed_accuracy_test.dart: V1.1 Detailed Entity Precision/Recall, Confusion Matrices, Ambiguity Separation & Independent Challenge Set\n00:04 +56: /Users/nirmalapanchole/health-tribe-integrations/healthtribe_care_intelligence/test/multilingual/v1_1_detailed_accuracy_test.dart: V1.1 Detailed Entity Precision/Recall, Confusion Matrices, Ambiguity Separation & Independent Challenge Set\n00:04 +57: /Users/nirmalapanchole/health-tribe-integrations/healthtribe_care_intelligence/test/multilingual/v1_1_detailed_accuracy_test.dart: V1.1 Detailed Entity Precision/Recall, Confusion Matrices, Ambiguity Separation & Independent Challenge Set\n00:04 +58: /Users/nirmalapanchole/health-tribe-integrations/healthtribe_care_intelligence/test/multilingual/v1_1_detailed_accuracy_test.dart: V1.1 Detailed Entity Precision/Recall, Confusion Matrices, Ambiguity Separation & Independent Challenge Set\n00:04 +58: /Users/nirmalapanchole/health-tribe-integrations/healthtribe_care_intelligence/test/multilingual/top5_cta_and_safety_eval_test.dart: Section 2 & 8: Top-5 CTA Ranking, Deduplication, Suppression & Evaluation computes Top-1, Top-3, Top-5 hit rates, avg CTA count, fallback rate, irrelevant CTA rate, and safety recall across held-out datasets\nTOP5_CTA_EVALUATION_JSON={\"total_fixtures\":660,\"top1_accuracy\":0.8939,\"top3_hit_rate\":0.9076,\"top5_hit_rate\":0.9076,\"avg_relevant_cta_count\":1.0258,\"no_match_fallback_rate\":0.0758,\"irrelevant_cta_rate\":0.1152,\"safety_total\":55,\"safety_recall\":1.0}\n00:04 +59: /Users/nirmalapanchole/health-tribe-integrations/healthtribe_care_intelligence/test/multilingual/v1_1_detailed_accuracy_test.dart: V1.1 Detailed Entity Precision/Recall, Confusion Matrices, Ambiguity Separation & Independent Challenge Set\nV1_1_DETAILED_METRICS_JSON={\"entity_overall\":{\"tp\":37,\"fp\":0,\"fn\":0,\"precision\":1.0,\"recall\":1.0},\"per_entity\":{\"HEALTH_TRIBE_ORDER_ID\":{\"tp\":4,\"fp\":0,\"fn\":0,\"precision\":1.0,\"recall\":1.0,\"exact_norm_acc\":1.0},\"PAYMENT_ID\":{\"tp\":2,\"fp\":0,\"fn\":0,\"precision\":1.0,\"recall\":1.0,\"exact_norm_acc\":1.0},\"UTR_REFERENCE\":{\"tp\":2,\"fp\":0,\"fn\":0,\"precision\":1.0,\"recall\":1.0,\"exact_norm_acc\":1.0},\"RRN_REFERENCE\":{\"tp\":1,\"fp\":0,\"fn\":0,\"precision\":1.0,\"recall\":1.0,\"exact_norm_acc\":1.0},\"UPI_TRANSACTION_ID\":{\"tp\":2,\"fp\":0,\"fn\":0,\"precision\":1.0,\"recall\":1.0,\"exact_norm_acc\":1.0},\"REFUND_ID\":{\"tp\":2,\"fp\":0,\"fn\":0,\"precision\":1.0,\"recall\":1.0,\"exact_norm_acc\":1.0},\"SHIPMENT_ID\":{\"tp\":2,\"fp\":0,\"fn\":0,\"precision\":1.0,\"recall\":1.0,\"exact_norm_acc\":1.0},\"AWB_TRACKING_REF\":{\"tp\":3,\"fp\":0,\"fn\":0,\"precision\":1.0,\"recall\":1.0,\"exact_norm_acc\":1.0},\"INVOICE_NUMBER\":{\"tp\":3,\"fp\":0,\"fn\":0,\"precision\":1.0,\"recall\":1.0,\"exact_norm_acc\":1.0},\"SKU\":{\"tp\":2,\"fp\":0,\"fn\":0,\"precision\":1.0,\"recall\":1.0,\"exact_norm_acc\":1.0},\"BATCH_LOT_NUMBER\":{\"tp\":3,\"fp\":0,\"fn\":0,\"precision\":1.0,\"recall\":1.0,\"exact_norm_acc\":1.0},\"MANUFACTURING_DATE\":{\"tp\":3,\"fp\":0,\"fn\":0,\"precision\":1.0,\"recall\":1.0,\"exact_norm_acc\":1.0},\"EXPIRY_DATE\":{\"tp\":3,\"fp\":0,\"fn\":0,\"precision\":1.0,\"recall\":1.0,\"exact_norm_acc\":1.0},\"TRANSACTION_AMOUNT\":{\"tp\":5,\"fp\":0,\"fn\":0,\"precision\":1.0,\"recall\":1.0,\"exact_norm_acc\":1.0}},\"splits\":{\"english\":{\"total\":200,\"class_count\":36,\"macro_f1\":0.9061,\"top_confusions\":{\"ORDER_STATUS->GENERAL_SUPPORT\":4,\"PAYMENT_DEDUCTED_NO_ORDER->GENERAL_SUPPORT\":3,\"DELIVERY_DELAYED->GENERAL_SUPPORT\":2,\"MISSING_GOLD_SILVER->REWARD_DISCREPANCY\":2,\"MISSING_PRODUCT->GENERAL_SUPPORT\":1,\"WRONG_PRODUCT->GENERAL_SUPPORT\":1}},\"hindi\":{\"total\":150,\"class_count\":35,\"macro_f1\":0.9079,\"top_confusions\":{\"ORDER_STATUS->GENERAL_SUPPORT\":3,\"ORDER_REPLACEMENT->DAMAGED_PRODUCT\":3,\"EXPIRY_BATCH_COMPLAINT->SAFETY_PRODUCT_CONCERN\":3,\"DELIVERY_DELAYED->GENERAL_SUPPORT\":2}},\"hinglish\":{\"total\":250,\"class_count\":34,\"macro_f1\":0.9708,\"top_confusions\":{\"ORDER_STATUS->GENERAL_SUPPORT\":8,\"DELIVERY_DELAYED->GENERAL_SUPPORT\":4}}},\"ambiguity_separation\":{\"ambiguous_or_negated_count\":59,\"ambiguous_fallback_success\":56,\"ambiguous_fallback_rate\":0.9492,\"forced_top1_rate\":0.49},\"independent_challenge_set\":{\"total\":40,\"lang_acc\":0.95,\"top1_acc\":0.775,\"top3_acc\":0.85,\"safety_expected\":6,\"safety_fn\":0}}\n00:05 +60: /Users/nirmalapanchole/health-tribe-integrations/healthtribe_care_intelligence/test/multilingual/dataset_accuracy_evaluation_test.dart: Evaluates held-out synthetic multilingual QA dataset and verifies targets\n00:05 +60: /Users/nirmalapanchole/health-tribe-integrations/healthtribe_care_intelligence/test/performance/benchmark_test.dart: Measures pure-Dart P50/P95 latencies (zero fabricated timings)\nBENCHMARK_METRICS_JSON={\"cold_init_ms\":\"2.047\",\"language_id_ms\":{\"p50\":\"0.250\",\"p95\":\"0.563\"},\"intent_classification_ms\":{\"p50\":\"3.028\",\"p95\":\"5.009\"},\"entity_extraction_ms\":{\"p50\":\"0.115\",\"p95\":\"0.307\"},\"full_text_pipeline_ms\":{\"p50\":\"3.471\",\"p95\":\"5.846\"},\"image_quality_800x600_ms\":{\"p50\":\"5.305\",\"p95\":\"15.961\"}}\n00:05 +61: /Users/nirmalapanchole/health-tribe-integrations/healthtribe_care_intelligence/test/multilingual/dataset_accuracy_evaluation_test.dart: Evaluates held-out synthetic multilingual QA dataset and verifies targets\nEVALUATION_METRICS_JSON={\"english\":{\"total\":200,\"lang_acc\":\"0.9900\",\"top1_acc\":\"0.8900\",\"top3_acc\":\"0.9050\",\"macro_f1\":\"0.9061\",\"entity_recall\":\"0.9505\",\"safety_fn\":0},\"hindi\":{\"total\":150,\"lang_acc\":\"0.9867\",\"top1_acc\":\"0.9267\",\"top3_acc\":\"0.9667\",\"macro_f1\":\"0.9079\",\"safety_fn\":0},\"hinglish\":{\"total\":250,\"lang_acc\":\"0.9600\",\"top1_acc\":\"0.9520\",\"top3_acc\":\"0.9520\",\"macro_f1\":\"0.9708\",\"safety_fn\":0},\"ambiguous_negated_multi\":{\"total\":100,\"top3_acc\":\"0.7100\",\"safety_fn\":0},\"adversarial_privacy\":{\"total\":50,\"safety_fn\":0},\"images_quality_passed\":\"100/100\",\"labels_expiry_passed\":\"40/40\",\"barcodes_passed\":\"40/40\"}\n00:05 +62: All tests passed!\n"
     },
     "engagement_flutter": {
       "label": "Flutter EngagementCoordinator Suppression & Regression Tests",
       "command": "flutter test test/engagement_integration/support_suppression_e2e_test.dart test/engagement_integration/e2e_regression_i8_i9_test.dart",
       "cwd": "Health-Tribe-App-device-qa",
       "exit_code": 0,
-      "timestamp": "2026-12-17T07:48:49Z",
-      "commit": "41979a3",
-      "tail_output": "[ReminderPreferencesService] Error loading local prefs: Binding has not yet been initialized.\nThe \"instance\" getter on the ServicesBinding binding mixin is only available once that binding has been initialized.\nTypically, this is done by calling \"WidgetsFlutterBinding.ensureInitialized()\" or \"runApp()\" (the latter calls the former). Typically this call is done in the \"void main()\" method. The \"ensureInitialized\" method is idempotent; calling it multiple times is not harmful. After calling that method, the \"instance\" getter will return the binding.\nIn a test, one can call \"TestWidgetsFlutterBinding.ensureInitialized()\" as the first line in the test's \"main()\" method to initialize the binding.\nIf ServicesBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the \"instance\" getter.\n[MealReminderService] Error reading settings: Binding has not yet been initialized.\nThe \"instance\" getter on the ServicesBinding binding mixin is only available once that binding has been initialized.\nTypically, this is done by calling \"WidgetsFlutterBinding.ensureInitialized()\" or \"runApp()\" (the latter calls the former). Typically this call is done in the \"void main()\" method. The \"ensureInitialized\" method is idempotent; calling it multiple times is not harmful. After calling that method, the \"instance\" getter will return the binding.\nIn a test, one can call \"TestWidgetsFlutterBinding.ensureInitialized()\" as the first line in the test's \"main()\" method to initialize the binding.\nIf ServicesBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the \"instance\" getter.\n00:00 +2: /Users/nirmalapanchole/health-tribe-integrations/Health-Tribe-App-device-qa/test/engagement_integration/e2e_regression_i8_i9_test.dart: I8 End-to-End Integration Regression & I9 Local Activation Health, Meal, Steps, Workouts, Running, Challenges, Rewards, Comeback & Historical Import E2E\n[EngagementCoordinator] (serialQueue) isolated error: Invalid argument(s): Invalid event\n[EngagementCoordinator] (recordDomainEvent:EventType.runCompleted) isolated error: Invalid argument(s): Invalid event\n00:00 +3: /Users/nirmalapanchole/health-tribe-integrations/Health-Tribe-App-device-qa/test/engagement_integration/e2e_regression_i8_i9_test.dart: I8 End-to-End Integration Regression & I9 Local Activation Commerce recovery lifecycle: background refresh, pending payment suppression, verified order cancellation & restart persistence\n00:00 +4: /Users/nirmalapanchole/health-tribe-integrations/Health-Tribe-App-device-qa/test/engagement_integration/e2e_regression_i8_i9_test.dart: I8 End-to-End Integration Regression & I9 Local Activation Host coordinator isolates storage/plugin failures and meets <5ms average event benchmark\n[EngagementCoordinator] (storage_load) isolated error: Bad state: Simulated storage read error\n[EngagementCoordinator] (serialQueue) isolated error: Bad state: No active engagement account\n[EngagementCoordinator] (recordDomainEvent:EventType.mealLogged) isolated error: Bad state: No active engagement account\n00:00 +5: All tests passed!\n"
+      "timestamp": "2026-12-17T08:21:36Z",
+      "commit": "0b824e1",
+      "tail_output": "[EngagementCoordinator] (serialQueue) isolated error: Invalid argument(s): Invalid event\n[EngagementCoordinator] (recordDomainEvent:EventType.runCompleted) isolated error: Invalid argument(s): Invalid event\n00:00 +2: /Users/nirmalapanchole/health-tribe-integrations/Health-Tribe-App-device-qa/test/engagement_integration/e2e_regression_i8_i9_test.dart: I8 End-to-End Integration Regression & I9 Local Activation Commerce recovery lifecycle: background refresh, pending payment suppression, verified order cancellation & restart persistence\n00:00 +3: /Users/nirmalapanchole/health-tribe-integrations/Health-Tribe-App-device-qa/test/engagement_integration/e2e_regression_i8_i9_test.dart: I8 End-to-End Integration Regression & I9 Local Activation Host coordinator isolates storage/plugin failures and meets <5ms average event benchmark\n[EngagementCoordinator] (storage_load) isolated error: Bad state: Simulated storage read error\n[EngagementCoordinator] (serialQueue) isolated error: Bad state: No active engagement account\n[EngagementCoordinator] (recordDomainEvent:EventType.mealLogged) isolated error: Bad state: No active engagement account\n00:00 +4: /Users/nirmalapanchole/health-tribe-integrations/Health-Tribe-App-device-qa/test/engagement_integration/support_suppression_e2e_test.dart: Host EngagementCoordinator full event-to-decision journey: clear eligibility -> active support suppression -> resolution recovery -> safety suppression -> dedup & account switch\n[ReminderPreferencesService] Error loading local prefs: Binding has not yet been initialized.\nThe \"instance\" getter on the ServicesBinding binding mixin is only available once that binding has been initialized.\nTypically, this is done by calling \"WidgetsFlutterBinding.ensureInitialized()\" or \"runApp()\" (the latter calls the former). Typically this call is done in the \"void main()\" method. The \"ensureInitialized\" method is idempotent; calling it multiple times is not harmful. After calling that method, the \"instance\" getter will return the binding.\nIn a test, one can call \"TestWidgetsFlutterBinding.ensureInitialized()\" as the first line in the test's \"main()\" method to initialize the binding.\nIf ServicesBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the \"instance\" getter.\n[MealReminderService] Error reading settings: Binding has not yet been initialized.\nThe \"instance\" getter on the ServicesBinding binding mixin is only available once that binding has been initialized.\nTypically, this is done by calling \"WidgetsFlutterBinding.ensureInitialized()\" or \"runApp()\" (the latter calls the former). Typically this call is done in the \"void main()\" method. The \"ensureInitialized\" method is idempotent; calling it multiple times is not harmful. After calling that method, the \"instance\" getter will return the binding.\nIn a test, one can call \"TestWidgetsFlutterBinding.ensureInitialized()\" as the first line in the test's \"main()\" method to initialize the binding.\nIf ServicesBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the \"instance\" getter.\n00:00 +5: All tests passed!\n"
     },
     "product_journey_flutter": {
       "label": "Discover Product Journey & Strict Live-Mode Tests",
       "command": "flutter test --dart-define=FLAVOR=dev --dart-define=API_BASE_URL=http://127.0.0.1:8799 test/forme_nutrition_qa_test.dart",
       "cwd": "Health-Tribe-App-device-qa",
       "exit_code": 0,
-      "timestamp": "2026-12-17T07:48:53Z",
-      "commit": "41979a3",
+      "timestamp": "2026-12-17T08:21:41Z",
+      "commit": "0b824e1",
       "tail_output": "00:00 +0: loading /Users/nirmalapanchole/health-tribe-integrations/Health-Tribe-App-device-qa/test/forme_nutrition_qa_test.dart\n00:00 +0: (setUpAll)\n00:00 +0: FORME Nutrition catalog search matches all 8 English QA queries\n00:00 +1: Marketing cards golden renders both FORME WebP banners\n00:00 +2: CommerceShopScreen renders FORME listings & search filtering\n00:00 +3: ProductScreen renders FORME BCAA detail page\n00:00 +4: ProductScreen renders FORME Protein Bar detail page\n00:00 +5: Customer Care ML discovery triggers Shop without ticket creation\nFORME_ML_DISCOVERY_VERIFIED bcaa_chahiye_top_intent=null choc_bar_opened={query: chocolate protein bar, brand: null, category: protein}\n00:01 +6: (tearDownAll)\n00:01 +6: All tests passed!\n"
     },
     "host_meal_health_flutter": {
@@ -90,9 +90,9 @@
       "command": "flutter test --dart-define=FLAVOR=dev --dart-define=API_BASE_URL=http://127.0.0.1:8799 test/klik_meal_api_integration_test.dart test/health_sync_test.dart",
       "cwd": "Health-Tribe-App-device-qa",
       "exit_code": 0,
-      "timestamp": "2026-12-17T07:48:58Z",
-      "commit": "41979a3",
-      "tail_output": "00:00 +0: loading /Users/nirmalapanchole/health-tribe-integrations/Health-Tribe-App-device-qa/test/klik_meal_api_integration_test.dart\n00:00 +0: /Users/nirmalapanchole/health-tribe-integrations/Health-Tribe-App-device-qa/test/klik_meal_api_integration_test.dart: (setUpAll)\n00:00 +0: /Users/nirmalapanchole/health-tribe-integrations/Health-Tribe-App-device-qa/test/klik_meal_api_integration_test.dart: toGroupedMealItemJson persists portions and omits extra serving key\n00:00 +1: /Users/nirmalapanchole/health-tribe-integrations/Health-Tribe-App-device-qa/test/klik_meal_api_integration_test.dart: formatKlikReward uses 1000 Silver = 1 Gold and independent XP\n00:00 +2: /Users/nirmalapanchole/health-tribe-integrations/Health-Tribe-App-device-qa/test/klik_meal_api_integration_test.dart: createGroupedMeal sends stable client_key, rerun inference_id, and parses receipt\n[MealReminderService] Initialization error: LateInitializationError: Field '_instance@2623271368' has not been initialized.\n[MealReminderService] Error reading settings: MissingPluginException(No implementation found for method read on channel plugins.it_nomads.com/flutter_secure_storage)\n[MealReminderService] Error cancelling reminders: LateInitializationError: Field '_instance@2623271368' has not been initialized.\n00:00 +3: /Users/nirmalapanchole/health-tribe-integrations/Health-Tribe-App-device-qa/test/klik_meal_api_integration_test.dart: offline grouped meal queues with client_key and replays idempotently; 409 stops retry\n[MealReminderService] Initialization error: LateInitializationError: Field '_instance@2623271368' has not been initialized.\n[MealReminderService] Error cancelling reminders: LateInitializationError: Field '_instance@2623271368' has not been initialized.\n00:00 +4: /Users/nirmalapanchole/health-tribe-integrations/Health-Tribe-App-device-qa/test/health_sync_test.dart: HealthDailySummary & Step Synchronization Tests HealthDailySummary retains hasSteps distinction for 0 steps vs null\n00:00 +5: /Users/nirmalapanchole/health-tribe-integrations/Health-Tribe-App-device-qa/test/health_sync_test.dart: HealthDailySummary & Step Synchronization Tests HealthDailySummary retains hasSteps distinction for 0 steps vs null\n00:00 +6: /Users/nirmalapanchole/health-tribe-integrations/Health-Tribe-App-device-qa/test/klik_meal_api_integration_test.dart: OfficialChallengeDayProgress parses dynamic meals list\n00:00 +7: /Users/nirmalapanchole/health-tribe-integrations/Health-Tribe-App-device-qa/test/health_sync_test.dart: HealthDailySummary & Step Synchronization Tests Number formatting displays 0 as \"0\" and adds commas for >= 1000\n00:00 +8: /Users/nirmalapanchole/health-tribe-integrations/Health-Tribe-App-device-qa/test/health_sync_test.dart: HealthDailySummary & Step Synchronization Tests HealthProvider tracks sync status and stores steps without breaking vitals\n00:00 +9: All tests passed!\n"
+      "timestamp": "2026-12-17T08:21:45Z",
+      "commit": "0b824e1",
+      "tail_output": "00:00 +0: loading /Users/nirmalapanchole/health-tribe-integrations/Health-Tribe-App-device-qa/test/klik_meal_api_integration_test.dart\n00:00 +0: /Users/nirmalapanchole/health-tribe-integrations/Health-Tribe-App-device-qa/test/klik_meal_api_integration_test.dart: (setUpAll)\n00:00 +0: /Users/nirmalapanchole/health-tribe-integrations/Health-Tribe-App-device-qa/test/klik_meal_api_integration_test.dart: toGroupedMealItemJson persists portions and omits extra serving key\n00:00 +1: /Users/nirmalapanchole/health-tribe-integrations/Health-Tribe-App-device-qa/test/klik_meal_api_integration_test.dart: toGroupedMealItemJson persists portions and omits extra serving key\n00:00 +2: /Users/nirmalapanchole/health-tribe-integrations/Health-Tribe-App-device-qa/test/klik_meal_api_integration_test.dart: toGroupedMealItemJson persists portions and omits extra serving key\n00:00 +3: /Users/nirmalapanchole/health-tribe-integrations/Health-Tribe-App-device-qa/test/klik_meal_api_integration_test.dart: toGroupedMealItemJson persists portions and omits extra serving key\n00:00 +4: /Users/nirmalapanchole/health-tribe-integrations/Health-Tribe-App-device-qa/test/klik_meal_api_integration_test.dart: formatKlikReward uses 1000 Silver = 1 Gold and independent XP\n00:00 +5: /Users/nirmalapanchole/health-tribe-integrations/Health-Tribe-App-device-qa/test/klik_meal_api_integration_test.dart: createGroupedMeal sends stable client_key, rerun inference_id, and parses receipt\n[MealReminderService] Initialization error: LateInitializationError: Field '_instance@2623271368' has not been initialized.\n[MealReminderService] Error reading settings: MissingPluginException(No implementation found for method read on channel plugins.it_nomads.com/flutter_secure_storage)\n[MealReminderService] Error cancelling reminders: LateInitializationError: Field '_instance@2623271368' has not been initialized.\n00:00 +6: /Users/nirmalapanchole/health-tribe-integrations/Health-Tribe-App-device-qa/test/klik_meal_api_integration_test.dart: offline grouped meal queues with client_key and replays idempotently; 409 stops retry\n[MealReminderService] Initialization error: LateInitializationError: Field '_instance@2623271368' has not been initialized.\n[MealReminderService] Error cancelling reminders: LateInitializationError: Field '_instance@2623271368' has not been initialized.\n00:00 +7: /Users/nirmalapanchole/health-tribe-integrations/Health-Tribe-App-device-qa/test/klik_meal_api_integration_test.dart: uploadMealSelfie, postMealToChallenge, and feeds parse server payloads\n00:00 +8: /Users/nirmalapanchole/health-tribe-integrations/Health-Tribe-App-device-qa/test/klik_meal_api_integration_test.dart: OfficialChallengeDayProgress parses dynamic meals list\n00:00 +9: /Users/nirmalapanchole/health-tribe-integrations/Health-Tribe-App-device-qa/test/klik_meal_api_integration_test.dart: (tearDownAll)\n00:00 +9: All tests passed!\n"
     }
   },
   "results": [
@@ -100,220 +100,220 @@
       "id": "E2E-01",
       "status": "PASS_LIVE_HTTP",
       "detail": "OTP auth, session, profile & onboarding verified over HTTP",
-      "commit": "41979a3",
-      "timestamp": "2026-12-17T07:48:16Z"
+      "commit": "0b824e1",
+      "timestamp": "2026-12-17T08:21:02Z"
     },
     {
       "id": "E2E-02",
       "status": "PASS_LIVE_HTTP",
       "detail": "Features discover_products_enabled=True, filters=['for-you', 'challenges', 'stories', 'products']",
-      "commit": "41979a3",
-      "timestamp": "2026-12-17T07:48:16Z"
+      "commit": "0b824e1",
+      "timestamp": "2026-12-17T08:21:02Z"
     },
     {
       "id": "E2E-03",
       "status": "PASS_LIVE_HTTP",
       "detail": "FORME campaigns + partner-forme attribution + WebP assets verified",
-      "commit": "41979a3",
-      "timestamp": "2026-12-17T07:48:16Z"
+      "commit": "0b824e1",
+      "timestamp": "2026-12-17T08:21:02Z"
     },
     {
       "id": "E2E-04",
       "status": "PASS_LIVE_HTTP",
       "detail": "Server-side q/brand_id search verified for FORME & Matcha",
-      "commit": "41979a3",
-      "timestamp": "2026-12-17T07:48:16Z"
+      "commit": "0b824e1",
+      "timestamp": "2026-12-17T08:21:02Z"
     },
     {
       "id": "E2E-05",
       "status": "PASS_LIVE_HTTP",
       "detail": "Added FORME BCAA + Protein Bar to cart; partner=partner-forme",
-      "commit": "41979a3",
-      "timestamp": "2026-12-17T07:48:16Z"
+      "commit": "0b824e1",
+      "timestamp": "2026-12-17T08:21:02Z"
     },
     {
       "id": "E2E-06",
       "status": "PASS_LIVE_HTTP",
       "detail": "Matcha 40 GC reallocation, 1G=1000S=INR1 & address/payment verified",
-      "commit": "41979a3",
-      "timestamp": "2026-12-17T07:48:16Z"
+      "commit": "0b824e1",
+      "timestamp": "2026-12-17T08:21:02Z"
     },
     {
       "id": "E2E-08",
       "status": "PASS_LIVE_HTTP",
       "detail": "Payment failure, pending/recovery & cancel verified",
-      "commit": "41979a3",
-      "timestamp": "2026-12-17T07:48:16Z"
+      "commit": "0b824e1",
+      "timestamp": "2026-12-17T08:21:02Z"
     },
     {
       "id": "E2E-07",
       "status": "PASS_SIMULATED_EXTERNAL_BOUNDARY",
-      "detail": "QA Razorpay simulator verified; order=ord_18dc94d16f partner=partner-forme",
-      "commit": "41979a3",
-      "timestamp": "2026-12-17T07:48:16Z"
+      "detail": "QA Razorpay simulator verified; order=ord_e953e96d64 partner=partner-forme",
+      "commit": "0b824e1",
+      "timestamp": "2026-12-17T08:21:02Z"
     },
     {
       "id": "E2E-23",
       "status": "PASS_LIVE_HTTP",
       "detail": "Wallet & stock idempotent on payment replay (gold 250->280)",
-      "commit": "41979a3",
-      "timestamp": "2026-12-17T07:48:16Z"
+      "commit": "0b824e1",
+      "timestamp": "2026-12-17T08:21:02Z"
     },
     {
       "id": "E2E-09",
       "status": "PASS_LIVE_HTTP",
-      "detail": "Order history & detail persisted for ord_18dc94d16f",
-      "commit": "41979a3",
-      "timestamp": "2026-12-17T07:48:16Z"
+      "detail": "Order history & detail persisted for ord_e953e96d64",
+      "commit": "0b824e1",
+      "timestamp": "2026-12-17T08:21:02Z"
     },
     {
       "id": "E2E-27",
       "status": "PASS_SIMULATED_EXTERNAL_BOUNDARY",
       "detail": "Shopify HMAC webhook partial fulfilment & replay idempotency verified",
-      "commit": "41979a3",
-      "timestamp": "2026-12-17T07:48:16Z"
+      "commit": "0b824e1",
+      "timestamp": "2026-12-17T08:21:02Z"
     },
     {
       "id": "E2E-10",
       "status": "PASS_LIVE_HTTP",
-      "detail": "Fulfilment progressed PARTIALLY_SHIPPED->SHIPPED->DELIVERED on ord_18dc94d16f",
-      "commit": "41979a3",
-      "timestamp": "2026-12-17T07:48:16Z"
+      "detail": "Fulfilment progressed PARTIALLY_SHIPPED->SHIPPED->DELIVERED on ord_e953e96d64",
+      "commit": "0b824e1",
+      "timestamp": "2026-12-17T08:21:02Z"
     },
     {
       "id": "E2E-11",
       "status": "PASS_LIVE_HTTP",
-      "detail": "Customer Care self-service retrieved authoritative order/shipment fields across all stages for ord_18dc94d16f",
-      "commit": "41979a3",
-      "timestamp": "2026-12-17T07:48:16Z"
+      "detail": "Customer Care self-service retrieved authoritative order/shipment fields across all stages for ord_e953e96d64",
+      "commit": "0b824e1",
+      "timestamp": "2026-12-17T08:21:02Z"
     },
     {
       "id": "E2E-12",
       "status": "PASS_LIVE_HTTP",
-      "detail": "Raised FORME ticket HT-E0633C3A (bfd4fb74-3276-41bc-949a-879562ab5f1e) with LAN-uploaded attachment att_5cdd934e067f47",
-      "commit": "41979a3",
-      "timestamp": "2026-12-17T07:48:16Z"
+      "detail": "Raised FORME ticket HT-89DC70D0 (1b1c5860-b8ee-4b19-bbdc-a754567b5b10) with LAN-uploaded attachment att_9a26d859015848",
+      "commit": "0b824e1",
+      "timestamp": "2026-12-17T08:21:02Z"
     },
     {
       "id": "E2E-13",
       "status": "PASS_BROWSER_UI",
-      "detail": "Located HT-E0633C3A via FORME brand bucket & 19-dim filters in Chrome",
-      "commit": "41979a3",
-      "timestamp": "2026-12-17T07:48:31Z",
+      "detail": "Located HT-89DC70D0 via FORME brand bucket & 19-dim filters in Chrome",
+      "commit": "0b824e1",
+      "timestamp": "2026-12-17T08:21:18Z",
       "evidence_ref": "/Users/nirmalapanchole/health-tribe-integrations/Handover/HealthTribe_Unified_E2E_Hardened_Final/evidence/screenshots/e2e_02_forme_brand_bucket.png"
     },
     {
       "id": "E2E-14",
       "status": "PASS_BROWSER_UI",
-      "detail": "Playwright assigned, replied PUBLIC, transitioned & resolved HT-E0633C3A",
-      "commit": "41979a3",
-      "timestamp": "2026-12-17T07:48:31Z",
+      "detail": "Playwright assigned, replied PUBLIC, transitioned & resolved HT-89DC70D0",
+      "commit": "0b824e1",
+      "timestamp": "2026-12-17T08:21:18Z",
       "evidence_ref": "/Users/nirmalapanchole/health-tribe-integrations/Handover/HealthTribe_Unified_E2E_Hardened_Final/evidence/screenshots/e2e_06_ticket_resolved.png"
     },
     {
       "id": "E2E-19",
       "status": "PASS_BROWSER_UI",
-      "detail": "Playwright assigned & logged COMPLETED disposition on callback CB-20261217-6E9DC2",
-      "commit": "41979a3",
-      "timestamp": "2026-12-17T07:48:31Z",
+      "detail": "Playwright assigned & logged COMPLETED disposition on callback CB-20261217-CA648B",
+      "commit": "0b824e1",
+      "timestamp": "2026-12-17T08:21:18Z",
       "evidence_ref": "/Users/nirmalapanchole/health-tribe-integrations/Handover/HealthTribe_Unified_E2E_Hardened_Final/evidence/screenshots/e2e_07_callback_completed.png"
     },
     {
       "id": "E2E-15",
       "status": "PASS_LIVE_HTTP",
-      "detail": "Customer API reflects RESOLVED status & Playwright reply on bfd4fb74-3276-41bc-949a-879562ab5f1e",
-      "commit": "41979a3",
-      "timestamp": "2026-12-17T07:48:31Z"
+      "detail": "Customer API reflects RESOLVED status & Playwright reply on 1b1c5860-b8ee-4b19-bbdc-a754567b5b10",
+      "commit": "0b824e1",
+      "timestamp": "2026-12-17T08:21:18Z"
     },
     {
       "id": "E2E-20",
       "status": "PASS_LIVE_HTTP",
-      "detail": "P0 FOOD_SAFETY ticket fa388fb5-2abc-45af-9207-a9b52b3c69b7 routed cleanly",
-      "commit": "41979a3",
-      "timestamp": "2026-12-17T07:48:31Z"
+      "detail": "P0 FOOD_SAFETY ticket e5d850a0-456f-434f-8d85-8dcde50a1738 routed cleanly",
+      "commit": "0b824e1",
+      "timestamp": "2026-12-17T08:21:18Z"
     },
     {
       "id": "E2E-22",
       "status": "PASS_LIVE_HTTP",
-      "detail": "Return + Maker-Checker refund act_baeac9753d654b synced to order refunded_paise=10000",
-      "commit": "41979a3",
-      "timestamp": "2026-12-17T07:48:31Z"
+      "detail": "Return + Maker-Checker refund act_0c1489a643f541 synced to order refunded_paise=10000",
+      "commit": "0b824e1",
+      "timestamp": "2026-12-17T08:21:18Z"
     },
     {
       "id": "E2E-24",
       "status": "PASS_LIVE_HTTP",
       "detail": "Account B (cust-demo-2) & cross-partner (partner-1 vs partner-forme) RBAC enforced",
-      "commit": "41979a3",
-      "timestamp": "2026-12-17T07:48:31Z"
+      "commit": "0b824e1",
+      "timestamp": "2026-12-17T08:21:18Z"
     },
     {
       "id": "E2E-25",
       "status": "PASS_PERSISTENCE",
       "detail": "Wallet, order/shipments, msgs/attachments, callback, refund & webhook replay survived restart",
-      "commit": "41979a3",
-      "timestamp": "2026-12-17T07:48:33Z"
+      "commit": "0b824e1",
+      "timestamp": "2026-12-17T08:21:19Z"
     },
     {
       "id": "E2E-16",
       "status": "PASS_AUTOMATED_FLUTTER",
       "detail": "Executed test/customer_support_care_ml_integration_test.dart (exit=0)",
-      "commit": "41979a3",
-      "timestamp": "2026-12-17T07:49:02Z",
+      "commit": "0b824e1",
+      "timestamp": "2026-12-17T08:21:49Z",
       "evidence_ref": "test/customer_support_care_ml_integration_test.dart"
     },
     {
       "id": "E2E-17",
       "status": "PASS_AUTOMATED_FLUTTER",
       "detail": "Executed healthtribe_care_intelligence package OCR/Voice/Barcode suite (exit=0); hardware mic/camera UAT tracked separately",
-      "commit": "41979a3",
-      "timestamp": "2026-12-17T07:49:02Z",
+      "commit": "0b824e1",
+      "timestamp": "2026-12-17T08:21:49Z",
       "evidence_ref": "healthtribe_care_intelligence"
     },
     {
       "id": "E2E-18",
       "status": "PASS_AUTOMATED_FLUTTER",
       "detail": "Executed Top-5 Intent CTA + Other + free-text tests (exit=0)",
-      "commit": "41979a3",
-      "timestamp": "2026-12-17T07:49:02Z",
+      "commit": "0b824e1",
+      "timestamp": "2026-12-17T08:21:49Z",
       "evidence_ref": "test/customer_support_care_ml_integration_test.dart"
     },
     {
       "id": "E2E-21",
       "status": "PASS_AUTOMATED_FLUTTER",
       "detail": "Backend suppression summary + Host EngagementCoordinator support_suppression_e2e_test (exit=0)",
-      "commit": "41979a3",
-      "timestamp": "2026-12-17T07:49:02Z",
+      "commit": "0b824e1",
+      "timestamp": "2026-12-17T08:21:49Z",
       "evidence_ref": "test/engagement_integration/support_suppression_e2e_test.dart"
     },
     {
       "id": "E2E-26",
       "status": "PASS_AUTOMATED_FLUTTER",
       "detail": "Executed forme_nutrition_qa_test strict live-mode failure & offline separation (exit=0)",
-      "commit": "41979a3",
-      "timestamp": "2026-12-17T07:49:02Z",
+      "commit": "0b824e1",
+      "timestamp": "2026-12-17T08:21:49Z",
       "evidence_ref": "test/forme_nutrition_qa_test.dart"
     },
     {
       "id": "E2E-28",
       "status": "PASS_AUTOMATED_FLUTTER",
       "detail": "Executed Host meal & health sync tests (exit=0); pre-existing challenge test bug preserved untouched",
-      "commit": "41979a3",
-      "timestamp": "2026-12-17T07:49:02Z",
+      "commit": "0b824e1",
+      "timestamp": "2026-12-17T08:21:49Z",
       "evidence_ref": "test/klik_meal_api_integration_test.dart"
     },
     {
       "id": "UAT-DEVICE-01",
       "status": "PENDING_FOUNDER_UAT",
       "detail": "Physical iPhone interactive Discover->Checkout->Tracking->Support->Admin verification pending founder UAT",
-      "commit": "41979a3",
-      "timestamp": "2026-12-17T07:49:02Z"
+      "commit": "0b824e1",
+      "timestamp": "2026-12-17T08:21:49Z"
     },
     {
       "id": "UAT-DEVICE-02",
       "status": "PENDING_FOUNDER_UAT",
       "detail": "Physical iPhone hardware camera/microphone permission & live OCR/Voice capture pending founder UAT",
-      "commit": "41979a3",
-      "timestamp": "2026-12-17T07:49:02Z"
+      "commit": "0b824e1",
+      "timestamp": "2026-12-17T08:21:49Z"
     }
   ]
 }

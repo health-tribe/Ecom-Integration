@@ -611,6 +611,8 @@ def build_local_reference_app(
         "orders": orders,
         "cat_attr": cat_attr,
         "partners": partners,
+        "pol": pol,
+        "principals": principals,
         "fulfil": fulfil,
         "ship": ship,
         "pay_br": pay_br,
@@ -634,6 +636,8 @@ def build_local_reference_app(
         else [
             "http://127.0.0.1:4173",
             "http://localhost:4173",
+            "http://127.0.0.1:4175",
+            "http://localhost:4175",
             "http://192.168.1.16:4173",
             "http://127.0.0.1:5173",
             "http://localhost:5173",

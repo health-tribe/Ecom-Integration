@@ -981,6 +981,86 @@ class CustomerSupportNavigator {
     );
   }
 
+  /// Opens Running support without blindly binding to the latest run when multiple
+  /// sessions exist. Prompts the user to select the specific run or opt into general
+  /// running help; cancelling the sheet aborts navigation safely.
+  static Future<void> openFromRunningSessionSelection(
+    BuildContext context,
+    WidgetRef ref, {
+    required List<({String id, String label, String subtitle})> sessions,
+    String? challengeId,
+    String? status,
+  }) async {
+    if (sessions.isEmpty) {
+      await openFromRunningChallenge(
+        context,
+        ref,
+        sessionId: '',
+        challengeId: challengeId,
+        status: status,
+      );
+      return;
+    }
+    if (sessions.length == 1) {
+      await openFromRunningChallenge(
+        context,
+        ref,
+        sessionId: sessions.single.id,
+        challengeId: challengeId,
+        status: status,
+      );
+      return;
+    }
+
+    final selection = await showModalBottomSheet<({bool general, String? sessionId})>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Select a run session for support',
+                style: Theme.of(ctx).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final s in sessions.reversed)
+                      ListTile(
+                        title: Text(s.label),
+                        subtitle: Text(s.subtitle),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () => Navigator.of(ctx).pop((general: false, sessionId: s.id)),
+                      ),
+                    ListTile(
+                      leading: const Icon(Icons.support_agent_outlined),
+                      title: const Text('General running help (no specific run)'),
+                      onTap: () => Navigator.of(ctx).pop((general: true, sessionId: null)),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (selection == null || !context.mounted) return;
+    await openFromRunningChallenge(
+      context,
+      ref,
+      sessionId: selection.general ? '' : (selection.sessionId ?? ''),
+      challengeId: challengeId,
+      status: status,
+    );
+  }
+
   static Future<void> openFromMealTracking(
     BuildContext context,
     WidgetRef ref, {

@@ -8,7 +8,10 @@
 
 ---
 
-## 1. Pre-Flight Environment Checks (Run Before Device Launch)
+## 1. Pre-Flight & Signing Verification (Verified 2026-12-17)
+
+- **Code Signing Team (`U3DL6N6NNL`, `Earthed Soul Private Limited`):** Verified clean **signed** `flutter build ios --debug` compilation (`build/ios/iphoneos/Runner.app`) using installed Apple Development identity `"Apple Development: Nirmala Panchole (95NB52V7GK)"` and provisioning profiles (`com.healthtribe.app`, `com.healthtribe.app.NutritionWidgetExtension`, `com.healthtribe.app.OneSignalNotificationServiceExtension`).
+- **App Group & Production Safety:** `Runner/Runner.entitlements` binds `group.com.healthtribe.app`, `aps-environment: development`, HealthKit, and Sign in with Apple (`PRODUCT_BUNDLE_IDENTIFIER = com.healthtribe.app` unchanged). **Note:** Because `dev` uses bundle ID `com.healthtribe.app`, running `flutter run` / `flutter install` will replace an existing app under that bundle ID on `Admin’s iPhone`; only launch after founder confirmation.
 
 ```bash
 export LAN_IP="$(ipconfig getifaddr en0)"
@@ -23,16 +26,15 @@ flutter devices
 xcrun devicectl list devices
 ```
 
-> If `:8765` is stopped, start it with:
+> Restart `:8765` if an older QA backend instance was running prior to the `INTERACTIVE_QA_QUICK_START.md` auth/CORS update:
 > ```bash
 > ./shopify/.venv/bin/python Health-Tribe-App-device-qa/qa_server/run_qa_backend.py
 > ```
-> To preview the **actual `learn-hub` Web Admin portal** pointed at your QA backend alongside iPhone UAT:
+> Start actual `learn-hub` Web Admin on port `4175` pointed at `:8765`:
 > ```bash
 > cd ~/health-tribe-admin-host
-> VITE_API_BASE_URL="http://127.0.0.1:8765" npm run dev -- --port 4175
+> VITE_API_BASE_URL="http://127.0.0.1:8765" VITE_SUPPORT_API_BASE_URL="http://127.0.0.1:8765" npm run dev -- --port 4175
 > ```
-> *(Or run standalone preview `http://127.0.0.1:4173/?api=http://127.0.0.1:8765` for quick persona switching.)*
 
 ---
 

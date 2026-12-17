@@ -45,12 +45,20 @@ export interface SupportAdminHostAdapter {
   apiBaseUrl: string;
   /** Authenticated operator or partner principal resolved by host Admin auth. */
   actor: SupportActor | null;
+  /** Optional host-managed session scope key partitioning UI/client state across identity or role changes. */
+  sessionKey?: string;
+  /** Optional live host session state used to detect logout, cross-tab switch, or role change mid-request. */
+  getSessionState?: () => {
+    authGeneration: number;
+    scopeKey: string;
+    isAuthenticated: boolean;
+  };
   /** Returns current bearer token without embedding login UI or secret keys in the plugin. */
   getAccessToken: () => Promise<string | null> | string | null;
   /** Optional single-flight refresh callback invoked on HTTP 401 before falling back to [onUnauthorized]. */
   refreshAccessToken?: () => Promise<string | null>;
-  /** Called immediately when backend returns HTTP 401 so host clears/refreshes session. */
-  onUnauthorized?: () => void;
+  /** Called when backend returns HTTP 401 for the currently active session. */
+  onUnauthorized?: (context?: { authGeneration?: number; scopeKey?: string }) => void;
   /** Optional host-managed fetch/axios transport override. */
   transport?: SupportAdminTransport;
   /** Optional host design system tokens merged over compact desktop defaults. */

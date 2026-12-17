@@ -50,14 +50,106 @@ function actorFingerprint(actor: SupportActor | null): string {
   return `${actor.id}|${actor.role}|${actor.principalType}|${partners}|${teams}`;
 }
 
+interface BoundSessionSnapshot {
+  actorKey: string;
+  authGeneration: number | null;
+  scopeKey: string | null;
+}
+
+function isSafeRetryableMutation(method: string, urlStr: string, bodyStr?: string): boolean {
+  const upper = method.toUpperCase();
+  if (upper === 'GET' || upper === 'HEAD') return true;
+  let path = '';
+  try {
+    path = new URL(urlStr, 'http://localhost').pathname;
+  } catch {
+    path = urlStr;
+  }
+  // Read-only search endpoint uses POST for structured filter body.
+  if (upper === 'POST' && path.endsWith('/admin/tickets/search')) return true;
+  if (!bodyStr) return false;
+  try {
+    const parsed = JSON.parse(bodyStr) as Record<string, unknown> | null;
+    if (!parsed || typeof parsed !== 'object') return false;
+    if (typeof parsed.idempotency_key === 'string' && parsed.idempotency_key.trim().length > 0) {
+      return true;
+    }
+    if (typeof parsed.expected_row_version === 'number') return true;
+    if (typeof parsed.expected_payload_hash === 'string' && parsed.expected_payload_hash.length > 0) {
+      return true;
+    }
+    if (
+      Array.isArray(parsed.items) &&
+      parsed.items.length > 0 &&
+      parsed.items.every(
+        (it) => it && typeof it === 'object' && typeof (it as { expected_row_version?: unknown }).expected_row_version === 'number',
+      )
+    ) {
+      return true;
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
 export class SupportAdminClient {
+  private destroyed = false;
+  private readonly activeControllers = new Set<AbortController>();
   private inFlightRefresh: {
     actorKey: string;
+    authGeneration: number | null;
     token: string;
     promise: Promise<string | null>;
   } | null = null;
 
   constructor(private readonly adapter: SupportAdminHostAdapter) {}
+
+  destroy(): void {
+    this.destroyed = true;
+    this.inFlightRefresh = null;
+    for (const ctrl of this.activeControllers) {
+      ctrl.abort();
+    }
+    this.activeControllers.clear();
+  }
+
+  private captureSessionSnapshot(): BoundSessionSnapshot | null {
+    if (this.destroyed || !this.adapter.actor) return null;
+    const hostState = this.adapter.getSessionState?.();
+    if (hostState && !hostState.isAuthenticated) return null;
+    return {
+      actorKey: actorFingerprint(this.adapter.actor),
+      authGeneration: hostState ? hostState.authGeneration : null,
+      scopeKey: hostState ? hostState.scopeKey : (this.adapter.sessionKey ?? null),
+    };
+  }
+
+  private isSameActiveSession(expected: BoundSessionSnapshot): boolean {
+    if (this.destroyed || !this.adapter.actor) return false;
+    if (actorFingerprint(this.adapter.actor) !== expected.actorKey) return false;
+    const hostState = this.adapter.getSessionState?.();
+    if (hostState) {
+      if (!hostState.isAuthenticated) return false;
+      if (expected.authGeneration !== null && hostState.authGeneration !== expected.authGeneration) {
+        return false;
+      }
+      if (expected.scopeKey !== null && hostState.scopeKey !== expected.scopeKey) {
+        return false;
+      }
+    } else if (expected.scopeKey !== null && (this.adapter.sessionKey ?? null) !== expected.scopeKey) {
+      return false;
+    }
+    return true;
+  }
+
+  private notifyUnauthorizedIfSameSession(expected: BoundSessionSnapshot): void {
+    if (!this.isSameActiveSession(expected)) return;
+    this.adapter.onUnauthorized?.({
+      authGeneration: expected.authGeneration ?? undefined,
+      scopeKey: expected.scopeKey ?? undefined,
+    });
+  }
 
   private buildUrl(
     path: string,
@@ -80,37 +172,50 @@ export class SupportAdminClient {
   }
 
   private async singleFlightRefresh(
-    requestActorKey: string,
+    expected: BoundSessionSnapshot,
     failedToken: string,
   ): Promise<string | null> {
-    if (!this.adapter.refreshAccessToken) return null;
-    if (actorFingerprint(this.adapter.actor) !== requestActorKey) {
+    if (!this.adapter.refreshAccessToken || !this.isSameActiveSession(expected)) {
       this.inFlightRefresh = null;
       return null;
     }
+
+    // Delayed 401 after another same-session call already rotated credentials: reuse current token without redundant refresh.
+    const latestToken = await this.adapter.getAccessToken();
+    if (!this.isSameActiveSession(expected)) {
+      this.inFlightRefresh = null;
+      return null;
+    }
+    if (latestToken && latestToken !== failedToken) {
+      return latestToken;
+    }
+
     if (
       this.inFlightRefresh &&
-      this.inFlightRefresh.actorKey === requestActorKey &&
+      this.inFlightRefresh.actorKey === expected.actorKey &&
+      this.inFlightRefresh.authGeneration === expected.authGeneration &&
       this.inFlightRefresh.token === failedToken
     ) {
       return this.inFlightRefresh.promise;
     }
 
     const refreshFn = this.adapter.refreshAccessToken;
-    const entry: { actorKey: string; token: string; promise: Promise<string | null> } = {
-      actorKey: requestActorKey,
+    const entry: {
+      actorKey: string;
+      authGeneration: number | null;
+      token: string;
+      promise: Promise<string | null>;
+    } = {
+      actorKey: expected.actorKey,
+      authGeneration: expected.authGeneration,
       token: failedToken,
       promise: Promise.resolve(null),
     };
     entry.promise = (async () => {
       try {
         const nextToken = await refreshFn();
-        // Do not reuse a refreshed token if logout or account/role/partner switch occurred mid-refresh.
-        if (
-          !nextToken ||
-          actorFingerprint(this.adapter.actor) !== requestActorKey ||
-          !this.adapter.actor
-        ) {
+        // Do not reuse a refreshed token if logout, cross-tab switch, or account/role/partner switch occurred mid-refresh.
+        if (!nextToken || !this.isSameActiveSession(expected)) {
           return null;
         }
         return nextToken;
@@ -130,59 +235,83 @@ export class SupportAdminClient {
   private async fetchWithSingleFlightAuth(
     url: string,
     init: { method: string; body?: string },
-  ): Promise<Response> {
-    const initialActorKey = actorFingerprint(this.adapter.actor);
-    if (!this.adapter.actor) {
+  ): Promise<{ response: Response; session: BoundSessionSnapshot; controller: AbortController }> {
+    const bound = this.captureSessionSnapshot();
+    if (!bound) {
       this.inFlightRefresh = null;
       throw new SupportApiError('Authenticated actor required', 401, 'UNAUTHENTICATED');
     }
 
-    const token = await this.adapter.getAccessToken();
-    if (!token || actorFingerprint(this.adapter.actor) !== initialActorKey) {
-      this.adapter.onUnauthorized?.();
-      throw new SupportApiError('Authentication token missing', 401, 'UNAUTHENTICATED');
-    }
+    const controller = new AbortController();
+    this.activeControllers.add(controller);
 
-    const performFetch = (rawToken: string) => {
-      const headers: Record<string, string> = {
-        Authorization: rawToken.startsWith('Bearer ') ? rawToken : `Bearer ${rawToken}`,
-        'Cache-Control': 'no-store',
+    try {
+      const token = await this.adapter.getAccessToken();
+      if (!token) {
+        if (this.isSameActiveSession(bound)) {
+          this.notifyUnauthorizedIfSameSession(bound);
+        }
+        throw new SupportApiError('Authentication token missing', 401, 'UNAUTHENTICATED');
+      }
+      if (!this.isSameActiveSession(bound) || controller.signal.aborted) {
+        throw new SupportApiError('Session identity changed before request dispatch', 401, 'IDENTITY_CHANGED');
+      }
+
+      const performFetch = (rawToken: string) => {
+        const headers: Record<string, string> = {
+          Authorization: rawToken.startsWith('Bearer ') ? rawToken : `Bearer ${rawToken}`,
+          'Cache-Control': 'no-store',
+        };
+        if (init.body !== undefined) {
+          headers['Content-Type'] = 'application/json';
+        }
+        return fetch(url, {
+          method: init.method,
+          headers,
+          body: init.body,
+          signal: controller.signal,
+        });
       };
-      if (init.body !== undefined) {
-        headers['Content-Type'] = 'application/json';
+
+      let res = await performFetch(token);
+
+      if (!this.isSameActiveSession(bound) || controller.signal.aborted) {
+        throw new SupportApiError('Session identity changed while request was in flight', 401, 'IDENTITY_CHANGED');
       }
-      return fetch(url, {
-        method: init.method,
-        headers,
-        body: init.body,
-      });
-    };
 
-    let res = await performFetch(token);
-
-    if (actorFingerprint(this.adapter.actor) !== initialActorKey || !this.adapter.actor) {
-      throw new SupportApiError('Session identity changed while request was in flight', 401, 'IDENTITY_CHANGED');
-    }
-
-    if (res.status === 401 && this.adapter.refreshAccessToken) {
-      const refreshed = await this.singleFlightRefresh(initialActorKey, token);
-      if (actorFingerprint(this.adapter.actor) !== initialActorKey || !this.adapter.actor) {
-        throw new SupportApiError('Session invalidated before retry', 401, 'IDENTITY_CHANGED');
-      }
-      if (refreshed && refreshed !== token) {
-        // Maximum 1 retry per request after single-flight refresh; never replay if identity changed.
-        res = await performFetch(refreshed);
-        if (actorFingerprint(this.adapter.actor) !== initialActorKey || !this.adapter.actor) {
-          throw new SupportApiError('Session identity changed after retry', 401, 'IDENTITY_CHANGED');
+      if (res.status === 401 && this.adapter.refreshAccessToken) {
+        if (!isSafeRetryableMutation(init.method, url, init.body)) {
+          this.notifyUnauthorizedIfSameSession(bound);
+          throw new SupportApiError(
+            'Non-idempotent mutation rejected with 401 and will not be automatically retried',
+            401,
+            'MUTATION_RETRY_BLOCKED',
+          );
+        }
+        const refreshed = await this.singleFlightRefresh(bound, token);
+        if (!this.isSameActiveSession(bound) || controller.signal.aborted) {
+          throw new SupportApiError('Session invalidated before retry', 401, 'IDENTITY_CHANGED');
+        }
+        if (refreshed && refreshed !== token) {
+          // Maximum 1 retry per eligible request after single-flight refresh; never replay if identity changed.
+          res = await performFetch(refreshed);
+          if (!this.isSameActiveSession(bound) || controller.signal.aborted) {
+            throw new SupportApiError('Session identity changed after retry', 401, 'IDENTITY_CHANGED');
+          }
+        } else if (!refreshed && this.isSameActiveSession(bound)) {
+          this.notifyUnauthorizedIfSameSession(bound);
+          return { response: res, session: bound, controller };
         }
       }
-    }
 
-    if (res.status === 401) {
-      this.adapter.onUnauthorized?.();
-    }
+      if (res.status === 401) {
+        this.notifyUnauthorizedIfSameSession(bound);
+      }
 
-    return res;
+      return { response: res, session: bound, controller };
+    } finally {
+      this.activeControllers.delete(controller);
+    }
   }
 
   async request<T>(
@@ -204,9 +333,12 @@ export class SupportAdminClient {
 
     const url = this.buildUrl(path, opts?.query);
     const bodyStr = opts?.body === undefined ? undefined : JSON.stringify(opts.body);
-    const res = await this.fetchWithSingleFlightAuth(url, { method, body: bodyStr });
+    const { response: res, session, controller } = await this.fetchWithSingleFlightAuth(url, { method, body: bodyStr });
 
     const rawText = await res.text();
+    if (!this.isSameActiveSession(session) || controller.signal.aborted) {
+      throw new SupportApiError('Session invalidated before response delivery', 401, 'IDENTITY_CHANGED');
+    }
     let parsed: unknown = null;
     if (rawText) {
       try {
@@ -239,13 +371,17 @@ export class SupportAdminClient {
 
   async downloadExportBlob(exportId: string): Promise<Blob> {
     const url = this.buildUrl(`/api/v1/support/admin/exports/${encodeURIComponent(exportId)}/download`);
-    const res = await this.fetchWithSingleFlightAuth(url, { method: 'GET' });
+    const { response: res, session, controller } = await this.fetchWithSingleFlightAuth(url, { method: 'GET' });
     if (!res.ok) {
       const errBody = await res.json().catch(() => ({}));
       const msg = errBody?.detail?.message ?? `Download failed HTTP ${res.status}`;
       throw new SupportApiError(msg, res.status, errBody?.detail?.code ?? `HTTP_${res.status}`, errBody);
     }
-    return res.blob();
+    const blob = await res.blob();
+    if (!this.isSameActiveSession(session) || controller.signal.aborted) {
+      throw new SupportApiError('Session invalidated before download completion', 401, 'IDENTITY_CHANGED');
+    }
+    return blob;
   }
 
   // --- Operations Dashboard, Intelligence, Buckets, Search, Bulk Ops, Views, Downloads & SLA ---

@@ -1,45 +1,31 @@
-# MASTER HANDOVER — HEALTH TRIBE MAC CONSOLIDATION & CANONICAL ADMIN MOUNT
+# MASTER HANDOVER — HEALTH TRIBE MAC CONSOLIDATION & SECURITY/QA CLOSURE
 
 **Date:** 2026-12-17  
-**Consolidated Review Archive:** `HealthTribe_Mac_Host_Admin_Final_Checkpoint.zip`  
+**Consolidated Review Archive:** `HealthTribe_Mac_Host_Security_and_QA_Closure.zip` *(updates `HealthTribe_Mac_Host_Admin_Final_Checkpoint.zip`)*  
 **Mac Consolidation Workspace:** `/Users/nirmalapanchole/health-tribe-integrations`  
 **Actual Admin Host Repository:** `/Users/nirmalapanchole/health-tribe-admin-host` (`https://github.com/health-tribe/learn-hub.git`, local branch `integrate/customer-support-admin-host`)  
-**Middleware Contract Reference (READ-ONLY):** `/Users/nirmalapanchole/health-tribe-middleware-reference` (`https://github.com/health-tribe/htt-flutter.git`, branch `local-testing`)
+**Middleware Contract Reference (READ-ONLY):** `/Users/nirmalapanchole/health-tribe-middleware-reference` (`https://github.com/health-tribe/htt-flutter.git`, `local-testing` `07817b3f`)
 
 ---
 
 ## 1. Executive Summary
 
-This handover completes the Mac-side development consolidation across three workstreams while strictly respecting every safety, ownership, and parallel-agent boundary:
+This final closure consolidates and verifies every Mac-side security, safety-priority, interactive QA, iOS signing, Windows backend handover, and parallel-agent merge preparation requirement:
 
-1. **Flutter Customer Care Host Integration (`Health-Tribe-App-integration/`):**
-   - All **17/17** `SupportEntrySurface` contracts wired via `CustomerSupportNavigator` + shared `CustomerCarePage` + Care Intelligence + `EngagementCoordinator`.
-   - Closed Order History multi-order & multi-line/multi-partner selection (`OrderHistoryScreen`), General Run vs Qualified Challenge context attribution (`RunChallengePage` / `openFromRunningChallenge`), canonical `partner_id ?? seller_id` attribution (`commerce_models.dart`), and dev LAN attachment upload trust (`HostCareSignedUploader`).
-   - Compiled the real integrated iOS dev build (`Runner.app`, `--no-codesign`, LAN `172.20.10.2:8765`) for connected `Admin’s iPhone`.
-2. **Actual Health Tribe Web Admin Host Integration (`~/health-tribe-admin-host`):**
-   - Integrated `@healthtribe/customer-support-web-admin` (`web_admin_customer_support/` without `DevPreviewHarness`) into the actual `learn-hub` admin application under `/support-admin/*` (`SupportAdminRoute` + `SupportAdmin` + `SupportAdminHostAdapter`), preserving existing styling, navigation (`TopNav` + `Admin`), and session model.
-   - Hardened `src/lib/auth-session.ts`, `src/lib/api-client.ts`, `src/contexts/AuthContext.tsx`, and `SupportAdminClient` with `sessionEpoch`, host-wide single-flight `HTTP 401` refresh (`refreshAccessTokenSingleFlight`), single-retry limit, logout cancellation, and Bearer export downloads.
-3. **Read-Only Canonical Middleware Reconciliation (`~/health-tribe-middleware-reference`):**
-   - Audited `htt-flutter` (`local-testing` `07817b3f`): cataloged `938` AST routes across `64` routers (`MIDDLEWARE_API_REGISTRY.json`), reconciled `277` consumer/contract rows (`MIDDLEWARE_API_RECONCILIATION.csv`), and documented concrete Windows backend integration tasks (`MW-01..MW-10` in `BACKEND_CONTRACT_MISMATCHES.md` & `CANONICAL_BACKEND_DEPENDENCIES.md`).
+1. **Web Admin Session Isolation (`ADMIN_SESSION_ISOLATION_REPORT.md`):** Host `authGeneration` vs same-session `tokenGeneration`, `AbortController` cancellation across `request()`/`downloadBlob()`/`stream()`/`downloadExportBlob()`, delayed `401` same-session token reuse, non-idempotent mutation `401` block, cross-tab `StorageEvent` revocation, React UI/cache keying, and `VITE_SUPPORT_API_BASE_URL` origin allowlist (`78/78` `learn-hub` Vitest + `10/10` plugin tests + `vite build` + Chrome Playwright E2E).
+2. **Safety Priority Consistency (`SAFETY_PRIORITY_RECONCILIATION_REPORT.md`):** `TicketService.create_ticket()` enforces `Priority.P0` / `Severity.CRITICAL` on `is_safety_critical` / `safety_escalated` / `is_safety_urgent` triggers while keeping non-urgent `FOOD_SAFETY` queries non-P0; `sqlite_admin_ops.py` and `OperationsDashboardScreen.tsx` align `p0_safety == prio:p0-safety == priorities:["P0"]` (`200/200` Support tests + re-captured `actual_03_ops_dashboard_after_refresh.png`).
+3. **Interactive QA (`8765` + `4175`) & Signed iOS Build (`INTERACTIVE_QA_QUICK_START.md`, `IPHONE_UAT_RUNBOOK.md`):** Enabled CORS `:4175` and synthetic multi-role `/api/auth/{login,refresh,session,logout}` on `run_qa_backend.py` + `commerce_qa.py` (`test_interactive_qa_auth_and_journeys.py`), preserved pre-existing interactive QA SHA-256 hashes, and verified a signed `flutter build ios --debug` `Runner.app` under Team `U3DL6N6NNL` (`com.healthtribe.app`, LAN `172.20.10.2:8765`) without overwriting the founder's installed phone build.
+4. **Windows Backend Handover & Parallel Merge Prep (`WINDOWS_BACKEND_INTEGRATION_HANDOVER.md`, `SHARED_FILE_OWNERSHIP_MATRIX.csv`, `CONSOLIDATION_MERGE_PLAN.md`):** Packaged `MW-01..MW-10` with reconciled `htt-flutter` references (`local-testing` `07817b3f` / remote `main` `ce494673`), added `openFromRunningSessionSelection` multi-run session picker in Flutter, and documented clean merge order for Agent 2 (`~/health-tribe-run-optimization`) & Agent 3 (`~/health-tribe-klik-optimization`).
 
 ---
 
-## 2. Verification Highlights (Post-Final-Edit)
+## 2. Final Post-Edit Verification Counts
 
-- **Python Backend + Hardening + Shopify (`pytest`):** `245/245 passed` (`199` customer_support + `6` hardening + `40` shopify)
-- **Care Intelligence (`flutter test`):** `62/62 passed`
-- **Engagement Engine (`flutter test`):** `80/80 passed`
-- **Web Admin Plugin (`web_admin_customer_support`):** `9/9 passed`, `tsc` `0` errors, `vite build` clean
-- **Actual `learn-hub` Web Admin Host (`~/health-tribe-admin-host`):** `11 test files, 77/77 passed`, `vite build` clean (`0` errors in new/modified files; `25` pre-existing untouched `tsc` errors)
-- **Flutter Host Application (`Health-Tribe-App-integration/`):** `flutter analyze` `0` issues; `111 + 57 + 30 + 2 = 200` host Flutter tests passed + `10/10` live local HTTP E2E + iOS `Runner.app` build succeeded
-- **Actual Full-Stack E2E (`qa_tools/run_actual_host_e2e.py`):** Scenarios `A–F` PASS (`8/8` Chromium Playwright checks on live `learn-hub` preview `:4175`, `0` pageErrors, `refreshPostCount=1`)
-- **Unified Hardened E2E (`qa_tools/run_unified_e2e_acceptance.py`):** `28 passed`, `2 PENDING_FOUNDER_UAT`, `0 failed`, interactive QA SHA-256 `100%` unchanged
-- **Physical Device UAT (`UAT-DEVICE-01`, `UAT-DEVICE-02`):** Explicitly `PENDING_FOUNDER_UAT`
-
----
-
-## 3. Strict Boundaries & Parallel Worktree Preservations
-
-- Zero pushes to GitHub, zero AWS/staging/production writes, zero live Shopify/Razorpay/notification mutations.
-- Zero modifications to `~/health-tribe-middleware-reference` (`htt-flutter`), `~/health-tribe-run-optimization` (`feature/stage1a-run-optimization`), or `~/health-tribe-discover-product-wt` (`feat/discover-product-journey`).
-- Preserved `1 Gold = 1,000 Silver = INR 1` (with `wallet_service_default_1000_silver_per_gold.patch` ready for `htt-flutter/services/wallet_service.py:19`), Shop API `2026-10`, maker-checker controls, partner isolation, and interactive QA files (`qa_commerce_state.json`, `qa_health_state.json`, `qa_device_uat.db`, `qa_forme_demo.json`).
+- **Python Combined Suite (`pytest`):** `247/247 passed` (`50.30s`)
+- **Actual `learn-hub` Host (`npm test && npm run build`):** `11` files, `78/78 passed` + `vite build` (`8.74s`)
+- **Web Admin Plugin (`npm run typecheck && npm test && npm run build`):** `10/10 passed` + `0` TS errors
+- **Actual Host E2E (`qa_tools/run_actual_host_e2e.py`):** Scenarios `A–F PASS` (`8/8` Chromium checks, `pageErrors: []`, `refreshPostCount: 1`, `10/10` Flutter local HTTP E2E)
+- **Unified Hardened Acceptance (`qa_tools/run_unified_e2e_acceptance.py`):** `28 passed, 2 PENDING_FOUNDER_UAT, 0 failed` (`isolation_verified=True`)
+- **Care Intelligence & Engagement (`flutter test`):** `62/62 passed` & `80/80 passed`
+- **Flutter Host Suite:** `0` `flutter analyze` issues; `111 + 57 + 30 + 2 = 200` host Flutter tests passed (2 pre-existing unrelated failures preserved in Remediation Register)
+- **Signed iOS Dev Build:** `Runner.app` signed with `Team U3DL6N6NNL` (`32.0s` Xcode build)

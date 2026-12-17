@@ -1,5 +1,5 @@
 diff --git a/Health-Tribe-App-device-qa/qa_server/commerce_qa.py b/Health-Tribe-App-device-qa/qa_server/commerce_qa.py
-index f0a8fb6..79b5f7d 100644
+index f0a8fb6..dc671e3 100644
 --- a/Health-Tribe-App-device-qa/qa_server/commerce_qa.py
 +++ b/Health-Tribe-App-device-qa/qa_server/commerce_qa.py
 @@ -522,11 +522,56 @@ def register_qa_commerce_routes(
@@ -103,3 +103,312 @@ index f0a8fb6..79b5f7d 100644
          _save_all_state(state_store)
          return {
              "recovered": False,
+@@ -1939,9 +1998,19 @@ def register_qa_commerce_routes(
+                 )
+             return role, partner_ids
+         try:
+-            resolve_qa_user(authorization)
++            u = resolve_qa_user(authorization)
+         except HTTPException:
+             raise HTTPException(status_code=401, detail="Invalid token")
++        sr = u.get("support_role") if isinstance(u, dict) else None
++        sr_val = getattr(sr, "value", str(sr or "")).strip()
++        if sr_val and sr_val != "CUSTOMER":
++            p_ids = frozenset(str(x) for x in (u.get("partner_ids") or ()) if str(x))
++            if allowed_roles is not None and sr_val not in allowed_roles:
++                raise HTTPException(
++                    status_code=403,
++                    detail=f"Role {sr_val} is not permitted to perform this QA commerce operation",
++                )
++            return sr_val, p_ids
+         raise HTTPException(status_code=403, detail="Admin/Partner role required")
+ 
+     @app.get("/api/commerce/admin/brands")
+diff --git a/Health-Tribe-App-device-qa/qa_server/run_qa_backend.py b/Health-Tribe-App-device-qa/qa_server/run_qa_backend.py
+index 475444b..d99733d 100644
+--- a/Health-Tribe-App-device-qa/qa_server/run_qa_backend.py
++++ b/Health-Tribe-App-device-qa/qa_server/run_qa_backend.py
+@@ -9,7 +9,8 @@ import json
+ import os
+ from pathlib import Path
+ import sys
+-from typing import Any, Dict, Optional
++from typing import Any, Dict, List, Optional
++import uuid
+ 
+ from fastapi import Header, HTTPException, Request, Response
+ 
+@@ -18,6 +19,8 @@ REPO_ROOT = QA_ROOT.parent
+ if str(REPO_ROOT) not in sys.path:
+     sys.path.insert(0, str(REPO_ROOT))
+ 
++from customer_support.domain.enums import PrincipalType, SupportRole
++from customer_support.domain.models import SupportPrincipal
+ from qa_tools.local_support_ref_server import build_local_reference_app
+ 
+ for _env_key in ("HT_ENV", "APP_ENV", "FLAVOR", "ENVIRONMENT"):
+@@ -46,30 +49,128 @@ _QA_USERS: Dict[str, Dict[str, Any]] = {
+         "user_id": "cust-demo-1",
+         "access_token": "cust-token-1",
+         "refresh_token": "cust-refresh-1",
++        "email": "cust1@qa.healthtribe.local",
+         "mobile": "+919999999991",
+         "full_name": "QA Customer One",
+         "username": "qa_customer_1",
+         "contact_ref": "cref-cust-demo-1",
+         "contact_masked": "•••• 4821",
++        "roles": ["user"],
++        "partner_ids": [],
++        "principal_type": PrincipalType.CUSTOMER,
++        "support_role": SupportRole.CUSTOMER,
+     },
+     "cust-token-2": {
+         "user_id": "cust-demo-2",
+         "access_token": "cust-token-2",
+         "refresh_token": "cust-refresh-2",
++        "email": "cust2@qa.healthtribe.local",
+         "mobile": "+919999999992",
+         "full_name": "QA Customer Two",
+         "username": "qa_customer_2",
+         "contact_ref": "cref-cust-demo-2",
+         "contact_masked": "•••• 9910",
++        "roles": ["user"],
++        "partner_ids": [],
++        "principal_type": PrincipalType.CUSTOMER,
++        "support_role": SupportRole.CUSTOMER,
++    },
++    "ops-token-1": {
++        "user_id": "ops-1",
++        "access_token": "ops-token-1",
++        "refresh_token": "ops-refresh-1",
++        "email": "ops@qa.healthtribe.local",
++        "mobile": "+919999990001",
++        "full_name": "QA Operations Admin",
++        "username": "qa_ops_admin",
++        "contact_ref": None,
++        "contact_masked": None,
++        "roles": ["operations_admin", "admin"],
++        "partner_ids": [],
++        "principal_type": PrincipalType.ADMIN,
++        "support_role": SupportRole.OPERATIONS_ADMIN,
++    },
++    "care-token-1": {
++        "user_id": "care-1",
++        "access_token": "care-token-1",
++        "refresh_token": "care-refresh-1",
++        "email": "care@qa.healthtribe.local",
++        "mobile": "+919999990002",
++        "full_name": "QA Customer Care Agent",
++        "username": "qa_care_agent",
++        "contact_ref": None,
++        "contact_masked": None,
++        "roles": ["customer_care"],
++        "partner_ids": [],
++        "principal_type": PrincipalType.ADMIN,
++        "support_role": SupportRole.CUSTOMER_CARE,
++    },
++    "fin-token-1": {
++        "user_id": "fin-1",
++        "access_token": "fin-token-1",
++        "refresh_token": "fin-refresh-1",
++        "email": "finance@qa.healthtribe.local",
++        "mobile": "+919999990003",
++        "full_name": "QA Finance Admin",
++        "username": "qa_finance_admin",
++        "contact_ref": None,
++        "contact_masked": None,
++        "roles": ["finance_admin"],
++        "partner_ids": [],
++        "principal_type": PrincipalType.ADMIN,
++        "support_role": SupportRole.FINANCE_ADMIN,
++    },
++    "partner-forme-token-1": {
++        "user_id": "partner-forme-admin-1",
++        "access_token": "partner-forme-token-1",
++        "refresh_token": "partner-forme-refresh-1",
++        "email": "partner-forme@qa.healthtribe.local",
++        "mobile": "+919999990004",
++        "full_name": "FORME Partner Admin",
++        "username": "qa_partner_forme",
++        "contact_ref": None,
++        "contact_masked": None,
++        "roles": ["partner_admin"],
++        "partner_ids": ["partner-forme"],
++        "principal_type": PrincipalType.PARTNER,
++        "support_role": SupportRole.PARTNER_ADMIN,
++    },
++    "super-token-1": {
++        "user_id": "super-1",
++        "access_token": "super-token-1",
++        "refresh_token": "super-refresh-1",
++        "email": "super@qa.healthtribe.local",
++        "mobile": "+919999990005",
++        "full_name": "QA Super Admin",
++        "username": "qa_super_admin",
++        "contact_ref": None,
++        "contact_masked": None,
++        "roles": ["super_admin", "admin"],
++        "partner_ids": [],
++        "principal_type": PrincipalType.ADMIN,
++        "support_role": SupportRole.SUPER_ADMIN,
+     },
+ }
+ 
++_QA_REFRESH_TO_USER: Dict[str, str] = {
++    str(u["refresh_token"]): k for k, u in _QA_USERS.items()
++}
++_QA_EMAIL_TO_USER: Dict[str, str] = {
++    str(u["email"]).lower(): k for k, u in _QA_USERS.items()
++}
++_QA_DYNAMIC_TOKENS: Dict[str, str] = {}
++_QA_REVOKED_TOKENS: set = set()
++_QA_DEV_PASSWORD = os.environ.get("HT_QA_LOGIN_PASS", "qa-local-123")
++
+ 
+ def _resolve_qa_user(authorization: Optional[str]) -> Dict[str, Any]:
+     if not authorization or not authorization.startswith("Bearer "):
+         raise HTTPException(status_code=401, detail="Authentication required")
+     token = authorization.replace("Bearer ", "", 1).strip()
+-    user = _QA_USERS.get(token)
++    if token in _QA_REVOKED_TOKENS:
++        raise HTTPException(status_code=401, detail="Session logged out")
++    base_key = _QA_DYNAMIC_TOKENS.get(token, token)
++    user = _QA_USERS.get(base_key)
+     if user is None:
+         raise HTTPException(status_code=401, detail="Invalid QA token")
+     return user
+@@ -78,6 +179,59 @@ def _resolve_qa_user(authorization: Optional[str]) -> Dict[str, Any]:
+ def _build_qa_app():
+     app = build_local_reference_app(DB_PATH, SANDBOX_DIR, PORT)
+ 
++    def _issue_session_for(base_key: str, *, rotate_access: bool = True) -> Dict[str, Any]:
++        u = _QA_USERS[base_key]
++        access_tok = (
++            f"{base_key}-sess-{uuid.uuid4().hex[:10]}" if rotate_access else str(u["access_token"])
++        )
++        if rotate_access:
++            _QA_DYNAMIC_TOKENS[access_tok] = base_key
++            refs = getattr(app.state, "qa_support_refs", {})
++            principals = refs.get("principals")
++            ident = refs.get("ident")
++            pr = SupportPrincipal(
++                actor_id=str(u["user_id"]),
++                actor_type=u["principal_type"],
++                role=u["support_role"],
++                partner_ids=frozenset(u["partner_ids"]),
++                session_epoch=f"ep-{u['user_id']}" if u["principal_type"] == PrincipalType.CUSTOMER else None,
++            )
++            if isinstance(principals, dict):
++                principals[f"Bearer {access_tok}"] = pr
++            if ident is not None and hasattr(ident, "register_token"):
++                ident.register_token(access_tok, pr)
++        return {
++            "success": True,
++            "access_token": access_tok,
++            "refresh_token": u["refresh_token"],
++            "expires_in": 86400,
++            "token_type": "bearer",
++            "roles": list(u["roles"]),
++            "partner_ids": list(u["partner_ids"]),
++            "session": {
++                "access_token": access_tok,
++                "refresh_token": u["refresh_token"],
++            },
++            "user": {
++                "id": u["user_id"],
++                "email": u["email"],
++                "phone": u["mobile"],
++                "full_name": u["full_name"],
++                "partner_ids": list(u["partner_ids"]),
++                "user_metadata": {"full_name": u["full_name"]},
++            },
++            "profile": {
++                "id": u["user_id"],
++                "email": u["email"],
++                "full_name": u["full_name"],
++                "username": u["username"],
++                "mobile_no": u["mobile"],
++                "partner_ids": list(u["partner_ids"]),
++                "contact_ref": u["contact_ref"],
++                "contact_masked": u["contact_masked"],
++            },
++        }
++
+     @app.middleware("http")
+     async def rewrite_upload_host_middleware(request: Request, call_next):
+         response = await call_next(request)
+@@ -141,22 +295,40 @@ def _build_qa_app():
+             },
+         }
+ 
++    @app.post("/api/auth/login")
++    async def qa_login(request: Request) -> Dict[str, Any]:
++        payload = await request.json()
++        email = str(payload.get("email", "")).strip().lower()
++        password = str(payload.get("password", ""))
++        base_key = _QA_EMAIL_TO_USER.get(email)
++        if not base_key or password != _QA_DEV_PASSWORD:
++            raise HTTPException(status_code=401, detail="Invalid QA email or password")
++        return _issue_session_for(base_key, rotate_access=True)
++
+     @app.post("/api/auth/refresh")
+     async def qa_refresh(request: Request) -> Dict[str, Any]:
+         payload = await request.json()
+         rt = str(payload.get("refresh_token", "")).strip()
+-        key = "cust-token-2" if rt == "cust-refresh-2" else "cust-token-1"
+-        u = _QA_USERS[key]
+-        return {
+-            "access_token": u["access_token"],
+-            "refresh_token": u["refresh_token"],
+-            "expires_in": 86400,
+-            "user": {"id": u["user_id"]},
+-        }
++        base_key = _QA_REFRESH_TO_USER.get(rt)
++        if not base_key:
++            raise HTTPException(status_code=401, detail="Invalid or expired QA refresh token")
++        return _issue_session_for(base_key, rotate_access=True)
+ 
+     @app.post("/api/auth/logout")
+     @app.post("/auth/logout")
+-    async def qa_logout() -> Dict[str, Any]:
++    async def qa_logout(authorization: Optional[str] = Header(default=None)) -> Dict[str, Any]:
++        if authorization and authorization.startswith("Bearer "):
++            tok = authorization.replace("Bearer ", "", 1).strip()
++            # Only revoke dynamically minted session tokens so shared static reference tokens remain reusable.
++            if tok in _QA_DYNAMIC_TOKENS:
++                _QA_REVOKED_TOKENS.add(tok)
++                refs = getattr(app.state, "qa_support_refs", {})
++                principals = refs.get("principals")
++                if isinstance(principals, dict):
++                    principals.pop(f"Bearer {tok}", None)
++                ident = refs.get("ident")
++                if ident is not None and hasattr(ident, "_tokens"):
++                    ident._tokens.pop(tok, None)
+         return {"success": True}
+ 
+     @app.get("/api/auth/session")
+@@ -165,16 +337,24 @@ def _build_qa_app():
+     ) -> Dict[str, Any]:
+         u = _resolve_qa_user(authorization)
+         return {
++            "user_id": u["user_id"],
++            "roles": list(u["roles"]),
++            "partner_ids": list(u["partner_ids"]),
+             "user": {
+                 "id": u["user_id"],
++                "email": u["email"],
+                 "phone": u["mobile"],
++                "full_name": u["full_name"],
++                "partner_ids": list(u["partner_ids"]),
+                 "user_metadata": {"full_name": u["full_name"]},
+             },
+             "profile": {
+                 "id": u["user_id"],
++                "email": u["email"],
+                 "full_name": u["full_name"],
+                 "username": u["username"],
+                 "mobile_no": u["mobile"],
++                "partner_ids": list(u["partner_ids"]),
+                 "contact_ref": u["contact_ref"],
+                 "contact_masked": u["contact_masked"],
+             },

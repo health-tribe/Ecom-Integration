@@ -92,6 +92,18 @@ export function CustomerSupportAdminPlugin({
   headerSlot?: React.ReactNode;
 }) {
   const client = useMemo(() => new SupportAdminClient(adapter), [adapter]);
+  const actorScopeKey = useMemo(() => {
+    const a = adapter.actor;
+    const base = a
+      ? `${a.id}|${a.role}|${a.principalType}|${[...(a.partnerIds ?? [])].sort().join(',')}|${[...(a.teamScopes ?? [])].sort().join(',')}`
+      : 'ANON';
+    return `${adapter.sessionKey ?? ''}:${base}`;
+  }, [adapter.actor, adapter.sessionKey]);
+
+  useEffect(() => () => {
+    client.destroy();
+  }, [client]);
+
   const visibleItems = useMemo(
     () =>
       SUPPORT_ADMIN_SIDEBAR_ITEMS.filter((item) =>
@@ -108,6 +120,14 @@ export function CustomerSupportAdminPlugin({
   const [drillLabel, setDrillLabel] = useState<string | null>(null);
   const [callbackView, setCallbackView] = useState<string>('ALL_OPEN');
   const [exportSelectedIds, setExportSelectedIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    setSelectedTicketId(null);
+    setDrillFilters(null);
+    setDrillLabel(null);
+    setCallbackView('ALL_OPEN');
+    setExportSelectedIds([]);
+  }, [actorScopeKey]);
 
   useEffect(() => {
     if (initialSection && initialSection !== section) {
@@ -176,7 +196,7 @@ export function CustomerSupportAdminPlugin({
           {!adapter.actor || !isAuthorizedForSection ? (
             <UnauthorizedPanel role={adapter.actor?.role} action={activeItem?.label ?? section} />
           ) : (
-            <SupportSectionErrorBoundary section={section}>
+            <SupportSectionErrorBoundary key={actorScopeKey} section={section}>
               {section === 'dashboard' && (
                 <OperationsDashboardScreen
                   client={client}

@@ -84,7 +84,7 @@ export function OperationsDashboardScreen({
     {
       key: 'p0_safety',
       label: 'P0 Safety Escalations',
-      count: ind?.p0_safety ?? openTickets.filter((t) => t.priority === 'P0' || t.domain_category === 'FOOD_SAFETY').length,
+      count: ind?.p0_safety ?? openTickets.filter((t) => t.priority === 'P0').length,
       tone: 'critical',
       filters: { priorities: ['P0'] },
     },

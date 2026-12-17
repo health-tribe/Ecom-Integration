@@ -39,6 +39,7 @@ def _setup_admin_ext_app(tmp_path: Path):
         for c in client.get("/api/v1/support/admin/categories", headers=ops).json()
     }
     return {
+        "app": app,
         "client": client,
         "db_path": db_path,
         "cats": cats,
@@ -608,3 +609,93 @@ def test_catalog_attribution_fail_closed_in_production() -> None:
     ca = CanonicalCatalogAttributionAdapter()
     with pytest.raises(CanonicalContractUnavailableError):
         asyncio.run(ca.get_entity_attribution(EntityType.ORDER, "ord-1"))
+
+
+def test_safety_priority_consistency_and_non_urgent_separation(tmp_path: Path) -> None:
+    env = _setup_admin_ext_app(tmp_path)
+    c: TestClient = env["client"]
+    cats = env["cats"]
+
+    # Seed an explicit non-safety-critical FOOD_SAFETY subcategory/category (e.g., general allergen info query)
+    non_urgent_cat = c.post(
+        "/api/v1/support/admin/categories",
+        headers=env["ops"],
+        json={
+            "code": "FOOD_SAFETY_INFO",
+            "name": "Ingredient & Allergen Enquiry",
+            "domain_category": "FOOD_SAFETY",
+            "default_priority": "P2",
+            "default_severity": "MEDIUM",
+            "default_policy_id": "pol-default",
+            "is_safety_critical": False,
+        },
+    ).json()["id"]
+    env["app"].state.qa_support_refs["pol"].register_policy(
+        policy_id="pol-default",
+        policy_version_id="pol-default-v1",
+        version=1,
+        rules={"auto": True},
+        category_id=non_urgent_cat,
+    )
+
+    # 1. Non-urgent FOOD_SAFETY ticket stays P2 and MUST NOT inflate P0 Safety Escalations
+    t_info_resp = c.post(
+        "/api/v1/support/customer/tickets",
+        headers=env["cust1"],
+        json={
+            "category_id": non_urgent_cat,
+            "domain_category": "FOOD_SAFETY",
+            "subject": "Allergen label question",
+            "description": "Does this batch use soy lecithin?",
+            "source_channel": "FLUTTER_APP",
+            "priority": "P2",
+            "severity": "MEDIUM",
+            "idempotency_key": "safe-nonurgent-1",
+            "entity_links": [{"entity_type": "ORDER", "entity_id": "ord-deliv-1", "partner_id": "partner-1"}],
+        },
+    )
+    assert t_info_resp.status_code == 201, t_info_resp.text
+    t_info = t_info_resp.json()
+    assert t_info["priority"] == "P2"
+
+    intel_mid = c.get("/api/v1/support/admin/dashboard/intelligence", headers=env["ops"]).json()
+    assert intel_mid["indicators"]["p0_safety"] == 0
+    assert not any(b["bucket_id"] == "prio:p0-safety" for b in intel_mid["priority_buckets"])
+
+    cat_buckets = c.get("/api/v1/support/admin/buckets?dimension=ISSUE_CATEGORY", headers=env["ops"]).json()["buckets"]
+    fs_cat_bucket = next(b for b in cat_buckets if b["bucket_key"] == "FOOD_SAFETY")
+    assert fs_cat_bucket["distinct_ticket_count"] == 1
+    assert fs_cat_bucket["p0_p1_count"] == 0
+
+    # 2. Urgent safety-critical category (FOOD_SAFETY is_safety_critical=True) promotes even when caller omits priority (default P3)
+    t_urgent_resp = c.post(
+        "/api/v1/support/customer/tickets",
+        headers=env["cust1"],
+        json={
+            "category_id": cats["FOOD_SAFETY"],
+            "domain_category": "FOOD_SAFETY",
+            "subject": "Contaminated seal hazard",
+            "description": "Foreign particle observed on broken seal",
+            "source_channel": "FLUTTER_APP",
+            "idempotency_key": "safe-urgent-1",
+            "entity_links": [{"entity_type": "ORDER", "entity_id": "ord-dmg-1", "partner_id": "partner-1"}],
+        },
+    )
+    assert t_urgent_resp.status_code == 201, t_urgent_resp.text
+    t_urgent = t_urgent_resp.json()
+    assert t_urgent["priority"] == "P0"
+
+    intel_after = c.get("/api/v1/support/admin/dashboard/intelligence", headers=env["ops"]).json()
+    assert intel_after["indicators"]["p0_safety"] == 1
+    p0_bucket = next(b for b in intel_after["priority_buckets"] if b["bucket_id"] == "prio:p0-safety")
+    assert p0_bucket["distinct_open_ticket_count"] == 1
+    assert p0_bucket["p0_p1_count"] == 1
+
+    # Filtered queue drill-down matches dashboard & bucket count 1:1
+    drill = c.post("/api/v1/support/admin/tickets/search", headers=env["ops"], json=p0_bucket["filter_preset"]).json()
+    assert [x["id"] for x in drill["items"]] == [t_urgent["id"]]
+    assert drill["items"][0]["priority"] == "P0"
+
+    # Engagement suppression reflects safety escalation
+    sup = c.get("/api/v1/support/customer/suppression-summary", headers=env["cust1"]).json()
+    assert sup["suppression_status"] == "UNRESOLVED_COMPLAINT" and sup["has_safety_escalation"] is True

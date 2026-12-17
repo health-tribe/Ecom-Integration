@@ -9,15 +9,23 @@
 ## 1. Starting Local Verification Preview Against QA Backend
 
 ```bash
-# Terminal 1: Start isolated QA backend (http://127.0.0.1:8765 or isolated E2E script)
-./shopify/.venv/bin/python qa_tools/run_actual_host_e2e.py   # Full automated Chromium + Flutter E2E
+# Terminal 1: Start / Restart Interactive QA Backend on port 8765 (with CORS + /api/auth/login personas)
+cd /Users/nirmalapanchole/health-tribe-integrations
+./shopify/.venv/bin/python Health-Tribe-App-device-qa/qa_server/run_qa_backend.py
 
-# Or for interactive learn-hub preview pointed at a local QA server:
+# Terminal 2: Start Actual learn-hub Admin Host on port 4175 pointed at :8765
 cd ~/health-tribe-admin-host
-VITE_API_BASE_URL=http://127.0.0.1:8765 npm run dev -- --port 4175
+VITE_API_BASE_URL=http://127.0.0.1:8765 VITE_SUPPORT_API_BASE_URL=http://127.0.0.1:8765 npm run dev -- --port 4175
 ```
 
-*(Never inject `DevPreviewHarness` or hardcoded QA tokens into production builds or `/support-admin/*` host routes.)*
+### Interactive Synthetic QA Login Accounts (Dev-Only, Password `qa-local-123`)
+- **Operations Admin (`ops-1`):** `ops@qa.healthtribe.local` (`roles: ["operations_admin", "admin"]`)
+- **Customer Care Agent (`care-1`):** `care@qa.healthtribe.local` (`roles: ["customer_care"]`)
+- **Finance Admin (`fin-1`):** `finance@qa.healthtribe.local` (`roles: ["finance_admin"]`)
+- **Partner Admin FORME:** `partner-forme@qa.healthtribe.local` (`roles: ["partner_admin"]`, `partner_ids: ["partner-forme"]`)
+- **Super Admin:** `super@qa.healthtribe.local` (`roles: ["super_admin", "admin"]`)
+
+See [INTERACTIVE_QA_QUICK_START.md](file:///Users/nirmalapanchole/health-tribe-integrations/INTERACTIVE_QA_QUICK_START.md) for automated test harness commands (`qa_tools/run_actual_host_e2e.py`). *(Never inject `DevPreviewHarness` or hardcoded QA tokens into production builds or `/support-admin/*` host routes.)*
 
 ---
 

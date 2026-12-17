@@ -820,6 +820,46 @@ void main() {
       expect(chgCare.entryContext?.entityId, 'local_run_your_way');
       expect(chgCare.entryContext?.metadata['challenge_id'], 'local_run_your_way');
       expect(chgCare.entryContext?.metadata['run_session_id'], 'run-sess-42');
+
+      // 3. Multiple general runs MUST prompt explicit selection instead of blindly picking latest
+      Navigator.of(tester.element(find.byType(CustomerCarePage))).pop();
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        ProviderScope(
+          key: const ValueKey('scope-multi-run-picker'),
+          overrides: overrides,
+          child: MaterialApp(
+            home: Consumer(
+              builder: (context, ref, _) => Scaffold(
+                body: ElevatedButton(
+                  key: const ValueKey('btn-multi-run'),
+                  onPressed: () => CustomerSupportNavigator.openFromRunningSessionSelection(
+                    context,
+                    ref,
+                    sessions: const [
+                      (id: 'run-old-1', label: '2.10 km run (14m)', subtitle: '2026-12-15'),
+                      (id: 'run-latest-2', label: '5.00 km run (29m)', subtitle: '2026-12-17'),
+                    ],
+                    challengeId: null,
+                    status: 'GENERAL_RUN',
+                  ),
+                  child: const Text('Multi Run'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(const ValueKey('btn-multi-run')));
+      await tester.pumpAndSettle();
+      expect(find.text('Select a run session for support'), findsOneWidget);
+      await tester.tap(find.text('2.10 km run (14m)'));
+      await tester.pumpAndSettle();
+      final pickedRunCare = tester.widget<CustomerCarePage>(find.byType(CustomerCarePage));
+      expect(pickedRunCare.entryContext?.entityType, 'GENERAL');
+      expect(pickedRunCare.entryContext?.entityId, 'run-old-1');
+      expect(pickedRunCare.entryContext?.metadata['run_session_id'], 'run-old-1');
+      expect(pickedRunCare.entryContext?.metadata.containsKey('challenge_id'), isFalse);
     },
   );
 }

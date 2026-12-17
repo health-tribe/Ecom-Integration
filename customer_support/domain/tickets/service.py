@@ -16,6 +16,7 @@ from customer_support.domain.enums import (
     PartnerRecoveryState,
     Priority,
     SenderType,
+    Severity,
     SupportRole,
     TicketStatus,
 )
@@ -165,6 +166,13 @@ class TicketService:
 
         # Phase 1B category & form validation (CAT-03, CAT-04, CAT-05, CAT-08) when configured.
         effective_request = request
+        pinned_meta = dict(request.metadata)
+        safety_escalated = bool(
+            request.metadata.get("safety_escalated") is True
+            or request.metadata.get("is_safety_urgent") is True
+        )
+        effective_priority = request.priority
+        effective_severity = request.severity
         if self.category_service is not None:
             is_cust = verified.role in {
                 SupportRole.CUSTOMER,
@@ -173,8 +181,15 @@ class TicketService:
             _cat, _subcat, schema_ver = await self.category_service.validate_ticket_creation(
                 request, is_customer_actor=is_cust
             )
-            pinned_meta = dict(request.metadata)
+            target_cat = _subcat or _cat
+            if target_cat.is_safety_critical or _cat.is_safety_critical:
+                safety_escalated = True
             pinned_meta["form_schema_version"] = schema_ver
+        if safety_escalated:
+            effective_priority = Priority.P0
+            effective_severity = Severity.CRITICAL
+            pinned_meta["safety_escalated"] = True
+        if self.category_service is not None or safety_escalated:
             effective_request = TicketCreateRequest(
                 customer_id=request.customer_id,
                 category_id=request.category_id,
@@ -183,8 +198,8 @@ class TicketService:
                 subject=request.subject,
                 description=request.description,
                 source_channel=request.source_channel,
-                priority=request.priority,
-                severity=request.severity,
+                priority=effective_priority,
+                severity=effective_severity,
                 idempotency_key=request.idempotency_key,
                 intake_verified=request.intake_verified,
                 entity_links=request.entity_links,

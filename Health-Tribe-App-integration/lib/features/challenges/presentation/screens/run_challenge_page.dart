@@ -966,10 +966,18 @@ class _RunChallengePageState extends ConsumerState<RunChallengePage> {
       actions: [
         IconButton(
           tooltip: 'Running challenge support',
-          onPressed: () => CustomerSupportNavigator.openFromRunningChallenge(
+          onPressed: () => CustomerSupportNavigator.openFromRunningSessionSelection(
             context,
             ref,
-            sessionId: _runs.isNotEmpty ? _runs.last.id : '',
+            sessions: _runs
+                .map(
+                  (r) => (
+                    id: r.id,
+                    label: '${(r.meters / 1000).toStringAsFixed(2)} km run (${r.elapsed.inMinutes}m)',
+                    subtitle: '${r.started.toLocal().toString().split('.').first}${r.rejected ? ' · Flagged' : ''}',
+                  ),
+                )
+                .toList(growable: false),
             challengeId: _joined != null ? localRunChallengeCard.id : null,
             status: completed
                 ? 'COMPLETED'

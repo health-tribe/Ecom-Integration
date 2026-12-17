@@ -1,17 +1,15 @@
-# MAC FINAL REGRESSION REPORT — CONSOLIDATED VERIFICATION
+# MAC FINAL REGRESSION REPORT — SECURITY, SAFETY & QA CLOSURE
 
 **Date:** 2026-12-17  
-**Mac Consolidation Workspace:** `/Users/nirmalapanchole/health-tribe-integrations`  
-**Actual Admin Host Workspace:** `/Users/nirmalapanchole/health-tribe-admin-host` (`integrate/customer-support-admin-host`)  
+**Workspace:** `/Users/nirmalapanchole/health-tribe-integrations`  
+**Actual Admin Host:** `/Users/nirmalapanchole/health-tribe-admin-host` (`integrate/customer-support-admin-host`)  
 **Pre-Edit Safe State Snapshot:** `backups/pre_combined_host_admin_20261217/`
 
 ---
 
-## 1. Interactive QA State Integrity (SHA-256 Verified Before & After All Runs)
+## 1. Interactive QA State Integrity (SHA-256 Verified Post-Final-Run)
 
-Verified zero mutation against `backups/pre_combined_host_admin_20261217/interactive_qa_sha256.txt`:
-
-| File | Verified SHA-256 (`Pre-Edit == Post-Final-Run`) |
+| File | Verified SHA-256 (`Pre-Edit == Post-Closure-Run`) |
 |---|---|
 | `Health-Tribe-App-device-qa/qa_server/qa_commerce_state.json` | `8cac814d88232e5cf13f5b4adb09afb3be637380d7964293b52a19164eae7439` |
 | `Health-Tribe-App-device-qa/qa_server/qa_health_state.json` | `96a60513d17aa645e983630893c41c62829f6bf73e35406d1d6070e943e28625` |
@@ -20,30 +18,31 @@ Verified zero mutation against `backups/pre_combined_host_admin_20261217/interac
 
 ---
 
-## 2. Post-Final-Edit Automated Regression & Build Results
+## 2. Post-Final-Edit Verification Matrix
 
-| Suite / Verification Command | Observed Result | Scope & Conditions |
+| Suite / Command Scope | Observed Result | Verified Coverage |
 |---|---|---|
-| **Actual `learn-hub` Admin Host Tests & Build** (`cd ~/health-tribe-admin-host && npm test && npm run build`) | **11 test files, 77/77 passed**; Vite build succeeded (`9.49s`, PWA 167 entries) | Covers baseline `learn-hub` (73) + `src/test/support-admin-host.test.tsx` (4 tests for RBAC, single-flight `401` refresh, logout guard, `/support-admin/finance`). `0` TS errors in integrated/modified files (`25` pre-existing `tsc` errors in `11` unrelated untouched `learn-hub` files). |
-| **Actual Host E2E Verification (`qa_tools/run_actual_host_e2e.py` + `qa_tools/run_actual_host_browser_e2e.mjs`)** | **Scenarios A–F PASS** (Chromium `8/8` checks + live HTTP + Flutter `10/10` E2E; `pageErrors: []`, `refreshPostCount: 1`) | Executed against built `learn-hub` preview (`http://127.0.0.1:4175`) + isolated temp QA backend (`http://127.0.0.1:8791`). Evidence in `Handover/HealthTribe_Actual_Host_E2E_Evidence/` (`9` PNGs + JSON reports). |
-| **Web Admin Plugin Standalone Package (`web_admin_customer_support`)** (`npm run typecheck && npm test && npm run build`) | **`9/9` passed** (`tsc --noEmit` 0 errors; Vite build `693ms`) | Verifies `SupportAdminClient` single-flight `401` refresh, `IDENTITY_CHANGED` cancellation, `downloadExportBlob`, and `CustomerSupportAdminPlugin`. |
-| **Python Combined Backend + Hardening + Shopify** (`./shopify/.venv/bin/pytest -q customer_support/tests qa_tools/tests/test_hardening_boundaries.py shopify/test_final_hardening.py shopify/test_final_stage.py shopify/test_phase4.py`) | **245/245 passed** (`44.73s`) | `199` customer_support + `6` hardening boundaries + `40` shopify (`2026-10` contract & guards). |
-| **Care Intelligence Package** (`cd healthtribe_care_intelligence && flutter test`) | **62/62 passed** | Synthetic multilingual/OCR/barcode suite (`safety_fn: 0`). |
-| **Engagement Engine Package** (`cd healthtribe_engagement && flutter test`) | **80/80 passed** | Suppression, recovery, cap enforcement, cold start & crash recovery. |
-| **Unified Hardened E2E Acceptance (`qa_tools/run_unified_e2e_acceptance.py`)** | **28 passed, 2 `PENDING_FOUNDER_UAT`, 0 failed** (`isolation_verified=True`) | Covers live HTTP, standalone Web Admin Playwright, Shopify HMAC, and Flutter suites on isolated temp DBs. |
-| **Flutter Static Analysis** (`flutter analyze` on all modified host files) | **0 issues** (`No issues found!`, `2.9s`) | Executed after `order_screens.dart`, `commerce_models.dart`, `run_challenge_page.dart`, `api_care_repository.dart`, `support_navigation.dart`, and test updates. |
-| **Flutter Host Suite — Batch 1 (11 files)** | **111/111 passed** | Includes `customer_support_host_integration_test.dart` (0/1/multi-order picker + multi-partner line + general Run vs qualified Challenge), `customer_support_care_test`, `customer_support_care_ml_integration_test`, `discover_product_journey_test`, `commerce_flow_test`, `phase7_security_lifecycle_test`, `wallet_conversion_test`, `stage3c_management_test`, and `engagement_integration/*`. |
-| **Flutter Host Suite — Batch 2 (10 files)** | **57/57 passed** | Includes `shared_support_engagement_reconciliation_test`, `contact_support_page_test`, `prd044`..`prd048`, `ucge_dynamic_challenge_test`, `run_challenge_test`, `tribe_rewards_test`. |
-| **Flutter Host Suite — Batch 3 (4 Discover files)** | **30/30 passed** | `discover_trending_highlights_test`, `dynamic_discovery_test`, `phase5_dynamic_discovery_test`, `discover_product_visual_capture_test`. |
-| **Flutter Host Live HTTP Discovery — Batch 4** | **2/2 passed** | Against `http://127.0.0.1:8765` (`FORME` SKU check + offline check). |
-| **Flutter Local Support Reference E2E (`customer_support_local_backend_e2e_test.dart`)** | **10/10 passed** (`CARE-E2E-01..10`) | Executed inside `run_actual_host_e2e.py` against isolated local QA backend (`http://127.0.0.1:8791`). |
-| **Real Integrated iOS Dev Build (`flutter build ios --debug --no-codesign`)** | **Succeeded (`77.9s` Xcode build -> `build/ios/iphoneos/Runner.app`)** | Built from `Health-Tribe-App-integration/` (`com.healthtribe.app`, `--dart-define=FLAVOR=dev`, `API_BASE_URL=http://172.20.10.2:8765`, `ENABLE_CARE_INTELLIGENCE=true`, `ENABLE_DISCOVER_PRODUCTS=true`, `ENABLE_DISCOVER_TRENDING_POSTS=true`, `QA_CATALOG_MODE=live_local_backend`). |
+| **Python Combined Backend + Hardening + Interactive QA Auth/E2E + Shopify** (`./shopify/.venv/bin/pytest -q customer_support/tests qa_tools/tests/test_hardening_boundaries.py qa_tools/tests/test_interactive_qa_auth_and_journeys.py shopify/test_final_hardening.py shopify/test_final_stage.py shopify/test_phase4.py`) | **247/247 passed** (`50.30s`) | `200` `customer_support` (incl. `test_safety_priority_consistency_and_non_urgent_separation`), `6` hardening boundaries, `1` interactive `:8765`+`:4175` QA auth/rotation/logout/journeys, `40` `shopify` |
+| **Actual `learn-hub` Admin Host (`cd ~/health-tribe-admin-host && npm test && npm run build`)** | **11 test files, 78/78 passed**; Vite build succeeded (`8.74s`, PWA 167 entries) | Covers host session isolation (`authGeneration` vs `tokenGeneration`), `downloadBlob`/`stream` cancellation, origin allowlist, cross-tab storage wipe, React `<SupportAdmin />` account switch, and 73 baseline tests |
+| **Support Admin Plugin (`cd web_admin_customer_support && npm run typecheck && npm test && npm run build`)** | **10/10 passed** (`tsc` 0 errors, Vite build `1.30s`) | Covers held-adapter isolation, delayed `401` credential reuse, non-idempotent mutation retry block, export download cancel, and React adapter swap |
+| **Actual Host E2E (`./shopify/.venv/bin/python qa_tools/run_actual_host_e2e.py`)** | **Scenarios A–F PASS** (Chromium `8/8` checks + live HTTP + Flutter `10/10` E2E; `pageErrors: []`, `refreshPostCount: 1`) | Re-verified after safety P0 fix (`actual_03_ops_dashboard_after_refresh.png`: `P0 Safety Escalations: 1`, `P0 / P1: 1`, ticket `HT-CA778EDB` `Priority: P0`) |
+| **Unified Hardened Acceptance (`qa_tools/run_unified_e2e_acceptance.py`)** | **28 passed, 2 `PENDING_FOUNDER_UAT`, 0 failed** (`isolation_verified=True`) | Full commerce/Shopify HMAC/support/Playwright/ML/engagement/suppression acceptance |
+| **Care Intelligence & Engagement (`flutter test`)** | **62/62 passed** & **80/80 passed** | Synthetic ML/OCR/barcode (`safety_fn: 0`) + engagement engine/suppression |
+| **Flutter Static Analysis** (`flutter analyze` on updated navigation, run page, host tests) | **0 issues** (`2.7s`) | `support_navigation.dart`, `run_challenge_page.dart`, `customer_support_host_integration_test.dart` |
+| **Flutter Host Batch 1 (11 files)** | **111/111 passed** | All 17 contracts, OrderHistory picker, General/Challenge/Multi-Run session picker (`openFromRunningSessionSelection`), commerce, security, wallet, engagement |
+| **Flutter Host Batch 2 (10 files)** | **57/57 passed** | Reconciliation, ContactSupport, `prd044`–`prd048`, UCGE (`1G=1000S`), RunChallenge, TribeRewards |
+| **Flutter Host Batch 3 (4 Discover files)** | **30/30 passed** | `discover_trending_highlights`, `dynamic_discovery`, `phase5_dynamic_discovery`, `discover_product_visual_capture` |
+| **Flutter Host Live HTTP Discover (Batch 4)** | **2/2 passed** | Live `:8765` catalog & offline isolation |
+| **Flutter Local Support Reference E2E (`customer_support_local_backend_e2e_test.dart`)** | **10/10 passed** (`CARE-E2E-01..10`) | Executed inside `run_actual_host_e2e.py` |
+| **Signed iOS Dev Build (`flutter build ios --debug` + `codesign -dv`)** | **Succeeded (`32.0s` Xcode build -> signed `Runner.app`)** | Team `U3DL6N6NNL`, Identity `Apple Development: Nirmala Panchole (95NB52V7GK)`, Bundle `com.healthtribe.app`, LAN `172.20.10.2:8765` (`dev` flavor). *Not installed over founder's existing device app.* |
 
 ---
 
-## 3. Pre-Existing Issues Preserved Untouched (Not Regression-Masked)
+## 3. Pre-Existing Issues Remediation Register (Preserved Untouched)
 
-1. **`~/health-tribe-admin-host` (`local_testing` baseline):** `npx tsc --noEmit` reports `25` pre-existing type errors across `11` unrelated untouched `learn-hub` files; `0` errors in any newly added or modified `/support-admin/*` integration files, and `vite build` + `vitest run` (`77/77`) pass cleanly.
-2. **`Health-Tribe-App-integration/test/discover_challenges_cache_test.dart`:** Pre-existing `Pending timers` failure in `DiscoverPage renders Shimmer skeleton cards during cold load` (`FakeAsync` vs `CommerceController.initialize`).
-3. **`Health-Tribe-App-integration/test/challenges_integration_regression_test.dart`:** Pre-existing challenge test bug preserved untouched (`E2E-28`).
-4. **Canonical Staging Runtime & Physical Hardware:** Canonical `htt-flutter` (`local-testing` `07817b3f`) has `0` `/api/v1/support/*` routes mounted yet (`PENDING_CANONICAL_BACKEND`), and `UAT-DEVICE-01` / `UAT-DEVICE-02` stay `PENDING_FOUNDER_UAT`.
+| Repository | Item | Nature & Owner |
+|---|---|---|
+| `~/health-tribe-admin-host` | `25` TypeScript errors (`npx tsc --noEmit`) across `11` unrelated untouched `learn-hub` files | Pre-existing baseline (`local_testing` `3b9c131`); zero errors in Support integration files; tracked for `learn-hub` maintainers |
+| `~/health-tribe-integrations` | `Health-Tribe-App-integration/test/discover_challenges_cache_test.dart` (`DiscoverPage renders Shimmer skeleton cards during cold load`) | Pre-existing `Pending timers` in `CommerceController.initialize` under `FakeAsync`; tracked for Discovery/Challenge maintainers |
+| `~/health-tribe-integrations` | `Health-Tribe-App-integration/test/challenges_integration_regression_test.dart` | Pre-existing documented challenge test bug (`E2E-28`); tracked for Challenge maintainers |
+| `~/health-tribe-middleware-reference` | `MW-01..MW-10` canonical backend gaps & `4` legacy disconnected `learn-hub` calls | Owned by Windows Backend Agent & `learn-hub` core maintainers (`WINDOWS_BACKEND_INTEGRATION_HANDOVER.md`) |

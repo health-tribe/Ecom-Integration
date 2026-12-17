@@ -758,7 +758,7 @@ class SQLiteAdminOpsRepository:
 
         open_tickets = [t for t in rows if t["status"] not in ("RESOLVED", "CLOSED")]
         p0_safety_tids = {
-            t["id"] for t in open_tickets if t["priority"] == "P0" or t["domain_category"] == "FOOD_SAFETY"
+            t["id"] for t in open_tickets if t["priority"] == "P0"
         }
         sla_breached_tids = {
             t["id"] for t in open_tickets if any(s.get("state") == "BREACHED" for s in t["slas"])
@@ -1267,7 +1267,8 @@ class SQLiteAdminOpsRepository:
                     "intake_in_window": len(in_win),
                     "resolved_in_window": sum(1 for t in rows if t.get("resolved_at") and from_utc <= str(t["resolved_at"]) <= to_utc),
                     "open_backlog": len(open_t),
-                    "p0_safety_open": sum(1 for t in open_t if t["priority"] == "P0" or t["domain_category"] == "FOOD_SAFETY"),
+                    "p0_safety_open": sum(1 for t in open_t if t["priority"] == "P0"),
+                    "food_safety_non_p0_open": sum(1 for t in open_t if t["domain_category"] == "FOOD_SAFETY" and t["priority"] != "P0"),
                     "unassigned_open": sum(1 for t in open_t if not t.get("assigned_agent_id")),
                     "breached_sla_open": sum(1 for t in open_t if any(s.get("state") == "BREACHED" for s in t["slas"])),
                 }

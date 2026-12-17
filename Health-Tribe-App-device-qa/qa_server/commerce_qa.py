@@ -1998,9 +1998,19 @@ def register_qa_commerce_routes(
                 )
             return role, partner_ids
         try:
-            resolve_qa_user(authorization)
+            u = resolve_qa_user(authorization)
         except HTTPException:
             raise HTTPException(status_code=401, detail="Invalid token")
+        sr = u.get("support_role") if isinstance(u, dict) else None
+        sr_val = getattr(sr, "value", str(sr or "")).strip()
+        if sr_val and sr_val != "CUSTOMER":
+            p_ids = frozenset(str(x) for x in (u.get("partner_ids") or ()) if str(x))
+            if allowed_roles is not None and sr_val not in allowed_roles:
+                raise HTTPException(
+                    status_code=403,
+                    detail=f"Role {sr_val} is not permitted to perform this QA commerce operation",
+                )
+            return sr_val, p_ids
         raise HTTPException(status_code=403, detail="Admin/Partner role required")
 
     @app.get("/api/commerce/admin/brands")
