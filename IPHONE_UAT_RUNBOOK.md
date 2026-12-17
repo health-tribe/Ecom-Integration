@@ -1,94 +1,79 @@
 # PHYSICAL IPHONE UAT RUNBOOK
 
 **Connected Physical iPhone Detected:**
-- **Flutter USB Device ID (`flutter devices`):** `00008120-000A4D2036C3A01E` (`Admin’s iPhone`, `iOS 26.6 23G71`)
+- **Flutter USB Device ID (`flutter devices`):** `00008120-000A4D2036C3A01E` (`Admin’s iPhone`)
 - **Xcode CoreDevice UDID (`xcrun devicectl list devices`):** `43922FE0-1D3C-56AE-921E-F9B285256AD8` (`iPhone 15`, `iPhone15,4`)
-**Current Mac LAN IP (`ipconfig getifaddr en0`):** `172.20.10.2` *(replaces historical `192.168.1.16`)*  
-**Status:** **`PENDING_FOUNDER_UAT`** (`UAT-DEVICE-01`, `UAT-DEVICE-02` — automated suites never replace physical hardware UAT)
+**Installed Build:** `canonical_repositories/app` (`fix/p0-ai-quality-regression` @ `8f0eb6da1c2a5f5403f096730bc0d07d8146ab72`, signed `--profile`, preserving device data)  
+**Current Mac LAN IP (`ipconfig getifaddr en0`):** `192.168.1.16`  
+**Active QA Reference Server:** `http://192.168.1.16:8765` (loopback `http://127.0.0.1:8765`)  
+**Canonical Backend Status:** `BACKEND_WRITE_OWNERSHIP_RELEASED` (`canonical_repositories/backend` @ `integrate/canonical-full-stack-closure` `4185520`, parallel backend agent finishing PostgreSQL + FastAPI parity; final full-stack re-test follows backend handover)  
+**Physical UAT Status:** **`PENDING_FOUNDER_UAT`**
 
 ---
 
-## 1. Pre-Flight & Signing Verification (Verified 2026-12-17)
-
-- **Code Signing Team (`U3DL6N6NNL`, `Earthed Soul Private Limited`):** Verified clean **signed** `flutter build ios --debug` compilation (`build/ios/iphoneos/Runner.app`) using installed Apple Development identity `"Apple Development: Nirmala Panchole (95NB52V7GK)"` and provisioning profiles (`com.healthtribe.app`, `com.healthtribe.app.NutritionWidgetExtension`, `com.healthtribe.app.OneSignalNotificationServiceExtension`).
-- **App Group & Production Safety:** `Runner/Runner.entitlements` binds `group.com.healthtribe.app`, `aps-environment: development`, HealthKit, and Sign in with Apple (`PRODUCT_BUNDLE_IDENTIFIER = com.healthtribe.app` unchanged). **Note:** Because `dev` uses bundle ID `com.healthtribe.app`, running `flutter run` / `flutter install` will replace an existing app under that bundle ID on `Admin’s iPhone`; only launch after founder confirmation.
+## 1. Pre-Flight & Signing Check
 
 ```bash
 export LAN_IP="$(ipconfig getifaddr en0)"
 echo "Current Mac LAN IP: $LAN_IP"
-
-# 1. Confirm local QA backend health on loopback and current LAN IP
 curl -fsS "http://127.0.0.1:8765/health" && echo ""
 curl -fsS "http://${LAN_IP}:8765/health" && echo ""
-
-# 2. Confirm connected iPhone (Flutter + Xcode)
-flutter devices
 xcrun devicectl list devices
 ```
 
-> Restart `:8765` if an older QA backend instance was running prior to the `INTERACTIVE_QA_QUICK_START.md` auth/CORS update:
-> ```bash
-> ./shopify/.venv/bin/python Health-Tribe-App-device-qa/qa_server/run_qa_backend.py
-> ```
-> Start actual `learn-hub` Web Admin on port `4175` pointed at `:8765`:
-> ```bash
-> cd ~/health-tribe-admin-host
-> VITE_API_BASE_URL="http://127.0.0.1:8765" VITE_SUPPORT_API_BASE_URL="http://127.0.0.1:8765" npm run dev -- --port 4175
-> ```
-
 ---
 
-## 2. Install & Launch Integrated Flutter Host App on iPhone
-
-Run from `/Users/nirmalapanchole/health-tribe-integrations/Health-Tribe-App-integration` (using the **actual unified host app**, NOT any standalone example app):
+## 2. Rebuild & Reinstall Command (If LAN IP or Backend Target Changes)
 
 ```bash
-cd /Users/nirmalapanchole/health-tribe-integrations/Health-Tribe-App-integration
+cd /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app
 export LAN_IP="$(ipconfig getifaddr en0)"
 
-flutter run -d 00008120-000A4D2036C3A01E \
+flutter build ios --profile --no-pub \
   --dart-define=FLAVOR=dev \
   --dart-define="API_BASE_URL=http://${LAN_IP}:8765" \
   --dart-define=ENABLE_CARE_INTELLIGENCE=true \
   --dart-define=ENABLE_DISCOVER_PRODUCTS=true \
   --dart-define=ENABLE_DISCOVER_TRENDING_POSTS=true \
+  --dart-define=ENABLE_DISCOVER_SERIES_PROGRAMS=true \
+  --dart-define=SHOW_LOCAL_MEAL_CHALLENGE=true \
+  --dart-define=SHOW_LOCAL_RUN_CHALLENGE=true \
   --dart-define=QA_CATALOG_MODE=live_local_backend
+
+xcrun devicectl device install app --device 43922FE0-1D3C-56AE-921E-F9B285256AD8 build/ios/iphoneos/Runner.app
+xcrun devicectl device process launch --device 43922FE0-1D3C-56AE-921E-F9B285256AD8 com.healthtribe.app
 ```
 
-### iOS Hardware & Permission Readiness (`ios/Runner/Info.plist`)
-- `NSAllowsLocalNetworking = true`, `NSAllowsArbitraryLoads = false`
-- `NSCameraUsageDescription` (camera OCR & damage photos)
-- `NSMicrophoneUsageDescription` & `NSSpeechRecognitionUsageDescription` (voice intake)
-- `NSPhotoLibraryUsageDescription` & `NSPhotoLibraryAddUsageDescription` (evidence upload)
-- Single shared ML Kit runtime (`google_mlkit_commons ^0.8.1`, `language_id ^0.11.1`, `text_recognition ^0.13.1`, `barcode_scanning ^0.12.1`) — zero duplicate ML runtimes.
+*(Note: Once the canonical backend agent hands back `canonical_repositories/backend` running on local PostgreSQL `healthtribe_test`, switch `--dart-define="API_BASE_URL=http://${LAN_IP}:8000"` or the canonical port and execute final full-stack E2E.)*
 
 ---
 
-## 3. Scenario-by-Scenario Physical iPhone Test Script
+## 3. Hardening Walkthrough Cases (`Admin’s iPhone`)
 
 - **QA Customer 1:** Mobile `+919999999991`, OTP `123456` (`cust-demo-1`)
-- **QA Customer 2 (Cross-Customer Isolation):** Mobile `+919999999992`, OTP `123456` (`cust-demo-2`)
 
-### UAT-DEVICE-01 — Full Host Entry Points, Order Picker, Commerce, Support & Admin Closure
-1. **Sign-in & Discovery Safety:** Sign in as `+919999999991`. Browse Discover -> Products -> **FORME BCAA**. Verify navigating Discover & product views creates **0** support tickets.
-2. **Product Support & Urgent Safety Escalation:** Tap **Product Support** (`product_screen.dart`) and verify `sku_id`, `brand_id`, `partner_id` populate without fabrication. Separately verify **Report safety or damaged product** opens urgent `CareScreen.safety`.
-3. **Checkout & Payment Failure:** Add item -> Cart -> Checkout (`1G = 1,000 Silver = INR 1`) -> trigger simulated failed payment -> tap **Payment help & dispute** (`order_screens.dart`) -> confirm `payment_id` opens cleanly with zero duplicated payments or fabricated `order_id`.
-4. **Order History Multi-Order Picker & Line Attribution:** Ensure `>= 2` orders exist, open Order History, tap **Order support** -> confirm **`Select an order for support`** bottom sheet opens (does NOT silently attach the latest order!). Pick an order (and line item if multi-line), attach a LAN photo (verifying upload to `http://${LAN_IP}:8765`), and submit.
-5. **Callback Booking (IST Windows):** Book a callback inside an active IST slot (`09:00–12:00`, `12:00–15:00`, or `15:00–18:00 IST`) -> verify in Web Admin Callbacks Queue and ticket linkage.
-6. **Wallet, Challenges, Run, Nutrition, Health & Account:** Open Wallet Activity (`wallet_activity_screen.dart`), Tribe Rewards, Ongoing Challenge, Run Challenge (note general runs vs challenge-qualified runs), Nutrition Log, Health Dashboard, and Account Management -> tap Support icon and verify **Back** returns cleanly to originating screen.
-7. **API Error Dual Action:** Trigger offline state (`api_error_state.dart`) -> confirm both **Report** (`IssueReportingPage` / Report a Bug) and **Get Support** (`CustomerCarePage`) remain intact.
-8. **Admin Response Visibility:** Reply publicly and transition ticket in Web Admin -> pull-to-refresh `My Requests` on iPhone and verify reply & `RESOLVED` status appear cleanly.
+### H-UAT-1 — Meal Plan Sync States, Retry, Versioning & Hindi PDF / WhatsApp Share
+1. Open KliK -> YAP -> **Plan your meal**.
+2. Try an unsafe daily calorie target (e.g. `750` kcal): verify inline validation rejects below `1200 kcal/day`. Enter `1800` kcal and confirm Day 1..7 tabs, `Target Calories/Day` split bar, and per-slot `Portion:` + scaled `kcal` update cleanly.
+3. Tap **Save plan** while offline (toggle Wi-Fi off momentarily) -> confirm amber warning (`Saved locally ... pending` + **`Retry Sync`** action), NOT a false green `"Synced"` message. Re-enable Wi-Fi -> tap **`Retry Sync`** (or open **`My plans`** -> `Retry Sync`) and confirm badge flips to `Synced`.
+4. Swap a meal (Plan increments to `v2`) -> verify Grocery List recalculates and saves for `v2` without corrupting `v1`.
+5. Export **PDF** and **Share** for a plan containing Hindi/Devanagari dish names (`बेसन की रोटी`, `गवार सब्जी`, `दही`) -> verify native iOS Share Sheet & PDF preview render Hindi glyphs cleanly and discover WhatsApp if installed (no automatic sending; no diary/challenge logging).
 
-### UAT-DEVICE-02 — Native Hardware Permissions, Camera OCR, Barcode & Voice Capture
-1. Allow Camera & Photo Library prompts -> snap a real bottle label / barcode in Customer Care intake -> verify text/barcode prefill assists category/intent selection (`Top 5 CTAs` + `Other` + free-text fallback) without auth leakage on PUT upload.
-2. Allow Microphone & Speech Recognition -> speak a test complaint (English or Hinglish) -> verify live transcript populates cleanly and stays editable before ticket submission.
+### H-UAT-2 — Apple Health Integrity, Multi-Source Attribution & Connected Data Sources Sheet
+1. Inspect Fitness & Health cards: verify `"Apple Health synced"` does not appear on top of cards, and multi-source aggregates (e.g., Apple Watch + iPhone) show both sources inside cards (`Apple Watch + iPhone`), never only the first app.
+2. Open **Data Sources** bottom frosted button -> verify ONLY connected sources list cleanly (`[icon] [App Name] [green/grey toggle]`). Toggle a source off -> confirm existing historical vitals/rewards are not erased (`Source paused` vs destructive deletion).
+3. Tap metric detail cards -> confirm synced records show device model / recording method (`Auto-synced` vs `Manual entry`) and remain read-only; verify unrecorded vitals show `--` / `No data`.
+
+### H-UAT-3 — AI Runtime Transparency & Regional Food Identification
+1. Test `"Besan ki roti, dahi, 1 katori daal, and gavar sabji"` in English/Hinglish/Devanagari. Confirm specific food identities stay intact (no substitution/omission).
+2. Check live AI vs QA mode / error handling: if live Gemini upstream returns `503` / fails, verify UI displays explicit unavailable/retry guidance rather than silently substituting fabricated items.
 
 ---
 
-## 4. Failure Reporting Instructions & Sign-Off Ledger
-If any scenario fails during physical UAT, capture iPhone screen recording/screenshot, console output from `flutter run`, ticket/order IDs, and backend logs (`Health-Tribe-App-device-qa/qa_server/`) without erasing `qa_device_uat.db`.
+## 4. Sign-Off Ledger
 
-| Case ID | Verdict (`PASS` / `FAIL` / `PENDING_FOUNDER_UAT`) | Notes / Device OS |
+| Case ID | Status | Notes |
 |---|---|---|
-| `UAT-DEVICE-01` | `PENDING_FOUNDER_UAT` | Awaiting interactive founder run on iPhone `00008120-000A4D2036C3A01E` |
-| `UAT-DEVICE-02` | `PENDING_FOUNDER_UAT` | Awaiting live camera/microphone/OCR/voice run on iPhone `00008120-000A4D2036C3A01E` |
+| `H-UAT-1` (Meal Plan Sync, Versioned Grocery & Hindi PDF/Share) | `PENDING_FOUNDER_UAT` | Automated Flutter + QA API tests pass; device UAT pending |
+| `H-UAT-2` (Health Provenance, Multi-Source, Zeros & Data Sources) | `PENDING_FOUNDER_UAT` | Automated HealthSync/Provider tests pass; device UAT pending |
+| `H-UAT-3` (AI Transparency, Retry & Regional Food Accuracy) | `PENDING_FOUNDER_UAT` / `PENDING_LIVE_GEMINI_API_AVAILABILITY` | Live Gemini key health must be verified when active |

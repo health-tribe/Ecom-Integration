@@ -1,0 +1,3053 @@
+diff --git a/lib/core/services/app_speech_service.dart b/lib/core/services/app_speech_service.dart
+index 593a1a3..9ad978c 100644
+--- a/lib/core/services/app_speech_service.dart
++++ b/lib/core/services/app_speech_service.dart
+@@ -4,17 +4,82 @@ import 'package:flutter/foundation.dart';
+ import 'package:speech_to_text/speech_to_text.dart' as stt;
+ import 'app_permission_service.dart';
+ 
++/// User-selectable speech language mode when OS single-locale recognition cannot
++/// simultaneously decode pure Devanagari Hindi and Indian English in one pass.
++enum SpeechLanguageMode {
++  /// Prefers `hi_IN` (Devanagari Hindi + embedded common English words).
++  hindiMix,
++
++  /// Prefers `en_IN` (Indian English + Romanized Hinglish food vocabulary).
++  englishHinglish,
++}
++
++/// Lifecycle diagnostics captured per microphone session for root-cause telemetry.
++class SpeechCaptureTelemetry {
++  const SpeechCaptureTelemetry({
++    required this.sessionOwner,
++    required this.requestedLocale,
++    required this.resolvedLocale,
++    required this.tapToInitMs,
++    required this.tapToNativeReadyMs,
++    required this.tapToFirstPartialMs,
++    required this.partialCount,
++    required this.endReason,
++    required this.supportedLocalesCount,
++  });
++
++  final String sessionOwner;
++  final String requestedLocale;
++  final String resolvedLocale;
++  final int tapToInitMs;
++  final int tapToNativeReadyMs;
++  final int? tapToFirstPartialMs;
++  final int partialCount;
++  final String endReason;
++  final int supportedLocalesCount;
++
++  Map<String, dynamic> toJson() => {
++        'session_owner': sessionOwner,
++        'requested_locale': requestedLocale,
++        'resolved_locale': resolvedLocale,
++        'tap_to_init_ms': tapToInitMs,
++        'tap_to_native_ready_ms': tapToNativeReadyMs,
++        'tap_to_first_partial_ms': tapToFirstPartialMs,
++        'partial_count': partialCount,
++        'end_reason': endReason,
++        'supported_locales_count': supportedLocalesCount,
++      };
++}
++
+ class AppSpeechService {
+   static final AppSpeechService instance = AppSpeechService._init();
+   final stt.SpeechToText _speechToText = stt.SpeechToText();
+   bool _speechReady = false;
+   int _activeListenEpoch = 0;
++  String _activeOwner = 'none';
++  String? _cachedEnInLocaleId;
++  String? _cachedHiInLocaleId;
++  List<stt.LocaleName>? _cachedLocales;
++  bool _listenOperationInFlight = false;
++  bool _suppressNextCleanupStatus = false;
++  Completer<bool>? _nativeListeningCompleter;
+ 
+   // Active callbacks for the current screen/session
+   void Function(String status)? _onStatusCallback;
+   void Function(String errorMsg)? _onErrorCallback;
+   void Function(String recognizedWords, bool isFinal)? _onResultCallback;
+ 
++  // Lifecycle timing & diagnostic telemetry for latest session
++  Stopwatch? _sessionStopwatch;
++  int _lastInitMs = 0;
++  int _lastNativeReadyMs = 0;
++  int? _lastFirstPartialMs;
++  int _lastPartialCount = 0;
++  String _lastEndReason = 'none';
++  String _lastRequestedLocale = 'en_IN';
++  String _lastResolvedLocale = 'en_IN';
++  SpeechCaptureTelemetry? _lastTelemetry;
++
+   AppSpeechService._init();
+ 
+   /// Check if running inside an iOS simulator where native speech recognition
+@@ -32,16 +97,115 @@ class AppSpeechService {
+   bool get isListening => !isSimulator && _speechToText.isListening;
+   bool get isAvailable => !isSimulator && _speechReady;
+   int get activeListenEpoch => _activeListenEpoch;
++  String get activeOwner => _activeOwner;
++  SpeechCaptureTelemetry? get lastTelemetry => _lastTelemetry;
++
++  Future<List<stt.LocaleName>> _loadSupportedLocales() async {
++    if (_cachedLocales != null) return _cachedLocales!;
++    if (isSimulator || !_speechReady) return const [];
++    try {
++      final list = await _speechToText.locales();
++      _cachedLocales = list;
++      return list;
++    } catch (_) {
++      return const [];
++    }
++  }
++
++  /// Resolves the best device-supported locale for [mode].
++  ///
++  /// Apple `SFSpeechRecognizer` binds one locale per recognition session:
++  /// - `hindiMix` prefers `hi_IN` / `hi-IN` when installed on-device, falling back
++  ///   to `en_IN` -> system locale -> `en_US`.
++  /// - `englishHinglish` prefers `en_IN` / `en-IN`, falling back to system locale -> `en_US`.
++  Future<String> preferredLocaleId({
++    SpeechLanguageMode mode = SpeechLanguageMode.englishHinglish,
++  }) async {
++    if (mode == SpeechLanguageMode.hindiMix && _cachedHiInLocaleId != null) {
++      return _cachedHiInLocaleId!;
++    }
++    if (mode == SpeechLanguageMode.englishHinglish &&
++        _cachedEnInLocaleId != null) {
++      return _cachedEnInLocaleId!;
++    }
++    final fallbackTag =
++        mode == SpeechLanguageMode.hindiMix ? 'hi_IN' : 'en_IN';
++    if (isSimulator || !_speechReady) return fallbackTag;
++
++    try {
++      final locales = await _loadSupportedLocales();
++      if (mode == SpeechLanguageMode.hindiMix) {
++        for (final loc in locales) {
++          final norm = loc.localeId.replaceAll('-', '_').toLowerCase();
++          if (norm == 'hi_in' || norm.startsWith('hi_')) {
++            _cachedHiInLocaleId = loc.localeId;
++            return loc.localeId;
++          }
++        }
++      }
++      for (final loc in locales) {
++        final norm = loc.localeId.replaceAll('-', '_').toLowerCase();
++        if (norm == 'en_in') {
++          _cachedEnInLocaleId = loc.localeId;
++          if (mode == SpeechLanguageMode.englishHinglish) {
++            return loc.localeId;
++          }
++          // If hi_IN unavailable on this device, cache en_IN fallback for hindiMix
++          _cachedHiInLocaleId ??= loc.localeId;
++          return loc.localeId;
++        }
++      }
++      final sys = await _speechToText.systemLocale();
++      if (sys != null && sys.localeId.trim().isNotEmpty) {
++        if (mode == SpeechLanguageMode.englishHinglish) {
++          _cachedEnInLocaleId = sys.localeId;
++        } else {
++          _cachedHiInLocaleId ??= sys.localeId;
++        }
++        return sys.localeId;
++      }
++    } catch (_) {}
++
++    if (mode == SpeechLanguageMode.englishHinglish) {
++      _cachedEnInLocaleId = 'en_US';
++    } else {
++      _cachedHiInLocaleId ??= 'en_US';
++    }
++    return 'en_US';
++  }
++
++  /// Reports whether this device exposes a native `hi_IN` / `hi` speech locale.
++  Future<bool> supportsHindiLocale() async {
++    if (isSimulator || !_speechReady) return false;
++    final locales = await _loadSupportedLocales();
++    return locales.any((loc) {
++      final norm = loc.localeId.replaceAll('-', '_').toLowerCase();
++      return norm == 'hi_in' || norm.startsWith('hi_');
++    });
++  }
+ 
+   Future<bool> initialize({
+     required void Function(String status) onStatus,
+     required void Function(String errorMsg) onError,
++    String sessionOwner = 'default',
+   }) async {
++    final initEpoch = _activeListenEpoch;
++    // If another screen is switching ownership while an active session exists,
++    // stop the previous session cleanly before attaching the new owner's handlers.
++    if (_activeOwner != sessionOwner && _speechReady && _speechToText.isListening) {
++      await cancel();
++      if (initEpoch + 1 != _activeListenEpoch) {
++        // Bumped due to cancel; proceed cleanly under new owner.
++      }
++    }
++    _activeOwner = sessionOwner;
+     _onStatusCallback = onStatus;
+     _onErrorCallback = onError;
+ 
+     if (isSimulator) {
+-      debugPrint('[AppSpeechService] Running on iOS simulator. Native speech recognition is disabled to prevent simulator audio engine crash.');
++      debugPrint(
++        '[AppSpeechService] Running on iOS simulator. Native speech recognition is disabled.',
++      );
+       return false;
+     }
+ 
+@@ -52,10 +216,40 @@ class AppSpeechService {
+ 
+     try {
+       _speechReady = await _speechToText.initialize(
++        finalTimeout: const Duration(milliseconds: 2500),
+         onStatus: (status) {
++          if (_suppressNextCleanupStatus &&
++              (status == 'notListening' || status == 'done' || status == 'doneNoResult')) {
++            _suppressNextCleanupStatus = false;
++            return;
++          }
++          if (status == 'listening') {
++            if (_sessionStopwatch != null) {
++              _lastNativeReadyMs = _sessionStopwatch!.elapsedMilliseconds;
++            }
++            if (_nativeListeningCompleter != null &&
++                !_nativeListeningCompleter!.isCompleted) {
++              _nativeListeningCompleter!.complete(true);
++            }
++          }
++          if (status == 'done' || status == 'notListening' || status == 'doneNoResult') {
++            if (_nativeListeningCompleter != null &&
++                !_nativeListeningCompleter!.isCompleted) {
++              _nativeListeningCompleter!.complete(false);
++            }
++            _lastEndReason = status;
++            _recordTelemetrySnapshot();
++          }
+           _onStatusCallback?.call(status);
+         },
+         onError: (errorNotification) {
++          if (_nativeListeningCompleter != null &&
++              !_nativeListeningCompleter!.isCompleted &&
++              errorNotification.permanent) {
++            _nativeListeningCompleter!.complete(false);
++          }
++          _lastEndReason = 'error:${errorNotification.errorMsg}';
++          _recordTelemetrySnapshot();
+           _onErrorCallback?.call(errorNotification.errorMsg);
+         },
+       );
+@@ -67,6 +261,22 @@ class AppSpeechService {
+     }
+   }
+ 
++  void _recordTelemetrySnapshot() {
++    final localesCount = _cachedLocales?.length ?? 0;
++    _lastTelemetry = SpeechCaptureTelemetry(
++      sessionOwner: _activeOwner,
++      requestedLocale: _lastRequestedLocale,
++      resolvedLocale: _lastResolvedLocale,
++      tapToInitMs: _lastInitMs,
++      tapToNativeReadyMs: _lastNativeReadyMs,
++      tapToFirstPartialMs: _lastFirstPartialMs,
++      partialCount: _lastPartialCount,
++      endReason: _lastEndReason,
++      supportedLocalesCount: localesCount,
++    );
++    debugPrint('[AppSpeechService] telemetry=${_lastTelemetry!.toJson()}');
++  }
++
+   /// Detaches callbacks for the previous screen/session and invalidates any
+   /// in-flight partial/final callbacks from an earlier listen epoch.
+   void clearActiveCallbacks() {
+@@ -76,28 +286,143 @@ class AppSpeechService {
+     _onResultCallback = null;
+   }
+ 
+-  Future<void> listen({
++  /// Acquires exclusive microphone capture for [sessionOwner] and begins native recognition.
++  ///
++  /// Returns `true` only if the current session epoch remained valid across async setup
++  /// AND native `speech_to_text.listen` accepted the request (`currentTask == nil`).
++  Future<bool> listen({
+     required void Function(String recognizedWords, bool isFinal) onResult,
+-    String localeId = 'en_US',
++    String? localeId,
++    SpeechLanguageMode mode = SpeechLanguageMode.englishHinglish,
++    String sessionOwner = 'default',
++    bool Function()? isSessionStillValid,
++    Duration listenFor = const Duration(seconds: 60),
++    Duration pauseFor = const Duration(seconds: 6),
+   }) async {
+-    if (isSimulator || !_speechReady) return;
+-    final listenEpoch = ++_activeListenEpoch;
+-    _onResultCallback = onResult;
++    if (isSimulator || !_speechReady) return false;
++    if (isSessionStillValid != null && !isSessionStillValid()) return false;
+ 
++    final sw = Stopwatch()..start();
++    _sessionStopwatch = sw;
++    _lastInitMs = 0;
++    _lastNativeReadyMs = 0;
++    _lastFirstPartialMs = null;
++    _lastPartialCount = 0;
++    _lastEndReason = 'active';
++    _lastRequestedLocale = localeId?.trim().isNotEmpty == true
++        ? localeId!.trim()
++        : (mode == SpeechLanguageMode.hindiMix ? 'hi_IN' : 'en_IN');
++
++    // Serialize rapid tap/restart calls and tear down any lingering native task first,
++    // because SpeechToTextPlugin.swift rejects `listen` if `currentTask != nil`.
++    while (_listenOperationInFlight) {
++      await Future<void>.delayed(const Duration(milliseconds: 25));
++    }
++    _listenOperationInFlight = true;
+     try {
+-      await _speechToText.listen(
+-        listenOptions: stt.SpeechListenOptions(
+-          localeId: localeId,
+-          cancelOnError: false,
+-          partialResults: true,
+-        ),
+-        onResult: (result) {
+-          if (listenEpoch != _activeListenEpoch) return;
+-          _onResultCallback?.call(result.recognizedWords, result.finalResult);
+-        },
+-      );
+-    } catch (e) {
+-      debugPrint('[AppSpeechService] listen error: $e');
++      final listenEpoch = ++_activeListenEpoch;
++      _activeOwner = sessionOwner;
++      _onResultCallback = onResult;
++
++      if (_speechToText.isListening) {
++        _suppressNextCleanupStatus = true;
++        try {
++          await _speechToText.cancel();
++        } catch (_) {}
++        // Allow iOS AVAudioEngine / SFSpeechRecognitionTask teardown settle window.
++        await Future<void>.delayed(const Duration(milliseconds: 90));
++        _suppressNextCleanupStatus = false;
++      }
++
++      if (listenEpoch != _activeListenEpoch ||
++          (isSessionStillValid != null && !isSessionStillValid())) {
++        _lastEndReason = 'cancelled_before_locale';
++        return false;
++      }
++
++      final resolvedLocale = (localeId != null && localeId.trim().isNotEmpty)
++          ? localeId.trim()
++          : await preferredLocaleId(mode: mode);
++      _lastResolvedLocale = resolvedLocale;
++      _lastInitMs = sw.elapsedMilliseconds;
++
++      // Critical epoch & session ownership revalidation AFTER async locale lookup.
++      if (listenEpoch != _activeListenEpoch ||
++          (isSessionStillValid != null && !isSessionStillValid())) {
++        _lastEndReason = 'cancelled_after_locale';
++        return false;
++      }
++
++      for (int attempt = 0; attempt < 2; attempt++) {
++        if (listenEpoch != _activeListenEpoch ||
++            (isSessionStillValid != null && !isSessionStillValid())) {
++          _lastEndReason = 'cancelled_before_start';
++          return false;
++        }
++        final readiness = Completer<bool>();
++        _nativeListeningCompleter = readiness;
++        try {
++          await _speechToText.listen(
++            listenOptions: stt.SpeechListenOptions(
++              localeId: resolvedLocale,
++              listenMode: stt.ListenMode.dictation,
++              listenFor: listenFor,
++              pauseFor: pauseFor,
++              cancelOnError: false,
++              partialResults: true,
++              autoPunctuation: true,
++            ),
++            onResult: (result) {
++              if (listenEpoch != _activeListenEpoch) return;
++              if (isSessionStillValid != null && !isSessionStillValid()) return;
++              _lastPartialCount++;
++              _lastFirstPartialMs ??= sw.elapsedMilliseconds;
++              if (result.finalResult) {
++                _lastEndReason = 'final_result';
++                _recordTelemetrySnapshot();
++              }
++              _onResultCallback?.call(
++                result.recognizedWords,
++                result.finalResult,
++              );
++            },
++          );
++          if (_speechToText.isListening) {
++            if (!readiness.isCompleted) readiness.complete(true);
++          } else {
++            // Wait briefly for native AVAudioEngine onStatus('listening') confirmation.
++            await readiness.future.timeout(
++              const Duration(milliseconds: 650),
++              onTimeout: () => _speechToText.isListening,
++            );
++          }
++          if (_speechToText.isListening ||
++              (readiness.isCompleted && await readiness.future)) {
++            _lastNativeReadyMs = sw.elapsedMilliseconds;
++            return true;
++          }
++        } catch (e) {
++          debugPrint('[AppSpeechService] listen attempt $attempt error: $e');
++        } finally {
++          if (identical(_nativeListeningCompleter, readiness)) {
++            _nativeListeningCompleter = null;
++          }
++        }
++        // Native recognizer may still be tearing down an interrupted task; retry once cleanly.
++        if (attempt == 0) {
++          _suppressNextCleanupStatus = true;
++          try {
++            await _speechToText.cancel();
++          } catch (_) {}
++          await Future<void>.delayed(const Duration(milliseconds: 140));
++          _suppressNextCleanupStatus = false;
++        }
++      }
++      _lastEndReason = 'native_listen_rejected';
++      _recordTelemetrySnapshot();
++      return false;
++    } finally {
++      _listenOperationInFlight = false;
+     }
+   }
+ 
+@@ -105,10 +430,13 @@ class AppSpeechService {
+     _activeListenEpoch++;
+     _onResultCallback = null;
+     if (isSimulator || !_speechReady) return;
++    _lastEndReason = 'manual_stop';
+     try {
+       await _speechToText.stop();
+     } catch (e) {
+       debugPrint('[AppSpeechService] stop error: $e');
++    } finally {
++      _recordTelemetrySnapshot();
+     }
+   }
+ 
+@@ -116,11 +444,13 @@ class AppSpeechService {
+     _activeListenEpoch++;
+     _onResultCallback = null;
+     if (isSimulator || !_speechReady) return;
++    _lastEndReason = 'manual_cancel';
+     try {
+       await _speechToText.cancel();
+     } catch (e) {
+       debugPrint('[AppSpeechService] cancel error: $e');
++    } finally {
++      _recordTelemetrySnapshot();
+     }
+   }
+ }
+-
+diff --git a/lib/core/services/image_compression_service.dart b/lib/core/services/image_compression_service.dart
+index c269468..e19ed43 100644
+--- a/lib/core/services/image_compression_service.dart
++++ b/lib/core/services/image_compression_service.dart
+@@ -402,12 +402,32 @@ class ImageCompressionService {
+         cropHeight,
+       );
+ 
+-      // 6. Compress the cropped image to target dimension & quality in a single pass
++      // 6. Compress the cropped image preserving aspect ratio (no square distortion or upscaling)
++      final croppedProps = await FlutterNativeImage.getImageProperties(
++        croppedFile.path,
++      );
++      final int cw = (croppedProps.width ?? cropWidth) > 0
++          ? (croppedProps.width ?? cropWidth)
++          : cropWidth;
++      final int ch = (croppedProps.height ?? cropHeight) > 0
++          ? (croppedProps.height ?? cropHeight)
++          : cropHeight;
++      int outW = cw;
++      int outH = ch;
++      if (cw > maxDimension || ch > maxDimension) {
++        if (cw >= ch) {
++          outW = maxDimension;
++          outH = (ch * (maxDimension / cw)).round().clamp(1, maxDimension);
++        } else {
++          outH = maxDimension;
++          outW = (cw * (maxDimension / ch)).round().clamp(1, maxDimension);
++        }
++      }
+       final optimizedFinalPayload = await FlutterNativeImage.compressImage(
+         croppedFile.path,
+         quality: quality,
+-        targetWidth: maxDimension,
+-        targetHeight: maxDimension,
++        targetWidth: outW,
++        targetHeight: outH,
+       );
+ 
+       if (isWorkingFileTemp) {
+@@ -447,7 +467,7 @@ class ImageCompressionService {
+     final stopwatch = Stopwatch()..start();
+     File? tempResizedFile;
+     try {
+-      tempResizedFile = await _nativeResizeAndSave(file, 512);
++      tempResizedFile = await _nativeResizeAndSave(file, 1024);
+ 
+       final detector = _getOrCreateDetector();
+       final inputImage = InputImage.fromFilePath(tempResizedFile.path);
+@@ -515,6 +535,32 @@ class ImageCompressionService {
+       return file;
+     }
+   }
++
++  /// Auditable aspect-ratio helper used when resizing cropped food boxes cleanly
++  /// within [maxDimension] without squashing rectangular crops into a square.
++  @visibleForTesting
++  static ({int width, int height}) computeAspectPreservingBounds({
++    required int width,
++    required int height,
++    required int maxDimension,
++  }) {
++    if (width <= 0 || height <= 0) {
++      return (width: maxDimension, height: maxDimension);
++    }
++    if (width <= maxDimension && height <= maxDimension) {
++      return (width: width, height: height);
++    }
++    if (width >= height) {
++      return (
++        width: maxDimension,
++        height: (height * (maxDimension / width)).round().clamp(1, maxDimension),
++      );
++    }
++    return (
++      width: (width * (maxDimension / height)).round().clamp(1, maxDimension),
++      height: maxDimension,
++    );
++  }
+ }
+ 
+ class _FallbackCropParams {
+diff --git a/lib/core/services/klik/klik_chat_router.dart b/lib/core/services/klik/klik_chat_router.dart
+index 27b2c30..d6d5f17 100644
+--- a/lib/core/services/klik/klik_chat_router.dart
++++ b/lib/core/services/klik/klik_chat_router.dart
+@@ -63,20 +63,31 @@ class KlikChatRouter {
+       return KlikChatIntent.mealPlanning;
+     }
+     if (lower.contains('trend') ||
+-        lower.contains('fibre') ||
+-        lower.contains('fiber') ||
+-        lower.contains('protein intake') ||
+-        lower.contains('nutrition summary')) {
++        lower.contains('my nutrition summary') ||
++        lower.contains('show my recent nutrition trends') ||
++        lower.contains('how was my fiber') ||
++        lower.contains('how was my fibre') ||
++        lower.contains('lower in fibre') ||
++        lower.contains('lower in fiber')) {
+       if (lower.contains('suggest') || lower.contains('rich')) {
+         return KlikChatIntent.contextualFoodSuggestions;
+       }
+       return KlikChatIntent.nutritionTrends;
+     }
+-    if (lower.contains('suggest') ||
+-        lower.contains('breakfast option') ||
+-        lower.contains('snack option') ||
++    if (lower.contains('suggest fibre') ||
++        lower.contains('suggest fiber') ||
+         lower.contains('fibre-rich') ||
+-        lower.contains('fiber-rich')) {
++        lower.contains('fiber-rich') ||
++        lower.contains('suggest a breakfast option') ||
++        lower.contains('suggest breakfast option') ||
++        lower.contains('suggest healthy breakfast') ||
++        lower.contains('suggest a lunch option') ||
++        lower.contains('suggest lunch option') ||
++        lower.contains('suggest a dinner option') ||
++        lower.contains('suggest dinner option') ||
++        lower.contains('suggest a snack option') ||
++        lower.contains('suggest snack option') ||
++        lower.contains('suggest high-protein snack')) {
+       return KlikChatIntent.contextualFoodSuggestions;
+     }
+     if (lower.contains('saved meal') ||
+@@ -98,6 +109,8 @@ class KlikChatRouter {
+     Map<String, dynamic>? diseaseProfile,
+     HealthDailySummary? healthSummary,
+     SevenDayMealPlan? activePlan,
++    KlikChatIntent? pendingIntentAfterDiet,
++    String? pendingSuggestionQuery,
+   }) async {
+     final cleanAccount = accountId?.trim() ?? '';
+     final resolvedPrefs = dietaryPreferences ??
+@@ -114,6 +127,28 @@ class KlikChatRouter {
+         accountId: cleanAccount,
+         preferences: resolvedPrefs.copyWith(dietType: parsedInlineDiet),
+       );
++      if (pendingIntentAfterDiet == KlikChatIntent.contextualFoodSuggestions) {
++        return _buildContextualSuggestionsResponse(
++          queryLower: (pendingSuggestionQuery ?? 'suggest fibre-rich foods').toLowerCase(),
++          resolvedPrefs: updated,
++        );
++      }
++      if (pendingIntentAfterDiet == KlikChatIntent.groceryList) {
++        final plan = activePlan ??
++            await MealPlanningEngine.loadActivePlan(cleanAccount) ??
++            MealPlanningEngine.generateSevenDayPlan(
++              accountId: cleanAccount,
++              preferences: updated,
++            );
++        final grouped = MealPlanningEngine.buildGroceryList(plan, preferences: updated);
++        return KlikContextualResponse(
++          intent: KlikChatIntent.groceryList,
++          replyText: formatGroceryReply(grouped),
++          ctas: const ['Help me plan meals', 'Show my recent nutrition trends'],
++          generatedPlan: plan,
++          groceryList: grouped,
++        );
++      }
+       return _buildMealPlanResponse(
+         accountId: cleanAccount,
+         prefs: updated,
+@@ -173,95 +208,9 @@ class KlikChatRouter {
+             ],
+           );
+         }
+-
+-        final lower = trimmedLower;
+-        final wantsFibre =
+-            lower.contains('fibre') || lower.contains('fiber');
+-        final wantsBreakfast = lower.contains('breakfast');
+-        final exclusions = resolvedPrefs.allExclusions;
+-        final activeGroups = resolvedPrefs.effectiveAllergenGroups;
+-
+-        const pool = <_SuggestedFoodItem>[
+-          _SuggestedFoodItem(
+-            title: 'Oats porridge with chia seeds & apple (~8g fibre)',
+-            tags: {AllergenGroup.gluten},
+-            isFibreRich: true,
+-            isBreakfast: true,
+-          ),
+-          _SuggestedFoodItem(
+-            title: 'Roasted chana & guava (~7g fibre)',
+-            tags: {},
+-            isFibreRich: true,
+-          ),
+-          _SuggestedFoodItem(
+-            title: 'Moong dal chilla with spinach (~6g fibre)',
+-            tags: {},
+-            isFibreRich: true,
+-            isBreakfast: true,
+-          ),
+-          _SuggestedFoodItem(
+-            title: 'Bhindi & chana dal with jowar roti (~9g fibre)',
+-            tags: {},
+-            isFibreRich: true,
+-          ),
+-          _SuggestedFoodItem(
+-            title: 'Vegetable poha with peas & peanuts',
+-            tags: {AllergenGroup.peanut},
+-            isBreakfast: true,
+-          ),
+-          _SuggestedFoodItem(
+-            title: 'Boiled eggs with whole grain toast',
+-            tags: {AllergenGroup.egg, AllergenGroup.gluten},
+-            isBreakfast: true,
+-          ),
+-          _SuggestedFoodItem(
+-            title: 'Dal tadka with brown rice & cucumber salad',
+-            tags: {},
+-          ),
+-          _SuggestedFoodItem(
+-            title: 'Palak paneer with whole wheat roti',
+-            tags: {AllergenGroup.dairy, AllergenGroup.gluten},
+-          ),
+-          _SuggestedFoodItem(
+-            title: 'Roasted makhana & fruit bowl',
+-            tags: {},
+-          ),
+-        ];
+-
+-        final filtered = pool.where((item) {
+-          if (wantsFibre && !item.isFibreRich) return false;
+-          if (!wantsFibre && wantsBreakfast && !item.isBreakfast) return false;
+-          if (item.tags.any(activeGroups.contains)) return false;
+-          final titleLower = item.title.toLowerCase();
+-          if (exclusions.any((ex) => UserDietaryPreferences.textMatchesExclusion(titleLower, ex))) {
+-            return false;
+-          }
+-          if (resolvedPrefs.dietType == 'vegetarian' &&
+-              (item.tags.contains(AllergenGroup.egg) ||
+-                  UserDietaryPreferences.textMatchesExclusion(titleLower, 'chicken'))) {
+-            return false;
+-          }
+-          if (resolvedPrefs.dietType == 'vegan' &&
+-              (item.tags.contains(AllergenGroup.egg) ||
+-                  item.tags.contains(AllergenGroup.dairy))) {
+-            return false;
+-          }
+-          return true;
+-        }).toList();
+-
+-        final caution =
+-            'Filtered for your recorded diet (${resolvedPrefs.dietType})${exclusions.isNotEmpty ? ' & exclusions (${exclusions.join(', ')})' : ''}; not a medical or allergen-free guarantee—always check ingredients.';
+-        final body = filtered.isEmpty
+-            ? 'No standard suggestions matched all active exclusions. Please review or adjust your saved meals.'
+-            : filtered.map((c) => '• ${c.title}').join('\n');
+-        return KlikContextualResponse(
+-          intent: KlikChatIntent.contextualFoodSuggestions,
+-          replyText:
+-              'Here are practical food ideas matching your recorded preferences:\n\n$body\n\n$caution',
+-          ctas: const [
+-            'Help me plan meals',
+-            'Show my recent nutrition trends',
+-          ],
++        return _buildContextualSuggestionsResponse(
++          queryLower: trimmedLower,
++          resolvedPrefs: resolvedPrefs,
+         );
+ 
+       case KlikChatIntent.savedMeals:
+@@ -272,8 +221,8 @@ class KlikChatRouter {
+           return const KlikContextualResponse(
+             intent: KlikChatIntent.savedMeals,
+             replyText:
+-                'You do not have any saved regular meals yet. After tracking a meal, tap "Save as meal" to reuse it anytime.',
+-            ctas: ['Help me plan meals'],
++                'You do not have any saved regular meals yet. Describe or snap a meal below and tap "Save as meal" after logging to reuse it with 1 tap anytime.',
++            ctas: ['Help me plan meals', 'Show my recent nutrition trends'],
+           );
+         }
+         final lines = saved
+@@ -283,10 +232,15 @@ class KlikChatRouter {
+                   '• ${m.name} (${m.totals.calories.round()} kcal • ${m.defaultMealType.label})',
+             )
+             .join('\n');
++        final trackCtas = <String>[
++          ...saved.take(2).map((m) => 'Track ${m.name}'),
++          'Show my recent nutrition trends',
++          'Help me plan meals',
++        ];
+         return KlikContextualResponse(
+           intent: KlikChatIntent.savedMeals,
+           replyText: 'Your saved meals:\n\n$lines',
+-          ctas: const ['Show my recent nutrition trends', 'Help me plan meals'],
++          ctas: trackCtas,
+           savedMeals: saved,
+         );
+ 
+@@ -351,6 +305,121 @@ class KlikChatRouter {
+     }
+   }
+ 
++  static KlikContextualResponse _buildContextualSuggestionsResponse({
++    required String queryLower,
++    required UserDietaryPreferences resolvedPrefs,
++  }) {
++    final wantsFibre =
++        queryLower.contains('fibre') || queryLower.contains('fiber');
++    final wantsBreakfast = queryLower.contains('breakfast');
++    final wantsLunch = queryLower.contains('lunch');
++    final wantsDinner = queryLower.contains('dinner');
++    final exclusions = resolvedPrefs.allExclusions;
++    final activeGroups = resolvedPrefs.effectiveAllergenGroups;
++
++    const pool = <_SuggestedFoodItem>[
++      _SuggestedFoodItem(
++        title: 'Oats porridge with chia seeds & apple (~8g fibre)',
++        tags: {AllergenGroup.gluten},
++        isFibreRich: true,
++        isBreakfast: true,
++      ),
++      _SuggestedFoodItem(
++        title: 'Roasted chana & guava (~7g fibre)',
++        tags: {},
++        isFibreRich: true,
++      ),
++      _SuggestedFoodItem(
++        title: 'Moong dal chilla with spinach (~6g fibre)',
++        tags: {},
++        isFibreRich: true,
++        isBreakfast: true,
++      ),
++      _SuggestedFoodItem(
++        title: 'Bhindi & chana dal with jowar roti (~9g fibre)',
++        tags: {},
++        isFibreRich: true,
++        isLunch: true,
++        isDinner: true,
++      ),
++      _SuggestedFoodItem(
++        title: 'Vegetable poha with peas & peanuts',
++        tags: {AllergenGroup.peanut},
++        isBreakfast: true,
++      ),
++      _SuggestedFoodItem(
++        title: 'Boiled eggs with whole grain toast',
++        tags: {AllergenGroup.egg, AllergenGroup.gluten},
++        isBreakfast: true,
++      ),
++      _SuggestedFoodItem(
++        title: 'Dal tadka with brown rice & cucumber salad',
++        tags: {},
++        isLunch: true,
++        isDinner: true,
++      ),
++      _SuggestedFoodItem(
++        title: 'Palak paneer with whole wheat roti',
++        tags: {AllergenGroup.dairy, AllergenGroup.gluten},
++        isLunch: true,
++        isDinner: true,
++      ),
++      _SuggestedFoodItem(
++        title: 'Grilled chicken breast with sauteed greens & millet (~38g protein)',
++        tags: {},
++        isLunch: true,
++        isDinner: true,
++      ),
++      _SuggestedFoodItem(
++        title: 'Roasted makhana & fruit bowl',
++        tags: {},
++      ),
++    ];
++
++    final filtered = pool.where((item) {
++      if (wantsFibre && !item.isFibreRich) return false;
++      if (!wantsFibre && wantsBreakfast && !item.isBreakfast) return false;
++      if (!wantsFibre && wantsLunch && !item.isLunch) return false;
++      if (!wantsFibre && wantsDinner && !item.isDinner) return false;
++      if (item.tags.any(activeGroups.contains)) return false;
++      final titleLower = item.title.toLowerCase();
++      if (exclusions.any((ex) => UserDietaryPreferences.textMatchesExclusion(titleLower, ex))) {
++        return false;
++      }
++      if (resolvedPrefs.dietType == 'vegetarian' &&
++          (item.tags.contains(AllergenGroup.egg) ||
++              UserDietaryPreferences.textMatchesExclusion(titleLower, 'chicken'))) {
++        return false;
++      }
++      if (resolvedPrefs.dietType == 'eggetarian' &&
++          UserDietaryPreferences.textMatchesExclusion(titleLower, 'chicken')) {
++        return false;
++      }
++      if (resolvedPrefs.dietType == 'vegan' &&
++          (item.tags.contains(AllergenGroup.egg) ||
++              item.tags.contains(AllergenGroup.dairy) ||
++              UserDietaryPreferences.textMatchesExclusion(titleLower, 'chicken'))) {
++        return false;
++      }
++      return true;
++    }).toList();
++
++    final caution =
++        'Filtered for your recorded diet (${resolvedPrefs.dietType})${exclusions.isNotEmpty ? ' & exclusions (${exclusions.join(', ')})' : ''}; not a medical or allergen-free guarantee—always check ingredients.';
++    final body = filtered.isEmpty
++        ? 'No standard suggestions matched all active exclusions. Please review or adjust your saved meals.'
++        : filtered.map((c) => '• ${c.title}').join('\n');
++    return KlikContextualResponse(
++      intent: KlikChatIntent.contextualFoodSuggestions,
++      replyText:
++          'Here are practical food ideas matching your recorded preferences:\n\n$body\n\n$caution',
++      ctas: const [
++        'Help me plan meals',
++        'Show my recent nutrition trends',
++      ],
++    );
++  }
++
+   static Future<KlikContextualResponse> _buildMealPlanResponse({
+     required String accountId,
+     required UserDietaryPreferences prefs,
+@@ -416,10 +485,14 @@ class _SuggestedFoodItem {
+     required this.tags,
+     this.isFibreRich = false,
+     this.isBreakfast = false,
++    this.isLunch = false,
++    this.isDinner = false,
+   });
+ 
+   final String title;
+   final Set<AllergenGroup> tags;
+   final bool isFibreRich;
+   final bool isBreakfast;
++  final bool isLunch;
++  final bool isDinner;
+ }
+diff --git a/lib/core/services/klik/klik_prompt_optimizer.dart b/lib/core/services/klik/klik_prompt_optimizer.dart
+index 31235bb..b5eb98e 100644
+--- a/lib/core/services/klik/klik_prompt_optimizer.dart
++++ b/lib/core/services/klik/klik_prompt_optimizer.dart
+@@ -143,9 +143,72 @@ class KlikPromptOptimizer {
+     return out;
+   }
+ 
+-  /// Optimized concise prompt templates for Tasks A–G (retaining `gemini-flash-latest`).
+-  /// Removes redundant `"total"` output instructions so Gemini emits smaller responses
+-  /// and totals are calculated deterministically locally.
++  /// Full canonical prompt templates matching original middleware (`scan-food-v1`,
++  /// `parse-voice`, `NUTRITION_CHAT_SYSTEM_PROMPT`), preserved verbatim as accuracy
++  /// baseline before any token compression.
++  static String buildCanonicalRestoredPrompt(
++    KlikAiTaskType task, {
++    String? userInput,
++    String? languageHint,
++    List<String> confirmedExclusions = const [],
++    String? previousItemsSummary,
++  }) {
++    final exclusionsLine = confirmedExclusions.isEmpty
++        ? ''
++        : '\nRespect confirmed exclusions: ${confirmedExclusions.join(', ')}.';
++    final langLine =
++        (languageHint != null && languageHint.isNotEmpty && languageHint != 'en')
++        ? '\nLanguage hint: $languageHint. Understand Hindi/Hinglish/Indian dish names and quantities accurately.'
++        : '';
++
++    return switch (task) {
++      KlikAiTaskType.foodImageIdentification => '''Analyze this food image and return ONLY a valid JSON object with this exact structure:
++{
++  "items": [
++    {"name": "food name", "calories": 0, "protein": 0, "carbs": 0, "fat": 0, "fiber": 0, "serving_description": "e.g. 1 medium bowl (~220 g)", "confidence": "high"|"medium"|"low"}
++  ],
++  "total": {"calories": 0, "protein": 0, "carbs": 0, "fat": 0, "fiber": 0},
++  "clarification_question": null
++}
++Rules:
++- Identify each distinct food item visible in the image.
++- Estimate ACTUAL visible portion; do NOT assume generic 100 g servings.
++- Use clear quantities ("1 medium bowl (~220 g)", "1 cup (~180 g)", "2 pieces (~70 g total)", "1 glass (~250 ml)"). Never return "1 serving" when a better visual estimate exists.
++- If image is empty plate/bowl/cup, blank, blurred, or NOT food, NEVER invent food: return {"error": "not_food"} or set confidence="low" with clarification_question.$langLine''',
++      KlikAiTaskType.textOrVoiceMealInterpretation => '''Analyze this food description and return ONLY a valid JSON object with this exact structure:
++{
++  "items": [
++    {"name": "food name", "calories": 0, "protein": 0, "carbs": 0, "fat": 0, "fiber": 0, "serving_description": "portion size", "confidence": "high"|"medium"|"low"}
++  ],
++  "total": {"calories": 0, "protein": 0, "carbs": 0, "fat": 0, "fiber": 0},
++  "clarification_question": null
++}
++Rules:
++- Extract all distinct food items, fractions, and quantities ("2 rotis", "1.5 bowls poha", "half a banana", katori/cup/piece).
++- Accept English, Hindi, and Hinglish food terms accurately.
++- If no food/nutrition items are detected or input is non-food speech, return {"error": "no_food_detected"}.
++- If quantity or dish is ambiguous, ask a brief clarification_question rather than inventing food.$langLine${userInput != null ? '\nText: ${sanitizeUserInput(userInput).sanitized}' : ''}''',
++      KlikAiTaskType.mealRefinementAndCorrection => '''Refine the previously identified meal items using the user correction while retaining unchanged items:
++Previous items: ${previousItemsSummary ?? 'none'}
++User edit: ${userInput != null ? sanitizeUserInput(userInput).sanitized : ''}
++Return ONLY valid JSON {"items":[...],"total":{...},"clarification_question":str|null}. Apply additions, removals, swaps, or quantity updates accurately.''',
++      KlikAiTaskType.nutritionTrendInterpretation =>
++        'Summarize deterministic nutrition metrics in 2-3 neutral sentences. '
++            'Never diagnose deficiencies or medical conditions. State data completeness limits.$exclusionsLine',
++      KlikAiTaskType.contextualFoodSuggestions =>
++        'You are the Health Tribe nutrition assistant. Suggest 2-3 practical foods matching the user request & exclusions.$exclusionsLine '
++            'Return JSON {"suggestions":[{"name":str,"reason":str,"approx_fiber_g":num,"approx_protein_g":num}]}. No medical/wallet claims.',
++      KlikAiTaskType.sevenDayMealPlanning =>
++        'Generate 7-day practical meal plan JSON {"days":[{"day":1..7,"meals":{"breakfast":str,"lunch":str,"dinner":str,"snacks":str}}]} '
++            'or single-slot replacement.$exclusionsLine No extreme calorie deficits.',
++      KlikAiTaskType.groceryListGeneration =>
++        'Deterministic local aggregation preferred; if AI fallback used, group ingredients into produce, grains_pulses, dairy_alt, protein, pantry without fabricating household quantities.$exclusionsLine',
++    };
++  }
++
++  /// Restored accuracy-first prompt templates (still more compact than legacy
++  /// verbose `"total"` duplication while preserving visible-portion rules, Indian
++  /// serving anchors, and strict `not_food`/`ambiguous` rejection).
+   static String buildOptimizedPrompt(
+     KlikAiTaskType task, {
+     String? userInput,
+@@ -158,23 +221,23 @@ class KlikPromptOptimizer {
+         : ' Respect exclusions: ${confirmedExclusions.join(', ')}.';
+     final langLine =
+         (languageHint != null && languageHint.isNotEmpty && languageHint != 'en')
+-        ? ' Input language hint: $languageHint (accept Indian/Hindi/Hinglish food terms; output item names in clear English or familiar dish name).'
+-        : '';
++        ? ' Language hint: $languageHint (accept Hindi/Hinglish/Indian dishes cleanly).'
++        : ' Accept Indian/Hindi/Hinglish dishes cleanly.';
+ 
+     return switch (task) {
+       KlikAiTaskType.foodImageIdentification =>
+-        'Identify visible foods in image. Return ONLY JSON: '
++        'Identify distinct foods in image. Return ONLY JSON: '
+             '{"items":[{"name":str,"calories":num,"protein":num,"carbs":num,"fat":num,"fiber":num,"serving_description":str,"confidence":"high"|"medium"|"low"}],"clarification_question":str|null}'
+             ' OR {"error":"not_food"}.'
+-            ' Rules: estimate visible portion (bowl/cup/piece/g/ml), never fabricate exact gram weights if occluded, set confidence="low" and clarification_question if ambiguous/mixed dish, omit totals.$langLine',
++            ' Rules: estimate visible portion ("1 medium bowl ~220g", "2 pieces ~70g", "1 glass ~250ml"), never assume 100g or write only "1 serving". Never invent food for empty bowls, non-food objects, or blurry photos; return {"error":"not_food"} or low-confidence clarification_question.$langLine',
+       KlikAiTaskType.textOrVoiceMealInterpretation =>
+-        'Parse food & portion from text. Return ONLY JSON: '
++        'Parse all food items & exact quantities/fractions ("2 rotis", "1.5 bowls poha", "half banana") from text. Return ONLY JSON: '
+             '{"items":[{"name":str,"calories":num,"protein":num,"carbs":num,"fat":num,"fiber":num,"serving_description":str,"confidence":"high"|"medium"|"low"}],"clarification_question":str|null}'
+             ' OR {"error":"no_food_detected"}.'
+-            ' Rules: extract all items & quantities, omit totals, ask brief clarification_question if portion or dish is ambiguous.$langLine'
++            ' Rules: omit totals, ask clarification_question when quantity or dish is ambiguous, return no_food_detected for non-food speech.$langLine'
+             '${userInput != null ? ' Text: ${sanitizeUserInput(userInput).sanitized}' : ''}',
+       KlikAiTaskType.mealRefinementAndCorrection =>
+-        'Refine previous meal items using user edit WITHOUT re-scanning image. '
++        'Update previous meal items using user edit while preserving unchanged items. '
+             'Previous: ${previousItemsSummary ?? 'none'}. '
+             'Edit: ${userInput != null ? sanitizeUserInput(userInput).sanitized : ''}. '
+             'Return ONLY JSON {"items":[...],"clarification_question":str|null}.',
+@@ -192,9 +255,10 @@ class KlikPromptOptimizer {
+     };
+   }
+ 
+-  /// Evaluates whether a meal refinement can be handled deterministically locally
+-  /// (e.g. quantity scaling `"2x"`, `"half"`, removing/replacing item) without
+-  /// burning a Gemini multimodal image rerun call!
++  /// Evaluates whether a clear deterministic portion/removal refinement can be
++  /// applied locally on existing items (`half`, `double`, `2x`, `remove <item>`,
++  /// `no <item>`, and Hindi `आधा`, `दोगुना`, `हटाओ`/`नहीं <item>`) while preserving
++  /// remaining items cleanly.
+   static List<NutritionFoodItem>? tryLocalRefinement({
+     required List<NutritionFoodItem> currentItems,
+     required String correctionText,
+@@ -202,12 +266,23 @@ class KlikPromptOptimizer {
+     if (currentItems.isEmpty) return null;
+     final clean = correctionText.trim().toLowerCase();
+ 
+-    if (clean == 'half' || clean == 'half portion' || clean == 'ate half') {
++    if (clean == 'half' ||
++        clean == 'half portion' ||
++        clean == 'ate half' ||
++        clean == 'i ate half' ||
++        clean == 'half of it' ||
++        clean == 'aadha' ||
++        clean == 'आधा' ||
++        clean == 'आधी') {
+       return currentItems
+           .map((item) => NutritionTotalCalculator.scaleItem(item, multiplier: 0.5))
+           .toList();
+     }
+-    if (clean == 'double' || clean == '2x' || clean == 'two servings') {
++    if (clean == 'double' ||
++        clean == '2x' ||
++        clean == 'two servings' ||
++        clean == 'दोगुना' ||
++        clean == 'डबल') {
+       return currentItems
+           .map((item) => NutritionTotalCalculator.scaleItem(item, multiplier: 2.0))
+           .toList();
+@@ -221,6 +296,48 @@ class KlikPromptOptimizer {
+             .toList();
+       }
+     }
++    final removeMatch = RegExp(
++      r'^(?:remove|delete|no|drop|without|hatao|hatado|nahi)\s+(.+)$',
++    ).firstMatch(clean);
++    if (removeMatch != null) {
++      final target = removeMatch.group(1)?.trim() ?? '';
++      if (target.isNotEmpty) {
++        final remaining = currentItems
++            .where((item) => !item.name.toLowerCase().contains(target))
++            .toList();
++        if (remaining.isNotEmpty && remaining.length < currentItems.length) {
++          return remaining;
++        }
++      }
++    }
++    final hindiRemoveMatch = RegExp(r'^(.+?)\s+(?:हटाओ|हटा दो|नहीं खाया|नहीं)$')
++        .firstMatch(clean);
++    if (hindiRemoveMatch != null) {
++      final target = hindiRemoveMatch.group(1)?.trim() ?? '';
++      final aliases = <String, List<String>>{
++        'दाल': ['dal', 'दाल'],
++        'रोटी': ['roti', 'रोटी'],
++        'चावल': ['rice', 'चावल'],
++        'चाय': ['chai', 'tea', 'चाय'],
++        'दही': ['curd', 'dahi', 'दही'],
++        'अंडा': ['egg', 'अंडा'],
++        'अंडे': ['egg', 'अंडे'],
++        'पोहा': ['poha', 'पोहा'],
++      };
++      final matchTerms = aliases[target] ?? [target];
++      if (target.isNotEmpty) {
++        final remaining = currentItems
++            .where(
++              (item) => !matchTerms.any(
++                (t) => item.name.toLowerCase().contains(t),
++              ),
++            )
++            .toList();
++        if (remaining.isNotEmpty && remaining.length < currentItems.length) {
++          return remaining;
++        }
++      }
++    }
+     return null;
+   }
+ 
+diff --git a/lib/core/services/ml/host_speech_to_text_adapter.dart b/lib/core/services/ml/host_speech_to_text_adapter.dart
+index 349aed6..d4e4207 100644
+--- a/lib/core/services/ml/host_speech_to_text_adapter.dart
++++ b/lib/core/services/ml/host_speech_to_text_adapter.dart
+@@ -7,7 +7,8 @@ import 'package:health_tribe_app/core/services/app_speech_service.dart';
+ /// to the [SpeechToTextAdapter] contract owned by `SharedMlService`.
+ ///
+ /// Reuses the single native speech recognizer without registering a second
+-/// speech plugin, while enforcing [CareSessionScope] and [CareCancellationToken].
++/// speech plugin, while enforcing [CareSessionScope], single active owner,
++/// and [CareCancellationToken].
+ class HostSpeechToTextAdapter implements SpeechToTextAdapter {
+   HostSpeechToTextAdapter({AppSpeechService? speechService})
+     : _speech = speechService ?? AppSpeechService.instance;
+@@ -17,7 +18,11 @@ class HostSpeechToTextAdapter implements SpeechToTextAdapter {
+   @override
+   Future<bool> isAvailable() async {
+     if (AppSpeechService.isSimulator) return false;
+-    return _speech.initialize(onStatus: (_) {}, onError: (_) {});
++    return _speech.initialize(
++      sessionOwner: 'care_probe',
++      onStatus: (_) {},
++      onError: (_) {},
++    );
+   }
+ 
+   @override
+@@ -43,31 +48,53 @@ class HostSpeechToTextAdapter implements SpeechToTextAdapter {
+       );
+     }
+ 
++    final owner = 'care:${scope.supportSessionId ?? scope.accountId}';
+     final completer = Completer<SpeechRecognitionSessionResult>();
+-    final locale = (localeHint != null && localeHint.trim().isNotEmpty)
+-        ? localeHint.trim()
+-        : (scope.preferredLocale?.trim().isNotEmpty == true
+-              ? scope.preferredLocale!.trim()
+-              : 'en_US');
++    String latestTranscript = '';
++    String resolvedLocaleTag = 'en_IN';
+ 
+     final ready = await _speech.initialize(
++      sessionOwner: owner,
+       onStatus: (status) {
+-        if ((status == 'done' || status == 'notListening') &&
++        if ((status == 'done' || status == 'doneNoResult' || status == 'notListening') &&
+             !completer.isCompleted) {
+-          completer.complete(
+-            const SpeechRecognitionSessionResult(
+-              status: AnalysisStatus.partialResult,
+-              candidates: [],
+-            ),
+-          );
++          // Allow trailing iOS finalResult callback ~180ms to flush before completing.
++          Future<void>.delayed(const Duration(milliseconds: 180), () {
++            if (!completer.isCompleted) {
++              final clean = latestTranscript.trim();
++              completer.complete(
++                SpeechRecognitionSessionResult(
++                  status: clean.isNotEmpty
++                      ? AnalysisStatus.partialResult
++                      : AnalysisStatus.lowConfidence,
++                  candidates: [
++                    if (clean.isNotEmpty)
++                      SpeechTranscriptCandidate(
++                        transcript: clean,
++                        localeTag: resolvedLocaleTag,
++                        isFinal: false,
++                      ),
++                  ],
++                ),
++              );
++            }
++          });
+         }
+       },
+       onError: (err) {
+         if (!completer.isCompleted) {
++          final clean = latestTranscript.trim();
+           completer.complete(
+             SpeechRecognitionSessionResult(
+-              status: AnalysisStatus.error,
+-              candidates: const [],
++              status: clean.isNotEmpty ? AnalysisStatus.partialResult : AnalysisStatus.error,
++              candidates: [
++                if (clean.isNotEmpty)
++                  SpeechTranscriptCandidate(
++                    transcript: clean,
++                    localeTag: resolvedLocaleTag,
++                    isFinal: false,
++                  ),
++              ],
+               errorMessage: err,
+             ),
+           );
+@@ -91,9 +118,32 @@ class HostSpeechToTextAdapter implements SpeechToTextAdapter {
+       );
+     }
+ 
+-    String latestTranscript = '';
+-    await _speech.listen(
+-      localeId: locale,
++    final requested = (localeHint?.trim().isNotEmpty == true)
++        ? localeHint!.trim()
++        : scope.preferredLocale?.trim();
++    final preferHindi = requested != null &&
++        requested.replaceAll('-', '_').toLowerCase().startsWith('hi');
++    resolvedLocaleTag = (requested != null && requested.isNotEmpty)
++        ? requested
++        : await _speech.preferredLocaleId(
++            mode: preferHindi
++                ? SpeechLanguageMode.hindiMix
++                : SpeechLanguageMode.englishHinglish,
++          );
++
++    if (cancellationToken?.isCancelled == true) {
++      return const SpeechRecognitionSessionResult(
++        status: AnalysisStatus.cancelled,
++        candidates: [],
++        errorMessage: 'Speech capture cancelled after locale resolution.',
++      );
++    }
++
++    final started = await _speech.listen(
++      localeId: resolvedLocaleTag,
++      sessionOwner: owner,
++      isSessionStillValid: () => cancellationToken?.isCancelled != true,
++      listenFor: maxDuration,
+       onResult: (recognizedWords, isFinal) {
+         if (cancellationToken?.isCancelled == true) {
+           if (!completer.isCompleted) {
+@@ -108,16 +158,17 @@ class HostSpeechToTextAdapter implements SpeechToTextAdapter {
+         }
+         latestTranscript = recognizedWords;
+         if (isFinal && !completer.isCompleted) {
++          final clean = recognizedWords.trim();
+           completer.complete(
+             SpeechRecognitionSessionResult(
+-              status: recognizedWords.trim().isEmpty
++              status: clean.isEmpty
+                   ? AnalysisStatus.lowConfidence
+                   : AnalysisStatus.success,
+               candidates: [
+-                if (recognizedWords.trim().isNotEmpty)
++                if (clean.isNotEmpty)
+                   SpeechTranscriptCandidate(
+-                    transcript: recognizedWords.trim(),
+-                    localeTag: locale,
++                    transcript: clean,
++                    localeTag: resolvedLocaleTag,
+                     isFinal: true,
+                   ),
+               ],
+@@ -127,19 +178,28 @@ class HostSpeechToTextAdapter implements SpeechToTextAdapter {
+       },
+     );
+ 
++    if (!started && !completer.isCompleted) {
++      return const SpeechRecognitionSessionResult(
++        status: AnalysisStatus.error,
++        candidates: [],
++        errorMessage: 'Native speech recognizer could not start.',
++      );
++    }
++
+     final timer = Timer(maxDuration, () {
+       if (!completer.isCompleted) {
+         unawaited(_speech.stop());
++        final clean = latestTranscript.trim();
+         completer.complete(
+           SpeechRecognitionSessionResult(
+-            status: latestTranscript.trim().isNotEmpty
++            status: clean.isNotEmpty
+                 ? AnalysisStatus.partialResult
+                 : AnalysisStatus.timeout,
+             candidates: [
+-              if (latestTranscript.trim().isNotEmpty)
++              if (clean.isNotEmpty)
+                 SpeechTranscriptCandidate(
+-                  transcript: latestTranscript.trim(),
+-                  localeTag: locale,
++                  transcript: clean,
++                  localeTag: resolvedLocaleTag,
+                   isFinal: false,
+                 ),
+             ],
+@@ -149,8 +209,7 @@ class HostSpeechToTextAdapter implements SpeechToTextAdapter {
+     });
+ 
+     try {
+-      final result = await completer.future;
+-      return result;
++      return await completer.future;
+     } finally {
+       timer.cancel();
+     }
+diff --git a/lib/core/services/ml/shared_ml_hub.dart b/lib/core/services/ml/shared_ml_hub.dart
+index 1e62086..158de22 100644
+--- a/lib/core/services/ml/shared_ml_hub.dart
++++ b/lib/core/services/ml/shared_ml_hub.dart
+@@ -1,12 +1,37 @@
+ import 'dart:async';
+ import 'dart:io';
+ import 'dart:typed_data';
++import 'dart:ui' as ui;
+ 
+ import 'package:google_mlkit_image_labeling/google_mlkit_image_labeling.dart';
+ import 'package:healthtribe_care_intelligence/healthtribe_care_intelligence.dart';
+ import 'package:health_tribe_app/core/services/app_speech_service.dart';
+ import 'package:health_tribe_app/core/services/image_compression_service.dart';
+ 
++/// Explicit 3-outcome validation gate for meal photos prior to inference.
++enum FoodImageValidationOutcome {
++  validFood,
++  clearlyNonFood,
++  ambiguousNeedClarification,
++}
++
++class FoodImageValidationResult {
++  const FoodImageValidationResult({
++    required this.outcome,
++    this.detectedLabels = const [],
++    this.userMessage,
++    this.isBlankOrBlurred = false,
++  });
++
++  final FoodImageValidationOutcome outcome;
++  final List<String> detectedLabels;
++  final String? userMessage;
++  final bool isBlankOrBlurred;
++
++  bool get shouldProceedToFoodScan =>
++      outcome == FoodImageValidationOutcome.validFood;
++}
++
+ /// Unified host-level ML capability facade consolidating existing KliK ML
+ /// (ImageLabeler, ObjectDetector, image preprocessing, speech recognition) with
+ /// [SharedMlService] (Language ID, OCR, Barcode, Image Quality, Session Fencing).
+@@ -21,8 +46,8 @@ class SharedMlHub {
+   static ImageLabeler? _sharedFoodLabeler;
+   static bool _isClosingLabeler = false;
+ 
+-  /// Reconciled on-device food-gate ML Kit label confidence threshold.
+-  static const double kFoodLabelConfidenceThreshold = 0.40;
++  /// Restored original on-device food-gate ML Kit label confidence threshold.
++  static const double kFoodLabelConfidenceThreshold = 0.50;
+ 
+   static const Set<String> _foodKeywords = {
+     'food',
+@@ -59,8 +84,9 @@ class SharedMlHub {
+     'culinary',
+   };
+ 
+-  /// Food-adjacent tableware/container keywords that must NOT reject an image
+-  /// when mixed Indian dishes inside steel/ceramic bowls lack explicit food labels.
++  /// Ambiguous container/dishware keywords (plate/bowl/cup/bottle) that require
++  /// visual/server confirmation or recapture clarification instead of being
++  /// blindly treated as valid food (preventing empty bowls/mugs from logging).
+   static const Set<String> _ambiguousFoodContextKeywords = {
+     'dishware',
+     'tableware',
+@@ -72,6 +98,75 @@ class SharedMlHub {
+     'serveware',
+     'kitchenware',
+     'platter',
++    'utensil',
++    'cutlery',
++    'spoon',
++    'fork',
++  };
++
++  /// Clear non-food labels that must trigger immediate client rejection.
++  static const Set<String> _explicitNonFoodKeywords = {
++    'shoe',
++    'footwear',
++    'sneaker',
++    'boot',
++    'sandal',
++    'slipper',
++    'clothing',
++    'apparel',
++    'shirt',
++    'jacket',
++    'jeans',
++    'pants',
++    'dress',
++    'furniture',
++    'chair',
++    'couch',
++    'sofa',
++    'bed',
++    'desk',
++    'person',
++    'face',
++    'selfie',
++    'smile',
++    'portrait',
++    'hair',
++    'laptop',
++    'computer',
++    'keyboard',
++    'mouse',
++    'phone',
++    'mobile phone',
++    'monitor',
++    'screen',
++    'television',
++    'electronics',
++    'car',
++    'vehicle',
++    'wheel',
++    'bicycle',
++    'motorcycle',
++    'dog',
++    'cat',
++    'pet',
++    'animal',
++    'flower',
++    'tree',
++    'plant',
++    'book',
++    'paper',
++    'document',
++    'receipt',
++    'glasses',
++    'sunglasses',
++    'watch',
++    'backpack',
++    'handbag',
++    'luggage',
++    'toy',
++    'brick',
++    'wall',
++    'floor',
+   };
+ 
+   /// Validates raw image dimensions via [SharedImagePreprocessor.inspectHeaderDimensions]
+@@ -104,20 +199,80 @@ class SharedMlHub {
+     return _sharedFoodLabeler!;
+   }
+ 
+-  /// Evaluates whether an image likely contains food using the shared lazy
+-  /// [ImageLabeler] instead of allocating and closing a new model per capture.
+-  ///
+-  /// Fails open (`true`) on plugin error, empty/uncertain label sets, or
+-  /// ambiguous dishware/tableware labels to avoid over-aggressive rejection of
+-  /// Indian mixed dishes or low-light plates.
+-  static Future<bool> containsFoodLocally(
++  static Future<bool> _detectBlankOrObstructed(File imageFile) async {
++    try {
++      if (!await imageFile.exists()) return false;
++      final bytes = await imageFile.readAsBytes();
++      if (bytes.lengthInBytes < 256) return true;
++      final header = inspectImageHeaders(bytes);
++      if (header != null && (header.width < 32 || header.height < 32)) {
++        return true;
++      }
++      final codec = await ui.instantiateImageCodec(
++        bytes,
++        targetWidth: 32,
++        targetHeight: 32,
++      );
++      final frame = await codec.getNextFrame();
++      final rgba = await frame.image.toByteData(
++        format: ui.ImageByteFormat.rawRgba,
++      );
++      frame.image.dispose();
++      codec.dispose();
++      if (rgba == null || rgba.lengthInBytes < 16) return false;
++      final data = rgba.buffer.asUint8List();
++      double minLuma = 255.0;
++      double maxLuma = 0.0;
++      double sumLuma = 0.0;
++      var pixels = 0;
++      for (var i = 0; i + 3 < data.length; i += 4) {
++        final luma =
++            0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
++        if (luma < minLuma) minLuma = luma;
++        if (luma > maxLuma) maxLuma = luma;
++        sumLuma += luma;
++        pixels++;
++      }
++      if (pixels == 0) return true;
++      final meanLuma = sumLuma / pixels;
++      final dynamicRange = maxLuma - minLuma;
++      // Severely dark/covered or completely uniform blank image.
++      return meanLuma < 12.0 || dynamicRange < 14.0;
++    } catch (_) {
++      return false;
++    }
++  }
++
++  /// Evaluates a meal candidate image into 3 explicit outcomes:
++  /// 1. `validFood` — confident food keyword (`>= 0.50`) or food object confirmed.
++  /// 2. `clearlyNonFood` — non-food labels or zero labels with no dishware/food evidence.
++  /// 3. `ambiguousNeedClarification` — blank/obstructed image OR dishware/container
++  ///    only (plate/bowl/cup/bottle) without confirmed food.
++  static Future<FoodImageValidationResult> validateFoodImage(
+     File imageFile, {
+     Future<List<String>> Function(File file)? labelExtractorOverride,
++    Future<bool> Function(File file)? blankOrBlurredOverride,
++    bool objectDetectorFoodFound = false,
+   }) async {
+     try {
++      final isBlank = blankOrBlurredOverride != null
++          ? await blankOrBlurredOverride(imageFile)
++          : (labelExtractorOverride == null
++                ? await _detectBlankOrObstructed(imageFile)
++                : false);
++      if (isBlank) {
++        return const FoodImageValidationResult(
++          outcome: FoodImageValidationOutcome.ambiguousNeedClarification,
++          isBlankOrBlurred: true,
++          userMessage:
++              'The photo looks dark, blank, or blocked. Please recapture a clear photo of your food.',
++        );
++      }
++
+       final List<String> labelTexts;
+       if (labelExtractorOverride != null) {
+-        labelTexts = await labelExtractorOverride(imageFile);
++        labelTexts = await labelExtractorOverride(imageFile)
++            .then((vals) => vals.map((e) => e.trim().toLowerCase()).toList());
+       } else {
+         final labeler = _getOrCreateFoodLabeler();
+         final inputImage = InputImage.fromFile(imageFile);
+@@ -125,23 +280,87 @@ class SharedMlHub {
+         labelTexts = labels.map((l) => l.label.toLowerCase()).toList();
+       }
+ 
+-      // Uncertain / empty label output must never reject a real meal upfront.
+-      if (labelTexts.isEmpty) return true;
++      if (objectDetectorFoodFound) {
++        return FoodImageValidationResult(
++          outcome: FoodImageValidationOutcome.validFood,
++          detectedLabels: labelTexts,
++        );
++      }
++
++      var hasExplicitFood = false;
++      var hasExplicitNonFood = false;
++      var hasAmbiguousDishware = false;
+ 
+       for (final text in labelTexts) {
+-        for (final keyword in _foodKeywords) {
+-          if (text.contains(keyword)) return true;
++        if (_foodKeywords.any(text.contains)) {
++          hasExplicitFood = true;
++          break;
++        }
++        if (_explicitNonFoodKeywords.any(text.contains)) {
++          hasExplicitNonFood = true;
+         }
+-        for (final ambiguous in _ambiguousFoodContextKeywords) {
+-          if (text.contains(ambiguous)) return true;
++        if (_ambiguousFoodContextKeywords.any(text.contains)) {
++          hasAmbiguousDishware = true;
+         }
+       }
+-      return false;
++
++      if (hasExplicitFood) {
++        return FoodImageValidationResult(
++          outcome: FoodImageValidationOutcome.validFood,
++          detectedLabels: labelTexts,
++        );
++      }
++
++      if (hasExplicitNonFood || labelTexts.isEmpty) {
++        return FoodImageValidationResult(
++          outcome: FoodImageValidationOutcome.clearlyNonFood,
++          detectedLabels: labelTexts,
++          userMessage:
++              'No food detected in this image. Please photograph food, a plated meal, or a beverage.',
++        );
++      }
++
++      if (hasAmbiguousDishware) {
++        return FoodImageValidationResult(
++          outcome: FoodImageValidationOutcome.ambiguousNeedClarification,
++          detectedLabels: labelTexts,
++          userMessage:
++              'We see a plate, bowl, or cup but could not confirm food inside. Please recapture with food clearly visible or describe your meal.',
++        );
++      }
++
++      return FoodImageValidationResult(
++        outcome: FoodImageValidationOutcome.clearlyNonFood,
++        detectedLabels: labelTexts,
++        userMessage:
++            'No food detected in this image. Please photograph food, a plated meal, or a beverage.',
++      );
+     } catch (_) {
+-      return true;
++      // Only genuine native plugin failure falls back to clarification/server gate.
++      return const FoodImageValidationResult(
++        outcome: FoodImageValidationOutcome.ambiguousNeedClarification,
++        userMessage:
++            'Could not verify food locally. Retake a clear meal photo or describe your meal.',
++      );
+     }
+   }
+ 
++  /// Strict non-food rejection gate: returns `true` only when confident food
++  /// labels (or confirmed food objects) are detected locally. Empty labels and
++  /// unconfirmed dishware/empty bowls do NOT fail-open as food.
++  static Future<bool> containsFoodLocally(
++    File imageFile, {
++    Future<List<String>> Function(File file)? labelExtractorOverride,
++    bool objectDetectorFoodFound = false,
++  }) async {
++    final res = await validateFoodImage(
++      imageFile,
++      labelExtractorOverride: labelExtractorOverride,
++      objectDetectorFoodFound: objectDetectorFoodFound,
++    );
++    return res.outcome == FoodImageValidationOutcome.validFood;
++  }
++
+   /// Prepares a bounded food image payload once via [ImageCompressionService]
+   /// after verifying header bounds.
+   static Future<File> prepareFoodImageForInference(
+diff --git a/lib/core/services/nutrition_service.dart b/lib/core/services/nutrition_service.dart
+index 5d39112..ccedeee 100644
+--- a/lib/core/services/nutrition_service.dart
++++ b/lib/core/services/nutrition_service.dart
+@@ -1516,7 +1516,10 @@ class NutritionService {
+ 
+     lastInferenceMetadata = NutritionInferenceMetadata.fromJson(payload);
+ 
+-    if (payload['error']?.toString() == 'not_food') {
++    final errCode = payload['error']?.toString();
++    if (errCode == 'not_food' ||
++        errCode == 'ambiguous_image' ||
++        errCode == 'inference_unavailable') {
+       return PerfLogger.trackSync<NutritionScanResult>(
+         'Nutrition',
+         'JSON Parse',
+@@ -1618,14 +1621,24 @@ class NutritionService {
+     return rerunInference(inferenceId: inferenceId);
+   }
+ 
+-  static Future<NutritionScanResult> parseVoiceText(String text) async {
++  static Future<NutritionScanResult> parseVoiceText(
++    String text, {
++    List<Map<String, dynamic>>? previousItems,
++    String? conversationId,
++  }) async {
+     final sanitized = KlikPromptOptimizer.sanitizeUserInput(text);
+     if (sanitized.sanitized.isEmpty) {
+       throw ArgumentError('Voice text cannot be empty');
+     }
+     final response = await ApiService.authPost(
+       '$_basePath/parse-voice',
+-      body: <String, dynamic>{'text': sanitized.sanitized},
++      body: <String, dynamic>{
++        'text': sanitized.sanitized,
++        if (previousItems != null && previousItems.isNotEmpty)
++          'previous_items': previousItems,
++        if (conversationId?.trim().isNotEmpty == true)
++          'conversation_id': conversationId!.trim(),
++      },
+     );
+ 
+     if (!response.success) {
+@@ -1675,6 +1688,8 @@ class NutritionService {
+   static Future<Map<String, dynamic>> sendChatMessage({
+     required String message,
+     String? conversationId,
++    List<Map<String, String>>? compactHistory,
++    List<Map<String, dynamic>>? previousItems,
+   }) async {
+     final sanitized = KlikPromptOptimizer.sanitizeUserInput(message);
+     if (sanitized.sanitized.isEmpty) {
+@@ -1696,6 +1711,10 @@ class NutritionService {
+         'content': sanitized.sanitized,
+         if (conversationId?.trim().isNotEmpty == true)
+           'conversation_id': conversationId!.trim(),
++        if (compactHistory != null && compactHistory.isNotEmpty)
++          'history': compactHistory,
++        if (previousItems != null && previousItems.isNotEmpty)
++          'previous_items': previousItems,
+       },
+     );
+ 
+diff --git a/lib/features/nutrition/presentation/screens/full_camera_screen.dart b/lib/features/nutrition/presentation/screens/full_camera_screen.dart
+index 49e3dd0..88b0d5e 100644
+--- a/lib/features/nutrition/presentation/screens/full_camera_screen.dart
++++ b/lib/features/nutrition/presentation/screens/full_camera_screen.dart
+@@ -19,6 +19,7 @@ import 'package:health_tribe_app/core/services/health_document_service.dart';
+ import 'package:health_tribe_app/core/services/nutrition_service.dart';
+ import 'package:health_tribe_app/core/services/image_compression_service.dart';
+ import 'package:health_tribe_app/core/services/klik/klik_session_guard.dart';
++import 'package:health_tribe_app/core/services/ml/shared_ml_hub.dart';
+ import 'package:health_tribe_app/core/services/perf_logger.dart';
+ import 'package:health_tribe_app/app/scaffold/bottomnavigation.dart';
+ import 'package:health_tribe_app/features/nutrition/presentation/screens/nutritionpage.dart';
+@@ -840,6 +841,37 @@ class _FullCameraScreenState extends State<FullCameraScreen>
+     int? captureId,
+     KlikSessionSnapshot? sessionSnapshot,
+   }) async {
++    // Restore pre-inference non-food & blank/blur rejection gate (runs on oriented
++    // bounded payload when uncropped, or confirms object-detected food without decoding 48MP twice).
++    final validation = await SharedMlHub.validateFoodImage(
++      imageFile,
++      objectDetectorFoodFound: ImageCompressionService.lastMlKitFoodFound,
++    );
++    if (!mounted ||
++        _isScanCancelled ||
++        (captureId != null && captureId != _currentCaptureId) ||
++        (sessionSnapshot != null &&
++            !KlikSessionGuard.isStillValid(sessionSnapshot))) {
++      return;
++    }
++
++    if (validation.outcome == FoodImageValidationOutcome.clearlyNonFood ||
++        validation.isBlankOrBlurred) {
++      ScaffoldMessenger.of(context).showSnackBar(
++        SnackBar(
++          content: Text(
++            validation.userMessage ??
++                'No food detected in this image. Please photograph food or a meal.',
++          ),
++        ),
++      );
++      setState(() {
++        _capturedImageFile = null;
++      });
++      await _initCamera();
++      return;
++    }
++
+     final scanResult = await NutritionService.scanFood(
+       imageFile,
+       client: client,
+@@ -852,11 +884,17 @@ class _FullCameraScreenState extends State<FullCameraScreen>
+       return;
+     }
+ 
+-    if (!scanResult.isFood) {
++    if (!scanResult.isFood || scanResult.items.isEmpty) {
++      final fallbackMsg =
++          validation.outcome == FoodImageValidationOutcome.ambiguousNeedClarification
++              ? (scanResult.errorCode == 'inference_unavailable'
++                    ? (validation.userMessage ?? scanResult.message)
++                    : (scanResult.message ?? validation.userMessage))
++              : scanResult.message;
+       ScaffoldMessenger.of(context).showSnackBar(
+         SnackBar(
+           content: Text(
+-            scanResult.message ?? 'No food detected. Try a clearer photo.',
++            fallbackMsg ?? 'No food detected. Try a clearer photo.',
+           ),
+         ),
+       );
+diff --git a/lib/features/nutrition/presentation/screens/voice_logging_sheet.dart b/lib/features/nutrition/presentation/screens/voice_logging_sheet.dart
+index 9a44632..5b23f62 100644
+--- a/lib/features/nutrition/presentation/screens/voice_logging_sheet.dart
++++ b/lib/features/nutrition/presentation/screens/voice_logging_sheet.dart
+@@ -10,11 +10,13 @@ import 'package:healthtribe_care_intelligence/healthtribe_care_intelligence.dart
+ import 'package:image_picker/image_picker.dart';
+ import 'package:lottie/lottie.dart';
+ import 'package:file_picker/file_picker.dart';
++import 'package:shared_preferences/shared_preferences.dart';
+ 
+ import 'package:health_tribe_app/core/models/nutrition_model.dart';
+ import 'package:health_tribe_app/core/models/saved_meal_model.dart';
+ import 'package:health_tribe_app/core/providers/app_providers.dart';
+ import 'package:health_tribe_app/core/services/app_permission_service.dart';
++import 'package:health_tribe_app/core/services/health_sync_service.dart';
+ import 'package:health_tribe_app/core/services/klik/klik_ai_contracts.dart';
+ import 'package:health_tribe_app/core/services/klik/klik_chat_router.dart';
+ import 'package:health_tribe_app/core/services/klik/klik_prompt_optimizer.dart';
+@@ -101,8 +103,16 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
+   File? _mealCorrectionImage;
+   String? _mealCorrectionOldName;
+   String? _currentInferenceId;
++  KlikSessionSnapshot get _captureSnapshot => _sessionSnapshot;
++  int _micSessionToken = 0;
++  String _speechBasePrefix = '';
++  SpeechLanguageMode _speechLanguageMode = SpeechLanguageMode.englishHinglish;
++  String? _resolvedSpeechLocaleLabel;
+   SevenDayMealPlan? _activeMealPlan;
+   MealPatternSuggestion? _activePatternSuggestion;
++  KlikChatIntent? _pendingDietContinuation;
++  String? _pendingSuggestionQuery;
++  HealthDailySummary? _cachedHealthSummary;
+ 
+   @override
+   void initState() {
+@@ -112,6 +122,7 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
+     _statusText = 'Tap mic to YAP';
+     _isListening = false;
+     _focusNode.addListener(_handleFocusChange);
++    unawaited(_loadSpeechLanguagePreference());
+ 
+     if (widget.initialMealImage != null) {
+       _currentInferenceId = widget.initialInferenceId;
+@@ -202,6 +213,7 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
+         state == AppLifecycleState.detached) {
+       // Stop speech recognition immediately on focus loss / backgrounding.
+       _simTimer?.cancel();
++      _micSessionToken++;
+       if (_isListening) {
+         unawaited(SharedMlHub.cancelActiveSpeech());
+         if (mounted) {
+@@ -254,6 +266,8 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
+ 
+   void _onNewTopic() async {
+     _requestEpoch++;
++    _micSessionToken++;
++    _speechBasePrefix = '';
+     unawaited(SharedMlHub.cancelActiveSpeech());
+     setState(() {
+       _messages.clear();
+@@ -262,6 +276,7 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
+       _isMealCorrectionMode = false;
+       _mealCorrectionImage = null;
+       _isListening = false;
++      _statusText = 'Tap mic to YAP';
+     });
+     await NutritionChatLocalStore.clearActiveConversation(
+       accountId: _sessionSnapshot.accountId,
+@@ -475,6 +490,7 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
+   void dispose() {
+     _isDisposed = true;
+     _requestEpoch++;
++    _micSessionToken++;
+     WidgetsBinding.instance.removeObserver(this);
+     _simTimer?.cancel();
+     _simTimer = null;
+@@ -493,6 +509,10 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
+   }
+ 
+   void _safeClose() {
++    _micSessionToken++;
++    if (_isListening) {
++      unawaited(SharedMlHub.cancelActiveSpeech());
++    }
+     FocusScope.of(context).unfocus();
+     SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
+     Navigator.of(context).pop();
+@@ -531,6 +551,50 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
+     });
+   }
+ 
++  static const String _speechLangPrefKey = 'klik_speech_language_mode_v1';
++
++  Future<void> _loadSpeechLanguagePreference() async {
++    try {
++      final prefs = await SharedPreferences.getInstance();
++      final saved = prefs.getString(_speechLangPrefKey);
++      if (!mounted || _isDisposed) return;
++      if (saved == SpeechLanguageMode.hindiMix.name) {
++        setState(() {
++          _speechLanguageMode = SpeechLanguageMode.hindiMix;
++        });
++      }
++    } catch (_) {}
++  }
++
++  Future<void> _selectSpeechLanguageMode(SpeechLanguageMode mode) async {
++    if (_speechLanguageMode == mode) return;
++    final wasListening = _isListening;
++    if (wasListening) {
++      await _stopSpeechListeningAsync();
++    }
++    if (!mounted || _isDisposed) return;
++    setState(() {
++      _speechLanguageMode = mode;
++      _resolvedSpeechLocaleLabel = null;
++    });
++    try {
++      final prefs = await SharedPreferences.getInstance();
++      await prefs.setString(_speechLangPrefKey, mode.name);
++    } catch (_) {}
++    if (wasListening && mounted && !_isDisposed) {
++      _startSpeechListening();
++    }
++  }
++
++  String _listeningStatusLabel() {
++    final locSuffix = _resolvedSpeechLocaleLabel != null
++        ? ' (${_resolvedSpeechLocaleLabel!})'
++        : (_speechLanguageMode == SpeechLanguageMode.hindiMix
++              ? ' (हिन्दी/Mix)'
++              : ' (EN/Hinglish)');
++    return 'Listening$locSuffix...';
++  }
++
+   Future<void> _initSpeech() async {
+     if (AppSpeechService.isSimulator) {
+       setState(() {
+@@ -541,40 +605,59 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
+ 
+     try {
+       bool isAvailable = await AppSpeechService.instance.initialize(
++        sessionOwner: 'yap_${widget.captureMode.name}',
+         onStatus: (status) {
+-          if (!mounted) return;
++          if (!mounted || _isDisposed) return;
+           if (status == 'listening') {
+             setState(() {
+               _isListening = true;
+-              _statusText = 'Listening...';
++              _statusText = _listeningStatusLabel();
+             });
+-          } else if (status == 'notListening' || status == 'done') {
+-            final hasText = _textController.text.isNotEmpty;
+-            setState(() {
+-              _isListening = false;
+-              if (!hasText) {
+-                _statusText = 'Tap mic to YAP';
+-              } else {
+-                _statusText = 'Speech recognized!';
++          } else if (status == 'notListening' ||
++              status == 'done' ||
++              status == 'doneNoResult') {
++            final expectedToken = _micSessionToken;
++            // Allow trailing partial/final transcript callback ~200ms to flush cleanly
++            // before finalizing listening state without ever discarding partial text.
++            Future<void>.delayed(const Duration(milliseconds: 200), () {
++              if (!mounted || _isDisposed || expectedToken != _micSessionToken) {
++                return;
+               }
++              if (AppSpeechService.instance.isListening) return;
++              final hasText = _textController.text.trim().isNotEmpty;
++              setState(() {
++                _isListening = false;
++                _statusText = hasText ? 'Speech recognized!' : 'Tap mic to YAP';
++              });
+             });
+           }
+         },
+         onError: (errorMsg) {
+-          if (!mounted) return;
++          if (!mounted || _isDisposed) return;
+           debugPrint('Speech recognition error: $errorMsg');
+           if (errorMsg != 'error_speech_timeout' &&
+-              errorMsg != 'error_no_match') {
++              errorMsg != 'error_no_match' &&
++              errorMsg != 'error_listen_failed') {
+             _enableSpeechFallback();
++          } else if (errorMsg == 'error_listen_failed') {
++            setState(() {
++              _isListening = false;
++              _statusText = 'Mic busy — tap to retry';
++            });
+           }
+         },
+       );
+ 
+-      if (!mounted) return;
++      if (!mounted || _isDisposed) return;
+ 
+       if (isAvailable) {
++        final resolved = await AppSpeechService.instance.preferredLocaleId(
++          mode: _speechLanguageMode,
++        );
++        if (!mounted || _isDisposed) return;
+         setState(() {
+           _speechEnabled = true;
++          _resolvedSpeechLocaleLabel = resolved;
+         });
+       } else {
+         _enableSpeechFallback();
+@@ -591,8 +674,14 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
+       return;
+     }
+ 
+-    if (!_speechEnabled) {
++    final token = ++_micSessionToken;
++    _focusNode.unfocus();
++
++    if (!_speechEnabled ||
++        AppSpeechService.instance.activeOwner !=
++            'yap_${widget.captureMode.name}') {
+       await _initSpeech();
++      if (!mounted || _isDisposed || token != _micSessionToken) return;
+       if (!_speechEnabled) {
+         setState(() {
+           _isListening = false;
+@@ -602,53 +691,101 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
+       }
+     }
+ 
+-    _focusNode.unfocus();
+-
+     setState(() {
+-      _isListening = true;
+-      _statusText = 'Listening...';
+-      _recognizedText = '';
+-      _textController.clear();
++      _isListening = false;
++      _statusText = 'Starting mic...';
+     });
+ 
++    final resolvedLocale = await AppSpeechService.instance.preferredLocaleId(
++      mode: _speechLanguageMode,
++    );
++    if (!mounted ||
++        _isDisposed ||
++        token != _micSessionToken ||
++        !KlikSessionGuard.isStillValid(_captureSnapshot)) {
++      return;
++    }
++
++    // Preserve previously typed or captured utterances across pauses/restarts.
++    final existingText = _textController.text.trim();
++    _speechBasePrefix = existingText;
++    _resolvedSpeechLocaleLabel = resolvedLocale;
++
+     try {
+-      await AppSpeechService.instance.listen(
++      final started = await AppSpeechService.instance.listen(
++        localeId: resolvedLocale,
++        mode: _speechLanguageMode,
++        sessionOwner: 'yap_${widget.captureMode.name}',
++        isSessionStillValid: () =>
++            mounted &&
++            !_isDisposed &&
++            token == _micSessionToken &&
++            KlikSessionGuard.isStillValid(_captureSnapshot),
+         onResult: (recognizedWords, isFinal) {
+-          if (!mounted) return;
++          if (!mounted || _isDisposed || token != _micSessionToken) return;
++          final cleanSegment = recognizedWords.trim();
++          final combined = _speechBasePrefix.isEmpty
++              ? cleanSegment
++              : (cleanSegment.isEmpty
++                    ? _speechBasePrefix
++                    : '$_speechBasePrefix $cleanSegment');
+           setState(() {
+-            _recognizedText = recognizedWords;
+-            _textController.text = recognizedWords;
+-            _textController.selection = TextSelection.fromPosition(
+-              TextPosition(offset: _textController.text.length),
+-            );
++            _recognizedText = combined;
++            if (combined.isNotEmpty) {
++              _textController.text = combined;
++              _textController.selection = TextSelection.fromPosition(
++                TextPosition(offset: _textController.text.length),
++              );
++            }
+             if (isFinal) {
++              _speechBasePrefix = combined;
+               _isListening = false;
+-              _statusText = 'Speech recognized!';
++              _statusText = combined.isNotEmpty
++                  ? 'Speech recognized!'
++                  : 'Tap mic to YAP';
+             }
+           });
+         },
+       );
++      if (!mounted || _isDisposed || token != _micSessionToken) return;
++      if (started) {
++        setState(() {
++          _isListening = true;
++          _statusText = _listeningStatusLabel();
++        });
++      } else {
++        setState(() {
++          _isListening = false;
++          _statusText = 'Mic could not start. Tap mic to retry';
++        });
++      }
+     } catch (e) {
+       debugPrint('Speech listen exception: $e');
+       _enableSpeechFallback();
+     }
+   }
+ 
+-  void _stopSpeechListening() async {
++  Future<void> _stopSpeechListeningAsync() async {
+     _simTimer?.cancel();
++    _micSessionToken++;
+     if (!AppSpeechService.isSimulator) {
+       try {
+         await AppSpeechService.instance.stop();
+       } catch (_) {}
+     }
++    if (!mounted || _isDisposed) return;
+     setState(() {
+       _isListening = false;
+-      _statusText = _textController.text.isNotEmpty
++      _statusText = _textController.text.trim().isNotEmpty
+           ? 'Speech recognized!'
+           : 'Tap mic to YAP';
+     });
+   }
+ 
++  void _stopSpeechListening() {
++    unawaited(_stopSpeechListeningAsync());
++  }
++
+   void _startSimulatedSpeech() {
+     _simTimer?.cancel();
+     setState(() {
+@@ -740,10 +877,16 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
+       return;
+     }
+ 
++    _micSessionToken++;
++    if (_isListening) {
++      unawaited(SharedMlHub.cancelActiveSpeech());
++    }
+     FocusScope.of(context).unfocus();
+     SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
+ 
+     setState(() {
++      _isListening = false;
++      _speechBasePrefix = '';
+       _showChatView = true;
+       _messages.add({'sender': 'user', 'text': text});
+       _textController.clear();
+@@ -923,10 +1066,52 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
+     _scrollToBottom();
+ 
+     try {
+-      // Single-pass bounded preprocessing via SharedMlHub (24MP header guard + 800px q70)
++      // 1. On-device 3-outcome food & blank/blur rejection gate prior to backend upload.
++      final validation = await SharedMlHub.validateFoodImage(file);
++      if (!_isSessionAndRequestActive(requestEpoch)) return;
++
++      if (validation.isBlankOrBlurred) {
++        setState(() {
++          final index = _messages.lastIndexWhere(
++            (m) => m['sender'] == 'ai' && m['isLoading'] == true,
++          );
++          if (index != -1) {
++            _messages[index] = {
++              'sender': 'ai',
++              'text':
++                  validation.userMessage ??
++                  'The photo looks dark, blank, or blurred. Please capture a clearer photo of your meal.',
++              'isLoading': false,
++            };
++          }
++        });
++        _scrollToBottom();
++        return;
++      }
++
++      if (validation.outcome == FoodImageValidationOutcome.clearlyNonFood) {
++        setState(() {
++          final index = _messages.lastIndexWhere(
++            (m) => m['sender'] == 'ai' && m['isLoading'] == true,
++          );
++          if (index != -1) {
++            _messages[index] = {
++              'sender': 'ai',
++              'text':
++                  validation.userMessage ??
++                  'No food detected in this image. Please capture a photo of food or a packaged nutrition label.',
++              'isLoading': false,
++            };
++          }
++        });
++        _scrollToBottom();
++        return;
++      }
++
++      // 2. Single-pass bounded preprocessing via SharedMlHub (24MP header guard + ML Kit food crop + 800px q70)
+       final imageFile = await SharedMlHub.prepareFoodImageForInference(
+         file,
+-        cropFoodRegion: false,
++        cropFoodRegion: true,
+       );
+       if (!_isSessionAndRequestActive(requestEpoch)) return;
+       final scanResult = await NutritionService.scanFood(imageFile);
+@@ -962,8 +1147,16 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
+       bool isFoodDetected = false;
+       if (!scanResult.isFood || scanResult.items.isEmpty) {
+         reply =
+-            scanResult.message ??
+-            'No food items identified in the image. Please try a clearer photo.';
++            (validation.outcome ==
++                        FoodImageValidationOutcome
++                            .ambiguousNeedClarification &&
++                    scanResult.errorCode == 'inference_unavailable')
++                ? (validation.userMessage ??
++                      scanResult.message ??
++                      'Could not confirm food in this image. Please capture a clearer photo or describe your meal.')
++                : (scanResult.message ??
++                      validation.userMessage ??
++                      'No food items identified in the image. Please try a clearer photo.');
+       } else {
+         isFoodDetected = true;
+         final buffer = StringBuffer("Food Detected 🍽️\n\n");
+@@ -1259,8 +1452,31 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
+           }
+         }
+ 
++        final hasEditMarker =
++            trimmedLower.contains('actually') ||
++            trimmedLower.contains('instead') ||
++            trimmedLower.contains('make it') ||
++            trimmedLower.contains('make that') ||
++            trimmedLower.contains('change ') ||
++            trimmedLower.contains('remove ') ||
++            trimmedLower.contains('half') ||
++            trimmedLower.contains('double') ||
++            trimmedLower.contains('2x') ||
++            trimmedLower.contains('add 1') ||
++            trimmedLower.contains('add a') ||
++            trimmedLower.contains('नहीं') ||
++            trimmedLower.contains('नही') ||
++            trimmedLower.contains('बदल') ||
++            trimmedLower.contains('हटा') ||
++            trimmedLower.contains('आधा') ||
++            trimmedLower.contains('आधी') ||
++            trimmedLower.contains('?') ||
++            trimmedLower.contains('suggest') ||
++            trimmedLower.contains('plan');
++
+         final bool isConfirmationOrCategory =
+             pendingConfirmationMsg != null &&
++            !hasEditMarker &&
+             (trimmedLower.contains('breakfast') ||
+                 trimmedLower.contains('lunch') ||
+                 trimmedLower.contains('dinner') ||
+@@ -1274,6 +1490,30 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
+                 trimmedLower.contains('keep it') ||
+                 trimmedLower.contains('save'));
+ 
++        final pendingScan =
++            pendingConfirmationMsg?['scanResult'] as NutritionScanResult?;
++        final isVoiceOrPendingEdit =
++            pendingConfirmationMsg != null &&
++            pendingScan != null &&
++            pendingScan.items.isNotEmpty &&
++            !isConfirmationOrCategory &&
++            (KlikPromptOptimizer.tryLocalRefinement(
++                      currentItems: pendingScan.items,
++                      correctionText: trimmed,
++                    ) !=
++                    null ||
++                trimmedLower.startsWith('actually') ||
++                trimmedLower.startsWith('make it') ||
++                trimmedLower.startsWith('make that') ||
++                trimmedLower.startsWith('change ') ||
++                trimmedLower.startsWith('no,') ||
++                trimmedLower.startsWith('no ') ||
++                trimmedLower.startsWith('instead') ||
++                trimmedLower.startsWith('add ') ||
++                trimmedLower.contains('नहीं') ||
++                trimmedLower.contains('बदल') ||
++                trimmedLower.contains('हटा'));
++
+         if (pendingConfirmationMsg != null && isConfirmationOrCategory) {
+           final NutritionMealType mealType;
+           final String categoryName;
+@@ -1357,6 +1597,80 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
+               .toList();
+           aiMessageUpdate['loggedMealType'] = mealType.apiValue;
+           await PerfLogger.endSession(sessionName, status: 'SUCCESS');
++        } else if (isVoiceOrPendingEdit) {
++          final prevScan = pendingScan;
++          final localScaled = KlikPromptOptimizer.tryLocalRefinement(
++            currentItems: prevScan.items,
++            correctionText: trimmed,
++          );
++          if (localScaled != null && localScaled.isNotEmpty) {
++            final scaledTotal = NutritionTotalCalculator.sumItems(localScaled);
++            final scaledScan = NutritionScanResult(
++              items: localScaled,
++              total: scaledTotal,
++            );
++            pendingConfirmationMsg['isActionCompleted'] = true;
++            aiMessageUpdate['text'] =
++                'Updated to **${localScaled.map((e) => '${e.name}${e.servingDescription != null ? ' (${e.servingDescription})' : ''}').join(', ')}** (~${scaledTotal.calories.round()} kcal).';
++            aiMessageUpdate['type'] = 'mealConfirmation';
++            aiMessageUpdate['scanResult'] = scaledScan;
++            aiMessageUpdate['isActionCompleted'] = false;
++            await PerfLogger.endSession(sessionName, status: 'SUCCESS');
++          } else if (_isMealCorrectionMode &&
++              _mealCorrectionImage != null &&
++              (_currentInferenceId?.isNotEmpty == true)) {
++            final corrected = await PerfLogger.track<NutritionCorrectionResult>(
++              sessionName,
++              'Nutrition Inference Correction',
++              () => NutritionService.correctInference(
++                inferenceId: _currentInferenceId!,
++                correctionText: trimmed,
++              ),
++            );
++            if (!_isSessionAndRequestActive(requestEpoch)) return;
++            _currentInferenceId =
++                corrected.metadata.inferenceId ?? _currentInferenceId;
++            if (corrected.result.items.isEmpty) {
++              throw Exception(
++                'The corrected meal could not be identified. Please try describing the correction again.',
++              );
++            }
++            pendingConfirmationMsg['isActionCompleted'] = true;
++            final updatedTotal =
++                corrected.result.total ??
++                NutritionTotalCalculator.sumItems(corrected.result.items);
++            aiMessageUpdate['text'] =
++                'Updated to **${corrected.result.items.map((e) => e.name).join(', ')}** (~${updatedTotal.calories.round()} kcal).';
++            aiMessageUpdate['type'] = 'mealConfirmation';
++            aiMessageUpdate['scanResult'] = corrected.result;
++            aiMessageUpdate['isActionCompleted'] = false;
++            await PerfLogger.endSession(sessionName, status: 'SUCCESS');
++          } else {
++            final prevJson = prevScan.items.map((e) => e.toApiJson()).toList();
++            final editedParse = await NutritionService.parseVoiceText(
++              trimmed,
++              previousItems: prevJson,
++              conversationId: _nutritionConversationId,
++            );
++            if (!_isSessionAndRequestActive(requestEpoch)) return;
++            if (editedParse.items.isEmpty || editedParse.errorCode != null) {
++              aiMessageUpdate['text'] =
++                  editedParse.message ??
++                  'Could you clarify which item or portion you want to change?';
++              await PerfLogger.endSession(sessionName, status: 'SUCCESS');
++            } else {
++              pendingConfirmationMsg['isActionCompleted'] = true;
++              final total =
++                  editedParse.total ??
++                  NutritionTotalCalculator.sumItems(editedParse.items);
++              aiMessageUpdate['text'] =
++                  'Updated meal:\n${editedParse.items.map((e) => '• ${e.name}${e.servingDescription != null ? ' (${e.servingDescription})' : ''}').join('\n')}\n\n• Total: ~${total.calories.round()} kcal | ${total.protein.round()}g P | ${total.carbs.round()}g C | ${total.fat.round()}g F';
++              aiMessageUpdate['type'] = 'mealConfirmation';
++              aiMessageUpdate['scanResult'] = editedParse;
++              aiMessageUpdate['isActionCompleted'] = false;
++              await PerfLogger.endSession(sessionName, status: 'SUCCESS');
++            }
++          }
+         } else if (_isMealCorrectionMode && _mealCorrectionImage != null) {
+           // Try deterministic local portion scaling before calling image rerun
+           final lastScanMsg = _messages.reversed.firstWhere(
+@@ -1530,13 +1844,33 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
+               );
+             } catch (_) {}
+           }
++          if (_cachedHealthSummary == null) {
++            try {
++              _cachedHealthSummary = await HealthSyncService.instance
++                  .fetchTodaySummary()
++                  .timeout(const Duration(milliseconds: 450));
++            } catch (_) {}
++          }
+           final localContextual = await KlikChatRouter.tryHandleLocalIntent(
+             message: trimmed,
+             accountId: _sessionSnapshot.accountId,
++            healthSummary: _cachedHealthSummary,
+             activePlan: _activeMealPlan,
++            pendingIntentAfterDiet: _pendingDietContinuation,
++            pendingSuggestionQuery: _pendingSuggestionQuery,
+           );
+           if (!_isSessionAndRequestActive(requestEpoch)) return;
+           if (localContextual != null) {
++            if (localContextual.ctas.any((c) => c.startsWith('Dietary pref:'))) {
++              _pendingDietContinuation = localContextual.intent;
++              if (localContextual.intent ==
++                  KlikChatIntent.contextualFoodSuggestions) {
++                _pendingSuggestionQuery = trimmed;
++              }
++            } else {
++              _pendingDietContinuation = null;
++              _pendingSuggestionQuery = null;
++            }
+             if (localContextual.generatedPlan != null) {
+               _activeMealPlan = localContextual.generatedPlan;
+             }
+@@ -1566,6 +1900,8 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
+                 trimmedLower.startsWith('how') ||
+                 trimmedLower.startsWith('why') ||
+                 trimmedLower.startsWith('can i') ||
++                trimmedLower.startsWith('can we') ||
++                trimmedLower.startsWith('should i') ||
+                 trimmedLower.startsWith('is ') ||
+                 trimmedLower.startsWith('suggest') ||
+                 trimmedLower.startsWith('recommend') ||
+@@ -1573,16 +1909,36 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
+                 trimmedLower.startsWith('tell me') ||
+                 trimmedLower.startsWith('explain') ||
+                 trimmedLower.startsWith('plan') ||
+-                trimmedLower.startsWith('which');
++                trimmedLower.startsWith('which') ||
++                trimmedLower.startsWith('kya ') ||
++                trimmedLower.startsWith('kitn') ||
++                trimmedLower.startsWith('क्या') ||
++                trimmedLower.startsWith('कितन') ||
++                trimmedLower.startsWith('कैसे') ||
++                trimmedLower.contains('batao') ||
++                trimmedLower.contains('बताओ') ||
++                trimmedLower.contains('सलाह');
++
++            final latestScanMsg = _messages.reversed.firstWhere(
++              (m) => m['scanResult'] is NutritionScanResult,
++              orElse: () => const <String, dynamic>{},
++            );
++            final latestItems =
++                (latestScanMsg['scanResult'] as NutritionScanResult?)?.items
++                    .map((e) => e.toApiJson())
++                    .toList();
++            final compactHist = KlikPromptOptimizer.compactHistory(_messages);
+ 
+             if (isQuestionOrCoaching) {
+-            // Conversational nutrition AI chat
++            // Conversational nutrition AI chat with preserved history & meal context
+             final chatRes = await PerfLogger.track<Map<String, dynamic>>(
+               sessionName,
+               'Nutrition Chat API',
+               () => NutritionService.sendChatMessage(
+                 message: trimmed,
+                 conversationId: _nutritionConversationId,
++                compactHistory: compactHist,
++                previousItems: latestItems,
+               ),
+             );
+             if (!_isSessionAndRequestActive(requestEpoch)) return;
+@@ -1601,7 +1957,11 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
+             final parseResult = await PerfLogger.track<NutritionScanResult>(
+               sessionName,
+               'Voice Text Parse',
+-              () => NutritionService.parseVoiceText(userText),
++              () => NutritionService.parseVoiceText(
++                userText,
++                previousItems: latestItems,
++                conversationId: _nutritionConversationId,
++              ),
+             );
+             if (!_isSessionAndRequestActive(requestEpoch)) return;
+ 
+@@ -1610,37 +1970,46 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
+                 parseResult.items.any(
+                   (i) => _isConversationalSentence(i.name),
+                 )) {
+-              // Graceful fallback to conversational chat if not recognized as a direct food log
+-              try {
+-                final chatRes = await PerfLogger.track<Map<String, dynamic>>(
+-                  sessionName,
+-                  'Nutrition Chat Fallback',
+-                  () => NutritionService.sendChatMessage(
+-                    message: trimmed,
+-                    conversationId: _nutritionConversationId,
+-                  ),
+-                );
++              if (parseResult.errorCode == 'no_food_detected') {
++                // Ask clearly for food or nutrition question instead of forcing non-food speech into meal logs.
++                aiMessageUpdate['text'] =
++                    parseResult.message ??
++                    "I didn't catch a specific food item or portion in \"$trimmed\". Tell me what you ate (e.g., \"2 rotis and 1 bowl of dal\"), or ask a nutrition question.";
++                await PerfLogger.endSession(sessionName, status: 'SUCCESS');
++              } else {
++                try {
++                  final chatRes = await PerfLogger.track<Map<String, dynamic>>(
++                    sessionName,
++                    'Nutrition Chat Fallback',
++                    () => NutritionService.sendChatMessage(
++                      message: trimmed,
++                      conversationId: _nutritionConversationId,
++                      compactHistory: compactHist,
++                      previousItems: latestItems,
++                    ),
++                  );
+ 
+-                if (chatRes['conversation_id'] != null) {
+-                  _nutritionConversationId = chatRes['conversation_id']
+-                      ?.toString();
+-                }
++                  if (chatRes['conversation_id'] != null) {
++                    _nutritionConversationId = chatRes['conversation_id']
++                        ?.toString();
++                  }
+ 
+-                final reply = chatRes['message']?.toString();
+-                if (reply != null && reply.trim().isNotEmpty) {
+-                  aiMessageUpdate['text'] = reply;
+-                  await PerfLogger.endSession(sessionName, status: 'SUCCESS');
+-                } else {
++                  final reply = chatRes['message']?.toString();
++                  if (reply != null && reply.trim().isNotEmpty) {
++                    aiMessageUpdate['text'] = reply;
++                    await PerfLogger.endSession(sessionName, status: 'SUCCESS');
++                  } else {
++                    aiMessageUpdate['text'] =
++                        parseResult.message ??
++                        "I couldn't identify any food items in your message. Please try describing your meal again or ask a nutrition question.";
++                    await PerfLogger.endSession(sessionName, status: 'FAILED');
++                  }
++                } catch (_) {
+                   aiMessageUpdate['text'] =
+                       parseResult.message ??
+                       "I couldn't identify any food items in your message. Please try describing your meal again or ask a nutrition question.";
+                   await PerfLogger.endSession(sessionName, status: 'FAILED');
+                 }
+-              } catch (_) {
+-                aiMessageUpdate['text'] =
+-                    parseResult.message ??
+-                    "I couldn't identify any food items in your message. Please try describing your meal again or ask a nutrition question.";
+-                await PerfLogger.endSession(sessionName, status: 'FAILED');
+               }
+             } else {
+               // Parse explicit category
+@@ -1945,6 +2314,11 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
+                                   letterSpacing: 0.1,
+                                 ),
+                               ),
++                              if (widget.captureMode == CaptureMode.nutrition)
++                                Padding(
++                                  padding: const EdgeInsets.only(top: 12),
++                                  child: _buildSpeechLanguageToggle(accentColor),
++                                ),
+                             ],
+                           ),
+                         ),
+@@ -1965,6 +2339,73 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
+     );
+   }
+ 
++  Widget _buildSpeechLanguageToggle(Color accentColor, {bool compact = false}) {
++    final isHindi = _speechLanguageMode == SpeechLanguageMode.hindiMix;
++    return Container(
++      padding: const EdgeInsets.all(2),
++      decoration: BoxDecoration(
++        color: Colors.white.withValues(alpha: 0.08),
++        borderRadius: BorderRadius.circular(20),
++        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
++      ),
++      child: Row(
++        mainAxisSize: MainAxisSize.min,
++        children: [
++          _buildLangOptionPill(
++            label: compact ? 'EN' : 'EN / Hinglish',
++            selected: !isHindi,
++            accentColor: accentColor,
++            compact: compact,
++            onTap: () => _selectSpeechLanguageMode(
++              SpeechLanguageMode.englishHinglish,
++            ),
++          ),
++          _buildLangOptionPill(
++            label: compact ? 'हिन्दी' : 'हिन्दी / Mix',
++            selected: isHindi,
++            accentColor: accentColor,
++            compact: compact,
++            onTap: () => _selectSpeechLanguageMode(
++              SpeechLanguageMode.hindiMix,
++            ),
++          ),
++        ],
++      ),
++    );
++  }
++
++  Widget _buildLangOptionPill({
++    required String label,
++    required bool selected,
++    required Color accentColor,
++    required bool compact,
++    required VoidCallback onTap,
++  }) {
++    return GestureDetector(
++      onTap: onTap,
++      behavior: HitTestBehavior.opaque,
++      child: AnimatedContainer(
++        duration: const Duration(milliseconds: 160),
++        padding: EdgeInsets.symmetric(
++          horizontal: compact ? 8 : 10,
++          vertical: compact ? 4 : 5,
++        ),
++        decoration: BoxDecoration(
++          color: selected ? accentColor : Colors.transparent,
++          borderRadius: BorderRadius.circular(18),
++        ),
++        child: Text(
++          label,
++          style: TextStyle(
++            color: selected ? Colors.white : Colors.white70,
++            fontSize: compact ? 10 : 11,
++            fontWeight: FontWeight.w600,
++          ),
++        ),
++      ),
++    );
++  }
++
+   Widget _buildPatternSuggestionBanner() {
+     final suggestion = _activePatternSuggestion;
+     if (suggestion == null || widget.captureMode != CaptureMode.nutrition) {
+@@ -2249,6 +2690,16 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
+                     ),
+                     const Spacer(),
+                     if (widget.captureMode == CaptureMode.nutrition) ...[
++                      Flexible(
++                        child: FittedBox(
++                          fit: BoxFit.scaleDown,
++                          child: _buildSpeechLanguageToggle(
++                            const Color(0xFF1CB162),
++                            compact: true,
++                          ),
++                        ),
++                      ),
++                      const SizedBox(width: 4),
+                       IconButton(
+                         onPressed: _openConversationHistory,
+                         icon: const Icon(
+@@ -2474,6 +2925,10 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
+                                           unawaited(
+                                             _confirmPlanFromMessage(msg),
+                                           );
++                                        } else if (cta.startsWith('Track ')) {
++                                          unawaited(
++                                            _openSavedMealTrackFromCta(cta),
++                                          );
+                                         } else {
+                                           _submitTypedText(overrideText: cta);
+                                         }
+@@ -2680,17 +3135,25 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
+                                     );
+                                     return;
+                                   }
++                                  _micSessionToken++;
++                                  _speechBasePrefix = '';
++                                  if (_isListening) {
++                                    unawaited(SharedMlHub.cancelActiveSpeech());
++                                  }
+                                   FocusScope.of(context).unfocus();
+                                   SystemChannels.textInput.invokeMethod<void>(
+                                     'TextInput.hide',
+                                   );
+                                   setState(() {
++                                    _isListening = false;
+                                     _messages.add({
+                                       'sender': 'user',
+                                       'text': text,
+                                     });
+                                     _textController.clear();
++                                    _recognizedText = '';
+                                   });
++                                  _persistChat();
+                                   _addAiResponse(text);
+                                 },
+                               ),
+@@ -2783,6 +3246,37 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
+     );
+   }
+ 
++  Future<void> _openSavedMealTrackFromCta(String ctaLabel) async {
++    final targetName = ctaLabel.replaceFirst('Track ', '').trim().toLowerCase();
++    final acc = _sessionSnapshot.accountId;
++    if (acc == null || acc.isEmpty) return;
++    final saved = await SavedMealsService.listSavedMeals(accountId: acc);
++    if (!mounted) return;
++    final matched = saved.where(
++      (m) => m.name.toLowerCase() == targetName,
++    ).toList();
++    if (matched.isEmpty) {
++      _submitTypedText(overrideText: ctaLabel);
++      return;
++    }
++    final meal = matched.first;
++    final tracked = await SavedMealDialogs.showTrackSavedMealSheet(
++      context,
++      meal: meal,
++    );
++    if (tracked && mounted) {
++      setState(() {
++        _messages.add({
++          'sender': 'ai',
++          'text': 'Tracked saved meal **${meal.name}** (${meal.totals.calories.round()} kcal).',
++          'isLogged': true,
++        });
++      });
++      _persistChat();
++      _scrollToBottom();
++    }
++  }
++
+   Future<void> _confirmPlanFromMessage(Map<String, dynamic> msg) async {
+     SevenDayMealPlan? target;
+     if (msg['mealPlan'] is Map) {
+diff --git a/lib/features/wellness/reset/burnitscreen.dart b/lib/features/wellness/reset/burnitscreen.dart
+index 98e932c..e340ac4 100644
+--- a/lib/features/wellness/reset/burnitscreen.dart
++++ b/lib/features/wellness/reset/burnitscreen.dart
+@@ -481,6 +481,7 @@ class _ScreenBurnPitState extends State<ScreenBurnPit>
+ 
+     try {
+       final available = await AppSpeechService.instance.initialize(
++        sessionOwner: 'burnit',
+         onStatus: (status) {
+           if (status == 'done' || status == 'notListening') {
+             if (mounted) setState(() => _isListening = false);
+@@ -531,8 +532,9 @@ class _ScreenBurnPitState extends State<ScreenBurnPit>
+           await _initSpeech();
+         }
+         if (AppSpeechService.instance.isAvailable) {
+-          setState(() => _isListening = true);
+-          await AppSpeechService.instance.listen(
++          final started = await AppSpeechService.instance.listen(
++            sessionOwner: 'burnit',
++            isSessionStillValid: () => mounted,
+             onResult: (recognizedWords, isFinal) {
+               if (!mounted) return;
+               setState(() {
+@@ -549,6 +551,9 @@ class _ScreenBurnPitState extends State<ScreenBurnPit>
+               });
+             },
+           );
++          if (mounted) {
++            setState(() => _isListening = started);
++          }
+         } else {
+           setState(() {
+             _micError = true;
+diff --git a/test/klik_stage1b_closure_verification_test.dart b/test/klik_stage1b_closure_verification_test.dart
+index d766981..4494362 100644
+--- a/test/klik_stage1b_closure_verification_test.dart
++++ b/test/klik_stage1b_closure_verification_test.dart
+@@ -696,24 +696,34 @@ void main() {
+     );
+ 
+     test(
+-      'SharedMlHub food gate reconciles 0.40 threshold & avoids over-aggressive rejection of uncertain/dishware images',
++      'SharedMlHub 3-outcome food gate enforces 0.50 threshold and rejects empty/non-food while distinguishing dishware clarification',
+       () async {
+-        expect(SharedMlHub.kFoodLabelConfidenceThreshold, 0.40);
++        expect(SharedMlHub.kFoodLabelConfidenceThreshold, 0.50);
+         final dummy = File('/tmp/nonexistent_klik_eval.jpg');
+ 
+-        // Empty labels -> uncertain -> fail open (true)
+-        final emptyOk = await SharedMlHub.containsFoodLocally(
++        // Empty labels -> no longer fail-open as valid food (P0 fix)
++        final emptyRes = await SharedMlHub.validateFoodImage(
+           dummy,
+           labelExtractorOverride: (_) async => const [],
+         );
+-        expect(emptyOk, isTrue);
++        expect(emptyRes.outcome, FoodImageValidationOutcome.clearlyNonFood);
+ 
+-        // Dishware/bowl without explicit food label -> fail open (true)
+-        final bowlOk = await SharedMlHub.containsFoodLocally(
++        // Dishware/bowl without explicit food label -> ambiguousNeedClarification (never blindly validFood)
++        final bowlRes = await SharedMlHub.validateFoodImage(
+           dummy,
+           labelExtractorOverride: (_) async => const ['bowl', 'tableware'],
+         );
+-        expect(bowlOk, isTrue);
++        expect(
++          bowlRes.outcome,
++          FoodImageValidationOutcome.ambiguousNeedClarification,
++        );
++
++        // Valid plated food -> validFood
++        final platedFood = await SharedMlHub.validateFoodImage(
++          dummy,
++          labelExtractorOverride: (_) async => const ['food', 'dish', 'bowl'],
++        );
++        expect(platedFood.outcome, FoodImageValidationOutcome.validFood);
+ 
+         // Clear non-food labels -> filtered out (false)
+         final deskRejected = await SharedMlHub.containsFoodLocally(
+diff --git a/test/p0_ai_quality_regression_test.dart b/test/p0_ai_quality_regression_test.dart
+new file mode 100644
+index 0000000..2fb7081
+--- /dev/null
++++ b/test/p0_ai_quality_regression_test.dart
+@@ -0,0 +1,300 @@
++import 'dart:io';
++
++import 'package:flutter_test/flutter_test.dart';
++import 'package:health_tribe_app/core/database/app_database.dart';
++import 'package:health_tribe_app/core/models/nutrition_model.dart';
++import 'package:health_tribe_app/core/services/app_speech_service.dart';
++import 'package:health_tribe_app/core/services/image_compression_service.dart';
++import 'package:health_tribe_app/core/services/klik/klik_ai_contracts.dart';
++import 'package:health_tribe_app/core/services/klik/klik_chat_router.dart';
++import 'package:health_tribe_app/core/services/klik/klik_prompt_optimizer.dart';
++import 'package:health_tribe_app/core/services/klik/klik_session_guard.dart';
++import 'package:health_tribe_app/core/services/ml/shared_ml_hub.dart';
++import 'package:shared_preferences/shared_preferences.dart';
++import 'package:sqflite_common_ffi/sqflite_ffi.dart';
++
++void main() {
++  TestWidgetsFlutterBinding.ensureInitialized();
++
++  late Database db;
++
++  setUpAll(() async {
++    sqfliteFfiInit();
++    databaseFactory = databaseFactoryFfi;
++    SharedPreferences.setMockInitialValues({});
++    db = await databaseFactoryFfi.openDatabase(
++      inMemoryDatabasePath,
++      options: OpenDatabaseOptions(
++        version: 1,
++        onCreate: (db, _) async {
++          await db.execute('''
++            CREATE TABLE local_cache (
++              cache_key TEXT PRIMARY KEY,
++              payload_json TEXT NOT NULL,
++              updated_at INTEGER NOT NULL
++            )
++          ''');
++        },
++      ),
++    );
++    AppDatabase.setDatabaseForTesting(db);
++    KlikSessionGuard.testSnapshotProvider = () => const KlikSessionSnapshot(
++          accountId: 'eval-user-1',
++          sessionEpoch: 1,
++        );
++  });
++
++  tearDownAll(() async {
++    KlikSessionGuard.testSnapshotProvider = null;
++    await db.close();
++  });
++
++  group('P0 AI Quality Regression — Non-Food Gate, Prompt Parity, Refinement & Chat', () {
++    test('3-outcome ML Kit meal image validation rejects non-food, prompts recapture on blank/empty-bowl, accepts real food', () async {
++      final f = File('/tmp/p0_eval_image.jpg');
++
++      final evalCases = <({
++        String id,
++        List<String> labels,
++        bool blank,
++        bool objectDetectorFood,
++        FoodImageValidationOutcome expected,
++      })>[
++        (id: 'shoes', labels: ['shoe', 'footwear', 'sneaker'], blank: false, objectDetectorFood: false, expected: FoodImageValidationOutcome.clearlyNonFood),
++        (id: 'selfie', labels: ['person', 'selfie', 'smile'], blank: false, objectDetectorFood: false, expected: FoodImageValidationOutcome.clearlyNonFood),
++        (id: 'electronics', labels: ['laptop', 'computer', 'keyboard'], blank: false, objectDetectorFood: false, expected: FoodImageValidationOutcome.clearlyNonFood),
++        (id: 'furniture', labels: ['chair', 'couch', 'furniture'], blank: false, objectDetectorFood: false, expected: FoodImageValidationOutcome.clearlyNonFood),
++        (id: 'clothing', labels: ['shirt', 'apparel'], blank: false, objectDetectorFood: false, expected: FoodImageValidationOutcome.clearlyNonFood),
++        (id: 'empty_labels_unrecognized', labels: [], blank: false, objectDetectorFood: false, expected: FoodImageValidationOutcome.clearlyNonFood),
++        (id: 'blank_obstructed', labels: [], blank: true, objectDetectorFood: false, expected: FoodImageValidationOutcome.ambiguousNeedClarification),
++        (id: 'empty_plate', labels: ['plate', 'tableware'], blank: false, objectDetectorFood: false, expected: FoodImageValidationOutcome.ambiguousNeedClarification),
++        (id: 'empty_cup', labels: ['cup', 'mug', 'utensil'], blank: false, objectDetectorFood: false, expected: FoodImageValidationOutcome.ambiguousNeedClarification),
++        (id: 'plated_meal', labels: ['food', 'dish', 'plate'], blank: false, objectDetectorFood: false, expected: FoodImageValidationOutcome.validFood),
++        (id: 'mixed_indian_thali', labels: ['cuisine', 'meal', 'platter'], blank: false, objectDetectorFood: false, expected: FoodImageValidationOutcome.validFood),
++        (id: 'packaged_beverage', labels: ['beverage', 'drink', 'bottle'], blank: false, objectDetectorFood: false, expected: FoodImageValidationOutcome.validFood),
++        (id: 'object_detector_food', labels: ['bowl'], blank: false, objectDetectorFood: true, expected: FoodImageValidationOutcome.validFood),
++      ];
++
++      for (final c in evalCases) {
++        final res = await SharedMlHub.validateFoodImage(
++          f,
++          labelExtractorOverride: (_) async => c.labels,
++          blankOrBlurredOverride: (_) async => c.blank,
++          objectDetectorFoodFound: c.objectDetectorFood,
++        );
++        expect(res.outcome, c.expected, reason: 'Failed eval case ${c.id}');
++        if (c.expected == FoodImageValidationOutcome.ambiguousNeedClarification && c.blank) {
++          expect(res.isBlankOrBlurred, isTrue);
++        }
++      }
++    });
++
++    test('KlikPromptOptimizer preserves canonical food-scan, Hindi/Hinglish voice & not_food rules cleanly', () {
++      final canonicalScan = KlikPromptOptimizer.buildCanonicalRestoredPrompt(
++        KlikAiTaskType.foodImageIdentification,
++      );
++      final optimizedScan = KlikPromptOptimizer.buildOptimizedPrompt(
++        KlikAiTaskType.foodImageIdentification,
++      );
++      expect(canonicalScan, contains('{"error": "not_food"}'));
++      expect(canonicalScan, contains('1 medium bowl (~220 g)'));
++      expect(optimizedScan, contains('not_food'));
++      expect(optimizedScan, contains('1 serving'));
++
++      final canonicalVoice = KlikPromptOptimizer.buildCanonicalRestoredPrompt(
++        KlikAiTaskType.textOrVoiceMealInterpretation,
++        languageHint: 'hi',
++        userInput: 'Do roti aur ek katori dal',
++      );
++      expect(canonicalVoice, contains('Hindi, and Hinglish'));
++      expect(canonicalVoice, contains('no_food_detected'));
++    });
++
++    test('Local meal refinement supports half, 2x scaling and item removal accurately without altering surviving items', () {
++      const rotis = NutritionFoodItem(
++        name: 'Whole Wheat Roti',
++        calories: 240,
++        protein: 7.2,
++        carbs: 44.0,
++        fat: 3.6,
++        fiber: 5.4,
++        quantity: 2,
++        servingDescription: '2 pieces',
++      );
++      const dal = NutritionFoodItem(
++        name: 'Dal',
++        calories: 190,
++        protein: 11.0,
++        carbs: 26.0,
++        fat: 4.5,
++        fiber: 6.0,
++        quantity: 1,
++        servingDescription: '1 bowl',
++      );
++
++      final halved = KlikPromptOptimizer.tryLocalRefinement(
++        currentItems: const [rotis, dal],
++        correctionText: 'I ate half',
++      );
++      expect(halved, isNotNull);
++      expect(halved!.length, 2);
++      expect(halved.first.calories, closeTo(120, 0.1));
++
++      final removed = KlikPromptOptimizer.tryLocalRefinement(
++        currentItems: const [rotis, dal],
++        correctionText: 'remove dal',
++      );
++      expect(removed, isNotNull);
++      expect(removed!.length, 1);
++      expect(removed.single.name, 'Whole Wheat Roti');
++    });
++
++    test('KlikChatRouter no longer hijacks general food protein questions as static trend templates', () {
++      expect(
++        KlikChatRouter.classifyIntent('How much protein is in 2 rotis and dal?'),
++        KlikChatIntent.mealTracking,
++      );
++      expect(
++        KlikChatRouter.classifyIntent('Suggest high-protein additions for my poha'),
++        KlikChatIntent.mealTracking,
++      );
++      expect(
++        KlikChatRouter.classifyIntent('Suggest high-protein snacks'),
++        KlikChatIntent.contextualFoodSuggestions,
++      );
++      expect(
++        KlikChatRouter.classifyIntent('Show my recent nutrition trends'),
++        KlikChatIntent.nutritionTrends,
++      );
++      expect(
++        KlikChatRouter.classifyIntent('Help me plan meals for 7-day routine'),
++        KlikChatIntent.mealPlanning,
++      );
++      expect(
++        KlikChatRouter.classifyIntent('Build my grocery list'),
++        KlikChatIntent.groceryList,
++      );
++      expect(
++        KlikChatRouter.classifyIntent('Suggest a breakfast option'),
++        KlikChatIntent.contextualFoodSuggestions,
++      );
++      expect(
++        KlikChatRouter.classifyIntent('Suggest a lunch option'),
++        KlikChatIntent.contextualFoodSuggestions,
++      );
++      expect(
++        KlikChatRouter.classifyIntent('Suggest a dinner option'),
++        KlikChatIntent.contextualFoodSuggestions,
++      );
++      expect(
++        KlikChatRouter.classifyIntent('Add something to my regular meals'),
++        KlikChatIntent.savedMeals,
++      );
++    });
++
++    test('Pending dietary confirmation continues contextual lunch suggestions rather than hijacking into 7-day plan', () async {
++      final prefsReply = await KlikChatRouter.tryHandleLocalIntent(
++        message: 'Dietary pref: Vegetarian',
++        accountId: 'eval-user-1',
++        pendingIntentAfterDiet: KlikChatIntent.contextualFoodSuggestions,
++        pendingSuggestionQuery: 'Suggest a lunch option',
++      );
++      expect(prefsReply, isNotNull);
++      expect(prefsReply!.intent, KlikChatIntent.contextualFoodSuggestions);
++      expect(prefsReply.generatedPlan, isNull);
++      expect(prefsReply.replyText, contains('Dal tadka'));
++      expect(prefsReply.replyText, isNot(contains('Grilled chicken')));
++    });
++
++    test('Devanagari and mixed Hinglish utterances are preserved without stripping and Hindi local refinements work', () {
++      const utterances = [
++        'आज मैंने दो रोटी और एक कटोरी दाल खाई।',
++        'आधी कटोरी पोहा और एक कप चाय।',
++        'दो अंडे और आधा केला।',
++        'मैंने सुबह one bowl oats खाया था।',
++        'Actually दो रोटी नहीं, एक रोटी खाई थी।',
++      ];
++      for (final raw in utterances) {
++        final sanitized = KlikPromptOptimizer.sanitizeUserInput(raw);
++        expect(sanitized.injectionDetected, isFalse);
++        expect(sanitized.sanitized, raw);
++        expect(
++          RegExp(r'[\u0900-\u097F]').hasMatch(sanitized.sanitized),
++          isTrue,
++          reason: 'Devanagari stripped from: $raw',
++        );
++      }
++
++      const rotis = NutritionFoodItem(
++        name: 'Whole Wheat Roti',
++        calories: 240,
++        protein: 7.2,
++        carbs: 44,
++        fat: 3.6,
++        fiber: 5.4,
++        quantity: 2,
++        servingDescription: '2 pieces',
++      );
++      const dal = NutritionFoodItem(
++        name: 'Dal',
++        calories: 190,
++        protein: 11,
++        carbs: 26,
++        fat: 4.5,
++        fiber: 6,
++        quantity: 1,
++        servingDescription: '1 bowl',
++      );
++
++      final halfHindi = KlikPromptOptimizer.tryLocalRefinement(
++        currentItems: const [rotis, dal],
++        correctionText: 'आधा',
++      );
++      expect(halfHindi, isNotNull);
++      expect(halfHindi!.first.calories, 120);
++
++      final removedHindi = KlikPromptOptimizer.tryLocalRefinement(
++        currentItems: const [rotis, dal],
++        correctionText: 'दाल हटाओ',
++      );
++      expect(removedHindi, isNotNull);
++      expect(removedHindi!.length, 1);
++      expect(removedHindi.single.name, 'Whole Wheat Roti');
++    });
++
++    test('AppSpeechService exposes distinct hi_IN and en_IN locale modes and increments epoch on clear/stop/cancel', () async {
++      final svc = AppSpeechService.instance;
++      expect(await svc.preferredLocaleId(mode: SpeechLanguageMode.hindiMix), 'hi_IN');
++      expect(
++        await svc.preferredLocaleId(mode: SpeechLanguageMode.englishHinglish),
++        'en_IN',
++      );
++      final beforeEpoch = svc.activeListenEpoch;
++      svc.clearActiveCallbacks();
++      expect(svc.activeListenEpoch, greaterThan(beforeEpoch));
++      final afterClearEpoch = svc.activeListenEpoch;
++      await svc.stop();
++      expect(svc.activeListenEpoch, greaterThan(afterClearEpoch));
++    });
++
++    test('ImageCompressionService preserves cropped food aspect ratio without squashing or upscaling', () {
++      // Wide rectangular crop (e.g. plated thali 1600x900) bounded to 800 -> 800x450 (not 800x800!)
++      final wide = ImageCompressionService.computeAspectPreservingBounds(
++        width: 1600,
++        height: 900,
++        maxDimension: 800,
++      );
++      expect(wide.width, 800);
++      expect(wide.height, 450);
++
++      // Smaller close-up crop (620x480) stays native 620x480 (no blurry upscaling)
++      final small = ImageCompressionService.computeAspectPreservingBounds(
++        width: 620,
++        height: 480,
++        maxDimension: 800,
++      );
++      expect(small.width, 620);
++      expect(small.height, 480);
++    });
++  });
++}

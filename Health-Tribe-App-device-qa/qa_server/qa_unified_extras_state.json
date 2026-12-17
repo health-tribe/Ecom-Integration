@@ -64,7 +64,47 @@
             "source": "simulated_qa_inference"
           }
         ],
-        "dinner": [],
+        "dinner": [
+          {
+            "id": "de-29eac60b",
+            "name": "Tracked Meal",
+            "calories": 0.0,
+            "protein": 0.0,
+            "carbs": 0.0,
+            "fat": 0.0,
+            "fiber": 0.0,
+            "quantity": 1,
+            "unit": "serving",
+            "serving_description": null,
+            "source": "ai_scan"
+          },
+          {
+            "id": "de-477cf5b6",
+            "name": "Tracked Meal",
+            "calories": 0.0,
+            "protein": 0.0,
+            "carbs": 0.0,
+            "fat": 0.0,
+            "fiber": 0.0,
+            "quantity": 1,
+            "unit": "serving",
+            "serving_description": null,
+            "source": "ai_scan"
+          },
+          {
+            "id": "de-629fb585",
+            "name": "Tracked Meal",
+            "calories": 0.0,
+            "protein": 0.0,
+            "carbs": 0.0,
+            "fat": 0.0,
+            "fiber": 0.0,
+            "quantity": 1,
+            "unit": "serving",
+            "serving_description": null,
+            "source": "ai_scan"
+          }
+        ],
         "snacks": [
           {
             "id": "de-c1-sn1",
@@ -442,5 +482,6 @@
       }
     ]
   },
-  "push_tokens_by_device": {}
+  "push_tokens_by_device": {},
+  "user_profiles": {}
 }

@@ -1,0 +1,102 @@
+{
+  "package_name": "HealthTribe_Final_Canonical_Integration_Handover.zip",
+  "generated_at_utc": "2026-12-17T15:57:11.957393+00:00",
+  "checkpoints": {
+    "backend": {
+      "repo": "canonical_repositories/backend",
+      "branch": "integrate/canonical-full-stack-closure",
+      "commit": "1852bba",
+      "tag": "rc/canonical-full-stack-20261217"
+    },
+    "app": {
+      "repo": "canonical_repositories/app",
+      "branch": "fix/p0-ai-quality-regression",
+      "commit": "9e46930",
+      "tag": "rc/canonical-full-stack-20261217"
+    },
+    "admin": {
+      "repo": "canonical_repositories/admin",
+      "branch": "integrate/stage5-final-admin",
+      "commit": "4644516",
+      "tag": "backup/pre-canonical-integration-20261217"
+    }
+  },
+  "file_count": 15,
+  "files": [
+    {
+      "path": "ADMIN_BACKEND_CONTRACT_MATRIX.csv",
+      "bytes": 43771,
+      "sha256": "c54f8392f48c170c7883189b4391ca71e44746e36cb195e28568f0a7a0ebfab9"
+    },
+    {
+      "path": "AI_LIVE_ACCURACY_REPORT.md",
+      "bytes": 3551,
+      "sha256": "e958b0998e6b2b43bbbac3569ae92fcfef38467bcc43e1df2a4e219645d8c811"
+    },
+    {
+      "path": "DATABASE_MIGRATION_INVENTORY.md",
+      "bytes": 3275,
+      "sha256": "93f21d685deaca19049da6fe9972bc250f49a856645ca237d9a1f3e7d6b0b188"
+    },
+    {
+      "path": "FINAL_CANONICAL_INTEGRATION_REPORT.md",
+      "bytes": 6896,
+      "sha256": "c46f4d2d54f5cb465e704868dd67fe1d49efd11d8ee4d9f3c166eb99a5012d5d"
+    },
+    {
+      "path": "FINAL_REGRESSION_REPORT.md",
+      "bytes": 8550,
+      "sha256": "320061221033624b98bc44fef68732cef3de6e17fc787c2816ca56e524590509"
+    },
+    {
+      "path": "FLUTTER_BACKEND_CONTRACT_MATRIX.csv",
+      "bytes": 20940,
+      "sha256": "9104a84147d3c5582e77f8480de9d58de06e29ee2432d0459fb669813ad5be0d"
+    },
+    {
+      "path": "GIT_CHECKPOINTS.md",
+      "bytes": 2149,
+      "sha256": "45e6147e6f1a7a60062e4551bebca9fe9cb9b2cbd41d486786adb9011722a1a9"
+    },
+    {
+      "path": "HEALTH_SOURCE_INTEGRITY_REPORT.md",
+      "bytes": 2678,
+      "sha256": "2db23bf1b4353302fbbcd0f6a74158f2ae990dab05519ca23280a23fdfdc77fd"
+    },
+    {
+      "path": "IPHONE_FOUNDER_UAT_RUNBOOK.md",
+      "bytes": 3600,
+      "sha256": "a792eb4c2db934e0189d5e00c4534585a9bcb91f18689995fe160507031a3a72"
+    },
+    {
+      "path": "KNOWN_GAPS_AND_RELEASE_GATES.md",
+      "bytes": 4130,
+      "sha256": "863a992487f86b99babfba91f79ac4c660a2b58349f951bdf61eb40e82413741"
+    },
+    {
+      "path": "OPENAPI_IMPLEMENTED.json",
+      "bytes": 1472385,
+      "sha256": "6cadf34a8dc7430847bfb085fa4c15f3aeaf337becff0c9aaa22d3ec7119c672"
+    },
+    {
+      "path": "PROJECT_MEMORY.md",
+      "bytes": 2566,
+      "sha256": "76efdc0308199e97c5e2d044f990537e280ee65522f37eb1e911e5c5b98c106f"
+    },
+    {
+      "path": "UPDATED_API_REGISTRY.json",
+      "bytes": 325857,
+      "sha256": "94cc22df7003d0268cd11b8cd0a42de7abcdbf7eea4efa516eb986ce316a812b"
+    },
+    {
+      "path": "patches/app_8f0eb6d_to_9e46930.patch",
+      "bytes": 4157,
+      "sha256": "d7d65ea9d8d637a0e93a13ae8485aa8542f444d25bd01f0e86e57623f96bc679"
+    },
+    {
+      "path": "patches/backend_4185520_to_1852bba.patch",
+      "bytes": 222995,
+      "sha256": "ef9f10641b2e715d2dc3ee25041dc2d7928e8190ffc132719231702f37ee76a8"
+    }
+  ]
+}

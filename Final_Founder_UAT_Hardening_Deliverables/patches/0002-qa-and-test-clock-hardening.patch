@@ -1,0 +1,548 @@
+From b4fa7424a00a10f19e70ed72fe31ac953ef763ca Mon Sep 17 00:00:00 2001
+From: Nirmala Panchole <tech.healthtribe@gmail.com>
+Date: Thu, 17 Dec 2026 20:29:34 +0530
+Subject: [PATCH] fix(qa-hardening): AI no-silent-fallback, health
+ zero/multi-source parity, grocery versioning & callback clock
+
+---
+ BACKEND_OWNERSHIP_HANDOFF.md                  |  71 ++++++++++
+ .../qa_server/discover_health_qa.py           |  74 ++++++++--
+ .../qa_server/unified_qa_extensions.py        | 132 ++++++++++++++++--
+ qa_tools/tests/test_founder_uat_closure.py    |  71 ++++++++++
+ .../test_interactive_qa_auth_and_journeys.py  |  10 ++
+ 5 files changed, 331 insertions(+), 27 deletions(-)
+ create mode 100644 BACKEND_OWNERSHIP_HANDOFF.md
+
+diff --git a/BACKEND_OWNERSHIP_HANDOFF.md b/BACKEND_OWNERSHIP_HANDOFF.md
+new file mode 100644
+index 0000000..dc14842
+--- /dev/null
++++ b/BACKEND_OWNERSHIP_HANDOFF.md
+@@ -0,0 +1,71 @@
++# CANONICAL BACKEND OWNERSHIP HANDOFF
++
++**Status:** **`BACKEND_WRITE_OWNERSHIP_RELEASED`**  
++**Timestamp:** 2026-12-17T20:20:00+05:30  
++**Releasing Agent:** Mac Host / Flutter / QA / Admin Closure Agent
++
++---
++
++## 1. Repository State & Git Checkpoints
++
++- **Actual Repository Path:** `/Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/backend`
++- **Current Branch:** `integrate/canonical-full-stack-closure`
++- **Current HEAD Commit:** `4185520d35f8d259a369d310f7f3d9469daf1bac` (`merge: combine Stage 5 backend (e3af7e2) with origin/local-testing (612d7dc)`)
++- **Backup Tag Created Prior to Merge:** `backup/pre-full-stack-closure-20261217` -> `e3af7e2b709adaacbd90df7d0d2fb7d5d4cd2b4e` (`integrate/stage5-final-backend`)
++- **Upstream Reconciliation (`origin/local-testing`):**
++  - Fetched `origin/local-testing` @ `612d7dc1deb05fcbbca5a72bc19520b6f41e1932` (`shopify complete testing done`, atop `d2c62bde5703a863a6fc95dfb0ab37712a155329` vendoring `healthtribe_shopify_connector-0.1.0-py3-none-any.whl`).
++  - Cleanly merged `origin/local-testing` (`612d7dc`) atop `integrate/stage5-final-backend` (`e3af7e2`) into `integrate/canonical-full-stack-closure` (`4185520`), preserving all Shopify M1–M4 + `routers/support.py` + `routers/challenges_v1.py` + Stage 3 Dynamic Config (`567b4a3`) + Wallet `1000:1` (`e3af7e2`). `main.py` auto-merged cleanly.
++- **Working Tree Status:** **Clean** (`0` dirty files, `0` source code edits made by this agent, `0` partial migrations).
++- **Source Patches Already Applied in `4185520`:** Only the clean upstream merge commit `4185520` combining `e3af7e2` and `612d7dc`. No local functional patches were written to `canonical_repositories/backend`.
++
++---
++
++## 2. Database, Migrations & Observed Backend Test Result
++
++- **PostgreSQL Engine Running:** PostgreSQL 17.11 (`/tmp:5432`, databases: `healthtribe_test`, `ht_story_media_test_p0`, `postgres`).
++- **`healthtribe_test` Existing Tables (`21` relations):** `account_lifecycle`, `ap_notifications`, `ap_push_tokens`, `challenges`, `notifications`, `nutrition_personalization_preferences`, `nutrition_saved_meals`, `platform_settings`, `profiles`, `reminder_preferences`, `running_sessions`, `stage3_admin_role_assignments`, `stage3_ai_prompt_test_cases`, `stage3_ai_prompt_versions`, `stage3_config_audit_log`, `stage3_config_policies`, `stage3_notification_campaigns`, `stage3_notification_delivery_events`, `stage3_widget_configs`, `user_identity_links`, `user_roles`.
++- **Observed Test Run Result (`tests/test_stage3_dynamic_configuration.py`):**
++  - Command: `PYTHONPATH=".:../..:../../shopify" DATABASE_URL="postgresql://nirmalapanchole@localhost:5432/healthtribe_test" DIRECT_URL="postgresql://nirmalapanchole@localhost:5432/healthtribe_test" /Users/nirmalapanchole/health-tribe-stage3-backend/.venv/bin/pytest -q tests/test_stage3_dynamic_configuration.py`
++  - **Outcome:** Failed during collection (`psycopg2.errors.UndefinedTable: relation "event_outbox" does not exist`) because `612d7dc` added `main.py:567` calling `mount_support_integration(app)` at module import time against `DATABASE_URL` (`healthtribe_test`), and `healthtribe_test` does not yet have the Customer Support PostgreSQL tables (`canonical_integration_kit/` migrations) applied, nor core schema tables like `nutrition_diary` / `user_vitals`.
++  - **Python Venv Location:** `/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/bin/python` (note: use `PYTHONPATH="."`, NOT `core/`, because `core/redis.py` shadows top-level `redis` package if `core` is on `sys.path`; also include `/Users/nirmalapanchole/health-tribe-integrations` and `/Users/nirmalapanchole/health-tribe-integrations/shopify` or install `vendor/healthtribe_shopify_connector-0.1.0-py3-none-any.whl`).
++- **Completed vs. Incomplete Backend Closure Work:**
++  - **Completed:** Branch creation (`integrate/canonical-full-stack-closure` @ `4185520`) reconciling `integrate/stage5-final-backend` (`e3af7e2`) with `origin/local-testing` (`612d7dc`).
++  - **Incomplete (Owned by Canonical Backend Agent):** All PostgreSQL additive migrations (+ rollback scripts) and canonical router/service parity items below remain **to be implemented**.
++
++---
++
++## 3. Required Canonical API Contracts & Flutter Dependencies
++
++Flutter & local QA currently enforce and expect the following contracts (documented alongside QA reference behavior in `Health-Tribe-App-device-qa/qa_server/unified_qa_extensions.py` and `discover_health_qa.py`):
++
++1. **Nutrition Diary Idempotency (`routers/nutrition.py`, `POST /api/nutrition/diary`):**
++   - Accept optional `client_entry_id` on `DiaryEntryCreate` + unique partial index `(user_id, client_entry_id)` on `public.nutrition_diary` so double-taps/sync retries return the existing entry cleanly without duplicating calorie/macro totals.
++2. **Saved Meals Parity (`routers/stage3_config.py` / `nutrition_saved_meals`):**
++   - Already partially implemented via `nutrition_stage3_router` (`/api/nutrition/saved-meals`) and `nutrition_saved_meals` table (`20261217_01_stage3_dynamic_configuration.sql`). Verify Flutter `SavedMealsService` payload fields match `SavedMealCreate` / `SavedMealUpdate` cleanly (including `meal_id`/`id`, `items`, `default_meal_type`, `submission_id`, zero duplicate diary rows).
++3. **7-Day Meal Plans & Grocery Lists Persistence (`routers/nutrition.py` + PostgreSQL additive migration):**
++   - `GET /api/nutrition/meal-plans` -> `{"items": [...]}`
++   - `POST /api/nutrition/meal-plans` -> stores/upserts account-scoped plan (`plan_id`, `version`, `title`, `target_daily_calories`, `is_confirmed`, `is_cancelled`, `days_json`, `updated_at`) with version conflict safety (reject stale overwrites with `409` or return reconciled latest). Saving a plan must **never** write diary rows or challenge rewards.
++   - `GET /api/nutrition/grocery-lists` (supports optional `?plan_id=...&plan_version=...`) -> `{"items": [...]}`
++   - `POST /api/nutrition/grocery-lists` -> persists consolidated grocery list strictly bound to `(user_id, plan_id, plan_version)` + `categories_json` + `confirmed` vs `estimated` item flags.
++4. **AI Food Prompt & Honest Error Handling (`routers/nutrition.py`, `model="gemini-flash-latest"`):**
++   - Retain `gemini-flash-latest`.
++   - Update `SCAN_FOOD_PROMPT` and `/parse-voice` prompt to preserve `"English, Hindi, and Hinglish (including Devanagari)"`, explicit **anti-substitution** (`Besan ki Roti` != `Whole wheat roti`, `Gavar Sabji` != `Mixed vegetable sabji`) and **anti-omission** (`Dahi`, accompaniments) rules, and accept `previous_items` / `conversation_id` on `/parse-voice`.
++   - **Critical Bug at `routers/nutrition.py:1387–1389`:** Currently catches `Exception` on `parse_voice` and logs without raising, causing FastAPI to return `null`! Raise HTTP `503`/`500` cleanly so live AI failure never silently passes or swaps to synthetic output.
++   - Preserve conversation history and image context on `/chat`, `/chat/image`, `/inference/{id}/rerun`.
++5. **Health Sync Hub & Synced Provenance Immutability (`routers/health.py`, `repositories/vitals.py`, PostgreSQL additive migration):**
++   - Add additive columns to `public.user_vitals` (or companion provenance table + rollback SQL): `source_name`, `source_id`, `device_model`, `recording_method` (`automatic`, `manual`, `active`, `unknown`), `is_manual` (boolean), `source_apps` (jsonb), `contributions_by_metric` (jsonb), `sleep_stages` (jsonb), `sleep_session_count` (int), `day_key` (date/text).
++   - Add `POST /api/health/sync-hub` accepting normalized `HealthDailySummary` (`steps`, `has_steps`, `active_calories`, `has_active_calories`, `active_minutes`, `has_active_minutes`, `distance_meters`, `has_distance`, `avg_heart_rate`, `resting_heart_rate`, `hrv_sdnn_ms`, `sleep_minutes`, `sleep_stages`, `sleep_session_count`, `source_apps`, `contributions_by_metric`, `is_manual`, `day_key`).
++   - Preserve meaningful zero measurements when `has_*` is true (do not drop `0` steps / `0.0` active calories / `0` distance / `0` sleep if explicitly flagged recorded).
++   - Never collapse multi-source aggregates into `source_apps[0]` — preserve full `source_apps` and `contributions_by_metric`.
++   - Distinguish manually entered Apple Health / Health Connect samples (`recording_method == 'manual'` / `is_manual == True`) from automatic external records.
++   - Enforce **HTTP `403`** on `POST /api/health/vitals` (manual overwrite of externally synced metric) and `DELETE /api/health/vitals/{vital_id}` when the target record is externally synchronized (`not is_manual` and `source` in `apple_health`, `health_connect`, `garmin`, `strava`, `gps`, etc.).
++6. **UCGE Verified Source Integrity (`services/activity_adapters.py`, `routers/challenges_v1.py`):**
++   - Ensure `USER_VITAL` `source_filter` excludes `'manual'`, `'fitness_manual'`, and any sample with `is_manual == True` / `recording_method == 'manual'` from counting toward verified step/run/walk official challenges.
++   - Block direct manual check-ins against step/run/walk challenge activities with HTTP `400`/`403` (`PermissionError`).
++   - Keep official running rewards disabled and `1 Gold = 1,000 Silver = INR 1`.
++
++---
++
++## 4. Ownership Declaration
++
++- **`BACKEND_WRITE_OWNERSHIP_RELEASED`**: This agent will not edit any file inside `/Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/backend` until write ownership is explicitly transferred back for final integration.
+diff --git a/Health-Tribe-App-device-qa/qa_server/discover_health_qa.py b/Health-Tribe-App-device-qa/qa_server/discover_health_qa.py
+index e50cfdb..d77fa36 100644
+--- a/Health-Tribe-App-device-qa/qa_server/discover_health_qa.py
++++ b/Health-Tribe-App-device-qa/qa_server/discover_health_qa.py
+@@ -286,11 +286,16 @@ def register_qa_discover_health_routes(
+         recorded_at: str,
+         *,
+         source_name: Optional[str] = None,
++        is_manual_override: Optional[bool] = None,
+         extra: Optional[dict[str, Any]] = None,
+     ) -> dict[str, Any]:
+         vitals: list[dict[str, Any]] = u_state.setdefault("vitals", [])
+         date_prefix = recorded_at[:10]
+-        is_manual = source.strip().lower() in {"manual", "fitness_manual"}
++        is_manual = (
++            bool(is_manual_override)
++            if is_manual_override is not None
++            else source.strip().lower() in {"manual", "fitness_manual"}
++        )
+         existing = next(
+             (
+                 v
+@@ -573,21 +578,44 @@ def register_qa_discover_health_routes(
+         source = "apple_health"
+         saved = []
+ 
++        source_apps = [str(s).strip() for s in (body.get("source_apps") or []) if str(s).strip()]
++        multi_source_name = (
++            " + ".join(dict.fromkeys(source_apps))
++            if source_apps
++            else "Apple Health"
++        )
++        contributions_by_metric = body.get("contributions_by_metric") or {}
+         metric_map = [
+             ("steps", body.get("steps") if body.get("has_steps", True) else None, "count"),
+-            ("active_calories", body.get("active_calories"), "kcal"),
+-            ("exercise_time", body.get("active_minutes"), "mins"),
++            (
++                "active_calories",
++                body.get("active_calories") if body.get("has_active_calories", body.get("active_calories") is not None) else None,
++                "kcal",
++            ),
++            (
++                "exercise_time",
++                body.get("active_minutes") if body.get("has_active_minutes", body.get("active_minutes") is not None) else None,
++                "mins",
++            ),
+             (
+                 "distance",
+                 round(float(body["distance_meters"]) / 1000.0, 2)
+-                if body.get("distance_meters") not in (None, 0, 0.0)
+-                else None,
++                if body.get("has_distance", False) and body.get("distance_meters") is not None
++                else (
++                    round(float(body["distance_meters"]) / 1000.0, 2)
++                    if body.get("distance_meters") not in (None, 0, 0.0)
++                    else None
++                ),
+                 "km",
+             ),
+             ("heart_rate", body.get("avg_heart_rate"), "bpm"),
+             ("resting_heart_rate", body.get("resting_heart_rate"), "bpm"),
+             ("hrv_sdnn", body.get("hrv_sdnn_ms"), "ms"),
+-            ("sleep", body.get("sleep_minutes"), "minutes"),
++            (
++                "sleep",
++                body.get("sleep_minutes") if body.get("has_sleep", body.get("sleep_minutes") is not None) else None,
++                "minutes",
++            ),
+             ("weight", body.get("weight_kg"), "kg"),
+             ("blood_pressure_systolic", body.get("systolic_bp"), "mmHg"),
+             ("blood_pressure_diastolic", body.get("diastolic_bp"), "mmHg"),
+@@ -601,27 +629,36 @@ def register_qa_discover_health_routes(
+             ),
+         ]
+ 
+-        source_apps = body.get("source_apps") or []
+         for metric_type, val, unit in metric_map:
+             if val is None:
+                 continue
+-            if metric_type in {"active_calories", "exercise_time", "distance", "sleep", "workout"} and float(val) <= 0:
++            num_val = float(val)
++            if num_val < 0:
+                 continue
+-            extra = None
++            metric_contribs = contributions_by_metric.get(metric_type) or []
++            all_manual_metric = bool(metric_contribs) and all(
++                bool(c.get("is_manual", False)) for c in metric_contribs if isinstance(c, dict)
++            )
++            extra: dict[str, Any] = {
++                "source_apps": source_apps,
++                "day_key": body.get("day_key") or recorded_at[:10],
++                "is_multi_source": len(source_apps) > 1,
++            }
++            if metric_contribs:
++                extra["contributions"] = metric_contribs
+             if metric_type == "sleep" and body.get("sleep_stages"):
+-                extra = {
+-                    "sleep_stages": body.get("sleep_stages"),
+-                    "sleep_session_count": body.get("sleep_session_count", 1),
+-                }
++                extra["sleep_stages"] = body.get("sleep_stages")
++                extra["sleep_session_count"] = body.get("sleep_session_count", 1)
+             saved.append(
+                 _upsert_vital(
+                     u_state,
+                     metric_type,
+-                    float(val),
++                    num_val,
+                     unit,
+                     source,
+                     recorded_at,
+-                    source_name=source_apps[0] if source_apps else "Apple Health",
++                    source_name=multi_source_name,
++                    is_manual_override=all_manual_metric if metric_contribs else False,
+                     extra=extra,
+                 )
+             )
+@@ -686,6 +723,13 @@ def register_qa_discover_health_routes(
+             source=source,
+             recorded_at=recorded_at,
+             source_name=body.get("source_name"),
++            is_manual_override=is_manual,
++            extra={
++                **({"source_apps": body.get("source_apps")} if body.get("source_apps") else {}),
++                **({"recording_method": body.get("recording_method")} if body.get("recording_method") else {}),
++                **({"device_model": body.get("device_model")} if body.get("device_model") else {}),
++            }
++            or None,
+         )
+         _save_health_state(health_store, effective_health_path)
+         return {"success": True, "vital": row}
+diff --git a/Health-Tribe-App-device-qa/qa_server/unified_qa_extensions.py b/Health-Tribe-App-device-qa/qa_server/unified_qa_extensions.py
+index 876ba64..4b1833b 100644
+--- a/Health-Tribe-App-device-qa/qa_server/unified_qa_extensions.py
++++ b/Health-Tribe-App-device-qa/qa_server/unified_qa_extensions.py
+@@ -915,16 +915,38 @@ def register_unified_qa_extensions(
+         uid = user["user_id"]
+         body = await request.json()
+         plan_id = str(body.get("plan_id") or f"mp-{uuid.uuid4().hex[:8]}").strip()
++        incoming_ver = int(body.get("version") or 1)
+         user_plans = state.setdefault("meal_plans_by_user", {}).setdefault(uid, {})
+-        record = {**body, "plan_id": plan_id, "account_id": uid, "updated_at": _iso_offset()}
++        existing = user_plans.get(plan_id)
++        if existing and int(existing.get("version") or 1) > incoming_ver:
++            raise HTTPException(
++                status_code=409,
++                detail=f"Stale meal plan version ({incoming_ver} < {existing.get('version')}); reconcile remote version first.",
++            )
++        record = {
++            **body,
++            "plan_id": plan_id,
++            "account_id": uid,
++            "version": incoming_ver,
++            "sync_state": "synced",
++            "updated_at": _iso_offset(),
++        }
+         user_plans[plan_id] = record
+         _save_state(ext_state_path, state)
+         return {"success": True, "plan": record}
+ 
+     @app.get("/api/nutrition/grocery-lists")
+-    async def uqa_list_grocery_lists(authorization: Optional[str] = Header(default=None)):
++    async def uqa_list_grocery_lists(
++        plan_id: Optional[str] = None,
++        plan_version: Optional[int] = None,
++        authorization: Optional[str] = Header(default=None),
++    ):
+         user = resolve_qa_user(authorization)
+         lists = list(state.setdefault("grocery_lists_by_user", {}).get(user["user_id"], {}).values())
++        if plan_id:
++            lists = [it for it in lists if str(it.get("plan_id") or "") == plan_id]
++        if plan_version is not None:
++            lists = [it for it in lists if int(it.get("plan_version") or 1) == plan_version]
+         return {"items": lists}
+ 
+     @app.post("/api/nutrition/grocery-lists")
+@@ -936,9 +958,18 @@ def register_unified_qa_extensions(
+         uid = user["user_id"]
+         body = await request.json()
+         plan_id = str(body.get("plan_id") or f"gl-{uuid.uuid4().hex[:8]}").strip()
++        plan_version = int(body.get("plan_version") or 1)
++        storage_key = f"{plan_id}:v{plan_version}"
+         user_lists = state.setdefault("grocery_lists_by_user", {}).setdefault(uid, {})
+-        record = {**body, "plan_id": plan_id, "account_id": uid, "updated_at": _iso_offset()}
+-        user_lists[plan_id] = record
++        record = {
++            **body,
++            "plan_id": plan_id,
++            "plan_version": plan_version,
++            "account_id": uid,
++            "sync_state": "synced",
++            "updated_at": _iso_offset(),
++        }
++        user_lists[storage_key] = record
+         _save_state(ext_state_path, state)
+         return {"success": True, "grocery_list": record}
+ 
+@@ -1177,9 +1208,20 @@ def register_unified_qa_extensions(
+                     "clarification_question": parsed.get("clarification_question"),
+                     "simulated_qa_inference": False,
+                     "source_mode": "live_gemini_flash_latest",
++                    "model": "gemini-flash-latest",
+                 }
+-            except Exception:
+-                pass
++            except Exception as exc:
++                if request.headers.get("X-QA-Allow-Fallback", "").lower() != "true":
++                    return {
++                        "error": "live_gemini_unavailable",
++                        "retryable": True,
++                        "items": [],
++                        "total": _sum_items([]),
++                        "simulated_qa_inference": False,
++                        "source_mode": "live_gemini_error",
++                        "model": "gemini-flash-latest",
++                        "message": f"Live Gemini food inference failed ({exc}). Please tap Retry.",
++                    }
+ 
+         parsed_qa = _parse_voice_items_structured(raw_text, previous_items=prev_items)
+         if parsed_qa.get("error"):
+@@ -1192,8 +1234,9 @@ def register_unified_qa_extensions(
+                 "message": parsed_qa.get("message") or "No food detected in speech.",
+             }
+         items = parsed_qa["items"]
+-        return {
+-            "inference_id": f"inf-voice-{uuid.uuid4().hex[:8]}",
++        inf_id = f"inf-voice-{uuid.uuid4().hex[:8]}"
++        out_voice = {
++            "inference_id": inf_id,
+             "items": items,
+             "total": _sum_items(items),
+             "clarification_question": parsed_qa.get("clarification_question"),
+@@ -1201,6 +1244,9 @@ def register_unified_qa_extensions(
+             "source_mode": "qa_deterministic_parser",
+             "message": "Deterministic QA food/quantity parse (configure GEMINI_API_KEY on server for live Gemini NLU).",
+         }
++        state.setdefault("inferences", {})[inf_id] = out_voice
++        _save_state(ext_state_path, state)
++        return out_voice
+ 
+     @app.post("/api/nutrition/inference/{inference_id}/feedback")
+     async def uqa_inference_feedback(
+@@ -1218,12 +1264,55 @@ def register_unified_qa_extensions(
+     @app.post("/api/nutrition/inference/{inference_id}/rerun")
+     async def uqa_inference_rerun(
+         inference_id: str,
++        request: Request,
+         authorization: Optional[str] = Header(default=None),
+     ):
+         resolve_qa_user(authorization)
+         inf = state.setdefault("inferences", {}).get(inference_id) or {}
+         correction = str(inf.get("correction_text") or "").strip()
+         prev_items = inf.get("items") if isinstance(inf.get("items"), list) else None
++        client = _gemini_live_client()
++        if client is not None and correction:
++            try:
++                ctx_line = f"\nPrevious meal items: {json.dumps(prev_items)}" if prev_items else ""
++                prompt = (
++                    "Update this nutrition extraction using the user's correction and return ONLY valid JSON: "
++                    '{"items":[{"name":"exact food name","calories":0,"protein":0,"carbs":0,"fat":0,"fiber":0,"serving_description":"portion size"}],"total":{"calories":0,"protein":0,"carbs":0,"fat":0,"fiber":0}}'
++                    " Preserve all un-corrected previous items, regional Indian dish names, and quantities."
++                    f"{ctx_line}\nCorrection: {correction}"
++                )
++                resp = client.models.generate_content(model="gemini-flash-latest", contents=prompt)
++                raw_txt = (resp.text or "").strip()
++                if raw_txt.startswith("```"):
++                    raw_txt = raw_txt.lstrip("`").removeprefix("json").strip()
++                    if raw_txt.endswith("```"):
++                        raw_txt = raw_txt[:-3].strip()
++                parsed = json.loads(raw_txt)
++                items = list(parsed.get("items") or [])
++                updated = {
++                    "inference_id": inference_id,
++                    "items": items,
++                    "total": parsed.get("total") or _sum_items(items),
++                    "simulated_qa_inference": False,
++                    "source_mode": "live_gemini_flash_latest",
++                    "model": "gemini-flash-latest",
++                    "message": "Updated estimate via live Gemini based on your correction.",
++                }
++                state["inferences"][inference_id] = updated
++                _save_state(ext_state_path, state)
++                return updated
++            except Exception as exc:
++                if request.headers.get("X-QA-Allow-Fallback", "").lower() != "true":
++                    return {
++                        "error": "live_gemini_unavailable",
++                        "retryable": True,
++                        "inference_id": inference_id,
++                        "items": [],
++                        "total": _sum_items([]),
++                        "simulated_qa_inference": False,
++                        "source_mode": "live_gemini_error",
++                        "message": f"Live Gemini correction rerun failed ({exc}). Tap Retry.",
++                    }
+         parsed_qa = _parse_voice_items_structured(correction, previous_items=prev_items)
+         items = parsed_qa.get("items") or []
+         if not items:
+@@ -1443,9 +1532,20 @@ def register_unified_qa_extensions(
+                     "message": reply,
+                     "simulated_qa_inference": False,
+                     "source_mode": "live_gemini_flash_latest",
++                    "model": "gemini-flash-latest",
+                 }
+-            except Exception:
+-                pass
++            except Exception as exc:
++                if request.headers.get("X-QA-Allow-Fallback", "").lower() != "true":
++                    return {
++                        "error": "live_gemini_unavailable",
++                        "retryable": True,
++                        "conversation_id": conv_id,
++                        "role": "assistant",
++                        "simulated_qa_inference": False,
++                        "source_mode": "live_gemini_error",
++                        "model": "gemini-flash-latest",
++                        "message": f"Live Gemini chat failed ({exc}). Please tap Retry.",
++                    }
+ 
+         # Context-aware local QA chat when GEMINI_API_KEY is unavailable:
+         # NEVER blindly invent Paneer Bowl / Filter Coffee for general questions or follow-ups!
+@@ -1570,9 +1670,17 @@ def register_unified_qa_extensions(
+                     "reply": text,
+                     "simulated_qa_inference": False,
+                     "source": "live_gemini_flash_latest",
++                    "model": "gemini-flash-latest",
+                 }
+-            except Exception:
+-                pass
++            except Exception as exc:
++                if request.headers.get("X-QA-Allow-Fallback", "").lower() != "true":
++                    return {
++                        "error": "live_gemini_unavailable",
++                        "retryable": True,
++                        "simulated_qa_inference": False,
++                        "source": "live_gemini_error",
++                        "message": f"Live Gemini Pattern Break chat failed ({exc}). Tap Retry.",
++                    }
+ 
+         lower_msg = user_msg.lower()
+         calm_words = any(w in lower_msg for w in ("pause", "breathe", "clarify", "step back", "calm", "understand", "walk", "water", "help", "listen"))
+diff --git a/qa_tools/tests/test_founder_uat_closure.py b/qa_tools/tests/test_founder_uat_closure.py
+index 51987cb..52d1820 100644
+--- a/qa_tools/tests/test_founder_uat_closure.py
++++ b/qa_tools/tests/test_founder_uat_closure.py
+@@ -173,3 +173,74 @@ def test_part_e_health_sync_read_only_protection_and_challenge_integrity(tmp_pat
+     # 3. Manual check-in on step/running official challenge is rejected (E5)
+     bad_chk = client.post("/api/challenges-v2/official/daily-10k-steps/check-in", headers=headers)
+     assert bad_chk.status_code == 400
++
++
++def test_final_hardening_ai_failure_no_silent_fallback_and_health_zeros_multisource(
++    tmp_path: Path, monkeypatch
++) -> None:
++    import unified_qa_extensions as uqa
++
++    client, headers = _client_and_headers(tmp_path, monkeypatch)
++
++    class _FailingModels:
++        def generate_content(self, **_kwargs):
++            raise RuntimeError("503 Service Unavailable")
++
++    class _FailingGeminiClient:
++        models = _FailingModels()
++
++    monkeypatch.setattr(uqa, "_gemini_live_client", lambda: _FailingGeminiClient())
++
++    # When live Gemini fails, parse-voice & chat MUST surface retryable error — NEVER silent QA simulation!
++    r_voice = client.post(
++        "/api/nutrition/parse-voice",
++        headers=headers,
++        json={"text": "Besan ki roti, dahi, 1 katori daal, and gavar sabji"},
++    )
++    assert r_voice.status_code == 200
++    bv = r_voice.json()
++    assert bv["error"] == "live_gemini_unavailable"
++    assert bv["retryable"] is True
++    assert bv["simulated_qa_inference"] is False
++
++    r_chat = client.post(
++        "/api/nutrition/chat",
++        headers=headers,
++        json={"content": "How much protein is in my besan ki roti lunch?"},
++    )
++    assert r_chat.status_code == 200
++    assert r_chat.json()["error"] == "live_gemini_unavailable"
++    assert r_chat.json()["simulated_qa_inference"] is False
++
++    # Health sync-hub preserves meaningful zeros & multi-source attribution
++    z_res = client.post(
++        "/api/health/sync-hub",
++        headers=headers,
++        json={
++            "date": "2026-12-17",
++            "day_key": "2026-12-17",
++            "steps": 0,
++            "has_steps": True,
++            "active_calories": 0.0,
++            "has_active_calories": True,
++            "distance_meters": 0.0,
++            "has_distance": True,
++            "source_apps": ["Apple Watch", "iPhone"],
++        },
++    )
++    assert z_res.status_code == 200
++    z_body = z_res.json()
++    assert "active_calories" in z_body["metric_types"]
++    assert "distance" in z_body["metric_types"]
++    cal_row = next(v for v in z_body["vitals"] if v["metric_type"] == "active_calories")
++    assert cal_row["value"] == 0.0
++    assert "Apple Watch" in cal_row["source_name"] and "iPhone" in cal_row["source_name"]
++    assert cal_row["is_multi_source"] is True
++
++    # Grocery list keeps plan_version strictly separated
++    client.post("/api/nutrition/grocery-lists", headers=headers, json={"plan_id": "plan-ver", "plan_version": 1, "categories": {"Produce": ["Spinach"]}})
++    client.post("/api/nutrition/grocery-lists", headers=headers, json={"plan_id": "plan-ver", "plan_version": 2, "categories": {"Produce": ["Kale"]}})
++    gl_v1 = client.get("/api/nutrition/grocery-lists?plan_id=plan-ver&plan_version=1", headers=headers).json()["items"]
++    assert len(gl_v1) == 1 and gl_v1[0]["categories"]["Produce"] == ["Spinach"]
++    gl_v2 = client.get("/api/nutrition/grocery-lists?plan_id=plan-ver&plan_version=2", headers=headers).json()["items"]
++    assert len(gl_v2) == 1 and gl_v2[0]["categories"]["Produce"] == ["Kale"]
+diff --git a/qa_tools/tests/test_interactive_qa_auth_and_journeys.py b/qa_tools/tests/test_interactive_qa_auth_and_journeys.py
+index 60af84a..b080b66 100644
+--- a/qa_tools/tests/test_interactive_qa_auth_and_journeys.py
++++ b/qa_tools/tests/test_interactive_qa_auth_and_journeys.py
+@@ -1,10 +1,18 @@
+ """Isolated Interactive QA Auth (:8765 + learn-hub :4175 CORS), Token Rotation, and Shared End-to-End Journeys."""
++from datetime import datetime, timezone
+ import importlib.util
+ from pathlib import Path
+ import sys
+ from fastapi.testclient import TestClient
+ 
+ 
++class _ControlledIstBusinessClock:
++    """Deterministic Wednesday 11:00 IST (05:30 UTC) clock within 09:00-18:00 IST."""
++
++    def __call__(self, *_args, **_kwargs) -> datetime:
++        return datetime(2026, 12, 16, 5, 30, 0, tzinfo=timezone.utc)
++
++
+ def _load_isolated_qa_app(tmp_path: Path, monkeypatch):
+     monkeypatch.setenv("HT_SUPPORT_REF_DB", str(tmp_path / "qa_ref.db"))
+     monkeypatch.setenv("HT_SUPPORT_SANDBOX_DIR", str(tmp_path / "sbx"))
+@@ -25,6 +33,8 @@ def _load_isolated_qa_app(tmp_path: Path, monkeypatch):
+ 
+ def test_interactive_qa_auth_roles_rotation_logout_and_shared_journeys(tmp_path: Path, monkeypatch) -> None:
+     app = _load_isolated_qa_app(tmp_path, monkeypatch)
++    from customer_support.domain.phase4c.callback_service import HumanSupportService
++    monkeypatch.setattr(HumanSupportService, "_now_dt", _ControlledIstBusinessClock())
+     c = TestClient(app)
+ 
+     # 1. Verify learn-hub :4175 CORS preflight
+-- 
+2.50.1 (Apple Git-155)
+

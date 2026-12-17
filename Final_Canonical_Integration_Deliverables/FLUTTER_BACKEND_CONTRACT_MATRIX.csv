@@ -1,0 +1,124 @@
+client_pattern,mounted_openapi_path,http_methods,contract_status,client_files
+/api/auth/login,/api/auth/login,POST,MATCHED_MOUNTED_OPENAPI,core/constants/api_endpoints.dart; core/constants/api_endpoints.example.dart
+/api/auth/refresh,/api/auth/refresh,POST,MATCHED_MOUNTED_OPENAPI,core/storage/token_vault.dart
+/api/auth/update-password,/api/auth/update-password,PUT,MATCHED_MOUNTED_OPENAPI,core/services/auth_provider.dart; features/auth/screens/change_password_otp_page.dart
+/api/auth/verify-otp,/api/auth/verify-otp,POST,MATCHED_MOUNTED_OPENAPI,core/services/api_service.dart
+/api/challenges-v2/enrollments,/api/challenges-v2/enrollments,GET,MATCHED_MOUNTED_OPENAPI,features/challenges/domain/models/official_challenge_models.dart
+/api/challenges-v2/official/available,/api/challenges-v2/official/available,GET,MATCHED_MOUNTED_OPENAPI,features/challenges/domain/models/discover_challenge_model.dart; features/challenges/providers/discover_challenges_provider.dart
+/api/challenges-v2/official/enrollments,/api/challenges-v2/official/enrollments,GET,MATCHED_MOUNTED_OPENAPI,features/challenges/domain/models/official_challenge_models.dart; features/challenges/services/official_challenges_service.dart
+/api/challenges-v2/official/rewards/summary,/api/challenges-v2/official/rewards/summary,GET,MATCHED_MOUNTED_OPENAPI,features/challenges/domain/models/official_challenge_models.dart; features/challenges/services/official_challenges_service.dart
+/api/challenges-v2/official/{challenge_id}/check-in,/api/challenges-v2/official/{challenge_id}/check-in,DELETE POST,MATCHED_MOUNTED_OPENAPI,features/challenges/services/official_challenges_service.dart
+/api/challenges-v2/official/{challenge_id}/join,/api/challenges-v2/official/{challenge_id}/join,POST,MATCHED_MOUNTED_OPENAPI,features/challenges/services/official_challenges_service.dart
+/api/challenges-v2/official/{challenge_id}/overview,/api/challenges-v2/official/{challenge_id}/overview,GET,MATCHED_MOUNTED_OPENAPI,features/challenges/domain/models/official_challenge_overview.dart; features/challenges/services/official_challenges_service.dart
+/api/challenges-v2/official/{challenge_id}/progress,/api/challenges-v2/official/{challenge_id}/progress,GET,MATCHED_MOUNTED_OPENAPI,features/challenges/domain/models/official_challenge_models.dart; features/challenges/services/official_challenges_service.dart
+/api/challenges-v2/official/{challenge_id}/quit,/api/challenges-v2/official/{challenge_id}/quit,POST,MATCHED_MOUNTED_OPENAPI,features/challenges/domain/models/official_challenge_models.dart; features/challenges/services/official_challenges_service.dart
+/api/challenges-v2/official/{challenge_id}/rewards,/api/challenges-v2/official/{challenge_id}/rewards,GET,MATCHED_MOUNTED_OPENAPI,features/challenges/domain/models/official_challenge_models.dart; features/challenges/services/official_challenges_service.dart
+/api/challenges-v2/official/{challenge_id}/streak-protection,/api/challenges-v2/official/{challenge_id}/streak-protection,GET,MATCHED_MOUNTED_OPENAPI,features/challenges/domain/models/official_challenge_models.dart; features/challenges/services/official_challenges_service.dart
+/api/challenges-v2/official/{challenge_id}/streak-protection/preview,/api/challenges-v2/official/{challenge_id}/streak-protection/preview,GET,MATCHED_MOUNTED_OPENAPI,features/challenges/services/official_challenges_service.dart
+/api/challenges-v2/official/{id}/check-in,/api/challenges-v2/official/{challenge_id}/check-in,DELETE POST,MATCHED_MOUNTED_OPENAPI,features/challenges/services/official_challenges_service.dart
+/api/challenges-v2/official/{id}/join,/api/challenges-v2/official/{challenge_id}/join,POST,MATCHED_MOUNTED_OPENAPI,features/challenges/services/official_challenges_service.dart
+/api/challenges-v2/official/{id}/overview,/api/challenges-v2/official/{challenge_id}/overview,GET,MATCHED_MOUNTED_OPENAPI,features/challenges/services/official_challenges_service.dart
+/api/challenges-v2/official/{id}/progress,/api/challenges-v2/official/{challenge_id}/progress,GET,MATCHED_MOUNTED_OPENAPI,features/challenges/services/official_challenges_service.dart
+/api/challenges-v2/official/{id}/quit,/api/challenges-v2/official/{challenge_id}/quit,POST,MATCHED_MOUNTED_OPENAPI,features/challenges/services/official_challenges_service.dart
+/api/challenges-v2/official/{id}/rewards,/api/challenges-v2/official/{challenge_id}/rewards,GET,MATCHED_MOUNTED_OPENAPI,core/services/engagement/host_read_adapters.dart; features/challenges/services/official_challenges_service.dart
+/api/challenges-v2/official/{id}/streak-protection,/api/challenges-v2/official/{challenge_id}/streak-protection,GET,MATCHED_MOUNTED_OPENAPI,features/challenges/services/official_challenges_service.dart
+/api/challenges-v2/official/{id}/streak-protection/freeze,/api/challenges-v2/official/{challenge_id}/streak-protection/freeze,POST,MATCHED_MOUNTED_OPENAPI,features/challenges/services/official_challenges_service.dart
+/api/challenges-v2/official/{id}/streak-protection/preview,/api/challenges-v2/official/{challenge_id}/streak-protection/preview,GET,MATCHED_MOUNTED_OPENAPI,features/challenges/domain/models/official_challenge_models.dart; features/challenges/services/official_challenges_service.dart
+/api/challenges-v2/official/{id}/streak-protection/repair,/api/challenges-v2/official/{challenge_id}/streak-protection/repair,POST,MATCHED_MOUNTED_OPENAPI,features/challenges/services/official_challenges_service.dart
+/api/commerce,,,PREFIX_OR_DYNAMIC_OR_UNMOUNTED_CHECK_NOTES,features/commerce/data/repositories/commerce_repository.dart
+/api/commerce/addresses,/api/commerce/addresses,GET POST,MATCHED_MOUNTED_OPENAPI,features/commerce/data/repositories/delivery_address_repository.dart
+/api/commerce/cart,/api/commerce/cart,GET,MATCHED_MOUNTED_OPENAPI,core/services/engagement/host_read_adapters.dart
+/api/commerce/cart/items,/api/commerce/cart/items,POST,MATCHED_MOUNTED_OPENAPI,features/commerce/data/repositories/demo_commerce_repository.dart
+/api/commerce/checkouts/active,/api/commerce/checkouts/active,GET,MATCHED_MOUNTED_OPENAPI,core/services/engagement/host_read_adapters.dart
+/api/commerce/checkouts/{checkout_id},/api/commerce/checkouts/active,GET,MATCHED_MOUNTED_OPENAPI,core/services/engagement/host_read_adapters.dart
+/api/commerce/products,/api/commerce/products,GET,MATCHED_MOUNTED_OPENAPI,features/commerce/data/models/commerce_models.dart; features/commerce/data/repositories/demo_commerce_repository.dart
+/api/commerce/products/{id},/api/commerce/products/{product_id_or_slug},GET,MATCHED_MOUNTED_OPENAPI,features/commerce/data/repositories/demo_commerce_repository.dart
+/api/config/mobile-engagement,/api/config/mobile-engagement,GET,MATCHED_MOUNTED_OPENAPI,core/services/stage4/stage3_runtime_config_adapter.dart
+/api/config/shared-context,/api/config/shared-context,GET,MATCHED_MOUNTED_OPENAPI,core/services/stage4/stage3_runtime_config_adapter.dart
+/api/config/widgets,/api/config/widgets,GET,MATCHED_MOUNTED_OPENAPI,core/services/stage4/stage3_runtime_config_adapter.dart
+/api/dashboard,/api/dashboard,GET,MATCHED_MOUNTED_OPENAPI,core/models/dashboard_summary_model.dart; core/services/dashboard_service.dart
+/api/discovery/filters,/api/discovery/filters,GET,MATCHED_MOUNTED_OPENAPI,features/discover/data/discovery_api_service.dart; features/discover/domain/models/discovery_models.dart
+/api/discovery/filters/{filter_id}/content,/api/discovery/filters/{filter_id}/content,GET,MATCHED_MOUNTED_OPENAPI,features/discover/data/discovery_api_service.dart; features/discover/domain/models/discovery_models.dart
+/api/discovery/filters/{id}/content,/api/discovery/filters/{filter_id}/content,GET,MATCHED_MOUNTED_OPENAPI,features/discover/data/discovery_api_service.dart
+/api/discovery/profiles/{id}/stories/latest,/api/discovery/profiles/{user_id}/stories/latest,GET,MATCHED_MOUNTED_OPENAPI,features/discover/data/discovery_api_service.dart
+/api/discovery/profiles/{user_id}/stories/latest,/api/discovery/profiles/{user_id}/stories/latest,GET,MATCHED_MOUNTED_OPENAPI,features/discover/data/discovery_api_service.dart; features/discover/domain/models/discovery_models.dart; features/discover/presentation/widgets/discovery_profile_strip.dart
+/api/health/chat,/api/health/chat,POST,MATCHED_MOUNTED_OPENAPI,features/health_vitals/presentation/screens/cody_screen.dart
+/api/hydration,,,PREFIX_OR_DYNAMIC_OR_UNMOUNTED_CHECK_NOTES,core/services/stage4/hydration_tracking_service.dart
+/api/messaging/otp/verify,/api/messaging/otp/verify,POST,MATCHED_MOUNTED_OPENAPI,core/services/api_service.dart
+/api/messaging/verify-otp,,,PREFIX_OR_DYNAMIC_OR_UNMOUNTED_CHECK_NOTES,core/services/api_service.dart
+/api/nutrition/chat/image,/api/nutrition/chat/image,POST,MATCHED_MOUNTED_OPENAPI,features/health_vitals/presentation/screens/cody_screen.dart
+/api/nutrition/goals,/api/nutrition/goals,GET POST PUT,MATCHED_MOUNTED_OPENAPI,core/services/nutrition_service.dart
+/api/nutrition/grocery-lists,/api/nutrition/grocery-lists,GET POST,MATCHED_MOUNTED_OPENAPI,core/services/klik/meal_planning_engine.dart
+/api/nutrition/meal-plans,/api/nutrition/meal-plans,GET POST,MATCHED_MOUNTED_OPENAPI,core/services/klik/meal_planning_engine.dart
+/api/nutrition/saved-meals,/api/nutrition/saved-meals,GET POST,MATCHED_MOUNTED_OPENAPI,core/services/klik/saved_meals_service.dart
+/api/nutrition/saved-meals/{id},/api/nutrition/saved-meals/{saved_meal_id},DELETE PUT,MATCHED_MOUNTED_OPENAPI,core/services/klik/saved_meals_service.dart
+/api/pattern-break/ai/chat,/api/pattern-break/ai/chat,POST,MATCHED_MOUNTED_OPENAPI,core/constants/api_endpoints.dart; core/constants/api_endpoints.example.dart; features/wellness/reset/focusswitchpage.dart
+/api/programs/list,/api/programs/list,GET,MATCHED_MOUNTED_OPENAPI,features/series/services/series_service.dart
+/api/thoughts,/api/thoughts/,GET,MATCHED_MOUNTED_OPENAPI,core/models/thought_model.dart; core/services/thoughts_service.dart
+/api/thoughts/map,/api/thoughts/map,GET,MATCHED_MOUNTED_OPENAPI,core/models/thought_model.dart
+/api/tribes/{id}/image,/api/tribes/{tribe_id}/image,POST,MATCHED_MOUNTED_OPENAPI,core/services/tribe_service.dart
+/api/user,,,PREFIX_OR_DYNAMIC_OR_UNMOUNTED_CHECK_NOTES,core/services/user_alias_service.dart
+/api/user/changepassword,/api/user/changepassword,POST,MATCHED_MOUNTED_OPENAPI,core/services/user_alias_service.dart; features/auth/screens/change_password_otp_page.dart; features/profile/presentation/screens/editprofilepage.dart
+/api/user/changepassword/request-otp,/api/user/changepassword/request-otp,POST,MATCHED_MOUNTED_OPENAPI,core/models/user_profile_extended_model.dart; core/services/user_alias_service.dart; features/auth/screens/change_password_otp_page.dart; features/profile/presentation/screens/editprofilepage.dart
+/api/user/fitness,/api/user/fitness,PUT,MATCHED_MOUNTED_OPENAPI,core/models/user_profile_extended_model.dart; core/services/user_alias_service.dart; features/health_vitals/presentation/screens/goals_onboarding_page.dart
+/api/user/profile,/api/user/profile,GET PUT,MATCHED_MOUNTED_OPENAPI,core/models/user_profile_extended_model.dart; core/services/user_alias_service.dart; core/utils/calorie_plan_calculator.dart
+/api/user/profile/image,/api/user/profile/image,DELETE POST,MATCHED_MOUNTED_OPENAPI,core/models/user_profile_extended_model.dart; core/services/user_alias_service.dart
+/api/user/stats,/api/user/stats,GET,MATCHED_MOUNTED_OPENAPI,core/models/user_profile_extended_model.dart; core/services/user_alias_service.dart
+/api/users-v2,,,PREFIX_OR_DYNAMIC_OR_UNMOUNTED_CHECK_NOTES,core/services/user_alias_service.dart
+/api/users-v2/dashboard-summary,/api/users-v2/dashboard-summary,GET,MATCHED_MOUNTED_OPENAPI,core/models/dashboard_summary_model.dart; core/services/dashboard_service.dart
+/api/users-v2/profile,/api/users-v2/profile,GET PATCH PUT,MATCHED_MOUNTED_OPENAPI,core/models/user_profile_extended_model.dart
+/api/v1/account/cancel-delete,/api/v1/account/cancel-delete,POST,MATCHED_MOUNTED_OPENAPI,features/auth/presentation/account_lifecycle_gate.dart
+/api/v1/account/status,/api/v1/account/status,GET,MATCHED_MOUNTED_OPENAPI,core/services/engagement/engagement_coordinator.dart; features/auth/presentation/account_lifecycle_gate.dart
+/api/v1/activity/running,,,PREFIX_OR_DYNAMIC_OR_UNMOUNTED_CHECK_NOTES,features/challenges/services/running_repository.dart
+/api/v1/activity/running/{session_id}/points,,,PREFIX_OR_DYNAMIC_OR_UNMOUNTED_CHECK_NOTES,features/challenges/services/running_repository.dart
+/api/v1/activity/steps/history,/api/v1/activity/steps/history,GET,MATCHED_MOUNTED_OPENAPI,core/services/activity_steps_service.dart
+/api/v1/activity/steps/sync,/api/v1/activity/steps/sync,POST,MATCHED_MOUNTED_OPENAPI,core/services/activity_steps_service.dart
+/api/v1/activity/steps/today,/api/v1/activity/steps/today,GET,MATCHED_MOUNTED_OPENAPI,core/services/activity_steps_service.dart
+/api/v1/activity/steps/{sync,,,PREFIX_OR_DYNAMIC_OR_UNMOUNTED_CHECK_NOTES,core/services/activity_steps_service.dart
+/api/v1/challenges,/api/v1/challenges,GET,MATCHED_MOUNTED_OPENAPI,features/challenges/services/challenges_repository.dart
+/api/v1/challenges/enrollments,/api/v1/challenges/enrollments,GET POST,MATCHED_MOUNTED_OPENAPI,features/challenges/services/challenges_repository.dart
+/api/v1/challenges/enrollments/{id},/api/v1/challenges/enrollments/{challenge_id},DELETE GET,MATCHED_MOUNTED_OPENAPI,features/challenges/services/challenges_repository.dart
+/api/v1/challenges/evidence,/api/v1/challenges/evidence,POST,MATCHED_MOUNTED_OPENAPI,features/challenges/services/challenges_repository.dart
+/api/v1/challenges/{id},/api/v1/challenges/enrollments,GET POST,MATCHED_MOUNTED_OPENAPI,features/challenges/services/challenges_repository.dart
+/api/v1/challenges/{id}/evidence,/api/v1/challenges/enrollments/{challenge_id},DELETE GET,MATCHED_MOUNTED_OPENAPI,features/challenges/services/challenges_repository.dart
+/api/v1/gamification/award,,,PREFIX_OR_DYNAMIC_OR_UNMOUNTED_CHECK_NOTES,features/challenges/services/challenges_repository.dart; features/rewards/services/tribe_rewards_service.dart
+/api/v1/me/onboarding,/api/v1/me/onboarding,GET PATCH,MATCHED_MOUNTED_OPENAPI,core/services/engagement/host_read_adapters.dart; core/services/onboarding_service.dart
+/api/v1/me/onboarding/complete,/api/v1/me/onboarding/complete,POST,MATCHED_MOUNTED_OPENAPI,core/services/onboarding_service.dart
+/api/v1/me/tribe-matches,,,PREFIX_OR_DYNAMIC_OR_UNMOUNTED_CHECK_NOTES,core/services/onboarding_service.dart
+/api/v1/media/thought-assets/{id}/{id},,,PREFIX_OR_DYNAMIC_OR_UNMOUNTED_CHECK_NOTES,features/wellness/reset/emotionscreen/trigger_thought_picker_page.dart
+/api/v1/support,,,PREFIX_OR_DYNAMIC_OR_UNMOUNTED_CHECK_NOTES,features/customer_support/data/api_care_repository.dart
+/api/v1/support/customer/attachments/staging/{id}/confirm,/api/v1/support/customer/attachments/staging/{staged_id}/confirm,POST,MATCHED_MOUNTED_OPENAPI,features/customer_support/data/host_care_adapters.dart
+/api/v1/support/customer/callbacks/{id},/api/v1/support/customer/callbacks/{callback_id},GET,MATCHED_MOUNTED_OPENAPI,features/customer_support/data/host_care_adapters.dart
+/api/v1/support/customer/callbacks/{id}/cancel,/api/v1/support/customer/callbacks/{callback_id}/cancel,POST,MATCHED_MOUNTED_OPENAPI,features/customer_support/data/host_care_adapters.dart
+/api/v1/support/customer/callbacks/{id}/reschedule,/api/v1/support/customer/callbacks/{callback_id}/reschedule,POST,MATCHED_MOUNTED_OPENAPI,features/customer_support/data/host_care_adapters.dart
+/api/v1/support/customer/chat/sessions/{id},/api/v1/support/customer/chat/sessions/{session_id},GET,MATCHED_MOUNTED_OPENAPI,features/customer_support/data/host_care_adapters.dart
+/api/v1/support/customer/chat/sessions/{id}/confirm,/api/v1/support/customer/chat/sessions/{session_id}/confirm,POST,MATCHED_MOUNTED_OPENAPI,features/customer_support/data/host_care_adapters.dart
+/api/v1/support/customer/chat/sessions/{id}/context,/api/v1/support/customer/chat/sessions/{session_id}/context,POST,MATCHED_MOUNTED_OPENAPI,features/customer_support/data/host_care_adapters.dart
+/api/v1/support/customer/chat/sessions/{id}/escalate,/api/v1/support/customer/chat/sessions/{session_id}/escalate,POST,MATCHED_MOUNTED_OPENAPI,features/customer_support/data/host_care_adapters.dart
+/api/v1/support/customer/chat/sessions/{id}/history,/api/v1/support/customer/chat/sessions/{session_id}/history,GET,MATCHED_MOUNTED_OPENAPI,features/customer_support/data/host_care_adapters.dart
+/api/v1/support/customer/chat/sessions/{id}/messages,/api/v1/support/customer/chat/sessions/{session_id}/messages,POST,MATCHED_MOUNTED_OPENAPI,features/customer_support/data/host_care_adapters.dart
+/api/v1/support/customer/chat/sessions/{id}/ticket,/api/v1/support/customer/chat/sessions/{session_id}/ticket,POST,MATCHED_MOUNTED_OPENAPI,features/customer_support/data/host_care_adapters.dart
+/api/v1/support/customer/suppression-summary,/api/v1/support/customer/suppression-summary,GET,MATCHED_MOUNTED_OPENAPI,core/services/engagement/host_support_suppression_adapter.dart
+/api/v1/support/customer/tickets/{id},/api/v1/support/customer/tickets/{ticket_id},GET,MATCHED_MOUNTED_OPENAPI,features/customer_support/data/host_care_adapters.dart
+/api/v1/support/customer/tickets/{id}/cancel-request,/api/v1/support/customer/tickets/{ticket_id}/cancel-request,POST,MATCHED_MOUNTED_OPENAPI,features/customer_support/data/host_care_adapters.dart
+/api/v1/support/customer/tickets/{id}/dispute,/api/v1/support/customer/tickets/{ticket_id}/dispute,POST,MATCHED_MOUNTED_OPENAPI,features/customer_support/data/host_care_adapters.dart
+/api/v1/support/customer/tickets/{id}/feedback,/api/v1/support/customer/tickets/{ticket_id}/feedback,GET POST,MATCHED_MOUNTED_OPENAPI,features/customer_support/data/host_care_adapters.dart
+/api/v1/support/kb/articles/{id},/api/v1/support/kb/articles/{slug},GET,MATCHED_MOUNTED_OPENAPI,features/customer_support/data/host_care_adapters.dart
+/api/v1/support/notifications/deep-link/{id},/api/v1/support/notifications/deep-link/{token},GET,MATCHED_MOUNTED_OPENAPI,features/customer_support/data/host_care_adapters.dart
+/api/v1/support/tickets/{id}/attachments/upload-url,/api/v1/support/tickets/{ticket_id}/attachments/upload-url,POST,MATCHED_MOUNTED_OPENAPI,features/customer_support/data/host_care_adapters.dart
+/api/v1/support/tickets/{id}/attachments/{id}/confirm,/api/v1/support/tickets/{ticket_id}/attachments/{attachment_id}/confirm,POST,MATCHED_MOUNTED_OPENAPI,features/customer_support/data/host_care_adapters.dart
+/api/v1/support/tickets/{id}/attachments/{id}/download-url,/api/v1/support/tickets/{ticket_id}/attachments/{attachment_id}/download-url,GET,MATCHED_MOUNTED_OPENAPI,features/customer_support/data/host_care_adapters.dart
+/api/v1/support/tickets/{id}/messages,/api/v1/support/tickets/{ticket_id}/messages,GET POST,MATCHED_MOUNTED_OPENAPI,features/customer_support/data/host_care_adapters.dart
+/api/wallet/balance,/api/wallet/balance,GET,MATCHED_MOUNTED_OPENAPI,features/commerce/data/repositories/commerce_repository.dart; features/rewards/models/wallet_balance.dart; features/rewards/services/wallet_service.dart
+/api/wallet/conversion,,,PREFIX_OR_DYNAMIC_OR_UNMOUNTED_CHECK_NOTES,features/rewards/services/wallet_conversion_service.dart
+/api/wallet/silver-club/progress,/api/wallet/silver-club/progress,GET,MATCHED_MOUNTED_OPENAPI,features/rewards/services/wallet_service.dart
+/api/wallet/silver-club/sync,/api/wallet/silver-club/sync,POST,MATCHED_MOUNTED_OPENAPI,features/rewards/providers/silver_club_rewards_provider.dart
+/api/wallet/transactions,/api/wallet/transactions,GET,MATCHED_MOUNTED_OPENAPI,features/rewards/models/wallet_transaction.dart; features/rewards/services/wallet_service.dart
+/api/wallet/transactions/{id},/api/wallet/transactions/{transaction_id},GET,MATCHED_MOUNTED_OPENAPI,features/rewards/services/wallet_service.dart
+/api/workout,,,PREFIX_OR_DYNAMIC_OR_UNMOUNTED_CHECK_NOTES,core/models/workout_session_model.dart; core/services/workout_session_service.dart
+/api/workout/challenge-update,/api/workout/{session_id},GET,MATCHED_MOUNTED_OPENAPI,core/models/workout_session_model.dart
+/api/workout/session/{session_id},/api/workout/session/{session_id},GET,MATCHED_MOUNTED_OPENAPI,core/models/workout_session_model.dart
+/api/xp/rank/history,/api/xp/rank/history,GET,MATCHED_MOUNTED_OPENAPI,features/rewards/models/tribe_rewards_model.dart; features/rewards/services/tribe_rewards_service.dart
+/api/xp/ranks,/api/xp/ranks,GET,MATCHED_MOUNTED_OPENAPI,features/rewards/models/tribe_rewards_model.dart; features/rewards/services/tribe_rewards_service.dart
+/api/xp/summary,/api/xp/summary,GET,MATCHED_MOUNTED_OPENAPI,features/rewards/models/tribe_rewards_model.dart; features/rewards/services/tribe_rewards_service.dart
+/api/xp/transactions,/api/xp/transactions,GET,MATCHED_MOUNTED_OPENAPI,features/rewards/services/tribe_rewards_service.dart
