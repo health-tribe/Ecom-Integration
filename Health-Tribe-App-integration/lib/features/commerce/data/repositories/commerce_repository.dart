@@ -694,8 +694,13 @@ class ApiCommerceRepository implements CommerceRepository {
       'extras': extras,
       'bill': bill,
       'savings': savings,
-      'payment_methods': const <CartJson>[],
-      'payment_method_id': null,
+      'payment_methods': data['payment_methods'] is List
+          ? (data['payment_methods'] as List)
+                .whereType<Map>()
+                .map((m) => Map<String, dynamic>.from(m))
+                .toList()
+          : const <CartJson>[],
+      'payment_method_id': data['payment_method_id']?.toString(),
       'notices': notices,
       'can_checkout': canCheckout,
       'can_enter_coupon': canEnterCoupon,
@@ -777,6 +782,21 @@ class ApiCommerceRepository implements CommerceRepository {
         await _call('POST', '$_cart/coupon', body: {'code': code});
         return cart();
       case 'set_extra':
+        return cart();
+      case 'set_payment':
+        final methodId = action.id?.trim();
+        if (methodId == null || methodId.isEmpty) {
+          return cart();
+        }
+        try {
+          await _call(
+            'POST',
+            '$_cart/payment-method',
+            body: {'payment_method_id': methodId},
+          );
+        } on CommerceError catch (e) {
+          if (e.statusCode != 404 && e.statusCode != 405) rethrow;
+        }
         return cart();
       default:
         return cart();

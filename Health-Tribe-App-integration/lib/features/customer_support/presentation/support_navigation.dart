@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:healthtribe_care_intelligence/healthtribe_care_intelligence.dart';
 import '../../commerce/presentation/commerce_routes.dart';
 import '../data/care_repository.dart';
 import '../data/host_care_adapters.dart';
@@ -181,6 +182,7 @@ class CustomerSupportNavigator {
     String? ticketId,
     String? callbackId,
     String? deepLinkToken,
+    CareIntelligenceCoordinator? intelligenceCoordinator,
   }) async {
     await _push(
       context,
@@ -193,6 +195,7 @@ class CustomerSupportNavigator {
       ticketId: ticketId,
       callbackId: callbackId,
       deepLinkToken: deepLinkToken,
+      intelligenceCoordinator: ref.read(careIntelligenceCoordinatorProvider),
     );
   }
 
@@ -206,6 +209,7 @@ class CustomerSupportNavigator {
     String? ticketId,
     String? callbackId,
     String? deepLinkToken,
+    CareIntelligenceCoordinator? intelligenceCoordinator,
   }) async {
     final notifier = ValueNotifier<CareScope?>(
       container.read(customerCareScopeProvider),
@@ -272,6 +276,7 @@ class CustomerSupportNavigator {
     String? ticketId,
     String? callbackId,
     String? deepLinkToken,
+    CareIntelligenceCoordinator? intelligenceCoordinator,
   }) async {
     final scope = readScope();
     final repo = readRepo();
@@ -299,6 +304,7 @@ class CustomerSupportNavigator {
           initialTicketId: ticketId,
           initialCallbackId: callbackId,
           initialDeepLinkToken: deepLinkToken,
+          intelligenceCoordinator: intelligenceCoordinator,
           onOpenMarketplace: ({query, brand, category}) async {
             openCommerceShop(
               careCtx,

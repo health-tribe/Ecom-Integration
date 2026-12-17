@@ -1158,7 +1158,7 @@ class CuratedCategoryTabStrip extends StatelessWidget {
           ListView.builder(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
             itemCount: tabs.length,
             itemBuilder: (_, index) {
               final cat = tabs[index];
@@ -1248,10 +1248,6 @@ class CuratedCategoryTabStrip extends StatelessWidget {
       ),
     );
 
-    if (!useLavenderSurface) return stripContent;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
-      child: stripContent,
-    );
+    return stripContent;
   }
 }

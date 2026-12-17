@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import os
 import struct
@@ -17,8 +18,19 @@ MEDIA_DIR = Path(__file__).resolve().parent / "media"
 COMMERCE_ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets" / "images" / "commerce"
 STATE_PATH = Path(__file__).resolve().parent / "qa_commerce_state.json"
 RAZORPAY_QA_KEY_ID = "rzp_test_healthtribe_qa"
+SHOPIFY_QA_WEBHOOK_SECRET = os.environ.get(
+    "HT_QA_SHOPIFY_WEBHOOK_SECRET",
+    "ht-qa-shopify-webhook-secret",
+)
 
-ADMIN_QA_TOKENS = {"ops-token-1", "fin-token-1", "partner-token-1"}
+ADMIN_QA_TOKENS = {"ops-token-1", "fin-token-1", "sup-token-1", "care-token-1", "super-token-1", "partner-token-1"}
+
+DEFAULT_PAYMENT_METHODS = [
+    {"id": "upi", "label": "UPI", "detail": "Google Pay / PhonePe / BHIM UPI"},
+    {"id": "card", "label": "Card", "detail": "Visa / Mastercard / RuPay"},
+    {"id": "netbanking", "label": "NetBanking", "detail": "HDFC / ICICI / SBI / Axis"},
+    {"id": "wallet", "label": "Wallet", "detail": "HealthTribe Supported Wallets"},
+]
 
 
 def _now_iso() -> str:
@@ -360,11 +372,14 @@ def _default_user_state(user: dict[str, Any]) -> dict[str, Any]:
     return {
         "gold_balance": 250,
         "silver_balance": 5000,
-        "cart": [],  # [{id, product_id, listing_id, sku_id, quantity, use_gold_coins}]
+        "cart": [],  # [{id, product_id, listing_id, sku_id, quantity, use_gold_coins, gc_selected_at}]
+        "gc_seq": 0,
         "coupon_code": None,
+        "selected_payment_method": "upi",
         "addresses": [default_addr],
         "selected_address_id": addr_id,
         "checkouts": {},
+        "checkouts_by_key": {},
         "active_checkout_id": None,
         "orders": [],
     }
@@ -372,11 +387,32 @@ def _default_user_state(user: dict[str, Any]) -> dict[str, Any]:
 
 def _load_all_state() -> dict[str, Any]:
     if not STATE_PATH.exists():
-        return {"users": {}}
+        return {
+            "users": {},
+            "stock_overrides": {},
+            "processed_webhook_ids": [],
+            "rewarded_order_ids": [],
+            "reserved_order_ids": [],
+            "refunded_order_ids": [],
+        }
     try:
-        return json.loads(STATE_PATH.read_text(encoding="utf-8"))
+        data = json.loads(STATE_PATH.read_text(encoding="utf-8"))
+        data.setdefault("users", {})
+        data.setdefault("stock_overrides", {})
+        data.setdefault("processed_webhook_ids", [])
+        data.setdefault("rewarded_order_ids", [])
+        data.setdefault("reserved_order_ids", [])
+        data.setdefault("refunded_order_ids", [])
+        return data
     except Exception:
-        return {"users": {}}
+        return {
+            "users": {},
+            "stock_overrides": {},
+            "processed_webhook_ids": [],
+            "rewarded_order_ids": [],
+            "reserved_order_ids": [],
+            "refunded_order_ids": [],
+        }
 
 
 def _save_all_state(data: dict[str, Any]) -> None:
@@ -394,13 +430,32 @@ def register_qa_commerce_routes(
     def _active_catalog() -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]], dict[tuple[str, str], tuple[dict[str, Any], dict[str, Any]]], dict[str, tuple[dict[str, Any], dict[str, Any]]]]:
         from seed_forme_demo import load_forme_demo
 
-        items = list(_catalog_definitions())
+        items: list[dict[str, Any]] = []
+        stock_overrides = state_store.get("stock_overrides", {})
+        for raw_prod in _catalog_definitions():
+            prod = dict(raw_prod)
+            prod["skus"] = [
+                {
+                    **s,
+                    "available_stock": int(stock_overrides.get(s["sku_id"], s["available_stock"])),
+                }
+                for s in raw_prod["skus"]
+            ]
+            items.append(prod)
         forme = load_forme_demo()
         if forme and isinstance(forme.get("products"), list):
             existing_ids = {p["id"] for p in items}
             for fp in forme["products"]:
                 if fp.get("id") not in existing_ids:
-                    items.append(fp)
+                    prod = dict(fp)
+                    prod["skus"] = [
+                        {
+                            **s,
+                            "available_stock": int(stock_overrides.get(s["sku_id"], s["available_stock"])),
+                        }
+                        for s in fp["skus"]
+                    ]
+                    items.append(prod)
                     existing_ids.add(fp["id"])
         by_id = {p["id"]: p for p in items}
         s_lookup: dict[tuple[str, str], tuple[dict[str, Any], dict[str, Any]]] = {}
@@ -412,6 +467,132 @@ def register_qa_commerce_routes(
         return items, by_id, s_lookup, l_lookup
 
     state_store = _load_all_state()
+
+    def _sync_wallet_to_support_refs(uid: str, user_state: dict[str, Any]) -> None:
+        refs = getattr(app.state, "qa_support_refs", None)
+        if not refs:
+            return
+        gold = int(user_state.get("gold_balance", 250))
+        silver = int(user_state.get("silver_balance", 0))
+        total_silver = gold * 1000 + silver
+        chat_rew = refs.get("chat_rew")
+        rew_br = refs.get("rew_br")
+        if chat_rew is not None:
+            chat_rew.register_wallet(uid, balance=str(total_silver), currency="SILVER")
+        if rew_br is not None:
+            rew_br.register_wallet(uid, balance=str(total_silver), currency="SILVER")
+
+    def _sync_order_to_support_refs(uid: str, order_obj: dict[str, Any]) -> None:
+        refs = getattr(app.state, "qa_support_refs", None)
+        if not refs:
+            return
+        from customer_support.domain.enums import EntityType
+
+        ident = refs["ident"]
+        orders = refs["orders"]
+        cat_attr = refs["cat_attr"]
+        partners = refs["partners"]
+        ship = refs["ship"]
+        pay_br = refs["pay_br"]
+
+        oid = order_obj["id"]
+        pay_id = order_obj.get("payment_ref") or f"pay-{oid}"
+        ident.register_entity(uid, EntityType.ORDER, oid)
+        ident.register_entity(uid, EntityType.PAYMENT, pay_id)
+
+        first_item = (order_obj.get("items") or [{}])[0]
+        partner_id = str(
+            order_obj.get("partner_id")
+            or first_item.get("partner_id")
+            or ("partner-forme" if "forme" in str(first_item.get("product_id", "")).lower() else "partner-1")
+        )
+        brand_id = str(
+            first_item.get("brand_id")
+            or ("brand-forme" if partner_id == "partner-forme" else "brand-healthtribe")
+        )
+        brand_name = str(
+            first_item.get("brand_name")
+            or ("FORME Nutrition" if partner_id == "partner-forme" else "HealthTribe Nutrition")
+        )
+        provider = str(order_obj.get("fulfilment_provider") or "SHOPIFY")
+        total_rupees = f"{int(order_obj.get('paid_paise', 0)) / 100:.2f}"
+        refunded_rupees = f"{int(order_obj.get('refunded_paise', 0)) / 100:.2f}"
+        rem_paise = max(0, int(order_obj.get("paid_paise", 0)) - int(order_obj.get("refunded_paise", 0)))
+        rem_rupees = f"{rem_paise / 100:.2f}"
+
+        order_lines = [
+            {
+                "line_id": it.get("id", f"oi-{idx + 1}"),
+                "sku": it.get("sku_id") or it.get("sku_code") or it.get("listing_id") or "SKU-QA",
+                "qty": int(it.get("quantity", 1)),
+                "partner_id": it.get("partner_id") or partner_id,
+            }
+            for idx, it in enumerate(order_obj.get("items") or [])
+        ]
+
+        orders.register_order(
+            uid,
+            oid,
+            order_reference=order_obj.get("number") or oid,
+            total_paid=total_rupees,
+            total_refunded=refunded_rupees,
+            remaining_refundable=rem_rupees,
+            currency="INR",
+            placed_at=order_obj.get("placed_at") or _now_iso(),
+            lines=order_lines,
+        )
+        orders._orders[(uid, oid)]["status"] = order_obj.get("status", "CONFIRMED")
+        orders._orders[(uid, oid)]["partner_id"] = partner_id
+
+        partners.register_order_attribution(
+            oid,
+            partner_id=partner_id,
+            provider=provider,
+            connection_id=f"qa-conn-{partner_id}",
+        )
+        shipments_out = []
+        for s in order_obj.get("shipments") or []:
+            cur = next((t for t in (s.get("timeline") or []) if t.get("state") == "CURRENT"), None)
+            shipments_out.append(
+                {
+                    "shipment_id": s.get("id"),
+                    "label": s.get("label"),
+                    "carrier": s.get("carrier"),
+                    "tracking_number": s.get("tracking_number"),
+                    "status": (cur or {}).get("code") or order_obj.get("status"),
+                    "item_summary": s.get("item_summary"),
+                }
+            )
+        ship_id = shipments_out[0]["shipment_id"] if shipments_out else None
+        ship.register_shipments(partner_id, oid, shipments_out)
+        cat_attr.register_attribution(
+            EntityType.ORDER,
+            oid,
+            brand_id=brand_id,
+            brand_name=brand_name,
+            product_id=first_item.get("product_id"),
+            product_name=first_item.get("title"),
+            sku_id=first_item.get("sku_id") or first_item.get("sku_code"),
+            batch_number="BATCH-QA-2026",
+            partner_id=partner_id,
+            fulfilment_provider=provider,
+            shipment_id=ship_id,
+        )
+        pay_br.register_payment(
+            uid,
+            payment_id=str(pay_id),
+            order_id=oid,
+            status="REFUNDED" if rem_paise == 0 and int(order_obj.get("paid_paise", 0)) > 0 else "CAPTURED",
+            amount=total_rupees,
+            remaining_refundable=rem_rupees,
+            currency="INR",
+        )
+
+    def _hydrate_persisted_state_to_support() -> None:
+        for uid, ustate in (state_store.get("users") or {}).items():
+            _sync_wallet_to_support_refs(uid, ustate)
+            for ord_obj in ustate.get("orders") or []:
+                _sync_order_to_support_refs(uid, ord_obj)
 
     def _get_user_state(user: dict[str, Any]) -> dict[str, Any]:
         uid = user["user_id"]
@@ -433,7 +614,9 @@ def register_qa_commerce_routes(
         est_gold_reward = 0
         est_silver_reward = 0
 
-        for entry in user_state.get("cart", []):
+        raw_cart = list(user_state.get("cart", []))
+        resolved_entries: list[tuple[int, dict[str, Any], dict[str, Any], dict[str, Any], int]] = []
+        for idx, entry in enumerate(raw_cart):
             prod = catalog_by_id.get(entry["product_id"])
             if not prod:
                 continue
@@ -441,19 +624,41 @@ def register_qa_commerce_routes(
             if not sku:
                 continue
             qty = max(1, int(entry.get("quantity", 1)))
+            resolved_entries.append((idx, entry, prod, sku, qty))
+
+        # Prioritize most recently enabled use_gold_coins items when allocating finite Gold Coin balance
+        gc_allocations: dict[str, int] = {}
+        enabled = [
+            row for row in resolved_entries
+            if row[1].get("use_gold_coins") and int(row[3].get("max_redeemable_gold_coins", 0)) * row[4] > 0
+        ]
+        enabled.sort(key=lambda r: (int(r[1].get("gc_selected_at", 0)), -r[0]), reverse=True)
+        for _idx, entry, _prod, sku, qty in enabled:
+            cap = int(sku.get("max_redeemable_gold_coins", 0)) * qty
+            alloc = min(cap, remaining_gc) if remaining_gc > 0 else 0
+            gc_allocations[entry["id"]] = alloc
+            remaining_gc -= alloc
+
+        for _idx, entry, prod, sku, qty in resolved_entries:
             unit_price = int(sku["selling_price_paise"])
             unit_mrp = int(sku["mrp_paise"])
             subtotal_paise += unit_price * qty
             mrp_total_paise += unit_mrp * qty
 
             max_gc_for_line = int(sku.get("max_redeemable_gold_coins", 0)) * qty
-            redeemed_gc = 0
-            if entry.get("use_gold_coins") and remaining_gc > 0 and max_gc_for_line > 0:
-                redeemed_gc = min(max_gc_for_line, remaining_gc)
-                remaining_gc -= redeemed_gc
+            redeemed_gc = gc_allocations.get(entry["id"], 0)
             gc_applied = redeemed_gc * 100
             gc_redeemed_total += redeemed_gc
             coin_discount_paise += gc_applied
+
+            if max_gc_for_line <= 0:
+                gc_reason = "Not eligible on this SKU"
+            elif redeemed_gc == 0 and gold_balance <= 0:
+                gc_reason = "No Gold Coins left in wallet"
+            elif redeemed_gc == 0 and remaining_gc <= 0:
+                gc_reason = f"Wallet limit ({gold_balance} GC) already applied in cart"
+            else:
+                gc_reason = None
 
             reward = sku.get("purchase_reward") or {}
             reward_coins = int(reward.get("estimated_coins", 0)) * qty
@@ -463,6 +668,11 @@ def register_qa_commerce_routes(
             elif reward_type == "SILVER":
                 est_silver_reward += reward_coins
 
+            brand_id = prod.get("brand_id") or (
+                "DEMO_FORME" if "forme" in prod["id"].lower() else "brand-healthtribe"
+            )
+            partner_id = prod.get("partner_id") or "partner-1"
+
             items_out.append(
                 {
                     "id": entry["id"],
@@ -471,6 +681,9 @@ def register_qa_commerce_routes(
                     "sku_code": sku["sku_code"],
                     "product_id": prod["id"],
                     "product_name": prod["name"],
+                    "brand_id": brand_id,
+                    "brand_name": prod.get("brand_name", "HealthTribe Nutrition"),
+                    "partner_id": partner_id,
                     "variant_name": sku["variant_name"],
                     "primary_media_url": f"{base}{prod['media'][0]}",
                     "quantity": qty,
@@ -480,7 +693,7 @@ def register_qa_commerce_routes(
                     "redeemable_gc": max_gc_for_line,
                     "redeemed_gc": redeemed_gc,
                     "gc_applied_paise": gc_applied,
-                    "gc_reason": None if max_gc_for_line > 0 else "Not eligible on this SKU",
+                    "gc_reason": gc_reason,
                     "purchase_reward": {
                         "reward_type": reward_type,
                         "estimated_coins": reward_coins,
@@ -578,6 +791,8 @@ def register_qa_commerce_routes(
                 "gold_coins": est_gold_reward,
                 "silver_coins": est_silver_reward,
             },
+            "payment_methods": DEFAULT_PAYMENT_METHODS,
+            "payment_method_id": user_state.get("selected_payment_method") or "upi",
             "quote_hash": quote_hash,
         }
 
@@ -878,7 +1093,27 @@ def register_qa_commerce_routes(
             else:
                 item["quantity"] = min(max_stock, new_qty)
         if "use_gold_coins" in body and body["use_gold_coins"] is not None:
-            item["use_gold_coins"] = bool(body["use_gold_coins"])
+            enabled_flag = bool(body["use_gold_coins"])
+            item["use_gold_coins"] = enabled_flag
+            if enabled_flag:
+                st["gc_seq"] = int(st.get("gc_seq", 0)) + 1
+                item["gc_selected_at"] = st["gc_seq"]
+        _save_all_state(state_store)
+        return _build_cart_payload(st, _base_url(request))
+
+    @app.post("/api/commerce/cart/payment-method")
+    async def qa_select_payment_method(
+        request: Request,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        user = resolve_qa_user(authorization)
+        st = _get_user_state(user)
+        body = await request.json()
+        method_id = str(body.get("payment_method_id") or "").strip().lower()
+        valid_ids = {m["id"] for m in DEFAULT_PAYMENT_METHODS}
+        if method_id not in valid_ids:
+            raise HTTPException(status_code=400, detail="Unsupported payment method")
+        st["selected_payment_method"] = method_id
         _save_all_state(state_store)
         return _build_cart_payload(st, _base_url(request))
 
@@ -1052,10 +1287,33 @@ def register_qa_commerce_routes(
         if not cart_payload["items"]:
             raise HTTPException(status_code=400, detail="Your cart is empty.")
 
+        idem_key = str(body.get("idempotency_key") or "").strip()
+        if idem_key:
+            existing_id = st.get("checkouts_by_key", {}).get(idem_key)
+            if existing_id and existing_id in st.get("checkouts", {}):
+                return st["checkouts"][existing_id]
+
+        accepted_hash = str(body.get("accepted_quote_hash") or "").strip()
+        if accepted_hash and accepted_hash != cart_payload["quote_hash"]:
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "code": "CART_CHANGED",
+                    "message": "Cart totals changed. Review updated cart before checkout.",
+                    "cart": cart_payload,
+                },
+            )
+
         addr_id = body.get("delivery_address_id") or st.get("selected_address_id")
         addr = next((a for a in st["addresses"] if a["id"] == addr_id), None)
         if not addr and st["addresses"]:
             addr = st["addresses"][0]
+
+        method_id = st.get("selected_payment_method") or "upi"
+        method_label = next(
+            (m["label"] for m in DEFAULT_PAYMENT_METHODS if m["id"] == method_id),
+            "UPI",
+        )
 
         chk_id = f"chk_{uuid.uuid4().hex[:12]}"
         checkout_obj = {
@@ -1063,6 +1321,8 @@ def register_qa_commerce_routes(
             "status": "REQUIRES_PAYMENT" if cart_payload["payable_paise"] > 0 else "PENDING_PAYMENT",
             "payment_status": "NOT_STARTED",
             "payment_provider": "RAZORPAY",
+            "payment_method_id": method_id,
+            "payment_method_label": method_label,
             "payment_order_id": None,
             "payment_failure_reason": None,
             "order_id": None,
@@ -1083,6 +1343,8 @@ def register_qa_commerce_routes(
             "created_at": _now_iso(),
         }
         st.setdefault("checkouts", {})[chk_id] = checkout_obj
+        if idem_key:
+            st.setdefault("checkouts_by_key", {})[idem_key] = chk_id
         st["active_checkout_id"] = chk_id
         _save_all_state(state_store)
         return checkout_obj
@@ -1190,6 +1452,13 @@ def register_qa_commerce_routes(
         order_items = [
             {
                 "id": f"oi-{idx + 1}",
+                "product_id": it.get("product_id"),
+                "listing_id": it.get("listing_id"),
+                "sku_id": it.get("sku_id"),
+                "sku_code": it.get("sku_code"),
+                "brand_id": it.get("brand_id"),
+                "brand_name": it.get("brand_name"),
+                "partner_id": it.get("partner_id"),
                 "title": it["product_name"],
                 "variant": it["variant_name"],
                 "quantity": it["quantity"],
@@ -1199,24 +1468,29 @@ def register_qa_commerce_routes(
             }
             for idx, it in enumerate(chk["items"])
         ]
+        first_partner = str((order_items[0].get("partner_id") if order_items else None) or "partner-1")
+        method_label = chk.get("payment_method_label") or "UPI"
         order_obj = {
             "id": order_id,
             "number": order_number,
             "order_number": order_number,
             "status": "CONFIRMED",
             "status_label": "Confirmed",
+            "partner_id": first_partner,
+            "fulfilment_provider": "SHOPIFY",
             "paid_paise": chk["payable_paise"],
             "payable_paise": chk["payable_paise"],
+            "refunded_paise": 0,
             "gross_savings_paise": chk["gross_savings_paise"],
             "placed_at": now,
             "updated_at": now,
             "payment_provider": "RAZORPAY",
-            "payment_ref": body.get("razorpay_payment_id"),
+            "payment_ref": body.get("razorpay_payment_id") or f"pay_{uuid.uuid4().hex[:8]}",
             "delivery_address_display": (chk.get("delivery_address_snapshot") or {}).get(
                 "formatted_display"
             ),
             "delivery_address_snapshot": chk.get("delivery_address_snapshot"),
-            "payment_label": "Razorpay (QA Simulated)",
+            "payment_label": f"Razorpay · {method_label} (QA Simulated)",
             "items": order_items,
             "return_requests": [],
             "timeline": [
@@ -1225,14 +1499,14 @@ def register_qa_commerce_routes(
                     "title": "Order Placed",
                     "state": "COMPLETED",
                     "at": now,
-                    "subtitle": f"Paid ₹{chk['payable_paise'] / 100:.2f} via Razorpay Test",
+                    "subtitle": f"Paid ₹{chk['payable_paise'] / 100:.2f} via {method_label} (QA Simulated)",
                 },
                 {
                     "code": "CONFIRMED",
                     "title": "Order Confirmed",
                     "state": "CURRENT",
                     "at": now,
-                    "subtitle": "Preparing your Cocoa Plant Protein order",
+                    "subtitle": f"Confirmed with {order_items[0]['title'] if order_items else 'HealthTribe'} partner",
                 },
                 {
                     "code": "SHIPPED",
@@ -1254,10 +1528,34 @@ def register_qa_commerce_routes(
         st.setdefault("orders", []).insert(0, order_obj)
         st["active_checkout_id"] = None
 
-        # Deduct redeemed gold coins and clear cart
+        # Reserve stock once per order_id (idempotent)
+        reserved_orders = state_store.setdefault("reserved_order_ids", [])
+        if order_id not in reserved_orders:
+            _, _, _, l_lookup = _active_catalog()
+            stock_ov = state_store.setdefault("stock_overrides", {})
+            for it in chk["items"]:
+                pair = l_lookup.get(it["listing_id"])
+                if pair:
+                    sku = pair[1]
+                    curr_stock = int(stock_ov.get(sku["sku_id"], sku["available_stock"]))
+                    stock_ov[sku["sku_id"]] = max(0, curr_stock - int(it["quantity"]))
+            reserved_orders.append(order_id)
+
+        # Deduct redeemed gold coins & credit earned rewards idempotently once per order_id
         st["gold_balance"] = max(0, int(st.get("gold_balance", 250)) - int(chk.get("gc_redeemed", 0)))
+        rewarded_orders = state_store.setdefault("rewarded_order_ids", [])
+        if order_id not in rewarded_orders:
+            est = chk.get("estimated_rewards") or {}
+            earned_gold = int(est.get("gold_coins", 0))
+            earned_silver = int(est.get("silver_coins", 0))
+            st["gold_balance"] = int(st.get("gold_balance", 250)) + earned_gold
+            st["silver_balance"] = int(st.get("silver_balance", 5000)) + earned_silver
+            rewarded_orders.append(order_id)
+
         st["cart"] = []
         st["coupon_code"] = None
+        _sync_wallet_to_support_refs(user["user_id"], st)
+        _sync_order_to_support_refs(user["user_id"], order_obj)
         _save_all_state(state_store)
         return {
             "verified": True,
@@ -1338,8 +1636,60 @@ def register_qa_commerce_routes(
         order_id: str,
         authorization: Optional[str] = Header(default=None),
     ):
-        resolve_qa_user(authorization)
-        return {"items": []}
+        user = resolve_qa_user(authorization)
+        st = _get_user_state(user)
+        order = next((o for o in st.get("orders", []) if o["id"] == order_id), None)
+        if not order:
+            raise HTTPException(status_code=404, detail="Order not found")
+        if order.get("status") not in {"DELIVERED", "PARTIALLY_DELIVERED"}:
+            return {"items": []}
+        return {
+            "items": [
+                {
+                    "order_item_id": it["id"],
+                    "title": it["title"],
+                    "variant": it["variant"],
+                    "eligible_quantity": it["quantity"],
+                    "reasons": [
+                        "Damaged packaging / seal",
+                        "Wrong item or flavour",
+                        "Quality concern",
+                    ],
+                }
+                for it in order.get("items", [])
+            ]
+        }
+
+    @app.post("/api/commerce/orders/{order_id}/returns")
+    async def qa_create_return(
+        order_id: str,
+        request: Request,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        user = resolve_qa_user(authorization)
+        st = _get_user_state(user)
+        order = next((o for o in st.get("orders", []) if o["id"] == order_id), None)
+        if not order:
+            raise HTTPException(status_code=404, detail="Order not found")
+        if order.get("status") not in {"DELIVERED", "PARTIALLY_DELIVERED"}:
+            raise HTTPException(status_code=400, detail="Returns are available after delivery")
+        body = await request.json()
+        now = _now_iso()
+        req_id = f"ret_{uuid.uuid4().hex[:10]}"
+        receipt = {
+            "id": req_id,
+            "order_id": order_id,
+            "status": "REQUESTED",
+            "status_label": "Return Requested",
+            "reason": str(body.get("reason") or "Customer return request"),
+            "order_item_id": body.get("order_item_id"),
+            "created_at": now,
+        }
+        order.setdefault("return_requests", []).append(receipt)
+        order["updated_at"] = now
+        _sync_order_to_support_refs(user["user_id"], order)
+        _save_all_state(state_store)
+        return receipt
 
     def _require_qa_admin(authorization: Optional[str]) -> str:
         if not authorization or not authorization.startswith("Bearer "):
@@ -1438,3 +1788,187 @@ def register_qa_commerce_routes(
             for c in forme.get("campaigns", []):
                 items.append({**c, "banner_url": f"{base}{c['banner_path']}"})
         return {"items": items}
+
+    def _apply_order_transition(
+        uid: str,
+        user_state: dict[str, Any],
+        order_obj: dict[str, Any],
+        target_status: str,
+        *,
+        carrier: str = "BlueDart QA Express",
+        tracking_number: Optional[str] = None,
+        partial_item_count: Optional[int] = None,
+    ) -> dict[str, Any]:
+        now = _now_iso()
+        norm = target_status.strip().upper()
+        trk = tracking_number or f"HT-SHP-{order_obj['id'][-6:].upper()}"
+        status_labels = {
+            "CONFIRMED": "Confirmed",
+            "PACKED": "Packed",
+            "PARTIALLY_SHIPPED": "Partially Shipped",
+            "SHIPPED": "Shipped",
+            "OUT_FOR_DELIVERY": "Out for Delivery",
+            "DELIVERED": "Delivered",
+            "CANCELLED": "Cancelled",
+            "REFUNDED": "Refunded",
+        }
+        order_obj["status"] = norm
+        order_obj["status_label"] = status_labels.get(norm, norm.title())
+        order_obj["updated_at"] = now
+
+        if norm in {"PARTIALLY_SHIPPED", "SHIPPED", "OUT_FOR_DELIVERY", "DELIVERED"}:
+            order_items = order_obj.get("items") or []
+            ship_qty_label = (
+                f"{partial_item_count} of {len(order_items)} item(s)"
+                if partial_item_count and partial_item_count < len(order_items)
+                else f"{len(order_items)} item(s)"
+            )
+            step_state_ship = "COMPLETED" if norm == "DELIVERED" else "CURRENT"
+            step_state_del = "COMPLETED" if norm == "DELIVERED" else "UPCOMING"
+            ship_timeline = [
+                {"code": "CONFIRMED", "title": "Confirmed", "state": "COMPLETED", "at": order_obj["placed_at"]},
+                {"code": norm, "title": status_labels.get(norm, norm), "state": step_state_ship, "at": now},
+                {"code": "DELIVERED", "title": "Delivered", "state": step_state_del, "at": now if norm == "DELIVERED" else None},
+            ]
+            order_obj["shipments"] = [
+                {
+                    "id": f"shp-{order_obj['id']}",
+                    "label": "Shipment 1 (Partial)" if norm == "PARTIALLY_SHIPPED" else "Package 1",
+                    "item_summary": ship_qty_label,
+                    "carrier": carrier,
+                    "tracking_number": trk,
+                    "timeline": ship_timeline,
+                }
+            ]
+            if norm == "PARTIALLY_SHIPPED" and len(order_items) > 1:
+                order_obj["shipments"].append(
+                    {
+                        "id": f"shp-{order_obj['id']}-2",
+                        "label": "Package 2 (Pending fulfilment)",
+                        "item_summary": f"{len(order_items) - 1} item(s)",
+                        "carrier": "Partner Warehouse",
+                        "tracking_number": f"{trk}-P2",
+                        "timeline": [
+                            {"code": "CONFIRMED", "title": "Preparing second parcel", "state": "CURRENT", "at": now},
+                        ],
+                    }
+                )
+
+        if norm == "DELIVERED":
+            for it in order_obj.get("items") or []:
+                it["can_request_return"] = True
+
+        if norm == "CANCELLED":
+            reserved_orders = state_store.setdefault("reserved_order_ids", [])
+            if order_obj["id"] in reserved_orders:
+                stock_ov = state_store.setdefault("stock_overrides", {})
+                _, _, _, l_lookup = _active_catalog()
+                for it in order_obj.get("items") or []:
+                    pair = l_lookup.get(it.get("listing_id"))
+                    if pair:
+                        sku = pair[1]
+                        curr_stock = int(stock_ov.get(sku["sku_id"], sku["available_stock"]))
+                        stock_ov[sku["sku_id"]] = curr_stock + int(it.get("quantity", 1))
+                reserved_orders.remove(order_obj["id"])
+
+        order_obj["timeline"] = [
+            {"code": "PLACED", "title": "Order Placed", "state": "COMPLETED", "at": order_obj["placed_at"]},
+            {"code": "CONFIRMED", "title": "Confirmed", "state": "COMPLETED", "at": order_obj["placed_at"]},
+            {
+                "code": norm if norm in {"PARTIALLY_SHIPPED", "SHIPPED", "OUT_FOR_DELIVERY"} else "SHIPPED",
+                "title": "Partially Shipped" if norm == "PARTIALLY_SHIPPED" else ("Out for Delivery" if norm == "OUT_FOR_DELIVERY" else "Shipped"),
+                "state": "COMPLETED" if norm == "DELIVERED" else ("CURRENT" if norm in {"PARTIALLY_SHIPPED", "SHIPPED", "OUT_FOR_DELIVERY"} else "UPCOMING"),
+                "at": now if norm in {"PARTIALLY_SHIPPED", "SHIPPED", "OUT_FOR_DELIVERY", "DELIVERED"} else None,
+            },
+            {
+                "code": "DELIVERED",
+                "title": "Delivered",
+                "state": "COMPLETED" if norm == "DELIVERED" else "UPCOMING",
+                "at": now if norm == "DELIVERED" else None,
+            },
+        ]
+
+        _sync_wallet_to_support_refs(uid, user_state)
+        _sync_order_to_support_refs(uid, order_obj)
+        _save_all_state(state_store)
+        return order_obj
+
+    @app.post("/api/commerce/admin/orders/{order_id}/simulate-fulfilment")
+    async def qa_admin_simulate_fulfilment(
+        order_id: str,
+        request: Request,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        _require_qa_admin(authorization)
+        body = await request.json()
+        target_status = str(body.get("status") or "SHIPPED").strip().upper()
+        carrier = str(body.get("carrier") or "BlueDart QA Express").strip()
+        tracking_number = body.get("tracking_number")
+        partial_count = body.get("partial_item_count")
+        for uid, ustate in (state_store.get("users") or {}).items():
+            ord_obj = next((o for o in ustate.get("orders", []) if o["id"] == order_id), None)
+            if ord_obj is not None:
+                updated = _apply_order_transition(
+                    uid,
+                    ustate,
+                    ord_obj,
+                    target_status,
+                    carrier=carrier,
+                    tracking_number=tracking_number,
+                    partial_item_count=int(partial_count) if partial_count is not None else None,
+                )
+                return {"simulated": True, "order": updated}
+        raise HTTPException(status_code=404, detail="Order not found")
+
+    @app.post("/api/commerce/webhooks/shopify")
+    async def qa_shopify_webhook(request: Request):
+        raw_body = await request.body()
+        sig_header = (request.headers.get("x-shopify-hmac-sha256") or "").strip()
+        expected_hmac = hmac.new(
+            SHOPIFY_QA_WEBHOOK_SECRET.encode("utf-8"),
+            raw_body,
+            hashlib.sha256,
+        ).hexdigest()
+        if not sig_header or not hmac.compare_digest(sig_header, expected_hmac):
+            raise HTTPException(status_code=401, detail="Invalid Shopify HMAC signature")
+
+        payload = json.loads(raw_body.decode("utf-8"))
+        event_id = (
+            request.headers.get("x-shopify-webhook-id")
+            or str(payload.get("event_id") or "")
+        ).strip()
+        if not event_id:
+            raise HTTPException(status_code=400, detail="Missing webhook event_id")
+
+        processed = state_store.setdefault("processed_webhook_ids", [])
+        if event_id in processed:
+            return {"accepted": True, "duplicate": True, "event_id": event_id}
+
+        order_id = str(payload.get("order_id") or "").strip()
+        shipment_status = str(payload.get("shipment_status") or "SHIPPED").strip().upper()
+        partial_count = payload.get("partial_item_count")
+        carrier = str(payload.get("carrier") or "Shopify Fulfilment QA").strip()
+        tracking_number = payload.get("tracking_number")
+
+        found = None
+        for uid, ustate in (state_store.get("users") or {}).items():
+            ord_obj = next((o for o in ustate.get("orders", []) if o["id"] == order_id), None)
+            if ord_obj is not None:
+                found = _apply_order_transition(
+                    uid,
+                    ustate,
+                    ord_obj,
+                    shipment_status,
+                    carrier=carrier,
+                    tracking_number=tracking_number,
+                    partial_item_count=int(partial_count) if partial_count is not None else None,
+                )
+                break
+        if found is None:
+            raise HTTPException(status_code=404, detail="Target order not found for webhook")
+
+        processed.append(event_id)
+        _save_all_state(state_store)
+        return {"accepted": True, "duplicate": False, "event_id": event_id, "order": found}
+
+    _hydrate_persisted_state_to_support()

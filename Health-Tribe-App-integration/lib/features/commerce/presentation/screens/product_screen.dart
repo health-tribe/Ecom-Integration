@@ -135,48 +135,46 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
     final line = listing == null ? null : controller.lineFor(listing.id);
     final limit = line?.maxQuantity ?? listing?.stock ?? 0;
 
+    final topPad = MediaQuery.paddingOf(context).top;
     return Scaffold(
       backgroundColor: const Color(0xffecedeb),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: Column(
+      body: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.zero,
               children: [
-                Expanded(
-                  child: ListView(
-                    padding: EdgeInsets.zero,
-                    children: [
-                      Stack(
-                        children: [
-                          Container(
-                            height: 354,
-                            color: const Color(0xffe1e9c7),
-                            child: product.images.isEmpty
-                                ? const ShopImage(null)
-                                : PageView.builder(
-                                    controller: _gallery,
-                                    itemCount: product.images.length,
-                                    onPageChanged: (index) =>
-                                        setState(() => _image = index),
-                                    itemBuilder: (_, index) => Padding(
-                                      padding: const EdgeInsets.fromLTRB(
-                                        32,
-                                        52,
-                                        32,
-                                        27,
-                                      ),
-                                      child: ShopImage(
-                                        product.images[index],
-                                        fit: BoxFit.contain,
-                                      ),
-                                    ),
-                                  ),
-                          ),
-                          Positioned(
-                            top: 10,
-                            left: 10,
-                            right: 13,
+                Stack(
+                  children: [
+                    Container(
+                      width: double.infinity,
+                      height: 344 + topPad,
+                      color: const Color(0xffe1e9c7),
+                      child: product.images.isEmpty
+                          ? const ShopImage(null)
+                          : PageView.builder(
+                              controller: _gallery,
+                              itemCount: product.images.length,
+                              onPageChanged: (index) =>
+                                  setState(() => _image = index),
+                              itemBuilder: (_, index) => Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  24,
+                                  topPad + 52,
+                                  24,
+                                  28,
+                                ),
+                                child: ShopImage(
+                                  product.images[index],
+                                  fit: BoxFit.contain,
+                                ),
+                              ),
+                            ),
+                    ),
+                    Positioned(
+                      top: topPad + 10,
+                      left: 12,
+                      right: 12,
                             child: Row(
                               children: [
                                 IconButton.filledTonal(
@@ -272,7 +270,7 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                         ],
                       ),
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(14, 10, 19, 14),
+                        padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
                         child: Column(
                           children: [
                             if (widget.onReturnToSupport != null)
@@ -311,9 +309,6 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                 ),
               ],
             ),
-          ),
-        ),
-      ),
     );
   }
 
@@ -827,171 +822,176 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
   ) {
     final selection = listing;
     final inCart = quantity > 0;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(15, 12, 15, 12),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(19)),
-        boxShadow: [BoxShadow(blurRadius: 18, color: Color(0x14000000))],
-      ),
-      child: Column(
-        children: [
-          if (inCart) ...[
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(19)),
+          boxShadow: [BoxShadow(blurRadius: 18, color: Color(0x14000000))],
+        ),
+        child: Column(
+          children: [
+            if (inCart) ...[
+              Row(
+                children: [
+                  SizedBox(
+                    width: 28,
+                    height: 37,
+                    child: ShopImage(
+                      product.images.firstOrNull,
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Label(
+                          'Added to your cart',
+                          color: green,
+                          size: 15,
+                          weight: FontWeight.w800,
+                        ),
+                        Label(
+                          '${product.title} · Qty $quantity',
+                          color: muted,
+                          size: 12,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.check_circle_outline_rounded, color: green),
+                ],
+              ),
+              const SizedBox(height: 8),
+            ],
             Row(
               children: [
-                SizedBox(
-                  width: 28,
-                  height: 37,
-                  child: ShopImage(
-                    product.images.firstOrNull,
-                    fit: BoxFit.contain,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Label(
-                        'Added to your cart',
-                        color: green,
-                        size: 15,
-                        weight: FontWeight.w800,
-                      ),
-                      Label(
-                        '${product.title} · Qty $quantity',
-                        color: muted,
-                        size: 12,
-                      ),
-                    ],
-                  ),
-                ),
-                const Icon(Icons.check_circle_outline_rounded, color: green),
-              ],
-            ),
-            const SizedBox(height: 8),
-          ],
-          Row(
-            children: [
-              if (inCart && selection != null) ...[
-                Container(
-                  decoration: BoxDecoration(
-                    color: surface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: lineColor),
-                  ),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        tooltip: 'Decrease item quantity',
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(
-                          minWidth: 38,
-                          minHeight: 44,
+                if (inCart && selection != null) ...[
+                  Container(
+                    decoration: BoxDecoration(
+                      color: surface,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: lineColor),
+                    ),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          tooltip: 'Decrease item quantity',
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(
+                            minWidth: 38,
+                            minHeight: 44,
+                          ),
+                          onPressed: controller.locked
+                              ? null
+                              : () => controller.setListingQuantity(
+                                  selection,
+                                  quantity - 1,
+                                ),
+                          icon: const Icon(Icons.remove, size: 18, color: green),
                         ),
-                        onPressed: controller.locked
-                            ? null
-                            : () => controller.setListingQuantity(
-                                selection,
-                                quantity - 1,
-                              ),
-                        icon: const Icon(Icons.remove, size: 18, color: green),
-                      ),
-                      Label('$quantity', weight: FontWeight.w800),
-                      IconButton(
-                        tooltip: 'Increase item quantity',
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(
-                          minWidth: 38,
-                          minHeight: 44,
+                        Label('$quantity', weight: FontWeight.w800),
+                        IconButton(
+                          tooltip: 'Increase item quantity',
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(
+                            minWidth: 38,
+                            minHeight: 44,
+                          ),
+                          onPressed: controller.locked || quantity >= limit
+                              ? null
+                              : () => controller.setListingQuantity(
+                                  selection,
+                                  quantity + 1,
+                                ),
+                          icon: const Icon(Icons.add, size: 18, color: green),
                         ),
-                        onPressed: controller.locked || quantity >= limit
-                            ? null
-                            : () => controller.setListingQuantity(
-                                selection,
-                                quantity + 1,
-                              ),
-                        icon: const Icon(Icons.add, size: 18, color: green),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 10),
-              ],
-              if (!inCart &&
-                  controller.session?.isOpen != true &&
-                  controller.quote != null &&
-                  selection != null &&
-                  limit > 0) ...[
+                  const SizedBox(width: 10),
+                ],
+                if (!inCart &&
+                    controller.session?.isOpen != true &&
+                    selection != null &&
+                    limit > 0) ...[
+                  Expanded(
+                    flex: 2,
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: brightGreen,
+                        side: const BorderSide(color: brightGreen),
+                        minimumSize: const Size(0, 48),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                      ),
+                      onPressed: controller.locked
+                          ? null
+                          : () async {
+                              await controller.setListingQuantity(selection, 1);
+                              if (!mounted) return;
+                              if (controller.error != null) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text(controller.error!)),
+                                );
+                                return;
+                              }
+                              widget.openCart();
+                            },
+                      child: const Text(
+                        'Buy now',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                ],
                 Expanded(
-                  flex: 2,
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: brightGreen,
-                      side: const BorderSide(color: brightGreen),
+                  flex: 3,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: brightGreen,
+                      foregroundColor: Colors.white,
                       minimumSize: const Size(0, 48),
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(15),
                       ),
                     ),
-                    onPressed: controller.locked
+                    onPressed: inCart || controller.session?.isOpen == true
+                        ? widget.openCart
+                        : (controller.locked || selection == null || limit == 0)
                         ? null
                         : () async {
                             await controller.setListingQuantity(selection, 1);
-                            if (mounted && controller.error == null) {
-                              widget.openCart();
+                            if (mounted && controller.error != null) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(controller.error!)),
+                              );
                             }
                           },
-                    child: const Text(
-                      'Buy now',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    child: inCart || controller.session?.isOpen == true
+                        ? const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Flexible(child: Text('Go to cart')),
+                              SizedBox(width: 8),
+                              Icon(Icons.arrow_forward_rounded, size: 18),
+                            ],
+                          )
+                        : Text(limit == 0 ? 'Unavailable' : 'Add to cart'),
                   ),
                 ),
-                const SizedBox(width: 10),
               ],
-              Expanded(
-                flex: 3,
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: brightGreen,
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size(0, 48),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(15),
-                    ),
-                  ),
-                  onPressed: inCart || controller.session?.isOpen == true
-                      ? widget.openCart
-                      : (controller.locked ||
-                            controller.quote == null ||
-                            selection == null ||
-                            limit == 0)
-                      ? null
-                      : () => controller.setListingQuantity(selection, 1),
-                  child: inCart || controller.session?.isOpen == true
-                      ? const Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Flexible(child: Text('Go to cart')),
-                            SizedBox(width: 8),
-                            Icon(Icons.arrow_forward_rounded, size: 18),
-                          ],
-                        )
-                      : Text(limit == 0 ? 'Unavailable' : 'Add to cart'),
-                ),
-              ),
-              if (controller.quote == null && !controller.busy)
-                IconButton(
-                  tooltip: 'Retry cart',
-                  onPressed: controller.refreshCart,
-                  icon: const Icon(Icons.refresh_rounded),
-                ),
-            ],
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }

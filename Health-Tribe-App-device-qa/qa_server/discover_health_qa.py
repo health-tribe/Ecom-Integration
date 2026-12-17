@@ -309,6 +309,7 @@ def register_qa_discover_health_routes(
             "discover_trending_posts_enabled": True,
             "discover_trending_posts_title": "Trending Highlights",
             "discover_series_programs_enabled": True,
+            "discover_products_enabled": True,
         }
 
     @app.get("/api/discovery/filters")
@@ -340,6 +341,13 @@ def register_qa_discover_health_routes(
                     "description": "Latest member stories & workout check-ins",
                     "content_type": "STORY",
                     "display_order": 3,
+                },
+                {
+                    "id": "products",
+                    "name": "Products",
+                    "description": "Curated wellness gear, supplements & nutrition",
+                    "content_type": "PRODUCT",
+                    "display_order": 4,
                 },
             ]
         }

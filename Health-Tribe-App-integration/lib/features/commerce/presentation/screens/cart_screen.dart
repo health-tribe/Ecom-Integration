@@ -1046,8 +1046,10 @@ class _HealthTribeCartState extends ConsumerState<HealthTribeCart> {
               alignment: Alignment.centerLeft,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: redeeming ? _mint : null,
-                  gradient: redeeming
+                  color: redeeming
+                      ? _mint
+                      : (!canRedeem ? const Color(0xfff4f7f5) : null),
+                  gradient: redeeming || !canRedeem
                       ? null
                       : const LinearGradient(
                           begin: Alignment.centerLeft,
@@ -1064,7 +1066,12 @@ class _HealthTribeCartState extends ConsumerState<HealthTribeCart> {
                         ),
                   border: redeeming
                       ? null
-                      : Border.all(color: const Color(0xFFF0DFA1), width: 1),
+                      : Border.all(
+                          color: canRedeem
+                              ? const Color(0xFFF0DFA1)
+                              : _divider,
+                          width: 1,
+                        ),
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Material(
@@ -1460,14 +1467,16 @@ class _HealthTribeCartState extends ConsumerState<HealthTribeCart> {
         : hasMethods
         ? 'Pay ${money(quote.payablePaise)}'
         : 'Checkout';
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: _divider)),
-      ),
-      padding: const EdgeInsets.fromLTRB(13, 17, 12, 17),
-      child: Row(
-        children: [
+    return SafeArea(
+      top: false,
+      child: Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          border: Border(top: BorderSide(color: _divider)),
+        ),
+        padding: const EdgeInsets.fromLTRB(13, 14, 12, 14),
+        child: Row(
+          children: [
           Expanded(
             flex: 4,
             child: TextButton(
@@ -1556,6 +1565,7 @@ class _HealthTribeCartState extends ConsumerState<HealthTribeCart> {
             ),
           ),
         ],
+        ),
       ),
     );
   }

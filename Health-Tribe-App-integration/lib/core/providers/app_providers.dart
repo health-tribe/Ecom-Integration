@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:healthtribe_care_intelligence/healthtribe_care_intelligence.dart';
+import 'package:health_tribe_app/core/config/env.dart';
 import 'package:health_tribe_app/core/orchestration/auth_flow_orchestrator.dart';
 import 'package:health_tribe_app/core/orchestration/home_orchestrator.dart';
 import 'package:health_tribe_app/core/services/auth_provider.dart';
@@ -55,9 +56,16 @@ final healthSyncServiceProvider = Provider<HealthSyncService>(
 /// Defaults to disabled (`masterEnabled: false`) until host rollout approval.
 /// Shared ML recognition consumers (Nutrition, Voice, Health Docs) are governed
 /// independently by `SharedRuntimeFlags` so disabling Care never blocks them.
+const bool _qaEnableCareIntelligence = bool.fromEnvironment(
+  'ENABLE_CARE_INTELLIGENCE',
+  defaultValue: false,
+);
+
 final careIntelligenceFeatureFlagsProvider =
     Provider<CareIntelligenceFeatureFlags>(
-      (ref) => CareIntelligenceFeatureFlags.productionDisabled,
+      (ref) => !Env.isProd && _qaEnableCareIntelligence
+          ? CareIntelligenceFeatureFlags.allEnabled
+          : CareIntelligenceFeatureFlags.productionDisabled,
     );
 
 /// Single app-root shared on-device ML runtime consumed across features.

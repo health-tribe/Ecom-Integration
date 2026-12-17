@@ -386,27 +386,29 @@ class CommerceController extends ChangeNotifier {
   }
 
   Future<void> updateCart(CartAction action) async {
-    final current = _quote;
-    if (locked || current == null) return;
+    if (locked) return;
     _pendingCheckoutKey = null;
     _pendingCheckoutSignature = null;
     _priceChangedRequiresConfirm = false;
     await _run(
       () async {
-        _quote = await repository.updateCart(current.id, action);
-        if (_quote != null) {
-          unawaited(
-            EngagementHooks.onCommerceObserved(
-              quote: _quote!,
-              userInteraction: true,
-              checkoutLookupSucceeded: true,
-              session: _session,
-              eventType: _quote!.itemCount == 0
-                  ? EventType.cartEmptied
-                  : EventType.cartUpdated,
-            ),
-          );
-        }
+        final epoch = _sessionEpoch;
+        final current = _quote ?? await repository.cart();
+        if (_disposed || epoch != _sessionEpoch) return;
+        final updated = await repository.updateCart(current.id, action);
+        if (_disposed || epoch != _sessionEpoch) return;
+        _quote = updated;
+        unawaited(
+          EngagementHooks.onCommerceObserved(
+            quote: updated,
+            userInteraction: true,
+            checkoutLookupSucceeded: true,
+            session: _session,
+            eventType: updated.itemCount == 0
+                ? EventType.cartEmptied
+                : EventType.cartUpdated,
+          ),
+        );
       },
     );
   }
@@ -491,6 +493,7 @@ class CommerceController extends ChangeNotifier {
     BuildContext? context,
   }) async {
     if (_disposed || _busy || _paymentInFlight) return null;
+    final epoch = _sessionEpoch;
     _paymentInFlight = true;
     _paymentContext = context;
     _error = null;
@@ -499,13 +502,17 @@ class CommerceController extends ChangeNotifier {
 
     try {
       final initRes = await repository.initiatePayment(sessionId);
+      if (_disposed || epoch != _sessionEpoch) return null;
       _session = initRes.checkout;
 
       if (!initRes.paymentRequired) {
         _verifiedOrder = initRes.order;
         _pendingCheckoutKey = null;
         _pendingCheckoutSignature = null;
-        _quote = await repository.cart();
+        final nextQuote = await repository.cart();
+        if (!_disposed && epoch == _sessionEpoch) {
+          _quote = nextQuote;
+        }
         return initRes.order;
       }
 
@@ -515,7 +522,9 @@ class CommerceController extends ChangeNotifier {
         return null;
       }
 
-      _session = await repository.markPaymentProcessing(sessionId);
+      final processing = await repository.markPaymentProcessing(sessionId);
+      if (_disposed || epoch != _sessionEpoch) return null;
+      _session = processing;
       _notify();
 
       RazorpayCheckoutOutcome outcome;
@@ -526,6 +535,7 @@ class CommerceController extends ChangeNotifier {
           message: messageFor(err, 'Payment interrupted. Checking status...'),
         );
       }
+      if (_disposed || epoch != _sessionEpoch) return null;
 
       switch (outcome.kind) {
         case RazorpayOutcomeKind.success:
@@ -536,15 +546,20 @@ class CommerceController extends ChangeNotifier {
               paymentId: outcome.paymentId ?? '',
               signature: outcome.signature ?? '',
             );
+            if (_disposed || epoch != _sessionEpoch) return null;
             if (verified.checkout != null) {
               _session = verified.checkout;
             }
             if (verified.verified && verified.order != null) {
               _verifiedOrder = verified.order;
-              _session = await repository.checkoutStatus(sessionId);
+              final refreshedSession = await repository.checkoutStatus(sessionId);
+              if (_disposed || epoch != _sessionEpoch) return null;
+              _session = refreshedSession;
               _pendingCheckoutKey = null;
               _pendingCheckoutSignature = null;
-              _quote = await repository.cart();
+              final refreshedCart = await repository.cart();
+              if (_disposed || epoch != _sessionEpoch) return null;
+              _quote = refreshedCart;
               if (_quote != null) {
                 unawaited(
                   EngagementHooks.onCommerceObserved(
@@ -564,9 +579,11 @@ class CommerceController extends ChangeNotifier {
                   'Payment is awaiting confirmation. Your items remain reserved.';
             }
           } catch (err) {
+            if (_disposed || epoch != _sessionEpoch) return null;
             // Network interruption during verify -> recover from server/Razorpay before giving up
             try {
               final rec = await repository.recoverPayment(sessionId);
+              if (_disposed || epoch != _sessionEpoch) return null;
               _session = rec.checkout;
               if (rec.recovered && rec.order != null) {
                 _verifiedOrder = rec.order;
@@ -576,6 +593,7 @@ class CommerceController extends ChangeNotifier {
                 return rec.order;
               }
             } catch (_) {}
+            if (_disposed || epoch != _sessionEpoch) return null;
             _error = messageFor(
               err,
               'Could not verify payment right now. Refresh status to check.',
@@ -590,6 +608,7 @@ class CommerceController extends ChangeNotifier {
             errorCode: outcome.errorCode,
             cancelled: false,
           );
+          if (_disposed || epoch != _sessionEpoch) return null;
           _session = rec.checkout;
           if (rec.recovered && rec.order != null) {
             _verifiedOrder = rec.order;
@@ -601,6 +620,7 @@ class CommerceController extends ChangeNotifier {
           _pendingCheckoutKey = null;
           _pendingCheckoutSignature = null;
           _quote = await repository.cart();
+          if (_disposed || epoch != _sessionEpoch) return null;
           _error = outcome.errorMessage ?? 'Payment failed. Your holds were released.';
           if (_quote != null) {
             unawaited(
@@ -622,6 +642,7 @@ class CommerceController extends ChangeNotifier {
             reason: 'Payment cancelled by user',
             cancelled: true,
           );
+          if (_disposed || epoch != _sessionEpoch) return null;
           _session = rec.checkout;
           if (rec.recovered && rec.order != null) {
             _verifiedOrder = rec.order;
@@ -633,11 +654,13 @@ class CommerceController extends ChangeNotifier {
           _pendingCheckoutKey = null;
           _pendingCheckoutSignature = null;
           _quote = await repository.cart();
+          if (_disposed || epoch != _sessionEpoch) return null;
           _error = 'Payment cancelled.';
           break;
 
         case RazorpayOutcomeKind.pending:
           final rec = await repository.recoverPayment(sessionId);
+          if (_disposed || epoch != _sessionEpoch) return null;
           _session = rec.checkout;
           if (rec.recovered && rec.order != null) {
             _verifiedOrder = rec.order;
@@ -663,6 +686,7 @@ class CommerceController extends ChangeNotifier {
       }
       return null;
     } catch (err) {
+      if (_disposed || epoch != _sessionEpoch) return null;
       _error = messageFor(
         err,
         'Unable to process payment right now. Please try again.',
@@ -672,9 +696,11 @@ class CommerceController extends ChangeNotifier {
       } catch (_) {}
       return null;
     } finally {
-      _paymentInFlight = false;
-      _paymentContext = null;
-      _notify();
+      if (!_disposed && epoch == _sessionEpoch) {
+        _paymentInFlight = false;
+        _paymentContext = null;
+        _notify();
+      }
     }
   }
 
@@ -716,25 +742,30 @@ class CommerceController extends ChangeNotifier {
 
   Future<void> _run(Future<void> Function() operation) async {
     if (_disposed || _busy) return;
+    final epoch = _sessionEpoch;
     _busy = true;
     _error = null;
     notifyListeners();
     try {
       await operation();
     } on CartChanged catch (error) {
+      if (_disposed || epoch != _sessionEpoch) return;
       _quote = error.quote;
       _pendingCheckoutKey = null;
       _pendingCheckoutSignature = null;
       _priceChangedRequiresConfirm = true;
       _error = error.message;
     } catch (error) {
+      if (_disposed || epoch != _sessionEpoch) return;
       _error = messageFor(
         error,
         'Couldn’t complete that action. Please try again.',
       );
     } finally {
-      _busy = false;
-      _notify();
+      if (!_disposed && epoch == _sessionEpoch) {
+        _busy = false;
+        _notify();
+      }
     }
   }
 

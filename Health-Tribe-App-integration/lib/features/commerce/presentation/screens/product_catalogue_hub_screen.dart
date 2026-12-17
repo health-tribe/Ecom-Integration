@@ -255,7 +255,7 @@ class _ProductCatalogueHubScreenState
               if (hasSubFilter)
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 6, 24, 6),
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
                     child: Wrap(
                       spacing: 8,
                       runSpacing: 6,
@@ -351,6 +351,11 @@ class _ProductCatalogueHubScreenState
           ],
         ),
       ),
+      bottomNavigationBar: FloatingCartDockBar(
+        itemCount: cartCount,
+        payablePaise: controller.quote?.payablePaise ?? 0,
+        onOpenCart: () => openCommerceCart(context, ref),
+      ),
     );
   }
 
@@ -412,14 +417,14 @@ class _ProductCatalogueHubScreenState
     bool useOwnGradient = true,
   }) {
     final topPad = MediaQuery.paddingOf(context).top;
-    final hPad = MediaQuery.sizeOf(context).width < 360 ? 16.0 : 24.0;
+    const hPad = 16.0;
     return Container(
       decoration: useOwnGradient
           ? const BoxDecoration(
               gradient: ProductDiscoverTheme.hubHeaderGradient,
             )
           : null,
-      padding: EdgeInsets.fromLTRB(hPad, topPad + 12, hPad, 16),
+      padding: EdgeInsets.fromLTRB(hPad, topPad + 12, hPad, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -452,36 +457,6 @@ class _ProductCatalogueHubScreenState
                       maxLines: 1,
                       style: ProductDiscoverTheme.h1Bold(),
                     ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              InkWell(
-                onTap: () => openCommerceCart(context, ref),
-                borderRadius: BorderRadius.circular(10),
-                child: Container(
-                  height: 42,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  decoration: BoxDecoration(
-                    color: ProductDiscoverTheme.primary400,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const DiscoverProductSvg(
-                        ProductDiscoverTheme.svgCartDark,
-                        size: 17,
-                        fallbackIcon: Icons.shopping_cart_outlined,
-                      ),
-                      const SizedBox(width: 7),
-                      Text(
-                        'Cart $cartCount',
-                        style: ProductDiscoverTheme.body1Bold().copyWith(
-                          fontSize: 14,
-                        ),
-                      ),
-                    ],
                   ),
                 ),
               ),
@@ -533,7 +508,10 @@ class _ProductCatalogueHubScreenState
                         ),
                       ),
                 border: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(vertical: 11),
+                contentPadding: const EdgeInsets.symmetric(
+                  vertical: 11,
+                  horizontal: 6,
+                ),
               ),
             ),
           ),
@@ -652,15 +630,15 @@ class _ProductCatalogueHubScreenState
     final featuredProducts = products.where((p) => p.isFeatured).toList();
     final effectiveFeatured =
         featuredProducts.isNotEmpty ? featuredProducts : products.reversed.toList();
-    final hPad = MediaQuery.sizeOf(context).width < 360 ? 16.0 : 24.0;
+    const hPad = 16.0;
 
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: hPad),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (offerState.hasActiveAdminOffer && offerState.offers.isNotEmpty) ...[
-            DiscoverOfferCarousel(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (offerState.hasActiveAdminOffer && offerState.offers.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: hPad),
+            child: DiscoverOfferCarousel(
               offers: offerState.offers,
               onOfferTap: (offer) =>
                   ProductDiscoverHelpers.openCampaignDestination(
@@ -670,237 +648,252 @@ class _ProductCatalogueHubScreenState
                 onReturnToSupport: widget.onReturnToSupport,
               ),
             ),
-            const SizedBox(height: 18),
-          ],
-          Text('Curated Picks', style: ProductDiscoverTheme.title2Bold()),
-          const SizedBox(height: 12),
-          _buildCuratedCategoryStrip(categories),
-          const SizedBox(height: 12),
-          if (curatedProducts.isEmpty)
-            ProductDiscoveryEmptyState(
+          ),
+          const SizedBox(height: 18),
+        ],
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: hPad),
+          child: Text('Curated Picks', style: ProductDiscoverTheme.title2Bold()),
+        ),
+        const SizedBox(height: 12),
+        _buildCuratedCategoryStrip(categories),
+        const SizedBox(height: 12),
+        if (curatedProducts.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: hPad),
+            child: ProductDiscoveryEmptyState(
               title: 'No items under $_selectedCuratedTab',
               subtitle: 'Pick another category tab or view all curated picks.',
               onReset: () => setState(() => _selectedCuratedTab = 'Top picks'),
               resetLabel: 'Show Top picks',
-            )
-          else
-            SizedBox(
-              height: 262,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: curatedProducts.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 12),
-                itemBuilder: (_, index) {
-                  final product = curatedProducts[index];
-                  return ProductHubCarouselCard(
-                    product: product,
-                    cartQuantity: ProductDiscoverHelpers.cartQuantityForProduct(
-                      controller,
-                      product,
-                    ),
-                    busy: controller.busy,
-                    onTap: () => openCommerceProduct(
-                      context,
-                      ref,
-                      product.id,
-                      onReturnToSupport: widget.onReturnToSupport,
-                    ),
-                    onQuickAdd: () => ProductDiscoverHelpers.adjustCartQuantity(
-                      context,
-                      controller,
-                      product,
-                      delta: 1,
-                    ),
-                    onDecrement: () =>
-                        ProductDiscoverHelpers.adjustCartQuantity(
-                      context,
-                      controller,
-                      product,
-                      delta: -1,
-                    ),
-                  );
-                },
-              ),
             ),
-          const SizedBox(height: 12),
-          InkWell(
-            onTap: () => openCuratedPicks(
-              context,
-              ref,
-              initialCategory: _selectedCuratedTab,
-              onReturnToSupport: widget.onReturnToSupport,
-            ),
-            borderRadius: BorderRadius.circular(12),
-            child: Container(
-              height: 40,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: ProductDiscoverTheme.neutral100,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: ProductDiscoverTheme.primary400),
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                'See all',
-                style: ProductDiscoverTheme.body1Bold(
-                  color: ProductDiscoverTheme.primary500,
-                ).copyWith(fontSize: 14),
-              ),
-            ),
-          ),
-          if (categories.isNotEmpty) ...[
-            const SizedBox(height: 20),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    'Categories',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: ProductDiscoverTheme.title2Bold(),
+          )
+        else
+          SizedBox(
+            height: 262,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: hPad),
+              itemCount: curatedProducts.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 12),
+              itemBuilder: (_, index) {
+                final product = curatedProducts[index];
+                return ProductHubCarouselCard(
+                  product: product,
+                  cartQuantity: ProductDiscoverHelpers.cartQuantityForProduct(
+                    controller,
+                    product,
                   ),
-                ),
-                TextButton(
-                  onPressed: () => openProductCategory(
+                  busy: controller.busy,
+                  onTap: () => openCommerceProduct(
                     context,
                     ref,
+                    product.id,
                     onReturnToSupport: widget.onReturnToSupport,
                   ),
+                  onQuickAdd: () => ProductDiscoverHelpers.adjustCartQuantity(
+                    context,
+                    controller,
+                    product,
+                    delta: 1,
+                  ),
+                  onDecrement: () =>
+                      ProductDiscoverHelpers.adjustCartQuantity(
+                    context,
+                    controller,
+                    product,
+                    delta: -1,
+                  ),
+                );
+              },
+            ),
+          ),
+        const SizedBox(height: 12),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: hPad),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              InkWell(
+                onTap: () => openCuratedPicks(
+                  context,
+                  ref,
+                  initialCategory: _selectedCuratedTab,
+                  onReturnToSupport: widget.onReturnToSupport,
+                ),
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  height: 40,
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: ProductDiscoverTheme.neutral100,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: ProductDiscoverTheme.primary400),
+                  ),
+                  alignment: Alignment.center,
                   child: Text(
-                    'Browse all',
-                    style: ProductDiscoverTheme.body2(
+                    'See all',
+                    style: ProductDiscoverTheme.body1Bold(
                       color: ProductDiscoverTheme.primary500,
-                    ).copyWith(fontWeight: FontWeight.w600),
+                    ).copyWith(fontSize: 14),
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            CategoryBentoGrid(
-              categories: categories,
-              onSelectCategory: (cat) => openProductCategory(
-                context,
-                ref,
-                initialCategory: cat.name,
-                title: cat.name,
-                onReturnToSupport: widget.onReturnToSupport,
               ),
-            ),
-          ],
-          const SizedBox(height: 20),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              if (constraints.maxWidth < 300) {
-                return Column(
+              if (categories.isNotEmpty) ...[
+                const SizedBox(height: 20),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    CatalogueGroupShowcaseCard(
-                      title: 'Popular picks',
-                      products: effectivePopular,
-                      onHeaderTap: () => openProductCategory(
-                        context,
-                        ref,
-                        collectionKey: 'popular',
-                        title: 'Popular picks',
-                        onReturnToSupport: widget.onReturnToSupport,
-                      ),
-                      onProductTap: (p) => openCommerceProduct(
-                        context,
-                        ref,
-                        p.id,
-                        onReturnToSupport: widget.onReturnToSupport,
+                    Expanded(
+                      child: Text(
+                        'Categories',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: ProductDiscoverTheme.title2Bold(),
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    CatalogueGroupShowcaseCard(
-                      title: 'Featured',
-                      products: effectiveFeatured,
-                      isFeatured2By3: true,
-                      onHeaderTap: () => openProductCategory(
+                    TextButton(
+                      onPressed: () => openProductCategory(
                         context,
                         ref,
-                        collectionKey: 'featured',
-                        title: 'Featured',
                         onReturnToSupport: widget.onReturnToSupport,
                       ),
-                      onProductTap: (p) => openCommerceProduct(
-                        context,
-                        ref,
-                        p.id,
-                        onReturnToSupport: widget.onReturnToSupport,
+                      child: Text(
+                        'Browse all',
+                        style: ProductDiscoverTheme.body2(
+                          color: ProductDiscoverTheme.primary500,
+                        ).copyWith(fontWeight: FontWeight.w600),
                       ),
                     ),
                   ],
-                );
-              }
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: CatalogueGroupShowcaseCard(
-                      title: 'Popular picks',
-                      products: effectivePopular,
-                      onHeaderTap: () => openProductCategory(
-                        context,
-                        ref,
-                        collectionKey: 'popular',
-                        title: 'Popular picks',
-                        onReturnToSupport: widget.onReturnToSupport,
-                      ),
-                      onProductTap: (p) => openCommerceProduct(
-                        context,
-                        ref,
-                        p.id,
-                        onReturnToSupport: widget.onReturnToSupport,
-                      ),
-                    ),
+                ),
+                const SizedBox(height: 4),
+                CategoryBentoGrid(
+                  categories: categories,
+                  onSelectCategory: (cat) => openProductCategory(
+                    context,
+                    ref,
+                    initialCategory: cat.name,
+                    title: cat.name,
+                    onReturnToSupport: widget.onReturnToSupport,
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: CatalogueGroupShowcaseCard(
-                      title: 'Featured',
-                      products: effectiveFeatured,
-                      isFeatured2By3: true,
-                      onHeaderTap: () => openProductCategory(
-                        context,
-                        ref,
-                        collectionKey: 'featured',
-                        title: 'Featured',
-                        onReturnToSupport: widget.onReturnToSupport,
+                ),
+              ],
+              const SizedBox(height: 20),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  if (constraints.maxWidth < 300) {
+                    return Column(
+                      children: [
+                        CatalogueGroupShowcaseCard(
+                          title: 'Popular picks',
+                          products: effectivePopular,
+                          onHeaderTap: () => openProductCategory(
+                            context,
+                            ref,
+                            collectionKey: 'popular',
+                            title: 'Popular picks',
+                            onReturnToSupport: widget.onReturnToSupport,
+                          ),
+                          onProductTap: (p) => openCommerceProduct(
+                            context,
+                            ref,
+                            p.id,
+                            onReturnToSupport: widget.onReturnToSupport,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        CatalogueGroupShowcaseCard(
+                          title: 'Featured',
+                          products: effectiveFeatured,
+                          isFeatured2By3: true,
+                          onHeaderTap: () => openProductCategory(
+                            context,
+                            ref,
+                            collectionKey: 'featured',
+                            title: 'Featured',
+                            onReturnToSupport: widget.onReturnToSupport,
+                          ),
+                          onProductTap: (p) => openCommerceProduct(
+                            context,
+                            ref,
+                            p.id,
+                            onReturnToSupport: widget.onReturnToSupport,
+                          ),
+                        ),
+                      ],
+                    );
+                  }
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: CatalogueGroupShowcaseCard(
+                          title: 'Popular picks',
+                          products: effectivePopular,
+                          onHeaderTap: () => openProductCategory(
+                            context,
+                            ref,
+                            collectionKey: 'popular',
+                            title: 'Popular picks',
+                            onReturnToSupport: widget.onReturnToSupport,
+                          ),
+                          onProductTap: (p) => openCommerceProduct(
+                            context,
+                            ref,
+                            p.id,
+                            onReturnToSupport: widget.onReturnToSupport,
+                          ),
+                        ),
                       ),
-                      onProductTap: (p) => openCommerceProduct(
-                        context,
-                        ref,
-                        p.id,
-                        onReturnToSupport: widget.onReturnToSupport,
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: CatalogueGroupShowcaseCard(
+                          title: 'Featured',
+                          products: effectiveFeatured,
+                          isFeatured2By3: true,
+                          onHeaderTap: () => openProductCategory(
+                            context,
+                            ref,
+                            collectionKey: 'featured',
+                            title: 'Featured',
+                            onReturnToSupport: widget.onReturnToSupport,
+                          ),
+                          onProductTap: (p) => openCommerceProduct(
+                            context,
+                            ref,
+                            p.id,
+                            onReturnToSupport: widget.onReturnToSupport,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                ],
-              );
-            },
+                    ],
+                  );
+                },
+              ),
+              const SizedBox(height: 20),
+              CatalogueGroupShowcaseCard(
+                title: 'Popular picks · Large',
+                products: effectivePopular,
+                isLarge: true,
+                onHeaderTap: () => openProductCategory(
+                  context,
+                  ref,
+                  collectionKey: 'popular',
+                  title: 'Popular picks · Large',
+                  onReturnToSupport: widget.onReturnToSupport,
+                ),
+                onProductTap: (p) => openCommerceProduct(
+                  context,
+                  ref,
+                  p.id,
+                  onReturnToSupport: widget.onReturnToSupport,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 20),
-          CatalogueGroupShowcaseCard(
-            title: 'Popular picks · Large',
-            products: effectivePopular,
-            isLarge: true,
-            onHeaderTap: () => openProductCategory(
-              context,
-              ref,
-              collectionKey: 'popular',
-              title: 'Popular picks · Large',
-              onReturnToSupport: widget.onReturnToSupport,
-            ),
-            onProductTap: (p) => openCommerceProduct(
-              context,
-              ref,
-              p.id,
-              onReturnToSupport: widget.onReturnToSupport,
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -919,7 +912,7 @@ class _ProductCatalogueHubScreenState
     required bool hasActiveReset,
   }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1035,7 +1028,7 @@ class _ProductCatalogueHubScreenState
 
   Widget _buildBrandsDiscoverySection(List<CatalogBrand> brands) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

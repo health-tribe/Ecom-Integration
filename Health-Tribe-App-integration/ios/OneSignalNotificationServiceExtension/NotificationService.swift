@@ -14,20 +14,22 @@ class NotificationService: UNNotificationServiceExtension {
         self.contentHandler = contentHandler
         self.bestAttemptContent = (request.content.mutableCopy() as? UNMutableNotificationContent)
 
-        if let bestAttemptContent = bestAttemptContent {
+        if let receivedRequest = receivedRequest, let bestAttemptContent = bestAttemptContent {
             OneSignalExtension.didReceiveNotificationExtensionRequest(
-                self.receivedRequest,
-                with: self.bestAttemptContent,
+                receivedRequest,
+                with: bestAttemptContent,
                 withContentHandler: self.contentHandler
             )
         }
     }
 
     override func serviceExtensionTimeWillExpire() {
-        if let contentHandler = contentHandler, let bestAttemptContent = self.bestAttemptContent {
+        if let contentHandler = contentHandler,
+           let receivedRequest = receivedRequest,
+           let bestAttemptContent = self.bestAttemptContent {
             OneSignalExtension.serviceExtensionTimeWillExpireRequest(
-                self.receivedRequest,
-                with: self.bestAttemptContent
+                receivedRequest,
+                with: bestAttemptContent
             )
             contentHandler(bestAttemptContent)
         }

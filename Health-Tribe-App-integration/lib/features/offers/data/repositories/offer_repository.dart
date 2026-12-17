@@ -13,9 +13,13 @@ class OfferRepository {
 
   /// Returns cached offer immediately if valid.
   Future<OfferProduct?> getCachedOffer() async {
-    final cached = await HiveService.instance.getValidCache(_cacheBox, _offerCacheKey);
-    if (cached is Map) {
-      return OfferProduct.fromJson(Map<String, dynamic>.from(cached));
+    try {
+      final cached = await HiveService.instance.getValidCache(_cacheBox, _offerCacheKey);
+      if (cached is Map) {
+        return OfferProduct.fromJson(Map<String, dynamic>.from(cached));
+      }
+    } catch (_) {
+      // Safe fallback when Hive is not yet initialized (e.g. headless widget tests).
     }
     return null;
   }

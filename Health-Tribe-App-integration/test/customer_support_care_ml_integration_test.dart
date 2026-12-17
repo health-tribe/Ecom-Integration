@@ -10,9 +10,13 @@ import 'package:image/image.dart' as img;
 import 'package:health_tribe_app/core/providers/app_providers.dart';
 import 'package:health_tribe_app/features/auth/domain/auth_controller.dart';
 import 'package:health_tribe_app/features/auth/domain/auth_state.dart';
+import 'package:health_tribe_app/features/commerce/data/repositories/commerce_repository.dart';
 import 'package:health_tribe_app/features/commerce/data/repositories/demo_commerce_repository.dart';
 import 'package:health_tribe_app/features/commerce/presentation/screens/shop_screen.dart';
 import 'package:health_tribe_app/features/commerce/providers/commerce_provider.dart';
+import 'package:health_tribe_app/features/offers/data/models/offer_product_model.dart';
+import 'package:health_tribe_app/features/offers/data/repositories/offer_repository.dart';
+import 'package:health_tribe_app/features/offers/providers/offer_provider.dart';
 import 'package:health_tribe_app/features/customer_support/data/api_care_repository.dart';
 import 'package:health_tribe_app/features/customer_support/data/care_repository.dart';
 import 'package:health_tribe_app/features/customer_support/data/demo_care_repository.dart';
@@ -1246,8 +1250,11 @@ void main() {
         ProviderScope(
           overrides: [
             commerceRepositoryProvider.overrideWithValue(
-              DemoCommerceRepository(),
+              DemoCommerceRepository(
+                qaCatalogMode: QaCatalogMode.offlineFixtures,
+              ),
             ),
+            offerRepositoryProvider.overrideWithValue(_NullOfferRepo()),
           ],
           child: MaterialApp(
             home: CommerceShopScreen(
@@ -1259,21 +1266,33 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
-      expect(find.text('No products found.'), findsOneWidget);
-      expect(find.text('Show all products'), findsOneWidget);
-      await tester.tap(find.text('Ask Customer Care'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('No matching products'), findsOneWidget);
+      expect(find.text('Reset filters'), findsOneWidget);
+      await tester.tap(find.text('Return to chat'));
+      await tester.pump(const Duration(milliseconds: 100));
       expect(returnedToSupport, isTrue);
 
-      await tester.tap(find.text('Show all products'));
-      await tester.pumpAndSettle();
-      expect(find.text('Everyday sipper'), findsOneWidget);
+      await tester.tap(find.text('Reset filters'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('Everyday sipper'), findsWidgets);
 
       ctrl.dispose();
       await coord.dispose();
     },
   );
+}
+
+class _NullOfferRepo extends OfferRepository {
+  @override
+  Future<OfferProduct?> getCachedOffer() async => null;
+
+  @override
+  Future<List<OfferProduct>> fetchActiveOffers({
+    bool forceRefresh = false,
+  }) async => const [];
 }
 
 class _CustomCategoryRepo implements CareRepository {

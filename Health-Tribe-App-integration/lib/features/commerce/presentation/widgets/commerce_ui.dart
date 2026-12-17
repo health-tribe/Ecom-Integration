@@ -75,10 +75,9 @@ class ShopPage extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: Colors.white,
     body: SafeArea(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
-          child: Column(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final content = Column(
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 8, 12, 10),
@@ -131,8 +130,17 @@ class ShopPage extends StatelessWidget {
                   child: footer,
                 ),
             ],
-          ),
-        ),
+          );
+          if (constraints.maxWidth > 600) {
+            return Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 600),
+                child: content,
+              ),
+            );
+          }
+          return content;
+        },
       ),
     ),
   );

@@ -272,6 +272,7 @@ def build_local_reference_app(
         shipment_id="ship-dmg-1",
     )
     partners.register_partner("partner-1", name="PureFuel Wellness", active=True)
+    partners.register_partner("partner-forme", name="FORME Nutrition", active=True)
     pol.register_policy(
         policy_id="pol-default",
         policy_version_id="pol-default-v1",
@@ -476,6 +477,12 @@ def build_local_reference_app(
                 partner_id="partner-1",
                 partner_name="PureFuel Wellness",
             )
+        if not await p1b.get_partner_profile("partner-forme"):
+            await partner_svc.upsert_partner_profile(
+                ops1,
+                partner_id="partner-forme",
+                partner_name="FORME Nutrition",
+            )
 
         if not await p3a.list_resolution_policies():
             await res_svc.create_policy(
@@ -538,6 +545,21 @@ def build_local_reference_app(
         require_sla=True,
     )
     app = FastAPI(title="Health Tribe Local Reference Support Server")
+    app.state.qa_support_refs = {
+        "ident": ident,
+        "orders": orders,
+        "cat_attr": cat_attr,
+        "partners": partners,
+        "ship": ship,
+        "pay_br": pay_br,
+        "com_br": com_br,
+        "rew_br": rew_br,
+        "chat_rew": chat_rew,
+        "partner_svc": partner_svc,
+        "p1b": p1b,
+        "ops1": ops1,
+        "fin1": fin1,
+    }
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[
@@ -548,6 +570,7 @@ def build_local_reference_app(
             "http://127.0.0.1:3000",
             "http://localhost:3000",
         ],
+        allow_origin_regex=r"^http://(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$",
         allow_credentials=False,
         allow_methods=["*"],
         allow_headers=["*"],
