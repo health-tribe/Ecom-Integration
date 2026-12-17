@@ -8,10 +8,12 @@ class AppSpeechService {
   static final AppSpeechService instance = AppSpeechService._init();
   final stt.SpeechToText _speechToText = stt.SpeechToText();
   bool _speechReady = false;
+  int _activeListenEpoch = 0;
 
   // Active callbacks for the current screen/session
   void Function(String status)? _onStatusCallback;
   void Function(String errorMsg)? _onErrorCallback;
+  void Function(String recognizedWords, bool isFinal)? _onResultCallback;
 
   AppSpeechService._init();
 
@@ -29,6 +31,7 @@ class AppSpeechService {
 
   bool get isListening => !isSimulator && _speechToText.isListening;
   bool get isAvailable => !isSimulator && _speechReady;
+  int get activeListenEpoch => _activeListenEpoch;
 
   Future<bool> initialize({
     required void Function(String status) onStatus,
@@ -64,11 +67,22 @@ class AppSpeechService {
     }
   }
 
+  /// Detaches callbacks for the previous screen/session and invalidates any
+  /// in-flight partial/final callbacks from an earlier listen epoch.
+  void clearActiveCallbacks() {
+    _activeListenEpoch++;
+    _onStatusCallback = null;
+    _onErrorCallback = null;
+    _onResultCallback = null;
+  }
+
   Future<void> listen({
     required void Function(String recognizedWords, bool isFinal) onResult,
     String localeId = 'en_US',
   }) async {
     if (isSimulator || !_speechReady) return;
+    final listenEpoch = ++_activeListenEpoch;
+    _onResultCallback = onResult;
 
     try {
       await _speechToText.listen(
@@ -78,7 +92,8 @@ class AppSpeechService {
           partialResults: true,
         ),
         onResult: (result) {
-          onResult(result.recognizedWords, result.finalResult);
+          if (listenEpoch != _activeListenEpoch) return;
+          _onResultCallback?.call(result.recognizedWords, result.finalResult);
         },
       );
     } catch (e) {
@@ -87,6 +102,8 @@ class AppSpeechService {
   }
 
   Future<void> stop() async {
+    _activeListenEpoch++;
+    _onResultCallback = null;
     if (isSimulator || !_speechReady) return;
     try {
       await _speechToText.stop();
@@ -96,6 +113,8 @@ class AppSpeechService {
   }
 
   Future<void> cancel() async {
+    _activeListenEpoch++;
+    _onResultCallback = null;
     if (isSimulator || !_speechReady) return;
     try {
       await _speechToText.cancel();

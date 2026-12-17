@@ -7,6 +7,7 @@ import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:google_mlkit_object_detection/google_mlkit_object_detection.dart';
 import 'package:flutter_native_image_v2/flutter_native_image_v2.dart';
+import 'package:healthtribe_care_intelligence/healthtribe_care_intelligence.dart';
 
 class ImageCompressionService {
   ImageCompressionService._();
@@ -43,6 +44,17 @@ class ImageCompressionService {
     int maxDim,
   ) async {
     final bytes = await originalFile.readAsBytes();
+
+    // Pre-decode header bound guard via shared SharedImagePreprocessor (prevents OOM on >24MP images)
+    final header = SharedImagePreprocessor.inspectHeaderDimensions(bytes);
+    if (header != null &&
+        (header.width > 8192 ||
+            header.height > 8192 ||
+            header.pixelCount > 24000000)) {
+      throw StateError(
+        'Image dimensions (${header.width}x${header.height}) exceed safe 24MP decode budget.',
+      );
+    }
 
     // Natively decode the header first to obtain original dimensions
     final codecForSize = await ui.instantiateImageCodec(bytes);

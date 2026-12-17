@@ -10,9 +10,19 @@ import 'package:lottie/lottie.dart';
 import 'package:file_picker/file_picker.dart';
 
 import 'package:health_tribe_app/core/models/nutrition_model.dart';
+import 'package:health_tribe_app/core/models/saved_meal_model.dart';
 import 'package:health_tribe_app/core/services/app_permission_service.dart';
-import 'package:health_tribe_app/core/services/image_compression_service.dart';
+import 'package:health_tribe_app/core/services/klik/klik_ai_contracts.dart';
+import 'package:health_tribe_app/core/services/klik/klik_chat_router.dart';
+import 'package:health_tribe_app/core/services/klik/klik_prompt_optimizer.dart';
+import 'package:health_tribe_app/core/services/klik/klik_session_guard.dart';
+import 'package:health_tribe_app/core/services/klik/klik_user_preferences_service.dart';
+import 'package:health_tribe_app/core/services/klik/meal_pattern_engine.dart';
+import 'package:health_tribe_app/core/services/klik/meal_planning_engine.dart';
+import 'package:health_tribe_app/core/services/klik/saved_meals_service.dart';
+import 'package:health_tribe_app/core/services/ml/shared_ml_hub.dart';
 import 'package:health_tribe_app/core/services/nutrition_service.dart';
+import 'package:health_tribe_app/features/nutrition/presentation/widgets/saved_meal_dialogs.dart';
 import 'package:health_tribe_app/core/services/perf_logger.dart';
 import 'package:health_tribe_app/core/services/app_speech_service.dart';
 import 'package:health_tribe_app/core/database/nutrition_chat_local_store.dart';
@@ -29,6 +39,7 @@ class VoiceLoggingSheet extends StatefulWidget {
   final String? initialMealName;
   final NutritionMealType? defaultMealType;
   final String? initialInferenceId;
+  final String? initialPrompt;
 
   const VoiceLoggingSheet({
     super.key,
@@ -38,13 +49,15 @@ class VoiceLoggingSheet extends StatefulWidget {
     this.initialMealName,
     this.defaultMealType,
     this.initialInferenceId,
+    this.initialPrompt,
   });
 
   @override
   State<VoiceLoggingSheet> createState() => _VoiceLoggingSheetState();
 }
 
-class _VoiceLoggingSheetState extends State<VoiceLoggingSheet> {
+class _VoiceLoggingSheetState extends State<VoiceLoggingSheet>
+    with WidgetsBindingObserver {
   final ImagePicker _imagePicker = ImagePicker();
 
   String _statusText = 'Listening...';
@@ -53,6 +66,8 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet> {
   bool _processing = false;
   bool _speechEnabled = false;
   Timer? _simTimer;
+  late final KlikSessionSnapshot _sessionSnapshot;
+  int _requestEpoch = 0;
 
   // Conversational state variables
   bool _showChatView = false;
@@ -70,10 +85,14 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet> {
   File? _mealCorrectionImage;
   String? _mealCorrectionOldName;
   String? _currentInferenceId;
+  SevenDayMealPlan? _activeMealPlan;
+  MealPatternSuggestion? _activePatternSuggestion;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _sessionSnapshot = KlikSessionGuard.capture();
     _statusText = 'Tap mic to talk';
     _isListening = false;
     _focusNode.addListener(_handleFocusChange);
@@ -106,19 +125,89 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet> {
         _scrollToBottom();
         _requestTextInputFocus(delay: const Duration(milliseconds: 300));
       });
+    } else if (widget.initialPrompt != null &&
+        widget.initialPrompt!.trim().isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _submitTypedText(overrideText: widget.initialPrompt);
+        }
+      });
     } else {
       _loadCachedChat();
+      unawaited(_loadPatternSuggestion());
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _startSpeechListening();
       });
     }
   }
 
+  Future<void> _loadPatternSuggestion() async {
+    final acc = _sessionSnapshot.accountId;
+    if (widget.captureMode != CaptureMode.nutrition ||
+        acc == null ||
+        acc.isEmpty) {
+      return;
+    }
+    if (acc != null && acc.isNotEmpty) {
+      unawaited(_restoreActivePlan(acc));
+    }
+    try {
+      final list = await MealPatternEngine.detectSuggestions(accountId: acc);
+      if (mounted &&
+          KlikSessionGuard.isStillValid(_sessionSnapshot) &&
+          list.isNotEmpty) {
+        setState(() => _activePatternSuggestion = list.first);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _restoreActivePlan(String acc) async {
+    try {
+      final restored = await MealPlanningEngine.loadActivePlan(acc);
+      if (restored != null &&
+          mounted &&
+          KlikSessionGuard.isStillValid(_sessionSnapshot)) {
+        setState(() => _activeMealPlan = restored);
+      }
+    } catch (_) {}
+  }
+
+  bool _isSessionAndRequestActive(int requestEpoch) {
+    return !_isDisposed &&
+        mounted &&
+        requestEpoch == _requestEpoch &&
+        KlikSessionGuard.isStillValid(_sessionSnapshot);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.detached) {
+      // Stop speech recognition immediately on focus loss / backgrounding.
+      _simTimer?.cancel();
+      if (_isListening) {
+        unawaited(SharedMlHub.cancelActiveSpeech());
+        if (mounted) {
+          setState(() {
+            _isListening = false;
+            _statusText = _textController.text.isNotEmpty
+                ? 'Speech recognized!'
+                : 'Tap mic to talk';
+          });
+        }
+      }
+    }
+  }
+
   Future<void> _loadCachedChat() async {
     if (widget.captureMode != CaptureMode.nutrition) return;
+    final requestEpoch = _requestEpoch;
     try {
-      final cached = await NutritionChatLocalStore.getActiveConversation();
-      if (cached != null && mounted) {
+      final cached = await NutritionChatLocalStore.getActiveConversation(
+        accountId: _sessionSnapshot.accountId,
+      );
+      if (cached != null && _isSessionAndRequestActive(requestEpoch)) {
         final cachedMsgs = cached['messages'] as List<Map<String, dynamic>>?;
         if (cachedMsgs != null && cachedMsgs.isNotEmpty) {
           setState(() {
@@ -136,23 +225,31 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet> {
   }
 
   void _persistChat() {
-    if (widget.captureMode == CaptureMode.nutrition && !_isMealCorrectionMode) {
+    if (widget.captureMode == CaptureMode.nutrition &&
+        !_isMealCorrectionMode &&
+        KlikSessionGuard.isStillValid(_sessionSnapshot)) {
       NutritionChatLocalStore.saveActiveConversation(
         conversationId: _nutritionConversationId,
         messages: _messages,
+        accountId: _sessionSnapshot.accountId,
       );
     }
   }
 
   void _onNewTopic() async {
+    _requestEpoch++;
+    unawaited(SharedMlHub.cancelActiveSpeech());
     setState(() {
       _messages.clear();
       _nutritionConversationId = null;
       _showChatView = false;
       _isMealCorrectionMode = false;
       _mealCorrectionImage = null;
+      _isListening = false;
     });
-    await NutritionChatLocalStore.clearActiveConversation();
+    await NutritionChatLocalStore.clearActiveConversation(
+      accountId: _sessionSnapshot.accountId,
+    );
   }
 
   Future<void> _openConversationHistory() async {
@@ -304,6 +401,7 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet> {
   }
 
   Future<void> _loadPastConversation(String conversationId) async {
+    final requestEpoch = ++_requestEpoch;
     setState(() {
       _messages.clear();
       _messages.add({
@@ -318,6 +416,7 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet> {
       final res = await NutritionService.getConversationMessages(
         conversationId,
       );
+      if (!_isSessionAndRequestActive(requestEpoch)) return;
       final rawMsgs = res['messages'];
       final List<Map<String, dynamic>> loaded = [];
       if (rawMsgs is List) {
@@ -333,7 +432,7 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet> {
           }
         }
       }
-      if (mounted) {
+      if (_isSessionAndRequestActive(requestEpoch)) {
         setState(() {
           _nutritionConversationId = conversationId;
           _messages.clear();
@@ -343,7 +442,7 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet> {
         WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
       }
     } catch (e) {
-      if (mounted) {
+      if (_isSessionAndRequestActive(requestEpoch)) {
         setState(() {
           _messages.clear();
           _messages.add({
@@ -359,11 +458,13 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet> {
   @override
   void dispose() {
     _isDisposed = true;
+    _requestEpoch++;
+    WidgetsBinding.instance.removeObserver(this);
     _simTimer?.cancel();
     _simTimer = null;
     if (!AppSpeechService.isSimulator) {
       try {
-        AppSpeechService.instance.cancel();
+        SharedMlHub.cancelActiveSpeech();
       } catch (_) {}
     }
     _focusNode.removeListener(_handleFocusChange);
@@ -662,8 +763,10 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet> {
     String category,
     Map<String, dynamic> msg,
   ) async {
+    if (msg['isActionCompleted'] == true || _loggingCategory != null) return;
     final scanResult = msg['scanResult'] as NutritionScanResult?;
     if (scanResult == null) return;
+    final requestEpoch = _requestEpoch;
 
     setState(() {
       _loggingCategory = category;
@@ -681,6 +784,7 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet> {
       };
 
       for (final foodItem in scanResult.items) {
+        if (!_isSessionAndRequestActive(requestEpoch)) return;
         final sanitizedItem = _isConversationalSentence(foodItem.name)
             ? foodItem.copyWith(
                 name: (_mealCorrectionOldName?.isNotEmpty == true)
@@ -697,17 +801,20 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet> {
           source: 'ai_scan',
         );
 
-        // 2. Background sync to remote backend
-        NutritionService.addDiaryEntry(
-          date: DateTime.now(),
-          mealType: mealType,
-          foodItem: sanitizedItem,
-          source: 'ai_scan',
-        ).ignore();
+        // 2. Background sync to remote backend if session is still active
+        if (_isSessionAndRequestActive(requestEpoch)) {
+          NutritionService.addDiaryEntry(
+            date: DateTime.now(),
+            mealType: mealType,
+            foodItem: sanitizedItem,
+            source: 'ai_scan',
+          ).ignore();
+        }
       }
 
       _lastLoggedFoodName = scanResult.items.first.name;
 
+      if (!_isSessionAndRequestActive(requestEpoch)) return;
       final String mealName = category[0].toUpperCase() + category.substring(1);
       final buffer = StringBuffer("Logged to **$mealName** 🍽️\n\n");
       for (final foodItem in scanResult.items) {
@@ -729,6 +836,10 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet> {
         _loggingCategory = null;
         msg['isLoading'] = false;
         msg['isLogged'] = true;
+        msg['loggedItems'] = scanResult.items
+            .map((e) => e.toApiJson())
+            .toList();
+        msg['loggedMealType'] = mealType.apiValue;
         msg['text'] = buffer.toString();
         msg['type'] = null; // clear confirmation type so buttons go away
       });
@@ -748,6 +859,7 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet> {
   }
 
   Future<void> _processPickedImage(File file, String name) async {
+    final requestEpoch = ++_requestEpoch;
     setState(() {
       _showChatView = true;
       _messages.add({'sender': 'user', 'text': name, 'imagePath': file.path});
@@ -756,10 +868,14 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet> {
     _scrollToBottom();
 
     try {
-      final imageFile = await ImageCompressionService.compressAndResize(
-        file: file,
+      // Single-pass bounded preprocessing via SharedMlHub (24MP header guard + 800px q70)
+      final imageFile = await SharedMlHub.prepareFoodImageForInference(
+        file,
+        cropFoodRegion: false,
       );
+      if (!_isSessionAndRequestActive(requestEpoch)) return;
       final scanResult = await NutritionService.scanFood(imageFile);
+      if (!_isSessionAndRequestActive(requestEpoch)) return;
 
       String reply = '';
       bool isFoodDetected = false;
@@ -792,7 +908,7 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet> {
         reply = buffer.toString();
       }
 
-      if (!mounted) return;
+      if (!_isSessionAndRequestActive(requestEpoch)) return;
       setState(() {
         final index = _messages.lastIndexWhere(
           (m) => m['sender'] == 'ai' && m['isLoading'] == true,
@@ -810,7 +926,7 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet> {
       });
       _scrollToBottom();
     } catch (error) {
-      if (!mounted) return;
+      if (!_isSessionAndRequestActive(requestEpoch)) return;
       setState(() {
         final index = _messages.lastIndexWhere(
           (m) => m['sender'] == 'ai' && m['isLoading'] == true,
@@ -1018,6 +1134,7 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet> {
   }
 
   void _addAiResponse(String userText) {
+    final requestEpoch = ++_requestEpoch;
     setState(() {
       _messages.add({'sender': 'ai', 'text': '', 'isLoading': true});
     });
@@ -1031,12 +1148,12 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet> {
 
     // Process AI response immediately with 0ms artificial delay
     () async {
-      if (_isDisposed || !mounted) {
+      if (!_isSessionAndRequestActive(requestEpoch)) {
         await PerfLogger.endSession(
           sessionName,
           status: 'FAILED',
           errorStep: 'Voice Logging',
-          error: 'Widget unmounted',
+          error: 'Widget unmounted or session invalidated',
         );
         return;
       }
@@ -1141,10 +1258,39 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet> {
           }
           aiMessageUpdate['text'] = buffer.toString();
           aiMessageUpdate['isLogged'] = true;
+          aiMessageUpdate['loggedItems'] = scanResult.items
+              .map((e) => e.toApiJson())
+              .toList();
+          aiMessageUpdate['loggedMealType'] = mealType.apiValue;
           await PerfLogger.endSession(sessionName, status: 'SUCCESS');
         } else if (_isMealCorrectionMode && _mealCorrectionImage != null) {
-          final oldName =
-              _mealCorrectionOldName ?? 'the previously scanned food';
+          // Try deterministic local portion scaling before calling image rerun
+          final lastScanMsg = _messages.reversed.firstWhere(
+            (m) => m['scanResult'] is NutritionScanResult,
+            orElse: () => const <String, dynamic>{},
+          );
+          final prevScan = lastScanMsg['scanResult'] as NutritionScanResult?;
+          final localScaled = prevScan != null
+              ? KlikPromptOptimizer.tryLocalRefinement(
+                  currentItems: prevScan.items,
+                  correctionText: trimmed,
+                )
+              : null;
+          if (localScaled != null && localScaled.isNotEmpty) {
+            final scaledTotal = NutritionTotalCalculator.sumItems(localScaled);
+            final scaledScan = NutritionScanResult(
+              items: localScaled,
+              total: scaledTotal,
+            );
+            aiMessageUpdate['text'] =
+                'Updated portion to **${localScaled.first.name}** (~${scaledTotal.calories.round()} kcal).';
+            aiMessageUpdate['type'] = 'mealConfirmation';
+            aiMessageUpdate['scanResult'] = scaledScan;
+            aiMessageUpdate['isActionCompleted'] = false;
+            await PerfLogger.endSession(sessionName, status: 'SUCCESS');
+          } else {
+            final oldName =
+                _mealCorrectionOldName ?? 'the previously scanned food';
 
           final isConfirmation =
               trimmedLower.contains('correct') ||
@@ -1176,6 +1322,7 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet> {
               correctionText: correctionText,
             ),
           );
+          if (!_isSessionAndRequestActive(requestEpoch)) return;
 
           final scanResult = corrected.result;
 
@@ -1227,17 +1374,17 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet> {
           final buffer = StringBuffer();
 
           if (isConfirmation) {
-            buffer.write('Confirmed: **${mainItem.name}** ???\n\n');
+            buffer.write('Confirmed: **${mainItem.name}** 🍽️\n\n');
           } else {
-            buffer.write('Updated to **${mainItem.name}** ???\n\n');
+            buffer.write('Updated to **${mainItem.name}** 🍽️\n\n');
           }
 
           if (cleanScanResult.items.length > 1) {
             for (final item in cleanScanResult.items) {
               if (item.servingDescription?.isNotEmpty == true) {
-                buffer.write('? ${item.name} (${item.servingDescription})\n');
+                buffer.write('• ${item.name} (${item.servingDescription})\n');
               } else {
-                buffer.write('? ${item.name}\n');
+                buffer.write('• ${item.name}\n');
               }
             }
 
@@ -1247,10 +1394,10 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet> {
           final total = cleanScanResult.total ?? mainItem;
 
           if (total.calories > 0) {
-            buffer.write('? Calories: ~${total.calories.round()} kcal\n');
+            buffer.write('• Calories: ~${total.calories.round()} kcal\n');
 
             buffer.write(
-              '? Protein: ~${total.protein.round()} g  |  '
+              '• Protein: ~${total.protein.round()} g  |  '
               'Carbs: ~${total.carbs.round()} g  |  '
               'Fat: ~${total.fat.round()} g\n',
             );
@@ -1266,26 +1413,50 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet> {
           }
           aiMessageUpdate['isActionCompleted'] = false;
 
-          _isMealCorrectionMode = true;
+            _isMealCorrectionMode = true;
 
-          await PerfLogger.endSession(sessionName, status: 'SUCCESS');
+            await PerfLogger.endSession(sessionName, status: 'SUCCESS');
+          }
         } else if (widget.captureMode == CaptureMode.nutrition) {
-          final isQuestionOrCoaching =
-              trimmedLower.contains('?') ||
-              trimmedLower.startsWith('what') ||
-              trimmedLower.startsWith('how') ||
-              trimmedLower.startsWith('why') ||
-              trimmedLower.startsWith('can i') ||
-              trimmedLower.startsWith('is ') ||
-              trimmedLower.startsWith('suggest') ||
-              trimmedLower.startsWith('recommend') ||
-              trimmedLower.startsWith('tips') ||
-              trimmedLower.startsWith('tell me') ||
-              trimmedLower.startsWith('explain') ||
-              trimmedLower.startsWith('plan') ||
-              trimmedLower.startsWith('which');
+          final localContextual = await KlikChatRouter.tryHandleLocalIntent(
+            message: trimmed,
+            accountId: _sessionSnapshot.accountId,
+            activePlan: _activeMealPlan,
+          );
+          if (!_isSessionAndRequestActive(requestEpoch)) return;
+          if (localContextual != null) {
+            if (localContextual.generatedPlan != null) {
+              _activeMealPlan = localContextual.generatedPlan;
+            }
+            aiMessageUpdate['text'] = localContextual.replyText;
+            if (localContextual.intent == KlikChatIntent.groceryList) {
+              aiMessageUpdate['type'] = 'groceryList';
+            }
+            if (localContextual.ctas.isNotEmpty) {
+              aiMessageUpdate['ctas'] = localContextual.ctas;
+            }
+            if (localContextual.generatedPlan != null) {
+              aiMessageUpdate['mealPlan'] =
+                  localContextual.generatedPlan!.toJson();
+            }
+            await PerfLogger.endSession(sessionName, status: 'SUCCESS');
+          } else {
+            final isQuestionOrCoaching =
+                trimmedLower.contains('?') ||
+                trimmedLower.startsWith('what') ||
+                trimmedLower.startsWith('how') ||
+                trimmedLower.startsWith('why') ||
+                trimmedLower.startsWith('can i') ||
+                trimmedLower.startsWith('is ') ||
+                trimmedLower.startsWith('suggest') ||
+                trimmedLower.startsWith('recommend') ||
+                trimmedLower.startsWith('tips') ||
+                trimmedLower.startsWith('tell me') ||
+                trimmedLower.startsWith('explain') ||
+                trimmedLower.startsWith('plan') ||
+                trimmedLower.startsWith('which');
 
-          if (isQuestionOrCoaching) {
+            if (isQuestionOrCoaching) {
             // Conversational nutrition AI chat
             final chatRes = await PerfLogger.track<Map<String, dynamic>>(
               sessionName,
@@ -1295,6 +1466,7 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet> {
                 conversationId: _nutritionConversationId,
               ),
             );
+            if (!_isSessionAndRequestActive(requestEpoch)) return;
 
             if (chatRes['conversation_id'] != null) {
               _nutritionConversationId = chatRes['conversation_id']?.toString();
@@ -1312,6 +1484,7 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet> {
               'Voice Text Parse',
               () => NutritionService.parseVoiceText(userText),
             );
+            if (!_isSessionAndRequestActive(requestEpoch)) return;
 
             if (parseResult.errorCode != null ||
                 parseResult.items.isEmpty ||
@@ -1408,6 +1581,11 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet> {
                   );
                 }
                 aiMessageUpdate['text'] = buffer.toString();
+                aiMessageUpdate['loggedItems'] = parseResult.items
+                    .map((e) => e.toApiJson())
+                    .toList();
+                aiMessageUpdate['loggedMealType'] = mealType.apiValue;
+                aiMessageUpdate['isLogged'] = true;
                 await PerfLogger.endSession(sessionName, status: 'SUCCESS');
               } else {
                 // No explicit category specified, present options cleanly
@@ -1443,6 +1621,7 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet> {
               }
             }
           }
+          }
         } else {
           await PerfLogger.track<void>(sessionName, 'Log Vitals', () async {
             await Future.delayed(const Duration(milliseconds: 200));
@@ -1461,7 +1640,7 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet> {
         );
       }
 
-      if (_isDisposed || !mounted) return;
+      if (!_isSessionAndRequestActive(requestEpoch)) return;
       setState(() {
         final index = _messages.lastIndexWhere(
           (m) => m['sender'] == 'ai' && m['isLoading'] == true,
@@ -1619,6 +1798,8 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet> {
                     ),
                   ),
 
+                  _buildPatternSuggestionBanner(),
+
                   // Bottom Input Section
                   _buildTextInputField(isKeyboardOpen, accentColor),
                 ],
@@ -1626,6 +1807,108 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildPatternSuggestionBanner() {
+    final suggestion = _activePatternSuggestion;
+    if (suggestion == null || widget.captureMode != CaptureMode.nutrition) {
+      return const SizedBox.shrink();
+    }
+    return Container(
+      margin: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1E2430),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: const Color(0xFF1CB162).withValues(alpha: 0.45),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            suggestion.displayPrompt,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              ActionChip(
+                backgroundColor: const Color(0xFF1CB162),
+                label: Text(
+                  'Track ${suggestion.foodName}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                onPressed: () async {
+                  final savedMeal = SavedMeal(
+                    id: suggestion.savedMealId ?? suggestion.suggestionId,
+                    accountId: suggestion.accountId,
+                    name: suggestion.foodName,
+                    items: suggestion.items,
+                    defaultMealType: suggestion.mealType,
+                    valueSource: NutritionValueSource.userConfirmed,
+                    createdAt: DateTime.now().toUtc(),
+                    updatedAt: DateTime.now().toUtc(),
+                  );
+                  final tracked =
+                      await SavedMealDialogs.showTrackSavedMealSheet(
+                        context,
+                        meal: savedMeal,
+                      );
+                  if (tracked && mounted) {
+                    setState(() => _activePatternSuggestion = null);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Tracked ${suggestion.foodName}')),
+                    );
+                  }
+                },
+              ),
+              TextButton(
+                onPressed: () async {
+                  await MealPatternEngine.dismissForToday(
+                    accountId: suggestion.accountId,
+                    deduplicationKey: suggestion.deduplicationKey,
+                  );
+                  if (mounted) {
+                    setState(() => _activePatternSuggestion = null);
+                  }
+                },
+                child: const Text(
+                  'Not today',
+                  style: TextStyle(color: Colors.white70, fontSize: 11),
+                ),
+              ),
+              TextButton(
+                onPressed: () async {
+                  await MealPatternEngine.suppressForever(
+                    accountId: suggestion.accountId,
+                    deduplicationKey: suggestion.deduplicationKey,
+                  );
+                  if (mounted) {
+                    setState(() => _activePatternSuggestion = null);
+                  }
+                },
+                child: const Text(
+                  "Don't suggest again",
+                  style: TextStyle(color: Colors.white54, fontSize: 11),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -1978,6 +2261,18 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet> {
                           msg['isLogged'] == true ||
                           (msg['text']?.toString().contains('Logged to ') ??
                               false);
+                      final rawCtas = msg['ctas'];
+                      final ctas = rawCtas is List
+                          ? rawCtas.map((e) => e.toString()).toList()
+                          : const <String>[];
+                      final rawLoggedItems = msg['loggedItems'];
+                      final canOfferSaveMeal =
+                          isMealLogged &&
+                          widget.captureMode == CaptureMode.nutrition &&
+                          msg['savedAsMeal'] != true &&
+                          msg['dismissedSaveMeal'] != true &&
+                          rawLoggedItems is List &&
+                          rawLoggedItems.isNotEmpty;
 
                       return Align(
                         alignment: Alignment.centerLeft,
@@ -1990,6 +2285,118 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet> {
                                 msg['text'] ?? '',
                                 isError: isError,
                               ),
+                              if (msg['mealPlan'] is Map &&
+                                  msg['type'] != 'groceryList') ...[
+                                const SizedBox(height: 12),
+                                _buildInteractiveMealPlanCard(
+                                  SevenDayMealPlan.fromJson(
+                                    Map<String, dynamic>.from(
+                                      msg['mealPlan'] as Map,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                              if (ctas.isNotEmpty) ...[
+                                const SizedBox(height: 10),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 6,
+                                  children: ctas.map((cta) {
+                                    return ActionChip(
+                                      backgroundColor: const Color(0xFF1E2430),
+                                      side: const BorderSide(
+                                        color: Color(0xFF1CB162),
+                                      ),
+                                      label: Text(
+                                        cta,
+                                        style: const TextStyle(
+                                          color: Color(0xFF1CB162),
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      onPressed: () {
+                                        if (cta == 'Confirm meal plan' &&
+                                            _activeMealPlan != null) {
+                                          unawaited(
+                                            _confirmActiveMealPlan(
+                                              _activeMealPlan!,
+                                            ),
+                                          );
+                                        } else {
+                                          _submitTypedText(overrideText: cta);
+                                        }
+                                      },
+                                    );
+                                  }).toList(),
+                                ),
+                              ],
+                              if (canOfferSaveMeal) ...[
+                                const SizedBox(height: 10),
+                                Wrap(
+                                  spacing: 8,
+                                  children: [
+                                    ActionChip(
+                                      backgroundColor: const Color(0xFF1CB162)
+                                          .withValues(alpha: 0.16),
+                                      side: const BorderSide(
+                                        color: Color(0xFF1CB162),
+                                      ),
+                                      label: const Text(
+                                        'Save as meal',
+                                        style: TextStyle(
+                                          color: Color(0xFF1CB162),
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                      onPressed: () async {
+                                        final items = rawLoggedItems
+                                            .whereType<Map>()
+                                            .map(
+                                              (e) => NutritionFoodItem.fromJson(
+                                                Map<String, dynamic>.from(e),
+                                              ),
+                                            )
+                                            .toList();
+                                        final mt = nutritionMealTypeFromValue(
+                                          msg['loggedMealType']?.toString(),
+                                        );
+                                        final saved =
+                                            await SavedMealDialogs.showSaveAsMealDialog(
+                                              context,
+                                              items: items,
+                                              defaultMealType: mt,
+                                              accountId:
+                                                  _sessionSnapshot.accountId,
+                                            );
+                                        if (saved != null && mounted) {
+                                          setState(
+                                            () => msg['savedAsMeal'] = true,
+                                          );
+                                          _persistChat();
+                                        }
+                                      },
+                                    ),
+                                    TextButton(
+                                      onPressed: () {
+                                        setState(
+                                          () =>
+                                              msg['dismissedSaveMeal'] = true,
+                                        );
+                                        _persistChat();
+                                      },
+                                      child: const Text(
+                                        'Not now',
+                                        style: TextStyle(
+                                          color: Colors.white54,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
                               if (isMealLogged) ...[
                                 const SizedBox(height: 12),
                                 GestureDetector(
@@ -2221,6 +2628,284 @@ class _VoiceLoggingSheetState extends State<VoiceLoggingSheet> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Future<void> _confirmActiveMealPlan(SevenDayMealPlan plan) async {
+    final requestEpoch = _requestEpoch;
+    try {
+      final saved = await MealPlanningEngine.confirmAndSavePlan(
+        plan,
+        expectedAccountId: _sessionSnapshot.accountId,
+        expectedVersion: plan.version,
+      );
+      if (!_isSessionAndRequestActive(requestEpoch)) return;
+      setState(() {
+        _activeMealPlan = saved;
+        for (final m in _messages) {
+          if (m['mealPlan'] is Map &&
+              (m['mealPlan'] as Map)['plan_id'] == saved.planId) {
+            m['mealPlan'] = saved.toJson();
+          }
+        }
+      });
+      _persistChat();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '7-day meal plan confirmed (v${saved.version}; diary untouched).',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: const Color(0xFFB91C1C),
+          content: Text('Could not confirm plan: ${_cleanError(e)}'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _replacePlanSlot(
+    SevenDayMealPlan plan,
+    int dayNumber,
+    NutritionMealType mealType,
+  ) async {
+    final requestEpoch = _requestEpoch;
+    final prefs = await KlikUserPreferencesService.loadForAccount(
+      accountId: _sessionSnapshot.accountId,
+    );
+    if (!_isSessionAndRequestActive(requestEpoch)) return;
+
+    final updated = MealPlanningEngine.replaceSingleMeal(
+      plan: plan,
+      dayNumber: dayNumber,
+      mealType: mealType,
+      preferences: prefs,
+    );
+    final updatedGrocery = MealPlanningEngine.buildGroceryList(
+      updated,
+      preferences: prefs,
+    );
+    final groceryReply = KlikChatRouter.formatGroceryReply(updatedGrocery);
+
+    if ((_sessionSnapshot.accountId ?? '').isNotEmpty) {
+      try {
+        await MealPlanningEngine.saveDraftEdits(updated);
+      } catch (_) {}
+    }
+    if (!_isSessionAndRequestActive(requestEpoch)) return;
+
+    setState(() {
+      _activeMealPlan = updated;
+      for (final m in _messages) {
+        if (m['mealPlan'] is Map &&
+            (m['mealPlan'] as Map)['plan_id'] == updated.planId) {
+          m['mealPlan'] = updated.toJson();
+          if (m['type'] == 'groceryList') {
+            m['text'] = groceryReply;
+          }
+        }
+      }
+    });
+    _persistChat();
+  }
+
+  Future<void> _cancelActiveMealPlan(SevenDayMealPlan plan) async {
+    final account = _sessionSnapshot.accountId;
+    if (account != null && account.isNotEmpty) {
+      await MealPlanningEngine.cancelPlan(
+        accountId: account,
+        planId: plan.planId,
+      );
+    }
+    if (!mounted) return;
+    setState(() {
+      if (_activeMealPlan?.planId == plan.planId) {
+        _activeMealPlan = null;
+      }
+      for (final m in _messages) {
+        if (m['mealPlan'] is Map &&
+            (m['mealPlan'] as Map)['plan_id'] == plan.planId) {
+          m['mealPlan'] = plan
+              .copyWith(isCancelled: true, isConfirmed: false)
+              .toJson();
+        }
+      }
+    });
+    _persistChat();
+  }
+
+  Widget _buildInteractiveMealPlanCard(SevenDayMealPlan plan) {
+    if (plan.isCancelled) {
+      return Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: const Color(0xFF1A2029),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.white12),
+        ),
+        child: const Text(
+          'Meal plan cancelled.',
+          style: TextStyle(color: Colors.white60, fontSize: 13),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1A2029),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFF1CB162).withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '7-Day Plan (${plan.days.length} days · v${plan.version})',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: plan.isConfirmed
+                      ? const Color(0xFF1CB162).withValues(alpha: 0.2)
+                      : Colors.white10,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  plan.isConfirmed ? 'Confirmed' : 'Draft',
+                  style: TextStyle(
+                    color: plan.isConfirmed
+                        ? const Color(0xFF1CB162)
+                        : Colors.white70,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (plan.constraintNotice != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              plan.constraintNotice!,
+              style: const TextStyle(color: Colors.amberAccent, fontSize: 11.5),
+            ),
+          ],
+          const SizedBox(height: 8),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 260),
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final day in plan.days) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6, bottom: 2),
+                      child: Text(
+                        'Day ${day.dayNumber}',
+                        style: const TextStyle(
+                          color: Color(0xFF1CB162),
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    for (final entry in day.meals.entries)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '${entry.key.label}: ${entry.value.title} (~${entry.value.estimatedCalories} kcal)',
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                            TextButton(
+                              key: Key(
+                                'swap_day_${day.dayNumber}_${entry.key.apiValue}',
+                              ),
+                              style: TextButton.styleFrom(
+                                minimumSize: Size.zero,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                              ),
+                              onPressed: () =>
+                                  _replacePlanSlot(plan, day.dayNumber, entry.key),
+                              child: const Text(
+                                'Swap',
+                                style: TextStyle(
+                                  color: Color(0xFF1CB162),
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              if (!plan.isConfirmed)
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF1CB162),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                  ),
+                  onPressed: () => _confirmActiveMealPlan(plan),
+                  child: const Text(
+                    'Confirm plan',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.white70,
+                  side: const BorderSide(color: Colors.white24),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                ),
+                onPressed: () => _cancelActiveMealPlan(plan),
+                child: const Text(
+                  'Cancel plan',
+                  style: TextStyle(fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
