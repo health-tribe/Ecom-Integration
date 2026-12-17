@@ -1,0 +1,36 @@
+{
+  "package_name": "HealthTribe_Unified_E2E_Hardened_Final",
+  "branch": "integrate/healthtribe-unified-e2e",
+  "baseline_commit": "c336827",
+  "hardened_commit": "48a3afb9633b5d0d048f0ac8c12d8033d0d47bad",
+  "timestamp_utc": "2026-12-17T05:41:38Z",
+  "environment": {
+    "mac_lan_ip": "192.168.1.16",
+    "qa_backend_url": "http://192.168.1.16:8765",
+    "web_admin_url": "http://127.0.0.1:4173",
+    "iphone_device_udid": "00008120-000A4D2036C3A01E",
+    "ios_bundle_id": "com.healthtribe.app",
+    "ios_build_flags": [
+      "--release",
+      "--dart-define=FLAVOR=dev",
+      "--dart-define=API_BASE_URL=http://192.168.1.16:8765",
+      "--dart-define=ENABLE_CARE_INTELLIGENCE=true"
+    ]
+  },
+  "interactive_qa_preserved_sha256": {
+    "Health-Tribe-App-device-qa/qa_server/qa_commerce_state.json": "8cac814d88232e5cf13f5b4adb09afb3be637380d7964293b52a19164eae7439",
+    "Health-Tribe-App-device-qa/qa_server/qa_health_state.json": "f71b0f65fafb7746311ad1e1e5bdada7e54aa2233eaf8fc5f535b4b24e8f71fc",
+    "Health-Tribe-App-device-qa/qa_server/qa_device_uat.db": "82e8f090cdd28d963ea34e2588a0966e032b3f689268e85537c387d6eeac33da"
+  },
+  "api_registry_counts": {
+    "total_mounted_routes": 260,
+    "support_routes": 189,
+    "commerce_routes": 35
+  },
+  "e2e_summary": {
+    "passed_automated_e2e": 28,
+    "pending_founder_uat": 2,
+    "failed_or_blocked": 0,
+    "isolation_verified": true
+  }
+}

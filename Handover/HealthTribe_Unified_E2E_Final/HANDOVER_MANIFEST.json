@@ -1,0 +1,125 @@
+{
+  "package": "HealthTribe_Unified_E2E_Final",
+  "generated_at": "2026-12-17T05:01:58Z",
+  "branch": "integrate/healthtribe-unified-e2e",
+  "commit": "c336827",
+  "base_main_commit": "5e07423",
+  "merged_product_commit": "27e2a80",
+  "currency_invariant": "1 Gold = 1,000 Silver = INR 1",
+  "e2e_acceptance_summary": {
+    "passed": 28,
+    "total": 28
+  },
+  "files": [
+    {
+      "path": "ADMIN_UAT_RUNBOOK.md",
+      "bytes": 2006,
+      "sha256": "74688b9d17b884edade108b2acc9c1cd4101a613cd2eed429df289a0e14760c8"
+    },
+    {
+      "path": "ALL_RELEVANT_PATHS.md",
+      "bytes": 3259,
+      "sha256": "11d63e0ea84f2992f4c914c9d407e5d0a8662f60ea1d949c0ce36be35e250fff"
+    },
+    {
+      "path": "API_REGISTRY.json",
+      "bytes": 1670,
+      "sha256": "4b97be43ac99ea3335126bd9b93f963e76172d6fdbe7d705afd789a5428783cc"
+    },
+    {
+      "path": "DATABASE_MIGRATION_GUIDE.md",
+      "bytes": 1721,
+      "sha256": "0214431d0e47b09ff962bc6fdd82b51d319d04822b1651c9b294cfbd7984c61a"
+    },
+    {
+      "path": "E2E_ACCEPTANCE_MATRIX.csv",
+      "bytes": 4092,
+      "sha256": "7f6da92ae9ce209a280be3ef142d472ceafb392509372c0b4a3d33a9e67afd56"
+    },
+    {
+      "path": "FINAL_REGRESSION_REPORT.md",
+      "bytes": 4959,
+      "sha256": "a2fd9fb43af1c9b7b2d26f577987b730aa473f3638ef351d8ec3cf49b783e8ba"
+    },
+    {
+      "path": "IPHONE_UAT_RUNBOOK.md",
+      "bytes": 4276,
+      "sha256": "5b900c0775824bdb8c5b780324a48f6574df7e3b707cf5383682018eca58a599"
+    },
+    {
+      "path": "KNOWN_GAPS_AND_OWNERSHIP.md",
+      "bytes": 1881,
+      "sha256": "069f62e6b48bf7c1c3bc7c443450e833bf806018a139818785d1f7cc18015c52"
+    },
+    {
+      "path": "LOCAL_QA_QUICK_START.md",
+      "bytes": 1642,
+      "sha256": "434199b661f018b2ac68bd3c8d5a449984cb1ec588cc596038c32215f936f7ae"
+    },
+    {
+      "path": "MASTER_HANDOVER.md",
+      "bytes": 3264,
+      "sha256": "9d31757a218299ae5046f871bfbbaea162723ac9f5c0ef433042b311290dc124"
+    },
+    {
+      "path": "MERGE_RECONCILIATION_REPORT.md",
+      "bytes": 4416,
+      "sha256": "3b773d28bd460dabe098caa99cba5f2757a04f3530a9e0da378af141265e30cd"
+    },
+    {
+      "path": "MODULE_INTEGRATION_MATRIX.csv",
+      "bytes": 2197,
+      "sha256": "6ef4d260cb08df8986e63570d4fd4b9ecd60aca6e7ff5335de5aa5de8ab5a13e"
+    },
+    {
+      "path": "PRODUCTION_RELEASE_GATES.md",
+      "bytes": 1676,
+      "sha256": "492999e529f53c7fedee28b1be077079d83c5dd2916ffcb47fb997889751e8ba"
+    },
+    {
+      "path": "ROLLBACK_GUIDE.md",
+      "bytes": 1208,
+      "sha256": "bc89a3b4b3814cb3eb09742fe5544a1c68b5cb191db2da789365b5bb6b048772"
+    },
+    {
+      "path": "UNIFIED_ARCHITECTURE.md",
+      "bytes": 3800,
+      "sha256": "9f5066bf392ccbaaf104977484b97c193e4d056fa4da77a3447709d488efe84f"
+    },
+    {
+      "path": "evidence/unified_e2e_report.json",
+      "bytes": 5382,
+      "sha256": "c10d08263dc44b508ba20d4cd1f23e742b9955a9d7c08fb8c41d41f6b5fb91e8"
+    },
+    {
+      "path": "migrations/0001_create_support_schema_up.sql",
+      "bytes": 57567,
+      "sha256": "ada7e358ad460157c06e1253cf37e89c0cf4a0c0327d04735992a337cc50e1b3"
+    },
+    {
+      "path": "migrations/0001_drop_support_schema_down.sql",
+      "bytes": 5885,
+      "sha256": "ec2fec48773ddaad15ced6b61a32fd34f0a419323eb735a7b159c3a5a72c5cf1"
+    },
+    {
+      "path": "patches/product_journey_2e8cf6f_to_27e2a80.patch",
+      "bytes": 326061,
+      "sha256": "58e99f55d304b92860d26519153764c1e53dd1decbb4d715b0cbe97d8dc292e6"
+    },
+    {
+      "path": "patches/unified_e2e_from_5e07423.patch",
+      "bytes": 441629,
+      "sha256": "a4bde25808ebd0c6b7aa87879fc36947254ab17a2dddd5cfabc9ec11d187cb61"
+    },
+    {
+      "path": "qa_tools/local_support_ref_server.py",
+      "bytes": 28050,
+      "sha256": "f75e51d259d3859a1f6b69f94f65ce45f45234c244754dda36c7136f94fbf0eb"
+    },
+    {
+      "path": "qa_tools/run_unified_e2e_acceptance.py",
+      "bytes": 31692,
+      "sha256": "41b601e38f42d67dc5fee710b6d578d199f12b36c261cd3e1bb79d9a47b89d32"
+    }
+  ]
+}

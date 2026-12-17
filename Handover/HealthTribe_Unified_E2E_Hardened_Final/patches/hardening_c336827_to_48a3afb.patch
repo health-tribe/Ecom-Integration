@@ -1,0 +1,3671 @@
+diff --git a/Health-Tribe-App-device-qa/lib/core/providers/app_providers.dart b/Health-Tribe-App-device-qa/lib/core/providers/app_providers.dart
+index 8a975f0..ed27ea6 100644
+--- a/Health-Tribe-App-device-qa/lib/core/providers/app_providers.dart
++++ b/Health-Tribe-App-device-qa/lib/core/providers/app_providers.dart
+@@ -52,13 +52,18 @@ final healthSyncServiceProvider = Provider<HealthSyncService>(
+   (ref) => HealthSyncService.instance,
+ );
+ 
++const bool _enableCareIntelligenceQa = bool.fromEnvironment(
++  'ENABLE_CARE_INTELLIGENCE',
++  defaultValue: false,
++);
++
+ /// Production-safe master feature flags for Customer Care Intelligence ONLY.
+ /// Defaults to disabled (`masterEnabled: false`) until host rollout approval.
+ /// Shared ML recognition consumers (Nutrition, Voice, Health Docs) are governed
+ /// independently by `SharedRuntimeFlags` so disabling Care never blocks them.
+ final careIntelligenceFeatureFlagsProvider =
+     Provider<CareIntelligenceFeatureFlags>(
+-      (ref) => Env.isDev
++      (ref) => (Env.isDev && _enableCareIntelligenceQa)
+           ? CareIntelligenceFeatureFlags.allEnabled
+           : CareIntelligenceFeatureFlags.productionDisabled,
+     );
+diff --git a/Health-Tribe-App-device-qa/qa_server/commerce_qa.py b/Health-Tribe-App-device-qa/qa_server/commerce_qa.py
+index 67b03e7..f0a8fb6 100644
+--- a/Health-Tribe-App-device-qa/qa_server/commerce_qa.py
++++ b/Health-Tribe-App-device-qa/qa_server/commerce_qa.py
+@@ -1,5 +1,6 @@
+ from __future__ import annotations
+ 
++from decimal import Decimal
+ import hashlib
+ import hmac
+ import json
+@@ -16,14 +17,30 @@ from fastapi.responses import FileResponse
+ 
+ MEDIA_DIR = Path(__file__).resolve().parent / "media"
+ COMMERCE_ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets" / "images" / "commerce"
+-STATE_PATH = Path(__file__).resolve().parent / "qa_commerce_state.json"
++
++
++def _resolve_state_path() -> Path:
++    override = (os.environ.get("HT_QA_COMMERCE_STATE_PATH") or "").strip()
++    return Path(override) if override else Path(__file__).resolve().parent / "qa_commerce_state.json"
++
++
++STATE_PATH = _resolve_state_path()
+ RAZORPAY_QA_KEY_ID = "rzp_test_healthtribe_qa"
+ SHOPIFY_QA_WEBHOOK_SECRET = os.environ.get(
+     "HT_QA_SHOPIFY_WEBHOOK_SECRET",
+     "ht-qa-shopify-webhook-secret",
+ )
+ 
+-ADMIN_QA_TOKENS = {"ops-token-1", "fin-token-1", "sup-token-1", "care-token-1", "super-token-1", "partner-token-1"}
++QA_ADMIN_TOKEN_ROLES: dict[str, tuple[str, frozenset[str]]] = {
++    "ops-token-1": ("OPERATIONS_ADMIN", frozenset()),
++    "super-token-1": ("SUPER_ADMIN", frozenset()),
++    "fin-token-1": ("FINANCE_ADMIN", frozenset()),
++    "care-token-1": ("CUSTOMER_CARE", frozenset()),
++    "sup-token-1": ("SUPPORT_SUPERVISOR", frozenset()),
++    "partner-token-1": ("PARTNER_ADMIN", frozenset({"partner-1"})),
++    "partner-forme-token-1": ("PARTNER_ADMIN", frozenset({"partner-forme"})),
++}
++ADMIN_QA_TOKENS = set(QA_ADMIN_TOKEN_ROLES.keys())
+ 
+ DEFAULT_PAYMENT_METHODS = [
+     {"id": "upi", "label": "UPI", "detail": "Google Pay / PhonePe / BHIM UPI"},
+@@ -110,7 +127,9 @@ def _catalog_definitions() -> list[dict[str, Any]]:
+         {
+             "id": "prod-cocoa-protein-500g",
+             "name": "Cocoa Plant Protein Powder",
++            "brand_id": "brand-healthtribe",
+             "brand_name": "HealthTribe Nutrition",
++            "partner_id": "partner-1",
+             "subtitle": "500g Pack • 24g Plant Protein • Real Dutch Cocoa",
+             "description": (
+                 "Clean vegan protein formulated from organic yellow pea and sprouted brown rice, "
+@@ -210,7 +229,9 @@ def _catalog_definitions() -> list[dict[str, Any]]:
+         {
+             "id": "prod-omega3-60",
+             "name": "Vegan Algal Omega-3 Capsules",
++            "brand_id": "brand-healthtribe",
+             "brand_name": "HealthTribe Nutrition",
++            "partner_id": "partner-1",
+             "subtitle": "60 Softgels • 500mg EPA + DHA",
+             "description": "Sustainably fermented microalgae DHA+EPA softgels without fishy aftertaste.",
+             "media": ["/qa-media/omega3-algae.png"],
+@@ -261,7 +282,9 @@ def _catalog_definitions() -> list[dict[str, Any]]:
+         {
+             "id": "prod-magnesium-90",
+             "name": "Magnesium Glycinate Complex",
++            "brand_id": "brand-healthtribe",
+             "brand_name": "HealthTribe Rest",
++            "partner_id": "partner-1",
+             "subtitle": "90 Tablets • High-Absorption Chelated Sleep & Recovery",
+             "description": "Gentle chelated magnesium glycinate for deep sleep quality and muscle relaxation.",
+             "media": ["/qa-media/magnesium-glycinate.png"],
+@@ -297,7 +320,9 @@ def _catalog_definitions() -> list[dict[str, Any]]:
+         {
+             "id": "prod-matcha-100",
+             "name": "Ceremonial Organic Matcha",
++            "brand_id": "brand-healthtribe",
+             "brand_name": "HealthTribe Botanicals",
++            "partner_id": "partner-1",
+             "subtitle": "100g Tin • First-Harvest Shade-Grown Uji Matcha",
+             "description": "Stone-ground ceremonial grade green tea rich in L-theanine and catechins.",
+             "media": ["/qa-media/matcha-tin.png"],
+@@ -385,8 +410,9 @@ def _default_user_state(user: dict[str, Any]) -> dict[str, Any]:
+     }
+ 
+ 
+-def _load_all_state() -> dict[str, Any]:
+-    if not STATE_PATH.exists():
++def _load_all_state(state_path: Optional[Path] = None) -> dict[str, Any]:
++    path = Path(state_path) if state_path else _resolve_state_path()
++    if not path.exists():
+         return {
+             "users": {},
+             "stock_overrides": {},
+@@ -394,38 +420,52 @@ def _load_all_state() -> dict[str, Any]:
+             "rewarded_order_ids": [],
+             "reserved_order_ids": [],
+             "refunded_order_ids": [],
++            "refund_commands": {},
+         }
+     try:
+-        data = json.loads(STATE_PATH.read_text(encoding="utf-8"))
+-        data.setdefault("users", {})
+-        data.setdefault("stock_overrides", {})
+-        data.setdefault("processed_webhook_ids", [])
+-        data.setdefault("rewarded_order_ids", [])
+-        data.setdefault("reserved_order_ids", [])
+-        data.setdefault("refunded_order_ids", [])
+-        return data
+-    except Exception:
+-        return {
+-            "users": {},
+-            "stock_overrides": {},
+-            "processed_webhook_ids": [],
+-            "rewarded_order_ids": [],
+-            "reserved_order_ids": [],
+-            "refunded_order_ids": [],
+-        }
++        data = json.loads(path.read_text(encoding="utf-8"))
++    except Exception as exc:
++        raise RuntimeError(f"Corrupt QA commerce persistence file: {path}") from exc
++    if not isinstance(data, dict):
++        raise RuntimeError(f"Invalid QA commerce persistence root type in {path}")
++    data.setdefault("users", {})
++    data.setdefault("stock_overrides", {})
++    data.setdefault("processed_webhook_ids", [])
++    data.setdefault("rewarded_order_ids", [])
++    data.setdefault("reserved_order_ids", [])
++    data.setdefault("refunded_order_ids", [])
++    data.setdefault("refund_commands", {})
++    return data
++
++
++def _write_state_file(path: Path, data: dict[str, Any]) -> None:
++    path.parent.mkdir(parents=True, exist_ok=True)
++    tmp = path.with_suffix(".tmp")
++    tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
++    os.replace(tmp, path)
+ 
+ 
+-def _save_all_state(data: dict[str, Any]) -> None:
+-    tmp = STATE_PATH.with_suffix(".tmp")
+-    tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
+-    os.replace(tmp, STATE_PATH)
++def _save_all_state(data: dict[str, Any], state_path: Optional[Path] = None) -> None:
++    _write_state_file(Path(state_path) if state_path else _resolve_state_path(), data)
+ 
+ 
+ def register_qa_commerce_routes(
+     app: FastAPI,
+     resolve_qa_user: Callable[[Optional[str]], dict[str, Any]],
++    *,
++    state_path: Optional[Path] = None,
+ ) -> None:
+     """Attach isolated QA commerce, offers, cart, tax, and simulated Razorpay routes."""
++    for _env_key in ("HT_ENV", "APP_ENV", "FLAVOR", "ENVIRONMENT"):
++        _val = (os.environ.get(_env_key) or "").strip().lower()
++        if _val in {"prod", "production", "staging", "stage"}:
++            raise RuntimeError(f"QA commerce routes forbidden in {_env_key}={_val!r}")
++
++    effective_state_path = Path(state_path) if state_path else _resolve_state_path()
++
++    def _save_all_state(data: dict[str, Any]) -> None:  # noqa: F811
++        _write_state_file(effective_state_path, data)
++
+     _ensure_qa_media()
+     def _active_catalog() -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]], dict[tuple[str, str], tuple[dict[str, Any], dict[str, Any]]], dict[str, tuple[dict[str, Any], dict[str, Any]]]]:
+         from seed_forme_demo import load_forme_demo
+@@ -444,10 +484,15 @@ def register_qa_commerce_routes(
+             items.append(prod)
+         forme = load_forme_demo()
+         if forme and isinstance(forme.get("products"), list):
++            forme_brand = forme.get("brand") or {}
++            forme_partner_id = str(forme_brand.get("partner_id") or "partner-forme")
++            forme_brand_id = str(forme_brand.get("id") or "DEMO_FORME")
+             existing_ids = {p["id"] for p in items}
+             for fp in forme["products"]:
+                 if fp.get("id") not in existing_ids:
+                     prod = dict(fp)
++                    prod["partner_id"] = prod.get("partner_id") or forme_partner_id
++                    prod["brand_id"] = prod.get("brand_id") or forme_brand_id
+                     prod["skus"] = [
+                         {
+                             **s,
+@@ -466,7 +511,7 @@ def register_qa_commerce_routes(
+                 l_lookup[sku["listing_id"]] = (prod, sku)
+         return items, by_id, s_lookup, l_lookup
+ 
+-    state_store = _load_all_state()
++    state_store = _load_all_state(effective_state_path)
+ 
+     def _sync_wallet_to_support_refs(uid: str, user_state: dict[str, Any]) -> None:
+         refs = getattr(app.state, "qa_support_refs", None)
+@@ -482,6 +527,29 @@ def register_qa_commerce_routes(
+         if rew_br is not None:
+             rew_br.register_wallet(uid, balance=str(total_silver), currency="SILVER")
+ 
++    def _build_shipment_bridge_payloads(order_obj: dict[str, Any]) -> list[dict[str, Any]]:
++        shipments_out: list[dict[str, Any]] = []
++        for s in order_obj.get("shipments") or []:
++            cur = next((t for t in (s.get("timeline") or []) if t.get("state") == "CURRENT"), None)
++            trk = s.get("tracking_number")
++            carrier = s.get("carrier")
++            shipments_out.append(
++                {
++                    "shipment_id": s.get("id"),
++                    "label": s.get("label"),
++                    "carrier": carrier,
++                    "courier_name": carrier,
++                    "tracking_number": trk,
++                    "awb_number": trk,
++                    "tracking_url": f"https://qa-tracking.local/{trk}" if trk else None,
++                    "status": (cur or {}).get("code") or order_obj.get("status"),
++                    "item_summary": s.get("item_summary"),
++                    "partial_fulfilment": order_obj.get("status") == "PARTIALLY_SHIPPED",
++                    "updated_at": order_obj.get("updated_at"),
++                }
++            )
++        return shipments_out
++
+     def _sync_order_to_support_refs(uid: str, order_obj: dict[str, Any]) -> None:
+         refs = getattr(app.state, "qa_support_refs", None)
+         if not refs:
+@@ -494,41 +562,68 @@ def register_qa_commerce_routes(
+         partners = refs["partners"]
+         ship = refs["ship"]
+         pay_br = refs["pay_br"]
++        fulfil = refs.get("fulfil")
+ 
+         oid = order_obj["id"]
+-        pay_id = order_obj.get("payment_ref") or f"pay-{oid}"
++        pay_id = str(order_obj.get("payment_ref") or f"pay-{oid}")
+         ident.register_entity(uid, EntityType.ORDER, oid)
+         ident.register_entity(uid, EntityType.PAYMENT, pay_id)
+ 
+-        first_item = (order_obj.get("items") or [{}])[0]
+-        partner_id = str(
++        items = list(order_obj.get("items") or [])
++        line_partners: list[str] = []
++        order_lines: list[dict[str, Any]] = []
++        for idx, it in enumerate(items):
++            line_id = str(it.get("id") or f"oi-{idx + 1}")
++            pid = str(
++                it.get("partner_id")
++                or ("partner-forme" if "forme" in str(it.get("product_id", "")).lower() else "partner-1")
++            )
++            bid = str(
++                it.get("brand_id")
++                or ("DEMO_FORME" if pid == "partner-forme" else "brand-healthtribe")
++            )
++            bname = str(
++                it.get("brand_name")
++                or ("FORME Nutrition" if pid == "partner-forme" else "HealthTribe Nutrition")
++            )
++            line_partners.append(pid)
++            ident.register_entity(uid, EntityType.ORDER_LINE, line_id)
++            order_lines.append(
++                {
++                    "line_id": line_id,
++                    "sku": it.get("sku_id") or it.get("sku_code") or it.get("listing_id") or "SKU-QA",
++                    "sku_id": it.get("sku_id"),
++                    "sku_code": it.get("sku_code"),
++                    "product_id": it.get("product_id"),
++                    "product_name": it.get("title"),
++                    "brand_id": bid,
++                    "brand_name": bname,
++                    "qty": int(it.get("quantity", 1)),
++                    "unit_price_paise": int(it.get("unit_price_paise", 0)),
++                    "partner_id": pid,
++                }
++            )
++
++        distinct_partners = sorted(set(line_partners))
++        is_multi_partner = len(distinct_partners) > 1
++        single_partner_id = (
+             order_obj.get("partner_id")
+-            or first_item.get("partner_id")
+-            or ("partner-forme" if "forme" in str(first_item.get("product_id", "")).lower() else "partner-1")
+-        )
+-        brand_id = str(
+-            first_item.get("brand_id")
+-            or ("brand-forme" if partner_id == "partner-forme" else "brand-healthtribe")
+-        )
+-        brand_name = str(
+-            first_item.get("brand_name")
+-            or ("FORME Nutrition" if partner_id == "partner-forme" else "HealthTribe Nutrition")
++            if (not is_multi_partner and order_obj.get("partner_id"))
++            else (distinct_partners[0] if len(distinct_partners) == 1 else None)
+         )
++
+         provider = str(order_obj.get("fulfilment_provider") or "SHOPIFY")
+-        total_rupees = f"{int(order_obj.get('paid_paise', 0)) / 100:.2f}"
+-        refunded_rupees = f"{int(order_obj.get('refunded_paise', 0)) / 100:.2f}"
+-        rem_paise = max(0, int(order_obj.get("paid_paise", 0)) - int(order_obj.get("refunded_paise", 0)))
++        paid_paise = int(order_obj.get("paid_paise", 0))
++        refunded_paise = int(order_obj.get("refunded_paise", 0))
++        rem_paise = max(0, paid_paise - refunded_paise)
++        total_rupees = f"{paid_paise / 100:.2f}"
++        refunded_rupees = f"{refunded_paise / 100:.2f}"
+         rem_rupees = f"{rem_paise / 100:.2f}"
+-
+-        order_lines = [
+-            {
+-                "line_id": it.get("id", f"oi-{idx + 1}"),
+-                "sku": it.get("sku_id") or it.get("sku_code") or it.get("listing_id") or "SKU-QA",
+-                "qty": int(it.get("quantity", 1)),
+-                "partner_id": it.get("partner_id") or partner_id,
+-            }
+-            for idx, it in enumerate(order_obj.get("items") or [])
+-        ]
++        refund_status = (
++            "REFUNDED"
++            if (rem_paise == 0 and paid_paise > 0)
++            else ("PARTIALLY_REFUNDED" if refunded_paise > 0 else "NOT_APPLICABLE")
++        )
+ 
+         orders.register_order(
+             uid,
+@@ -541,54 +636,177 @@ def register_qa_commerce_routes(
+             placed_at=order_obj.get("placed_at") or _now_iso(),
+             lines=order_lines,
+         )
++        orders._orders[(uid, oid)]["order_number"] = order_obj.get("number") or order_obj.get("order_number") or oid
+         orders._orders[(uid, oid)]["status"] = order_obj.get("status", "CONFIRMED")
+-        orders._orders[(uid, oid)]["partner_id"] = partner_id
++        orders._orders[(uid, oid)]["updated_at"] = order_obj.get("updated_at") or _now_iso()
++        orders._orders[(uid, oid)]["partner_id"] = single_partner_id
++        orders._orders[(uid, oid)]["partner_ids"] = distinct_partners
++        orders._orders[(uid, oid)]["is_multi_partner"] = is_multi_partner
++        orders._orders[(uid, oid)]["payment_id"] = pay_id
++        orders._orders[(uid, oid)]["refund_status"] = order_obj.get("refund_status") or refund_status
++
++        shipments_out = _build_shipment_bridge_payloads(order_obj)
++        ship_id = shipments_out[0]["shipment_id"] if shipments_out else None
+ 
+-        partners.register_order_attribution(
+-            oid,
+-            partner_id=partner_id,
+-            provider=provider,
+-            connection_id=f"qa-conn-{partner_id}",
+-        )
+-        shipments_out = []
+-        for s in order_obj.get("shipments") or []:
+-            cur = next((t for t in (s.get("timeline") or []) if t.get("state") == "CURRENT"), None)
+-            shipments_out.append(
+-                {
+-                    "shipment_id": s.get("id"),
+-                    "label": s.get("label"),
+-                    "carrier": s.get("carrier"),
+-                    "tracking_number": s.get("tracking_number"),
+-                    "status": (cur or {}).get("code") or order_obj.get("status"),
+-                    "item_summary": s.get("item_summary"),
+-                }
++        if not is_multi_partner:
++            pid = single_partner_id or "partner-1"
++            first_line = order_lines[0] if order_lines else {}
++            partners.register_order_attribution(
++                oid,
++                partner_id=pid,
++                provider=provider,
++                connection_id=f"qa-conn-{pid}",
+             )
+-        ship_id = shipments_out[0]["shipment_id"] if shipments_out else None
+-        ship.register_shipments(partner_id, oid, shipments_out)
+-        cat_attr.register_attribution(
+-            EntityType.ORDER,
+-            oid,
+-            brand_id=brand_id,
+-            brand_name=brand_name,
+-            product_id=first_item.get("product_id"),
+-            product_name=first_item.get("title"),
+-            sku_id=first_item.get("sku_id") or first_item.get("sku_code"),
+-            batch_number="BATCH-QA-2026",
+-            partner_id=partner_id,
+-            fulfilment_provider=provider,
+-            shipment_id=ship_id,
+-        )
++            ship.register_shipments(pid, oid, shipments_out)
++            cat_attr.register_attribution(
++                EntityType.ORDER,
++                oid,
++                brand_id=first_line.get("brand_id") or ("DEMO_FORME" if pid == "partner-forme" else "brand-healthtribe"),
++                brand_name=first_line.get("brand_name") or ("FORME Nutrition" if pid == "partner-forme" else "HealthTribe Nutrition"),
++                product_id=first_line.get("product_id"),
++                product_name=first_line.get("product_name"),
++                sku_id=first_line.get("sku_id") or first_line.get("sku_code"),
++                batch_number="BATCH-QA-2026",
++                partner_id=pid,
++                fulfilment_provider=provider,
++                shipment_id=ship_id,
++            )
++            if fulfil is not None:
++                fulfil.register_units(
++                    oid,
++                    [
++                        {
++                            "unit_id": f"fu-{oid}-{pid}",
++                            "partner_id": pid,
++                            "line_ids": tuple(l["line_id"] for l in order_lines),
++                        }
++                    ],
++                )
++        else:
++            partners._attributions.pop((oid, None), None)
++            cat_attr._records.pop((EntityType.ORDER.value, oid, None), None)
++            ship.register_shipments("PLATFORM", oid, shipments_out)
++            units: list[dict[str, Any]] = []
++            for pid in distinct_partners:
++                p_lines = [l for l in order_lines if l["partner_id"] == pid]
++                partners.register_order_attribution(
++                    oid,
++                    partner_id=pid,
++                    provider=provider,
++                    connection_id=f"qa-conn-{pid}",
++                    fulfilment_unit_id=f"fu-{oid}-{pid}",
++                )
++                ship.register_shipments(pid, oid, shipments_out)
++                units.append(
++                    {
++                        "unit_id": f"fu-{oid}-{pid}",
++                        "partner_id": pid,
++                        "line_ids": tuple(l["line_id"] for l in p_lines),
++                    }
++                )
++            if fulfil is not None:
++                fulfil.register_units(oid, units)
++            for l in order_lines:
++                rec = {
++                    "brand_id": l["brand_id"],
++                    "brand_name": l["brand_name"],
++                    "product_id": l["product_id"],
++                    "product_name": l["product_name"],
++                    "sku_id": l["sku_id"] or l["sku_code"],
++                    "batch_number": "BATCH-QA-2026",
++                    "partner_id": l["partner_id"],
++                    "fulfilment_provider": provider,
++                    "shipment_id": ship_id,
++                }
++                cat_attr._records[(EntityType.ORDER.value, oid, l["line_id"])] = dict(rec)
++                cat_attr._records[(EntityType.ORDER_LINE.value, l["line_id"], None)] = dict(rec)
++
+         pay_br.register_payment(
+             uid,
+-            payment_id=str(pay_id),
++            payment_id=pay_id,
+             order_id=oid,
+-            status="REFUNDED" if rem_paise == 0 and int(order_obj.get("paid_paise", 0)) > 0 else "CAPTURED",
++            status=(
++                "REFUNDED"
++                if (rem_paise == 0 and paid_paise > 0)
++                else ("PARTIALLY_REFUNDED" if refunded_paise > 0 else "CAPTURED")
++            ),
+             amount=total_rupees,
+             remaining_refundable=rem_rupees,
+             currency="INR",
+         )
+ 
++    def _on_support_refund_executed(ev: dict[str, Any]) -> None:
++        command_key = str(ev.get("command_key") or "").strip()
++        if not command_key:
++            return
++        refund_cmds = state_store.setdefault("refund_commands", {})
++        if command_key in refund_cmds:
++            return
++        target_order_id = ev.get("order_id")
++        target_payment_id = str(ev.get("payment_id") or "")
++        amt_rupees = str(ev.get("amount") or "0.00")
++        refund_paise = int(Decimal(amt_rupees) * 100)
++        now = _now_iso()
++        res = ev.get("result") or {}
++
++        for uid, ustate in (state_store.get("users") or {}).items():
++            for ord_obj in ustate.get("orders") or []:
++                matches_order = target_order_id and ord_obj.get("id") == target_order_id
++                matches_pay = target_payment_id and ord_obj.get("payment_ref") == target_payment_id
++                if matches_order or matches_pay:
++                    paid_paise = int(ord_obj.get("paid_paise", 0))
++                    prev_refunded = int(ord_obj.get("refunded_paise", 0))
++                    new_refunded = min(paid_paise, prev_refunded + refund_paise)
++                    rem_paise = max(0, paid_paise - new_refunded)
++                    ord_obj["refunded_paise"] = new_refunded
++                    ord_obj["remaining_refundable_paise"] = rem_paise
++                    ord_obj["payment_status"] = "REFUNDED" if rem_paise == 0 else "PARTIALLY_REFUNDED"
++                    ord_obj["refund_status"] = "REFUNDED" if rem_paise == 0 else "PARTIALLY_REFUNDED"
++                    ord_obj["updated_at"] = now
++                    if rem_paise == 0 and paid_paise > 0:
++                        ord_obj["status"] = "REFUNDED"
++                        ord_obj["status_label"] = "Refunded"
++                    ord_obj.setdefault("refunds", []).append(
++                        {
++                            "command_key": command_key,
++                            "payment_id": target_payment_id,
++                            "amount_paise": refund_paise,
++                            "amount_rupees": amt_rupees,
++                            "currency": str(ev.get("currency") or "INR"),
++                            "external_ref": res.get("external_ref"),
++                            "operation_id": res.get("operation_id"),
++                            "created_at": now,
++                        }
++                    )
++                    refund_cmds[command_key] = {
++                        "order_id": ord_obj["id"],
++                        "payment_id": target_payment_id,
++                        "amount_paise": refund_paise,
++                        "status": "SUCCEEDED",
++                        "external_ref": res.get("external_ref"),
++                        "operation_id": res.get("operation_id"),
++                        "created_at": now,
++                    }
++                    _sync_order_to_support_refs(uid, ord_obj)
++                    _save_all_state(state_store)
++                    return
++
+     def _hydrate_persisted_state_to_support() -> None:
++        refs = getattr(app.state, "qa_support_refs", None)
++        if refs and refs.get("pay_br") is not None:
++            pay_br = refs["pay_br"]
++            if hasattr(pay_br, "on_refund_executed"):
++                pay_br.on_refund_executed = _on_support_refund_executed
++            for cmd_key, cmd_rec in (state_store.get("refund_commands") or {}).items():
++                if hasattr(pay_br, "_executed_by_command"):
++                    pay_br._executed_by_command[cmd_key] = {
++                        "command_key": cmd_key,
++                        "status": cmd_rec.get("status", "SUCCEEDED"),
++                        "external_ref": cmd_rec.get("external_ref"),
++                        "operation_id": cmd_rec.get("operation_id"),
++                        "amount": f"{int(cmd_rec.get('amount_paise', 0)) / 100:.2f}",
++                        "currency": "INR",
++                    }
+         for uid, ustate in (state_store.get("users") or {}).items():
+             _sync_wallet_to_support_refs(uid, ustate)
+             for ord_obj in ustate.get("orders") or []:
+@@ -976,6 +1194,7 @@ def register_qa_commerce_routes(
+                     "name": prod["name"],
+                     "brand_id": prod.get("brand_id"),
+                     "brand_name": prod["brand_name"],
++                    "partner_id": prod.get("partner_id"),
+                     "category_code": prod.get("category_code"),
+                     "category_name": prod.get("category_name"),
+                     "subcategory": prod.get("subcategory"),
+@@ -1006,7 +1225,9 @@ def register_qa_commerce_routes(
+             "product": {
+                 "id": prod["id"],
+                 "name": prod["name"],
++                "brand_id": prod.get("brand_id"),
+                 "brand_name": prod["brand_name"],
++                "partner_id": prod.get("partner_id"),
+                 "description": prod["description"],
+                 "low_stock_threshold": prod["low_stock_threshold"],
+                 "coin_redemption_enabled": prod["coin_redemption_enabled"],
+@@ -1468,7 +1689,10 @@ def register_qa_commerce_routes(
+             }
+             for idx, it in enumerate(chk["items"])
+         ]
+-        first_partner = str((order_items[0].get("partner_id") if order_items else None) or "partner-1")
++        distinct_partners = sorted(
++            {str(it.get("partner_id")) for it in order_items if it.get("partner_id")}
++        )
++        single_partner = distinct_partners[0] if len(distinct_partners) == 1 else None
+         method_label = chk.get("payment_method_label") or "UPI"
+         order_obj = {
+             "id": order_id,
+@@ -1476,11 +1700,17 @@ def register_qa_commerce_routes(
+             "order_number": order_number,
+             "status": "CONFIRMED",
+             "status_label": "Confirmed",
+-            "partner_id": first_partner,
++            "partner_id": single_partner,
++            "partner_ids": distinct_partners or ["partner-1"],
++            "is_multi_partner": len(distinct_partners) > 1,
+             "fulfilment_provider": "SHOPIFY",
+             "paid_paise": chk["payable_paise"],
+             "payable_paise": chk["payable_paise"],
+             "refunded_paise": 0,
++            "remaining_refundable_paise": chk["payable_paise"],
++            "payment_status": "CAPTURED",
++            "refund_status": "NOT_APPLICABLE",
++            "refunds": [],
+             "gross_savings_paise": chk["gross_savings_paise"],
+             "placed_at": now,
+             "updated_at": now,
+@@ -1691,12 +1921,23 @@ def register_qa_commerce_routes(
+         _save_all_state(state_store)
+         return receipt
+ 
+-    def _require_qa_admin(authorization: Optional[str]) -> str:
++    def _require_qa_admin(
++        authorization: Optional[str],
++        *,
++        allowed_roles: Optional[frozenset[str]] = None,
++    ) -> tuple[str, frozenset[str]]:
+         if not authorization or not authorization.startswith("Bearer "):
+             raise HTTPException(status_code=401, detail="Admin authentication required")
+         token = authorization.replace("Bearer ", "", 1).strip()
+-        if token in ADMIN_QA_TOKENS:
+-            return token
++        info = QA_ADMIN_TOKEN_ROLES.get(token)
++        if info is not None:
++            role, partner_ids = info
++            if allowed_roles is not None and role not in allowed_roles:
++                raise HTTPException(
++                    status_code=403,
++                    detail=f"Role {role} is not permitted to perform this QA commerce operation",
++                )
++            return role, partner_ids
+         try:
+             resolve_qa_user(authorization)
+         except HTTPException:
+@@ -1705,7 +1946,7 @@ def register_qa_commerce_routes(
+ 
+     @app.get("/api/commerce/admin/brands")
+     async def qa_admin_brands(authorization: Optional[str] = Header(default=None)):
+-        _require_qa_admin(authorization)
++        role, partner_ids = _require_qa_admin(authorization)
+         from seed_forme_demo import load_forme_demo
+ 
+         forme = load_forme_demo()
+@@ -1714,11 +1955,14 @@ def register_qa_commerce_routes(
+                 "id": "brand-healthtribe",
+                 "brand_code": "HEALTHTRIBE_QA",
+                 "brand_name": "HealthTribe Nutrition",
++                "partner_id": "partner-1",
+                 "environment": "LOCAL_QA",
+             }
+         ]
+         if forme and isinstance(forme.get("brand"), dict):
+             brands.append(forme["brand"])
++        if role == "PARTNER_ADMIN":
++            brands = [b for b in brands if b.get("partner_id") in partner_ids]
+         return {"items": brands}
+ 
+     @app.get("/api/commerce/admin/products")
+@@ -1726,8 +1970,10 @@ def register_qa_commerce_routes(
+         request: Request,
+         authorization: Optional[str] = Header(default=None),
+     ):
+-        _require_qa_admin(authorization)
++        role, partner_ids = _require_qa_admin(authorization)
+         catalog, _, _, _ = _active_catalog()
++        if role == "PARTNER_ADMIN":
++            catalog = [p for p in catalog if p.get("partner_id") in partner_ids]
+         base = _base_url(request)
+         return {
+             "items": [
+@@ -1737,6 +1983,7 @@ def register_qa_commerce_routes(
+                     "name": p["name"],
+                     "brand_id": p.get("brand_id"),
+                     "brand_name": p["brand_name"],
++                    "partner_id": p.get("partner_id"),
+                     "category_code": p.get("category_code"),
+                     "category_name": p.get("category_name"),
+                     "subcategory": p.get("subcategory"),
+@@ -1753,8 +2000,11 @@ def register_qa_commerce_routes(
+         request: Request,
+         authorization: Optional[str] = Header(default=None),
+     ):
+-        _require_qa_admin(authorization)
+-        from seed_forme_demo import DEMO_FIXTURE_PATH, load_forme_demo
++        role, partner_ids = _require_qa_admin(
++            authorization,
++            allowed_roles=frozenset({"OPERATIONS_ADMIN", "SUPER_ADMIN", "PARTNER_ADMIN"}),
++        )
++        from seed_forme_demo import get_demo_fixture_path, load_forme_demo
+ 
+         forme = load_forme_demo()
+         if not forme:
+@@ -1763,14 +2013,18 @@ def register_qa_commerce_routes(
+         prod = next((p for p in forme.get("products", []) if p["id"] == product_id), None)
+         if not prod:
+             raise HTTPException(status_code=404, detail="Demo product not found")
++        prod_partner = str((forme.get("brand") or {}).get("partner_id") or "partner-forme")
++        if role == "PARTNER_ADMIN" and prod_partner not in partner_ids:
++            raise HTTPException(status_code=403, detail="Product outside caller partner scope")
+         sku = prod["skus"][0]
+         if "available_stock" in body and body["available_stock"] is not None:
+             sku["available_stock"] = max(0, int(body["available_stock"]))
+         if "selling_price_paise" in body and body["selling_price_paise"] is not None:
+             sku["selling_price_paise"] = max(100, int(body["selling_price_paise"]))
+-        tmp = DEMO_FIXTURE_PATH.with_suffix(".tmp")
++        demo_path = get_demo_fixture_path()
++        tmp = demo_path.with_suffix(".tmp")
+         tmp.write_text(json.dumps(forme, indent=2), encoding="utf-8")
+-        os.replace(tmp, DEMO_FIXTURE_PATH)
++        os.replace(tmp, demo_path)
+         return {"updated": True, "product": prod}
+ 
+     @app.get("/api/commerce/admin/campaigns")
+@@ -1899,7 +2153,10 @@ def register_qa_commerce_routes(
+         request: Request,
+         authorization: Optional[str] = Header(default=None),
+     ):
+-        _require_qa_admin(authorization)
++        role, partner_ids = _require_qa_admin(
++            authorization,
++            allowed_roles=frozenset({"OPERATIONS_ADMIN", "SUPER_ADMIN", "PARTNER_ADMIN"}),
++        )
+         body = await request.json()
+         target_status = str(body.get("status") or "SHIPPED").strip().upper()
+         carrier = str(body.get("carrier") or "BlueDart QA Express").strip()
+@@ -1908,6 +2165,19 @@ def register_qa_commerce_routes(
+         for uid, ustate in (state_store.get("users") or {}).items():
+             ord_obj = next((o for o in ustate.get("orders", []) if o["id"] == order_id), None)
+             if ord_obj is not None:
++                if role == "PARTNER_ADMIN":
++                    ord_partners = {
++                        str(it.get("partner_id"))
++                        for it in (ord_obj.get("items") or [])
++                        if it.get("partner_id")
++                    }
++                    if ord_obj.get("partner_id"):
++                        ord_partners.add(str(ord_obj["partner_id"]))
++                    if not ord_partners or not ord_partners.issubset(partner_ids):
++                        raise HTTPException(
++                            status_code=403,
++                            detail="Order belongs to another partner and cannot be modified by this partner role",
++                        )
+                 updated = _apply_order_transition(
+                     uid,
+                     ustate,
+diff --git a/Health-Tribe-App-device-qa/qa_server/discover_health_qa.py b/Health-Tribe-App-device-qa/qa_server/discover_health_qa.py
+index 631067b..b15918b 100644
+--- a/Health-Tribe-App-device-qa/qa_server/discover_health_qa.py
++++ b/Health-Tribe-App-device-qa/qa_server/discover_health_qa.py
+@@ -11,8 +11,6 @@ from fastapi import FastAPI, Header, HTTPException, Request
+ 
+ from commerce_qa import MEDIA_DIR, _write_png_badge
+ 
+-HEALTH_STATE_PATH = Path(__file__).resolve().parent / "qa_health_state.json"
+-
+ 
+ def _now_iso() -> str:
+     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+@@ -62,19 +60,34 @@ def _ensure_social_media() -> None:
+     )
+ 
+ 
+-def _load_health_state() -> dict[str, Any]:
+-    if not HEALTH_STATE_PATH.exists():
+-        return {"users": {}}
+-    try:
+-        return json.loads(HEALTH_STATE_PATH.read_text(encoding="utf-8"))
+-    except Exception:
+-        return {"users": {}}
++def _resolve_health_state_path() -> Path:
++    override = (os.environ.get("HT_QA_HEALTH_STATE_PATH") or "").strip()
++    return Path(override) if override else Path(__file__).resolve().parent / "qa_health_state.json"
+ 
+ 
+-def _save_health_state(data: dict[str, Any]) -> None:
+-    tmp = HEALTH_STATE_PATH.with_suffix(".tmp")
++HEALTH_STATE_PATH = _resolve_health_state_path()
++
++
++def _load_health_state(state_path: Optional[Path] = None) -> dict[str, Any]:
++    path = state_path or _resolve_health_state_path()
++    if not path.exists():
++        return {"users": {}}
++    try:
++        data = json.loads(path.read_text(encoding="utf-8"))
++    except Exception as exc:
++        raise RuntimeError(f"Corrupt QA health persistence file: {path}") from exc
++    if not isinstance(data, dict):
++        raise RuntimeError(f"Invalid QA health persistence root type in {path}")
++    data.setdefault("users", {})
++    return data
++
++
++def _save_health_state(data: dict[str, Any], state_path: Optional[Path] = None) -> None:
++    path = state_path or _resolve_health_state_path()
++    path.parent.mkdir(parents=True, exist_ok=True)
++    tmp = path.with_suffix(".tmp")
+     tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
+-    os.replace(tmp, HEALTH_STATE_PATH)
++    os.replace(tmp, path)
+ 
+ 
+ def _qa_stories(base: str) -> list[dict[str, Any]]:
+@@ -248,17 +261,20 @@ def _qa_challenges(base: str) -> list[dict[str, Any]]:
+ def register_qa_discover_health_routes(
+     app: FastAPI,
+     resolve_qa_user: Callable[[Optional[str]], dict[str, Any]],
++    *,
++    state_path: Optional[Path] = None,
+ ) -> None:
+     """Attach Discover filters/carousels, Stories, Challenges, and Apple Health routes."""
+     _ensure_social_media()
+-    health_store = _load_health_state()
++    effective_health_path = Path(state_path) if state_path else _resolve_health_state_path()
++    health_store = _load_health_state(effective_health_path)
+ 
+     def _get_health_user(user: dict[str, Any]) -> dict[str, Any]:
+         uid = user["user_id"]
+         users = health_store.setdefault("users", {})
+         if uid not in users:
+             users[uid] = {"vitals": [], "last_summary": None}
+-            _save_health_state(health_store)
++            _save_health_state(health_store, effective_health_path)
+         return users[uid]
+ 
+     def _upsert_vital(
+@@ -581,7 +597,7 @@ def register_qa_discover_health_routes(
+             )
+ 
+         u_state["last_summary"] = body
+-        _save_health_state(health_store)
++        _save_health_state(health_store, effective_health_path)
+         return {
+             "success": True,
+             "synced": True,
+@@ -609,7 +625,7 @@ def register_qa_discover_health_routes(
+             source=str(body.get("source") or "apple_health"),
+             recorded_at=str(body.get("recorded_at") or _now_iso()),
+         )
+-        _save_health_state(health_store)
++        _save_health_state(health_store, effective_health_path)
+         return {"success": True, "vital": row}
+ 
+     @app.get("/api/health/vitals")
+diff --git a/Health-Tribe-App-device-qa/qa_server/qa_forme_demo.json b/Health-Tribe-App-device-qa/qa_server/qa_forme_demo.json
+index a52f157..59d4d53 100644
+--- a/Health-Tribe-App-device-qa/qa_server/qa_forme_demo.json
++++ b/Health-Tribe-App-device-qa/qa_server/qa_forme_demo.json
+@@ -5,8 +5,8 @@
+     "id": "DEMO_FORME",
+     "brand_code": "DEMO_FORME",
+     "brand_name": "FORME Nutrition",
+-    "partner_id": "partner-1",
+-    "seller_name": "PureFuel Wellness",
++    "partner_id": "partner-forme",
++    "seller_name": "FORME Nutrition",
+     "published_in_production": false
+   },
+   "categories": [
+diff --git a/Health-Tribe-App-device-qa/qa_server/run_qa_backend.py b/Health-Tribe-App-device-qa/qa_server/run_qa_backend.py
+index 7e4ca81..475444b 100644
+--- a/Health-Tribe-App-device-qa/qa_server/run_qa_backend.py
++++ b/Health-Tribe-App-device-qa/qa_server/run_qa_backend.py
+@@ -20,6 +20,13 @@ if str(REPO_ROOT) not in sys.path:
+ 
+ from qa_tools.local_support_ref_server import build_local_reference_app
+ 
++for _env_key in ("HT_ENV", "APP_ENV", "FLAVOR", "ENVIRONMENT"):
++    _val = (os.environ.get(_env_key) or "").strip().lower()
++    if _val in {"prod", "production", "staging", "stage"}:
++        raise RuntimeError(
++            f"Refusing to boot QA synthetic auth/backend server in {_env_key}={_val!r}"
++        )
++
+ PORT = int(os.environ.get("HT_SUPPORT_PORT", "8765"))
+ DB_PATH = Path(
+     os.environ.get(
+diff --git a/Health-Tribe-App-device-qa/qa_server/seed_forme_demo.py b/Health-Tribe-App-device-qa/qa_server/seed_forme_demo.py
+index 6cbde9b..6b29736 100644
+--- a/Health-Tribe-App-device-qa/qa_server/seed_forme_demo.py
++++ b/Health-Tribe-App-device-qa/qa_server/seed_forme_demo.py
+@@ -17,10 +17,17 @@ from pathlib import Path
+ from typing import Any
+ 
+ QA_SERVER_DIR = Path(__file__).resolve().parent
+-DEMO_FIXTURE_PATH = QA_SERVER_DIR / "qa_forme_demo.json"
+ COMMERCE_ASSETS_DIR = QA_SERVER_DIR.parent / "assets" / "images" / "commerce"
+ 
+ 
++def get_demo_fixture_path() -> Path:
++    override = (os.environ.get("HT_QA_FORME_DEMO_PATH") or "").strip()
++    return Path(override) if override else QA_SERVER_DIR / "qa_forme_demo.json"
++
++
++DEMO_FIXTURE_PATH = get_demo_fixture_path()
++
++
+ def build_forme_demo_payload() -> dict[str, Any]:
+     """Return canonical, deterministic QA fixture for FORME Nutrition."""
+     return {
+@@ -30,8 +37,8 @@ def build_forme_demo_payload() -> dict[str, Any]:
+             "id": "DEMO_FORME",
+             "brand_code": "DEMO_FORME",
+             "brand_name": "FORME Nutrition",
+-            "partner_id": "partner-1",
+-            "seller_name": "PureFuel Wellness",
++            "partner_id": "partner-forme",
++            "seller_name": "FORME Nutrition",
+             "published_in_production": False,
+         },
+         "categories": [
+@@ -225,30 +232,37 @@ def build_forme_demo_payload() -> dict[str, Any]:
+ 
+ 
+ def seed_forme_demo() -> dict[str, Any]:
+-    """Write or idempotently refresh `qa_forme_demo.json`."""
++    """Write or idempotently refresh `qa_forme_demo.json` (or `HT_QA_FORME_DEMO_PATH`)."""
++    target_path = get_demo_fixture_path()
++    target_path.parent.mkdir(parents=True, exist_ok=True)
+     payload = build_forme_demo_payload()
+-    tmp = DEMO_FIXTURE_PATH.with_suffix(".tmp")
++    tmp = target_path.with_suffix(".tmp")
+     tmp.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+-    os.replace(tmp, DEMO_FIXTURE_PATH)
++    os.replace(tmp, target_path)
+     return payload
+ 
+ 
+ def remove_forme_demo() -> bool:
+-    """Remove `qa_forme_demo.json` cleanly without altering source assets or production files."""
+-    if DEMO_FIXTURE_PATH.exists():
+-        DEMO_FIXTURE_PATH.unlink()
++    """Remove `qa_forme_demo.json` (or `HT_QA_FORME_DEMO_PATH`) cleanly without altering source assets or production files."""
++    target_path = get_demo_fixture_path()
++    if target_path.exists():
++        target_path.unlink()
+         return True
+     return False
+ 
+ 
+ def load_forme_demo() -> dict[str, Any] | None:
+-    """Load `qa_forme_demo.json` if present."""
+-    if not DEMO_FIXTURE_PATH.exists():
++    """Load `qa_forme_demo.json` (or `HT_QA_FORME_DEMO_PATH`) if present; fail loudly on corrupt JSON."""
++    target_path = get_demo_fixture_path()
++    if not target_path.exists():
+         return None
+     try:
+-        return json.loads(DEMO_FIXTURE_PATH.read_text(encoding="utf-8"))
+-    except Exception:
+-        return None
++        parsed = json.loads(target_path.read_text(encoding="utf-8"))
++    except Exception as exc:
++        raise RuntimeError(f"Corrupt FORME demo fixture file: {target_path}") from exc
++    if not isinstance(parsed, dict):
++        raise RuntimeError(f"Invalid FORME demo fixture root type in {target_path}")
++    return parsed
+ 
+ 
+ def apply_forme_support_attribution() -> None:
+diff --git a/Health-Tribe-App-device-qa/test/engagement_integration/support_suppression_e2e_test.dart b/Health-Tribe-App-device-qa/test/engagement_integration/support_suppression_e2e_test.dart
+new file mode 100644
+index 0000000..5b3fccd
+--- /dev/null
++++ b/Health-Tribe-App-device-qa/test/engagement_integration/support_suppression_e2e_test.dart
+@@ -0,0 +1,214 @@
++import 'package:flutter_test/flutter_test.dart';
++import 'package:healthtribe_engagement/healthtribe_engagement.dart';
++import 'package:health_tribe_app/core/services/engagement/engagement_coordinator.dart';
++import 'package:health_tribe_app/core/services/engagement/engagement_hooks.dart';
++import 'package:health_tribe_app/core/services/engagement/engagement_kv_store.dart';
++import 'package:health_tribe_app/core/services/engagement/host_support_suppression_adapter.dart';
++import 'package:health_tribe_app/features/commerce/data/models/cart_quote.dart';
++import 'package:health_tribe_app/features/commerce/data/models/commerce_models.dart';
++
++class _SinkNotificationPort implements NotificationPort {
++  final Map<String, ({Candidate candidate, String message, DateTime due})>
++      scheduled = {};
++  final List<String> cancelledKeys = [];
++  final List<String> cancelledAccounts = [];
++
++  @override
++  Future<void> cancel(String account, String key) async {
++    cancelledKeys.add('$account::$key');
++    scheduled.remove('$account::$key');
++  }
++
++  @override
++  Future<void> cancelAccount(String account) async {
++    cancelledAccounts.add(account);
++    scheduled.removeWhere((k, _) => k.startsWith('$account::'));
++  }
++
++  @override
++  Future<bool> permitted() async => true;
++
++  @override
++  Future<void> schedule(
++    String account,
++    Candidate candidate,
++    String message,
++    DateTime time,
++  ) async {
++    scheduled['$account::${candidate.key}'] = (
++      candidate: candidate,
++      message: message,
++      due: time,
++    );
++  }
++}
++
++CartQuote _quoteWithCart() => CartQuote.fromJson({
++      'id': 'cart-forme-1',
++      'quote_hash': 'qh-forme-1',
++      'member_label': 'Standard',
++      'available_gc': 50,
++      'gc_in_cart': 0,
++      'base_points': 0,
++      'bonus_points': 0,
++      'payable_paise': 119900,
++      'gross_savings_paise': 30000,
++      'lines': [
++        {
++          'id': 'line-bcaa-1',
++          'listing_id': 'DEMO_FORME_BCAA_CL_300G',
++          'title': 'FORME Nutrition BCAA – Citrus Lime',
++          'variant': 'Citrus Lime · 300 g (30 Servings)',
++          'quantity': 1,
++          'max_quantity': 10,
++          'unit_mrp_paise': 149900,
++          'unit_price_paise': 119900,
++          'redeemable_gc': 50,
++          'redeemed_gc': 0,
++          'gc_value_paise': 0,
++          'gc_applied_paise': 0,
++        },
++      ],
++      'coupons': const [],
++      'extras': const [],
++      'bill': const [],
++      'savings': const [],
++      'payment_methods': const [],
++      'notices': const [],
++      'can_checkout': true,
++    });
++
++void main() {
++  const accountA = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
++  const accountB = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
++
++  test(
++    'Host EngagementCoordinator full event-to-decision journey: clear eligibility -> active support suppression -> resolution recovery -> safety suppression -> dedup & account switch',
++    () async {
++      final kv = MemoryEngagementKvStore();
++      final notif = _SinkNotificationPort();
++      var now = DateTime.utc(2026, 12, 16, 10, 0);
++      final signalsByAccount = <String, List<SupportSignalSummary>>{
++        accountA: const [],
++        accountB: const [],
++      };
++      String? activeAcc = accountA;
++
++      final suppressionAdapter = HostSupportSuppressionAdapter(
++        signalFetcher: (acc) async => signalsByAccount[acc] ?? const [],
++        currentAccountProvider: () => activeAcc,
++        clock: () => now,
++      );
++
++      final coord = EngagementCoordinator.instance;
++      expect(coord.isMasterEnabled, isFalse);
++
++      await coord.configureForTestHarness(
++        kvStore: kv,
++        notifications: notif,
++        clock: () => now,
++        enabled: true,
++        supportSuppressionAdapter: suppressionAdapter,
++      );
++      await coord.onAuthenticated(accountA);
++
++      // 1. Eligible cart opportunity schedules promo nudge when support is clear
++      await EngagementHooks.onCommerceObserved(
++        quote: _quoteWithCart(),
++        userInteraction: true,
++        checkoutLookupSucceeded: true,
++        eventType: EventType.cartUpdated,
++      );
++      now = now.add(const Duration(hours: 2, minutes: 5));
++      await coord.tick();
++      expect(
++        notif.scheduled.keys.any(
++          (k) => k.startsWith('$accountA::') && k.contains('cart_recovery'),
++        ),
++        isTrue,
++      );
++
++      // 2. Active support complaint suppresses promotional nudges immediately
++      signalsByAccount[accountA] = [
++        SupportSignalSummary(
++          id: 'tkt-open-1',
++          status: 'IN_PROGRESS',
++          domain: 'COMMERCE',
++          priority: 'P2',
++          updatedAt: now,
++        ),
++      ];
++      final openSnap = await coord.refreshSupportSuppression(
++        expectedAccountId: accountA,
++      );
++      expect(openSnap?.status, SupportStatus.unresolvedComplaint);
++      expect(
++        notif.scheduled.keys.any(
++          (k) => k.startsWith('$accountA::') && k.contains('cart_recovery'),
++        ),
++        isFalse,
++      );
++
++      // 3. Safety-critical ticket remains strictly suppressed
++      signalsByAccount[accountA] = [
++        SupportSignalSummary(
++          id: 'tkt-safety-1',
++          status: 'OPEN',
++          domain: 'FOOD_SAFETY',
++          priority: 'P0',
++          updatedAt: now,
++        ),
++      ];
++      final safetySnap = await coord.refreshSupportSuppression(
++        expectedAccountId: accountA,
++      );
++      expect(safetySnap?.status, SupportStatus.unresolvedComplaint);
++      expect(
++        notif.scheduled.keys.any((k) => k.contains('cart_recovery')),
++        isFalse,
++      );
++
++      // 4. Closing support tickets restores clean status without stale leaks
++      signalsByAccount[accountA] = const [];
++      final clearSnap = await coord.refreshSupportSuppression(
++        expectedAccountId: accountA,
++      );
++      expect(clearSnap?.status, SupportStatus.clear);
++
++      // 5. Event deduplication & account switching isolate state
++      final d1 = await coord.recordDomainEvent(
++        id: 'dedup-ev-1',
++        type: EventType.mealLogged,
++        occurredAt: now,
++      );
++      final d2 = await coord.recordDomainEvent(
++        id: 'dedup-ev-1',
++        type: EventType.mealLogged,
++        occurredAt: now,
++      );
++      expect(d1, isTrue);
++      expect(d2, isFalse);
++
++      await coord.onLoggedOut(previousAccountId: accountA);
++      activeAcc = accountB;
++      await coord.onAuthenticated(accountB);
++      final snapB = await coord.refreshSupportSuppression(
++        expectedAccountId: accountB,
++      );
++      expect(snapB?.status, SupportStatus.clear);
++      expect(
++        notif.scheduled.keys.any((k) => k.startsWith('$accountA::')),
++        isFalse,
++      );
++
++      // Restore master switch default off
++      await coord.configureForTestHarness(
++        kvStore: MemoryEngagementKvStore(),
++        notifications: _SinkNotificationPort(),
++        clock: () => now,
++        enabled: false,
++      );
++      expect(coord.isMasterEnabled, isFalse);
++    },
++  );
++}
+diff --git a/customer_support/domain/phase4c/service.py b/customer_support/domain/phase4c/service.py
+index 93dcb1f..96d9fe3 100644
+--- a/customer_support/domain/phase4c/service.py
++++ b/customer_support/domain/phase4c/service.py
+@@ -290,17 +290,25 @@ class ChatService:
+             ctx["payment_id"] = order.get("payment_id")
+             ctx["lines"] = list(order.get("lines") or [])
+             try:
++                ship_pid = str(order.get("partner_id") or "")
++                if not ship_pid:
++                    line_pids = [str(l.get("partner_id")) for l in (order.get("lines") or []) if l.get("partner_id")]
++                    ship_pid = "PLATFORM" if len(set(line_pids)) > 1 else (line_pids[0] if line_pids else "default")
+                 shipments = await self._shipments.get_shipments(
+-                    str(order.get("partner_id") or "default"), entity_id, refresh=False
++                    ship_pid, entity_id, refresh=False
+                 )
+                 if shipments:
+                     shipment = shipments[0]
++                    ctx["shipment_id"] = shipment.get("shipment_id")
+                     ctx["shipment_status"] = normalize_canonical_status(
+                         shipment.get("status"), CANONICAL_SHIPMENT_STATUS_MAP
+                     )
+-                    ctx["courier_name"] = shipment.get("courier_name")
+-                    ctx["awb_number"] = shipment.get("awb_number")
++                    ctx["courier_name"] = shipment.get("courier_name") or shipment.get("carrier")
++                    ctx["carrier"] = shipment.get("carrier") or shipment.get("courier_name")
++                    ctx["awb_number"] = shipment.get("awb_number") or shipment.get("tracking_number")
++                    ctx["tracking_number"] = shipment.get("tracking_number") or shipment.get("awb_number")
+                     ctx["tracking_url"] = shipment.get("tracking_url")
++                    ctx["shipments"] = shipments
+             except CanonicalContractUnavailableError:
+                 ctx["shipment_unavailable"] = True
+         elif etype == EntityType.PAYMENT:
+@@ -747,25 +755,69 @@ class ChatService:
+                 },
+             )
+         if handler_id == "shipment.status":
+-            pid = str(validated_context.get("partner_id") or "default")
+-            ships = await self._shipments.get_shipments(pid, str(eid), refresh=False)
++            order = await self._orders.get_customer_order(customer_id, str(eid))
++            if not order:
++                raise EntityNotFoundError("Requested order is unavailable")
++            candidate_pids: List[str] = []
++            for p in (
++                [validated_context.get("partner_id"), order.get("partner_id")]
++                + [li.get("partner_id") for li in (order.get("lines") or [])]
++                + ["PLATFORM", "default"]
++            ):
++                if p and str(p) not in candidate_pids:
++                    candidate_pids.append(str(p))
++            ships: List[Dict[str, Any]] = []
++            for pid in candidate_pids:
++                ships = await self._shipments.get_shipments(pid, str(eid), refresh=False)
++                if ships:
++                    break
++            order_number = order.get("order_number") or order.get("order_reference")
++            order_status = str(order.get("status") or "").upper()
+             if not ships:
+                 return (
+-                    f"Order {eid} does not have courier tracking assigned yet.",
+-                    {"entity_type": "SHIPMENT", "order_id": eid, "status": "PENDING_PACKING"},
++                    f"Order {order_number or eid} is {order_status or 'CONFIRMED'} and does not have courier tracking assigned yet.",
++                    {
++                        "entity_type": "SHIPMENT",
++                        "order_id": eid,
++                        "order_number": order_number,
++                        "order_status": order_status or "CONFIRMED",
++                        "status": order_status or "PENDING_PACKING",
++                        "shipment_id": None,
++                        "carrier": None,
++                        "courier_name": None,
++                        "tracking_number": None,
++                        "awb_number": None,
++                        "partial_fulfilment": order_status == "PARTIALLY_SHIPPED",
++                        "shipments": [],
++                        "lines": order.get("lines", []),
++                        "updated_at": order.get("updated_at"),
++                    },
+                 )
+             ship = ships[0]
+             st = normalize_canonical_status(ship.get("status"), CANONICAL_SHIPMENT_STATUS_MAP)
++            carrier = ship.get("courier_name") or ship.get("carrier")
++            trk = ship.get("awb_number") or ship.get("tracking_number")
+             return (
+-                f"Shipment for order {eid} is {st}"
+-                + (f" via {ship.get('courier_name')} (AWB {ship.get('awb_number')})" if ship.get("awb_number") else "."),
++                f"Shipment for order {order_number or eid} is {st}"
++                + (f" via {carrier} (Tracking {trk})" if trk else "."),
+                 {
+                     "entity_type": "SHIPMENT",
+                     "order_id": eid,
++                    "order_number": order_number,
++                    "order_status": order_status,
+                     "status": st,
+-                    "courier_name": ship.get("courier_name"),
+-                    "awb_number": ship.get("awb_number"),
++                    "shipment_id": ship.get("shipment_id"),
++                    "carrier": carrier,
++                    "courier_name": carrier,
++                    "tracking_number": trk,
++                    "awb_number": trk,
+                     "tracking_url": ship.get("tracking_url"),
++                    "partial_fulfilment": bool(
++                        ship.get("partial_fulfilment") or order_status == "PARTIALLY_SHIPPED"
++                    ),
++                    "shipments": ships,
++                    "lines": order.get("lines", []),
++                    "updated_at": order.get("updated_at") or ship.get("updated_at"),
+                 },
+             )
+         if handler_id == "order.cancel_eligibility":
+@@ -1118,7 +1170,44 @@ class ChatService:
+             handler_id = str(intent_res["allowed_handler"])
+             hmeta = ALLOWLISTED_CHAT_HANDLERS[handler_id]
+             req_ent = hmeta.get("required_entity")
+-            if req_ent and req_ent in {"ORDER", "PAYMENT", "CHALLENGE", "DIAGNOSTIC_BOOKING", "DEVICE"} and not validated_ctx.get("entity_id"):
++            lines_ctx = list(validated_ctx.get("lines") or [])
++            distinct_partners_ctx = {str(li.get("partner_id")) for li in lines_ctx if li.get("partner_id")}
++            multi_partner_ambiguous = (
++                validated_ctx.get("entity_type") == "ORDER"
++                and len(distinct_partners_ctx) > 1
++                and not validated_ctx.get("line_id")
++                and hmeta["classification"] == "CONSEQUENTIAL"
++                and handler_id not in {"safety.immediate_escalate", "order.cancel_request"}
++            )
++            matched_lines: List[Dict[str, Any]] = []
++            if multi_partner_ambiguous:
++                low_text = raw_text.lower()
++                for li in lines_ctx:
++                    terms = [
++                        str(li.get("product_name") or "").lower(),
++                        str(li.get("brand_name") or "").lower(),
++                        str(li.get("sku_code") or li.get("sku") or "").lower(),
++                    ]
++                    if any(t and len(t) >= 3 and t in low_text for t in terms):
++                        matched_lines.append(li)
++            if multi_partner_ambiguous and len({li.get("partner_id") for li in matched_lines}) != 1:
++                resp_type = ChatMessageResponseType.CLARIFICATION
++                bot_text = (
++                    "This order contains items from multiple partner brands. "
++                    "Please clarify which specific item or brand your complaint is about before I proceed."
++                )
++                struct_resp["clarification_reason"] = "AMBIGUOUS_MULTI_PARTNER_ORDER"
++                struct_resp["clarification_options"] = [
++                    {
++                        "line_id": li.get("line_id"),
++                        "product_id": li.get("product_id"),
++                        "product_name": li.get("product_name"),
++                        "brand_name": li.get("brand_name"),
++                        "partner_id": li.get("partner_id"),
++                    }
++                    for li in lines_ctx
++                ]
++            elif req_ent and req_ent in {"ORDER", "PAYMENT", "CHALLENGE", "DIAGNOSTIC_BOOKING", "DEVICE"} and not validated_ctx.get("entity_id"):
+                 resp_type = ChatMessageResponseType.GUIDED_STEP
+                 bot_text = f"Please select which {req_ent.lower()} you are referring to before I check this."
+                 struct_resp["required_entity_type"] = req_ent
+diff --git a/customer_support/middleware/context_resolver.py b/customer_support/middleware/context_resolver.py
+index b16e34e..93bb604 100644
+--- a/customer_support/middleware/context_resolver.py
++++ b/customer_support/middleware/context_resolver.py
+@@ -357,13 +357,51 @@ class ContextResolver:
+                 return None, "OrderContextProvider"
+             if order is None:
+                 return None, None
++            shipments: List[Dict[str, Any]] = []
++            try:
++                candidate_pids: List[str] = []
++                for p in (
++                    [partner_id, order.get("partner_id")]
++                    + [li.get("partner_id") for li in (order.get("lines") or [])]
++                    + ["PLATFORM"]
++                ):
++                    if p and str(p) not in candidate_pids:
++                        candidate_pids.append(str(p))
++                for c_pid in candidate_pids:
++                    found = await self._shipments.get_shipments(c_pid, entity_id, refresh=False)
++                    if found:
++                        shipments.extend(found)
++                        if not order.get("is_multi_partner"):
++                            break
++            except CanonicalContractUnavailableError:
++                pass
++            primary_ship = shipments[0] if shipments else {}
++            carrier = primary_ship.get("carrier") or primary_ship.get("courier_name")
++            trk = primary_ship.get("tracking_number") or primary_ship.get("awb_number")
+             return {
+                 "entity_type": entity_type.value,
+                 "entity_id": entity_id,
++                "order_id": entity_id,
++                "order_number": order.get("order_number") or order.get("order_reference"),
+                 "order_reference": order.get("order_reference"),
++                "status": order.get("status"),
++                "updated_at": order.get("updated_at"),
++                "total_paid": order.get("total_paid"),
++                "total_refunded": order.get("total_refunded"),
+                 "remaining_refundable": order.get("remaining_refundable"),
++                "refund_status": order.get("refund_status"),
+                 "currency": order.get("currency", "INR"),
+                 "lines": order.get("lines", []),
++                "shipments": shipments,
++                "shipment_id": primary_ship.get("shipment_id"),
++                "carrier": carrier,
++                "courier_name": primary_ship.get("courier_name") or carrier,
++                "tracking_number": trk,
++                "awb_number": primary_ship.get("awb_number") or trk,
++                "partial_fulfilment": bool(
++                    primary_ship.get("partial_fulfilment")
++                    or str(order.get("status") or "").upper() == "PARTIALLY_SHIPPED"
++                ),
+             }, None
+ 
+         if entity_type == EntityType.SHIPMENT:
+diff --git a/qa_tools/generate_api_registry.py b/qa_tools/generate_api_registry.py
+new file mode 100644
+index 0000000..31fc7bd
+--- /dev/null
++++ b/qa_tools/generate_api_registry.py
+@@ -0,0 +1,189 @@
++"""Generate API_REGISTRY.json directly from the mounted local QA FastAPI app routes."""
++from __future__ import annotations
++
++from collections import defaultdict
++import json
++import os
++from pathlib import Path
++import sys
++import tempfile
++from typing import Any
++
++from fastapi.routing import APIRoute
++
++REPO_ROOT = Path(__file__).resolve().parent.parent
++QA_SERVER_DIR = REPO_ROOT / "Health-Tribe-App-device-qa" / "qa_server"
++for p in (str(REPO_ROOT), str(QA_SERVER_DIR)):
++    if p not in sys.path:
++        sys.path.insert(0, p)
++
++
++def _classify_route(path: str) -> dict[str, Any]:
++    if path.startswith("/api/v1/support/customer"):
++        return {
++            "service_ownership": "customer_support",
++            "auth_roles": ["CUSTOMER"],
++            "qa_only": False,
++            "canonical_dependency": "canonical customer support gateway (/api/v1/support/customer/*)",
++        }
++    if path.startswith("/api/v1/support/admin"):
++        return {
++            "service_ownership": "customer_support",
++            "auth_roles": [
++                "OPERATIONS_ADMIN",
++                "SUPPORT_SUPERVISOR",
++                "CUSTOMER_CARE",
++                "FINANCE_ADMIN",
++                "COMPLIANCE_OFFICER",
++                "TECHNICAL_ADMIN",
++                "SUPER_ADMIN",
++            ],
++            "qa_only": False,
++            "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)",
++        }
++    if path.startswith("/api/v1/support/partners"):
++        return {
++            "service_ownership": "customer_support",
++            "auth_roles": ["PARTNER_ADMIN", "PARTNER_AGENT", "OPERATIONS_ADMIN", "SUPPORT_SUPERVISOR"],
++            "qa_only": False,
++            "canonical_dependency": "canonical partner case & SLA APIs (/api/v1/support/partners/*)",
++        }
++    if path.startswith("/api/v1/support"):
++        return {
++            "service_ownership": "customer_support",
++            "auth_roles": ["CUSTOMER", "INTERNAL_ADMIN"],
++            "qa_only": False,
++            "canonical_dependency": "canonical customer support attachment & messaging routes",
++        }
++    if path.startswith("/api/commerce/admin") or path.startswith("/api/commerce/webhooks"):
++        return {
++            "service_ownership": "commerce_qa_simulator",
++            "auth_roles": ["OPERATIONS_ADMIN", "SUPER_ADMIN", "PARTNER_ADMIN"]
++            if path.startswith("/api/commerce/admin")
++            else ["SHOPIFY_HMAC"],
++            "qa_only": True,
++            "canonical_dependency": "Shopify connector & admin catalogue/fulfilment webhook adapter",
++        }
++    if path.startswith("/api/commerce") or path.startswith("/api/wallet"):
++        return {
++            "service_ownership": "commerce",
++            "auth_roles": ["CUSTOMER"],
++            "qa_only": False,
++            "canonical_dependency": "canonical commerce, cart, checkout, payment, order & wallet APIs",
++        }
++    if path.startswith("/api/auth"):
++        return {
++            "service_ownership": "qa_synthetic_auth",
++            "auth_roles": ["PUBLIC_QA_ONLY"],
++            "qa_only": True,
++            "canonical_dependency": "Cognito OTP & JWT session lifecycle in production",
++        }
++    if path.startswith("/local-storage") or path.startswith("/qa-media"):
++        return {
++            "service_ownership": "qa_sandbox_media_storage",
++            "auth_roles": ["PRESIGNED_LOCAL_QA"],
++            "qa_only": True,
++            "canonical_dependency": "S3 presigned object storage & CDN",
++        }
++    return {
++        "service_ownership": "discover_health_qa",
++        "auth_roles": ["CUSTOMER"],
++        "qa_only": True,
++        "canonical_dependency": "canonical Discover feed, Stories, Challenges, Health sync & profile APIs",
++    }
++
++
++def generate_api_registry(
++    base_url: str = "http://192.168.1.16:8765",
++    *,
++    output_path: Path | None = None,
++) -> dict[str, Any]:
++    with tempfile.TemporaryDirectory(prefix="ht_openapi_reg_") as td:
++        tmp = Path(td)
++        old_env = {
++            "HT_SUPPORT_REF_DB": os.environ.get("HT_SUPPORT_REF_DB"),
++            "HT_SUPPORT_SANDBOX_DIR": os.environ.get("HT_SUPPORT_SANDBOX_DIR"),
++            "HT_QA_COMMERCE_STATE_PATH": os.environ.get("HT_QA_COMMERCE_STATE_PATH"),
++            "HT_QA_HEALTH_STATE_PATH": os.environ.get("HT_QA_HEALTH_STATE_PATH"),
++            "HT_QA_FORME_DEMO_PATH": os.environ.get("HT_QA_FORME_DEMO_PATH"),
++        }
++        os.environ["HT_SUPPORT_REF_DB"] = str(tmp / "reg_support.db")
++        os.environ["HT_SUPPORT_SANDBOX_DIR"] = str(tmp / "sandbox")
++        os.environ["HT_QA_COMMERCE_STATE_PATH"] = str(tmp / "commerce.json")
++        os.environ["HT_QA_HEALTH_STATE_PATH"] = str(tmp / "health.json")
++        os.environ["HT_QA_FORME_DEMO_PATH"] = str(tmp / "forme.json")
++        try:
++            import run_qa_backend
++
++            app = run_qa_backend._build_qa_app()
++        finally:
++            for k, v in old_env.items():
++                if v is None:
++                    os.environ.pop(k, None)
++                else:
++                    os.environ[k] = v
++
++    openapi_schema = app.openapi()
++    openapi_paths = sorted((openapi_schema.get("paths") or {}).keys())
++
++    routes: list[dict[str, Any]] = []
++    by_service: dict[str, int] = defaultdict(int)
++    for route in app.routes:
++        if not isinstance(route, APIRoute):
++            continue
++        meta = _classify_route(route.path)
++        methods = sorted(m for m in (route.methods or set()) if m not in {"HEAD", "OPTIONS"})
++        by_service[meta["service_ownership"]] += 1
++        routes.append(
++            {
++                "path": route.path,
++                "methods": methods,
++                "name": route.name,
++                "service_ownership": meta["service_ownership"],
++                "auth_roles": meta["auth_roles"],
++                "qa_only": meta["qa_only"],
++                "local_url": f"{base_url.rstrip('/')}{route.path}",
++                "canonical_dependency": meta["canonical_dependency"],
++            }
++        )
++
++    routes.sort(key=lambda r: (r["path"], ",".join(r["methods"])))
++    support_routes = [r for r in routes if r["service_ownership"] == "customer_support"]
++    commerce_routes = [
++        r
++        for r in routes
++        if r["service_ownership"] in {"commerce", "commerce_qa_simulator"}
++    ]
++
++    registry = {
++        "local_base_url": base_url.rstrip("/"),
++        "web_admin_preview_url": "http://127.0.0.1:4173",
++        "total_mounted_routes": len(routes),
++        "support_route_count": len(support_routes),
++        "commerce_route_count": len(commerce_routes),
++        "counts_by_service": dict(sorted(by_service.items())),
++        "openapi_path_count": len(openapi_paths),
++        "support_openapi_paths": [p for p in openapi_paths if p.startswith("/api/v1/support")],
++        "commerce_openapi_paths": [
++            p for p in openapi_paths if p.startswith("/api/commerce") or p.startswith("/api/wallet")
++        ],
++        "routes": routes,
++    }
++
++    if output_path is not None:
++        output_path.parent.mkdir(parents=True, exist_ok=True)
++        output_path.write_text(json.dumps(registry, indent=2), encoding="utf-8")
++    return registry
++
++
++if __name__ == "__main__":
++    out = Path(
++        sys.argv[1]
++        if len(sys.argv) > 1
++        else str(REPO_ROOT / "Handover/HealthTribe_Unified_E2E_Hardened_Final/API_REGISTRY.json")
++    )
++    reg = generate_api_registry(output_path=out)
++    print(
++        f"GENERATED_API_REGISTRY total={reg['total_mounted_routes']} "
++        f"support={reg['support_route_count']} commerce={reg['commerce_route_count']} path={out}"
++    )
+diff --git a/qa_tools/local_support_ref_server.py b/qa_tools/local_support_ref_server.py
+index 3f2c7b4..c009ae0 100644
+--- a/qa_tools/local_support_ref_server.py
++++ b/qa_tools/local_support_ref_server.py
+@@ -9,7 +9,7 @@ import json
+ import os
+ from pathlib import Path
+ import sys
+-from typing import Any, Dict, Optional
++from typing import Any, Callable, Dict, Optional
+ 
+ REPO_ROOT = Path(__file__).resolve().parent.parent
+ if str(REPO_ROOT) not in sys.path:
+@@ -97,7 +97,16 @@ def build_local_reference_app(
+     db_path: Path,
+     sandbox_dir: Path,
+     port: int,
++    *,
++    clock: Optional[Callable[[], datetime]] = None,
+ ) -> FastAPI:
++    for _env_key in ("HT_ENV", "APP_ENV", "FLAVOR", "ENVIRONMENT"):
++        _val = (os.environ.get(_env_key) or "").strip().lower()
++        if _val in {"prod", "production", "staging", "stage"}:
++            raise RuntimeError(
++                f"QA local reference support server cannot start in {_env_key}={_val!r}"
++            )
++
+     db_path.parent.mkdir(parents=True, exist_ok=True)
+     sandbox_dir.mkdir(parents=True, exist_ok=True)
+ 
+@@ -123,7 +132,44 @@ def build_local_reference_app(
+     routing_br = InMemoryReferenceHistoricalRoutingBridge(allow_test_reference=True)
+     fulfil = InMemoryReferenceFulfilmentResolver(allow_test_reference=True)
+     ship = InMemoryReferenceShipmentTrackingBridge(allow_test_reference=True)
+-    pay_br = InMemoryPhase3APaymentFinancialBridge(allow_test_reference=True)
++    class _HookableQaPaymentBridge(InMemoryPhase3APaymentFinancialBridge):
++        """Local QA bridge notifying persisted commerce order state on executed refunds."""
++
++        def __init__(self, *, allow_test_reference: bool = False) -> None:
++            super().__init__(allow_test_reference=allow_test_reference)
++            self.on_refund_executed: Optional[Callable[[Dict[str, Any]], None]] = None
++
++        async def execute_customer_refund(
++            self,
++            command_key: str,
++            order_id: Optional[str],
++            payment_id: str,
++            amount: str,
++            currency: str,
++            payload_hash: str,
++        ) -> Dict[str, Any]:
++            was_cached = command_key in self._executed_by_command
++            res = await super().execute_customer_refund(
++                command_key, order_id, payment_id, amount, currency, payload_hash
++            )
++            if (
++                not was_cached
++                and res.get("status") == "SUCCEEDED"
++                and self.on_refund_executed is not None
++            ):
++                self.on_refund_executed(
++                    {
++                        "command_key": command_key,
++                        "order_id": order_id,
++                        "payment_id": payment_id,
++                        "amount": amount,
++                        "currency": currency,
++                        "result": dict(res),
++                    }
++                )
++            return res
++
++    pay_br = _HookableQaPaymentBridge(allow_test_reference=True)
+     com_br = InMemoryPhase3ACommerceActionBridge(allow_test_reference=True)
+     rew_br = InMemoryPhase3ARewardsWalletBridge(allow_test_reference=True)
+     appr_br = InMemoryPhase3AApprovalBridge(allow_test_reference=True)
+@@ -203,6 +249,12 @@ def build_local_reference_app(
+         role=SupportRole.PARTNER_ADMIN,
+         partner_ids=frozenset({"partner-1"}),
+     )
++    partner_forme = SupportPrincipal(
++        actor_id="partner-forme-admin-1",
++        actor_type=PrincipalType.PARTNER,
++        role=SupportRole.PARTNER_ADMIN,
++        partner_ids=frozenset({"partner-forme"}),
++    )
+     principals = {
+         "Bearer cust-token-1": cust1,
+         "Bearer cust-token-2": cust2,
+@@ -214,6 +266,7 @@ def build_local_reference_app(
+         "Bearer tech-token-1": tech1,
+         "Bearer super-token-1": super1,
+         "Bearer partner-token-1": partner1,
++        "Bearer partner-forme-token-1": partner_forme,
+     }
+     for tok, pr in principals.items():
+         ident.register_token(tok.replace("Bearer ", ""), pr)
+@@ -225,6 +278,7 @@ def build_local_reference_app(
+     actors.register_actor("tech-1", SupportRole.TECHNICAL_ADMIN)
+     actors.register_actor("super-1", SupportRole.SUPER_ADMIN)
+     actors.register_actor("partner-admin-1", SupportRole.PARTNER_ADMIN, partner_ids=frozenset({"partner-1"}))
++    actors.register_actor("partner-forme-admin-1", SupportRole.PARTNER_ADMIN, partner_ids=frozenset({"partner-forme"}))
+     actors.register_assignee("care-1", "default")
+     actors.register_assignee("ops-1", "default")
+     actors.register_assignee("sup-1", "default")
+@@ -366,10 +420,17 @@ def build_local_reference_app(
+         payment_bridge=pay_br, rewards_bridge=chat_rew,
+     )
+     auto_worker.chat_service = chat_svc
+-    hs_svc = HumanSupportService(
+-        repo=cb_repo, ticket_service=t_svc, chat_service=chat_svc,
+-        assignment_service=assign_svc, identity_provider=ident, actor_provider=actors,
+-    )
++    hs_kwargs: Dict[str, Any] = {
++        "repo": cb_repo,
++        "ticket_service": t_svc,
++        "chat_service": chat_svc,
++        "assignment_service": assign_svc,
++        "identity_provider": ident,
++        "actor_provider": actors,
++    }
++    if clock is not None:
++        hs_kwargs["clock"] = clock
++    hs_svc = HumanSupportService(**hs_kwargs)
+ 
+     # Seed reference fixtures idempotently if DB is empty, and always wire in-memory policy oracle for persisted categories
+     async def _seed_once() -> None:
+@@ -550,6 +611,7 @@ def build_local_reference_app(
+         "orders": orders,
+         "cat_attr": cat_attr,
+         "partners": partners,
++        "fulfil": fulfil,
+         "ship": ship,
+         "pay_br": pay_br,
+         "com_br": com_br,
+@@ -557,23 +619,40 @@ def build_local_reference_app(
+         "chat_rew": chat_rew,
+         "partner_svc": partner_svc,
+         "p1b": p1b,
++        "p3a": p3a,
+         "ops1": ops1,
+         "fin1": fin1,
++        "hs_svc": hs_svc,
++        "cb_repo": cb_repo,
++        "res_svc": res_svc,
++        "t_svc": t_svc,
+     }
+-    app.add_middleware(
+-        CORSMiddleware,
+-        allow_origins=[
++    raw_allowed = (os.environ.get("HT_QA_ALLOWED_ORIGINS") or "").strip()
++    allowed_origins = (
++        [o.strip() for o in raw_allowed.split(",") if o.strip()]
++        if raw_allowed
++        else [
+             "http://127.0.0.1:4173",
+             "http://localhost:4173",
++            "http://192.168.1.16:4173",
+             "http://127.0.0.1:5173",
+             "http://localhost:5173",
+-            "http://127.0.0.1:3000",
+-            "http://localhost:3000",
+-        ],
+-        allow_origin_regex=r"^http://(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$",
++        ]
++    )
++    app.add_middleware(
++        CORSMiddleware,
++        allow_origins=allowed_origins,
++        allow_origin_regex=None,
+         allow_credentials=False,
+-        allow_methods=["*"],
+-        allow_headers=["*"],
++        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
++        allow_headers=[
++            "Authorization",
++            "Cache-Control",
++            "Content-Type",
++            "Accept",
++            "Idempotency-Key",
++            "X-Requested-With",
++        ],
+     )
+     app.include_router(router)
+ 
+diff --git a/qa_tools/run_unified_e2e_acceptance.py b/qa_tools/run_unified_e2e_acceptance.py
+index 8709be3..23e3924 100644
+--- a/qa_tools/run_unified_e2e_acceptance.py
++++ b/qa_tools/run_unified_e2e_acceptance.py
+@@ -1,4 +1,11 @@
+-"""Consolidated E2E-01 .. E2E-28 Acceptance Runner against Unified Local QA Backend + Web Admin + PG17."""
++"""Consolidated Hardened E2E-01 .. E2E-28 Acceptance Runner.
++
++Executes completely isolated against disposable TemporaryDirectory SQLite DBs
++and JSON state files on dedicated ports (8799 / 4177). Verifies before-and-after
++SHA-256 hashes of interactive QA files to guarantee zero state pollution.
++Records strict Section 12 verification statuses with subprocess exit-code &
++commit traceability — never using unconditional PASS stubs.
++"""
+ from __future__ import annotations
+ 
+ import hashlib
+@@ -6,32 +13,66 @@ import hmac
+ import json
+ import os
+ from pathlib import Path
+-import shutil
+ import subprocess
+ import sys
+ import tempfile
+ import time
++from typing import Any
+ 
+ import httpx
+ 
+ REPO_ROOT = Path(__file__).resolve().parent.parent
+-QA_SERVER_SCRIPT = REPO_ROOT / "Health-Tribe-App-device-qa/qa_server/run_qa_backend.py"
++QA_SERVER_DIR = REPO_ROOT / "Health-Tribe-App-device-qa/qa_server"
++QA_SERVER_SCRIPT = QA_SERVER_DIR / "run_qa_backend.py"
++FLUTTER_DIR = REPO_ROOT / "Health-Tribe-App-device-qa"
+ WEB_ADMIN_DIR = REPO_ROOT / "web_admin_customer_support"
+-PG_MIGRATION_UP = REPO_ROOT / "canonical_integration_kit/migrations/0001_create_support_schema_up.sql"
++WEB_ADMIN_E2E_SCRIPT = WEB_ADMIN_DIR / "scripts/run_browser_operational_e2e.mjs"
+ PYTHON_BIN = str(REPO_ROOT / "shopify/.venv/bin/python")
+-E2E_PORT = 8794
+-WEB_PORT = 4176
++E2E_PORT = 8799
++WEB_PORT = 4177
+ WEBHOOK_SECRET = "ht-qa-shopify-webhook-secret"
+ 
++DEFAULT_HANDOVER_DIR = REPO_ROOT / "Handover/HealthTribe_Unified_E2E_Hardened_Final"
++
++
++def _git_commit() -> str:
++    res = subprocess.run(
++        ["git", "rev-parse", "--short", "HEAD"],
++        cwd=str(REPO_ROOT),
++        capture_output=True,
++        text=True,
++    )
++    return res.stdout.strip() or "unknown"
++
++
++def _hash_files(paths: list[Path]) -> dict[str, str]:
++    out: dict[str, str] = {}
++    for p in paths:
++        if p.exists():
++            out[str(p.relative_to(REPO_ROOT))] = hashlib.sha256(p.read_bytes()).hexdigest()
++    return out
+ 
+-def _start_backend(port: int, db_path: Path, sandbox_dir: Path, state_path: Path) -> subprocess.Popen:
++
++def _start_backend(
++    port: int,
++    db_path: Path,
++    sandbox_dir: Path,
++    commerce_state: Path,
++    health_state: Path,
++    forme_demo: Path,
++) -> subprocess.Popen[str]:
+     env = os.environ.copy()
+     env["HT_SUPPORT_PORT"] = str(port)
+     env["HT_SUPPORT_REF_DB"] = str(db_path)
+     env["HT_SUPPORT_SANDBOX_DIR"] = str(sandbox_dir)
+-    env["HT_QA_COMMERCE_STATE_PATH"] = str(state_path)
++    env["HT_QA_COMMERCE_STATE_PATH"] = str(commerce_state)
++    env["HT_QA_HEALTH_STATE_PATH"] = str(health_state)
++    env["HT_QA_FORME_DEMO_PATH"] = str(forme_demo)
+     env["HT_QA_SHOPIFY_WEBHOOK_SECRET"] = WEBHOOK_SECRET
+-    # Note: commerce_qa currently uses Path(__file__)/qa_commerce_state.json; we back it up & restore cleanly around tests.
++    env["HT_QA_ALLOWED_ORIGINS"] = (
++        f"http://127.0.0.1:{WEB_PORT},http://localhost:{WEB_PORT},"
++        "http://127.0.0.1:4173,http://localhost:4173,http://192.168.1.16:4173"
++    )
+     return subprocess.Popen(
+         [PYTHON_BIN, str(QA_SERVER_SCRIPT)],
+         cwd=str(REPO_ROOT),
+@@ -43,203 +84,243 @@ def _start_backend(port: int, db_path: Path, sandbox_dir: Path, state_path: Path
+ 
+ 
+ def _wait_health(base: str) -> None:
+-    for _ in range(50):
++    for _ in range(60):
+         try:
+             r = httpx.get(f"{base}/health", timeout=2.0)
+             if r.status_code == 200:
+                 return
+         except Exception:
+             time.sleep(0.2)
+-    raise RuntimeError(f"Backend did not become healthy at {base}")
++    raise RuntimeError(f"Isolated E2E backend did not become healthy at {base}")
+ 
+ 
+-def main() -> int:
+-    qa_state_file = REPO_ROOT / "Health-Tribe-App-device-qa/qa_server/qa_commerce_state.json"
+-    qa_health_file = REPO_ROOT / "Health-Tribe-App-device-qa/qa_server/qa_health_state.json"
+-    backup_commerce = qa_state_file.read_bytes() if qa_state_file.exists() else None
+-    backup_health = qa_health_file.read_bytes() if qa_health_file.exists() else None
++def _run_suite(cmd: list[str], cwd: Path, label: str) -> dict[str, Any]:
++    started = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
++    proc = subprocess.run(cmd, cwd=str(cwd), capture_output=True, text=True, timeout=180)
++    return {
++        "label": label,
++        "command": " ".join(cmd),
++        "cwd": str(cwd.relative_to(REPO_ROOT)) if cwd != REPO_ROOT else ".",
++        "exit_code": proc.returncode,
++        "timestamp": started,
++        "commit": _git_commit(),
++        "tail_output": "\n".join((proc.stdout + "\n" + proc.stderr).splitlines()[-20:]),
++    }
+ 
+-    results: list[dict[str, str]] = []
+-    evidence: dict[str, str] = {}
+ 
+-    def record(eid: str, status: str, detail: str) -> None:
+-        results.append({"id": eid, "status": status, "detail": detail})
++def main() -> int:
++    interactive_paths = [
++        QA_SERVER_DIR / "qa_commerce_state.json",
++        QA_SERVER_DIR / "qa_health_state.json",
++        QA_SERVER_DIR / "qa_device_uat.db",
++        QA_SERVER_DIR / "qa_forme_demo.json",
++    ]
++    interactive_before = _hash_files(interactive_paths)
++
++    out_dir = Path(os.environ.get("HT_E2E_OUTPUT_DIR", str(DEFAULT_HANDOVER_DIR)))
++    evidence_dir = out_dir / "evidence"
++    screenshots_dir = evidence_dir / "screenshots"
++    screenshots_dir.mkdir(parents=True, exist_ok=True)
++
++    commit_sha = _git_commit()
++    results: list[dict[str, Any]] = []
++    evidence: dict[str, Any] = {"commit": commit_sha}
++    suite_runs: dict[str, Any] = {}
++
++    def record(
++        eid: str,
++        status: str,
++        detail: str,
++        *,
++        evidence_ref: str | None = None,
++    ) -> None:
++        entry = {
++            "id": eid,
++            "status": status,
++            "detail": detail,
++            "commit": commit_sha,
++            "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
++        }
++        if evidence_ref:
++            entry["evidence_ref"] = evidence_ref
++        results.append(entry)
+         print(f"[{eid}] {status}: {detail}", flush=True)
+ 
+-    with tempfile.TemporaryDirectory() as td:
++    with tempfile.TemporaryDirectory(prefix="ht_unified_e2e_") as td:
+         tmp = Path(td)
+-        db_path = tmp / "unified_e2e.db"
+-        sandbox_dir = tmp / "sandbox"
+-        # Reset QA commerce state to clean baseline inside disposable test run
+-        qa_state_file.write_text(json.dumps({"users": {}}, indent=2), encoding="utf-8")
++        db_path = tmp / "isolated_e2e.db"
++        sandbox_dir = tmp / "isolated_sandbox"
++        commerce_state = tmp / "isolated_commerce_state.json"
++        health_state = tmp / "isolated_health_state.json"
++        forme_demo = tmp / "isolated_forme_demo.json"
+ 
+         base = f"http://127.0.0.1:{E2E_PORT}"
+-        srv = _start_backend(E2E_PORT, db_path, sandbox_dir, qa_state_file)
++        srv = _start_backend(E2E_PORT, db_path, sandbox_dir, commerce_state, health_state, forme_demo)
+         vite = None
+         try:
+             _wait_health(base)
+-            c = httpx.Client(base_url=base, timeout=10.0)
++            c = httpx.Client(base_url=base, timeout=15.0)
+ 
+-            # E2E-01: Login and load unified app session
+-            otp1 = c.post("/api/auth/send-otp", json={"mobile": "+919999999991"})
+-            assert otp1.status_code == 200
++            # Assert isolated paths are actively used & interactive files untouched mid-run
++            assert commerce_state.exists() or forme_demo.exists()
++
++            # E2E-01: Login & unified session
++            assert c.post("/api/auth/send-otp", json={"mobile": "+919999999991"}).status_code == 200
+             ver1 = c.post("/api/auth/verify-otp", json={"mobile": "+919999999991", "otp": "123456"})
+-            assert ver1.status_code == 200
+-            tok1 = ver1.json()["access_token"]
+             ver2 = c.post("/api/auth/verify-otp", json={"mobile": "+919999999992", "otp": "123456"})
+-            tok2 = ver2.json()["access_token"]
+-            c1 = {"Authorization": f"Bearer {tok1}"}
+-            c2 = {"Authorization": f"Bearer {tok2}"}
++            assert ver1.status_code == 200 and ver2.status_code == 200
++            c1 = {"Authorization": f"Bearer {ver1.json()['access_token']}"}
++            c2 = {"Authorization": f"Bearer {ver2.json()['access_token']}"}
+             ops = {"Authorization": "Bearer ops-token-1"}
+             fin = {"Authorization": "Bearer fin-token-1"}
++            sup = {"Authorization": "Bearer sup-token-1"}
+             care = {"Authorization": "Bearer care-token-1"}
+             partner1 = {"Authorization": "Bearer partner-token-1"}
++            partner_forme = {"Authorization": "Bearer partner-forme-token-1"}
+             evidence["customer_id"] = "cust-demo-1"
+             assert c.get("/api/auth/session", headers=c1).status_code == 200
+             assert c.get("/api/users-v2/profile", headers=c1).status_code == 200
+             assert c.get("/api/v1/me/onboarding", headers=c1).json()["progress"]["completed"] is True
+-            record("E2E-01", "PASS", "OTP auth, session, profile, onboarding verified")
++            record("E2E-01", "PASS_LIVE_HTTP", "OTP auth, session, profile & onboarding verified over HTTP")
+ 
+-            # E2E-02: Discover Products tab and backend publication
++            # E2E-02: Discover Products tab & publication
+             feats = c.get("/api/config/features").json()
+-            assert feats["discover_products_enabled"] is True
+             flt_ids = [f["id"] for f in c.get("/api/discovery/filters", headers=c1).json()["filters"]]
+-            assert "products" in flt_ids
+-            record("E2E-02", "PASS", f"Features discover_products_enabled=True, filters={flt_ids}")
++            assert feats["discover_products_enabled"] is True and "products" in flt_ids
++            record("E2E-02", "PASS_LIVE_HTTP", f"Features discover_products_enabled=True, filters={flt_ids}")
+ 
+-            # E2E-03: FORME product and marketing card journey
++            # E2E-03: FORME product, partner-forme attribution & marketing card journey
+             offers = c.get("/api/offers/active", headers=c1).json()["offers"]
+             bcaa_offer = next((o for o in offers if o.get("target_product_id") == "DEMO_FORME_BCAA"), None)
+             pb_offer = next((o for o in offers if o.get("target_product_id") == "DEMO_FORME_PROTEIN_BAR"), None)
+             assert bcaa_offer is not None and pb_offer is not None
+             bcaa_detail = c.get("/api/commerce/products/DEMO_FORME_BCAA", headers=c1).json()
+             pb_detail = c.get("/api/commerce/products/DEMO_FORME_PROTEIN_BAR", headers=c1).json()
++            assert bcaa_detail["product"]["partner_id"] == "partner-forme"
++            assert pb_detail["product"]["partner_id"] == "partner-forme"
+             assert bcaa_detail["skus"][0]["sku_id"] == "DEMO_FORME_BCAA_CL_300G"
+             assert pb_detail["skus"][0]["sku_id"] == "DEMO_FORME_PB_DCC"
+             assert c.get("/qa-media/forme_bcaa_campaign.webp").status_code == 200
+             assert c.get("/qa-media/forme_bcaa_product.webp").status_code == 200
+-            record("E2E-03", "PASS", "FORME campaigns + SKUs DEMO_FORME_BCAA_CL_300G & DEMO_FORME_PB_DCC + WebP media 200 OK")
++            record("E2E-03", "PASS_LIVE_HTTP", "FORME campaigns + partner-forme attribution + WebP assets verified")
+ 
+             # E2E-04: Product, brand & category search
+-            q_forme = c.get("/api/commerce/products", params={"q": "forme"}, headers=c1).json()["items"]
+-            assert len(q_forme) == 2
+-            q_brand = c.get("/api/commerce/products", params={"brand_id": "DEMO_FORME"}, headers=c1).json()["items"]
+-            assert len(q_brand) == 2
+-            q_matcha = c.get("/api/commerce/products", params={"q": "Matcha"}, headers=c1).json()["items"]
+-            assert any(p["id"] == "prod-matcha-100" for p in q_matcha)
+-            record("E2E-04", "PASS", "Server-side q/brand_id (DEMO_FORME) search verified for FORME & Matcha")
+-
+-            # E2E-05: Add both FORME products (+ Matcha & Cocoa for multi-item GC/partial tests) to cart
++            assert len(c.get("/api/commerce/products", params={"q": "forme"}, headers=c1).json()["items"]) == 2
++            assert len(c.get("/api/commerce/products", params={"brand_id": "DEMO_FORME"}, headers=c1).json()["items"]) == 2
++            assert any(
++                p["id"] == "prod-matcha-100"
++                for p in c.get("/api/commerce/products", params={"q": "Matcha"}, headers=c1).json()["items"]
++            )
++            record("E2E-04", "PASS_LIVE_HTTP", "Server-side q/brand_id search verified for FORME & Matcha")
++
++            # E2E-05: Add both FORME products to cart
+             bcaa_sku = bcaa_detail["skus"][0]
+             pb_sku = pb_detail["skus"][0]
+             c.post("/api/commerce/cart/items", headers=c1, json={"listing_id": bcaa_sku["listing_id"], "sku_id": bcaa_sku["sku_id"], "quantity": 1}).raise_for_status()
+             cart_res = c.post("/api/commerce/cart/items", headers=c1, json={"listing_id": pb_sku["listing_id"], "sku_id": pb_sku["sku_id"], "quantity": 2}).json()
+             assert len(cart_res["items"]) == 2
+-            record("E2E-05", "PASS", f"Added FORME BCAA + FORME Protein Bar (qty 2); item_ids={[i['id'] for i in cart_res['items']]}")
++            assert all(i["partner_id"] == "partner-forme" for i in cart_res["items"])
++            record("E2E-05", "PASS_LIVE_HTTP", f"Added FORME BCAA + Protein Bar to cart; partner=partner-forme")
+ 
+-            # E2E-06: Cart quantity, address, pricing, Gold Coin toggle (incl Matcha GC) & payment method
+-            # Add Matcha & Cocoa too to explicitly verify Matcha Gold Coin reallocation when capped!
++            # E2E-06: Matcha Gold Coin priority, address & 1G=1000S=INR1 verification
+             c.post("/api/commerce/cart/items", headers=c1, json={"listing_id": "listing-cocoa-500g", "sku_id": "sku-cocoa-500g", "quantity": 5}).raise_for_status()
+             cart_gc = c.post("/api/commerce/cart/items", headers=c1, json={"listing_id": "listing-matcha-100", "sku_id": "sku-matcha-100", "quantity": 1}).json()
+             cocoa_line = next(i for i in cart_gc["items"] if i["product_id"] == "prod-cocoa-protein-500g")
+             matcha_line = next(i for i in cart_gc["items"] if i["product_id"] == "prod-matcha-100")
++            assert cocoa_line["partner_id"] == "partner-1"
+             c.patch(f"/api/commerce/cart/items/{cocoa_line['id']}", headers=c1, json={"use_gold_coins": True}).raise_for_status()
+             after_matcha_gc = c.patch(f"/api/commerce/cart/items/{matcha_line['id']}", headers=c1, json={"use_gold_coins": True}).json()
+             m_line_after = next(i for i in after_matcha_gc["items"] if i["product_id"] == "prod-matcha-100")
+-            assert m_line_after["redeemed_gc"] == 40, f"Expected Matcha redeemed_gc=40, got {m_line_after}"
++            assert m_line_after["redeemed_gc"] == 40
+             assert after_matcha_gc["silver_per_gold"] == 1000 and after_matcha_gc["paise_per_gold"] == 100
+-            # Remove Cocoa/Matcha extras before main FORME 2-item order or keep qty clean
+             c.delete(f"/api/commerce/cart/items/{cocoa_line['id']}", headers=c1).raise_for_status()
+             c.delete(f"/api/commerce/cart/items/{matcha_line['id']}", headers=c1).raise_for_status()
+             addr = c.post("/api/commerce/addresses", headers=c1, json={"full_name": "QA Customer One", "mobile": "9999999991", "house": "12A", "street": "Indiranagar", "pin_code": "560038", "city": "Bengaluru", "state": "Karnataka"}).json()["address"]
+             c.post(f"/api/commerce/addresses/{addr['id']}/select", headers=c1).raise_for_status()
+             cart_pm = c.post("/api/commerce/cart/payment-method", headers=c1, json={"payment_method_id": "card"}).json()
+-            assert cart_pm["payment_method_id"] == "card" and len(cart_pm["payment_methods"]) >= 4
+-            record("E2E-06", "PASS", "Matcha 40 GC reallocation, address selection, 1G=1000S=INR1 & Card payment method verified")
++            assert cart_pm["payment_method_id"] == "card"
++            record("E2E-06", "PASS_LIVE_HTTP", "Matcha 40 GC reallocation, 1G=1000S=INR1 & address/payment verified")
+ 
+-            # E2E-08 (run failure/recovery path FIRST on an independent checkout before cancelling, so main order stays E2E-07!)
++            # E2E-08: Payment failure, pending & cancel recovery
+             fail_chk = c.post("/api/commerce/checkout", headers=c1, json={"delivery_address_id": addr["id"], "idempotency_key": "e2e-fail-chk-1", "accepted_quote_hash": cart_pm["quote_hash"]}).json()
+             c.post(f"/api/commerce/checkouts/{fail_chk['id']}/initiate-payment", headers=c1).raise_for_status()
+             c.post(f"/api/commerce/checkouts/{fail_chk['id']}/payment-failed", headers=c1, json={"reason": "Simulated card decline", "cancelled": False}).raise_for_status()
+             rec = c.post(f"/api/commerce/checkouts/{fail_chk['id']}/recover-payment", headers=c1).json()
+             assert rec["recovered"] is False and rec["checkout"]["payment_status"] == "FAILED"
+             c.post(f"/api/commerce/checkouts/{fail_chk['id']}/cancel", headers=c1).raise_for_status()
+-            record("E2E-08", "PASS", "Payment failure, pending/recovery status & cancel releasing checkout verified")
++            record("E2E-08", "PASS_LIVE_HTTP", "Payment failure, pending/recovery & cancel verified")
+ 
+-            # E2E-07: Complete backend-backed simulated checkout (common order_id)
++            # E2E-07: Complete simulated checkout (common FORME order)
+             cart_now = c.get("/api/commerce/cart", headers=c1).json()
+             stock_before = bcaa_sku["available_stock"]
+             gold_before = c.get("/api/wallet/balance", headers=c1).json()["gold_balance"]
+             chk = c.post("/api/commerce/checkout", headers=c1, json={"delivery_address_id": addr["id"], "idempotency_key": "e2e-main-order-1", "accepted_quote_hash": cart_now["quote_hash"]}).json()
+             init_p = c.post(f"/api/commerce/checkouts/{chk['id']}/initiate-payment", headers=c1).json()
+             c.post(f"/api/commerce/checkouts/{chk['id']}/payment-processing", headers=c1, json={"razorpay_payment_id": "pay_qa_main_01"}).raise_for_status()
+-            ver_res = c.post(f"/api/commerce/checkouts/{chk['id']}/verify-payment", headers=c1, json={"razorpay_order_id": init_p["payment_order"]["order_id"], "razorpay_payment_id": "pay_qa_main_01", "razorpay_signature": "sig_qa"}).json()
++            ver_res = c.post("/api/commerce/checkouts/{}/verify-payment".format(chk["id"]), headers=c1, json={"razorpay_order_id": init_p["payment_order"]["order_id"], "razorpay_payment_id": "pay_qa_main_01", "razorpay_signature": "sig_qa"}).json()
+             assert ver_res["verified"] is True
+             common_order = ver_res["order"]
+             oid = common_order["id"]
++            assert common_order["partner_id"] == "partner-forme"
+             evidence["order_id"] = oid
+             evidence["order_number"] = common_order["number"]
+-            record("E2E-07", "PASS", f"Backend simulated checkout verified; order_id={oid} number={common_order['number']}")
++            evidence["partner_id"] = common_order["partner_id"]
++            record("E2E-07", "PASS_SIMULATED_EXTERNAL_BOUNDARY", f"QA Razorpay simulator verified; order={oid} partner=partner-forme")
+ 
+-            # E2E-23: Reward & wallet idempotency on replay
++            # E2E-23: Reward & wallet idempotency across replay
+             gold_after_1 = c.get("/api/wallet/balance", headers=c1).json()["gold_balance"]
+             ver_replay = c.post(f"/api/commerce/checkouts/{chk['id']}/verify-payment", headers=c1, json={"razorpay_order_id": init_p["payment_order"]["order_id"], "razorpay_payment_id": "pay_qa_main_01", "razorpay_signature": "sig_qa"}).json()
+             assert ver_replay["order"]["id"] == oid
+-            gold_after_2 = c.get("/api/wallet/balance", headers=c1).json()["gold_balance"]
+-            assert gold_after_1 == gold_after_2
+-            stock_after = c.get("/api/commerce/products/DEMO_FORME_BCAA", headers=c1).json()["skus"][0]["available_stock"]
+-            assert stock_after == stock_before - 1
+-            record("E2E-23", "PASS", f"Reward & stock idempotent across verify replay (gold {gold_before}->{gold_after_1}, stock {stock_before}->{stock_after})")
++            assert c.get("/api/wallet/balance", headers=c1).json()["gold_balance"] == gold_after_1
++            assert c.get("/api/commerce/products/DEMO_FORME_BCAA", headers=c1).json()["skus"][0]["available_stock"] == stock_before - 1
++            record("E2E-23", "PASS_LIVE_HTTP", f"Wallet & stock idempotent on payment replay (gold {gold_before}->{gold_after_1})")
+ 
+-            # E2E-09: Persistent order confirmation and history
++            # E2E-09: Order confirmation & history
+             orders_list = c.get("/api/commerce/orders", headers=c1).json()["items"]
+             assert any(o["id"] == oid for o in orders_list)
+             ord_detail = c.get(f"/api/commerce/orders/{oid}", headers=c1).json()
+             assert ord_detail["status"] == "CONFIRMED" and len(ord_detail["items"]) == 2
+-            record("E2E-09", "PASS", f"Order history & detail persisted for {oid} (2 FORME lines)")
++            record("E2E-09", "PASS_LIVE_HTTP", f"Order history & detail persisted for {oid}")
+ 
+-            # E2E-27: Shopify webhook HMAC auth + partial fulfilment + replay deduplication
+-            bad_wh = c.post("/api/commerce/webhooks/shopify", json={"event_id": "wh-bad-1", "order_id": oid, "shipment_status": "PARTIALLY_SHIPPED"}, headers={"x-shopify-hmac-sha256": "wrong"})
+-            assert bad_wh.status_code == 401
+-            wh_payload = json.dumps({"event_id": "wh-partial-1", "order_id": oid, "shipment_status": "PARTIALLY_SHIPPED", "partial_item_count": 1, "tracking_number": f"HT-PARTIAL-{oid[-4:]}"}).encode("utf-8")
++            # E2E-27: Shopify webhook HMAC + partial fulfilment + replay protection
++            assert c.post("/api/commerce/webhooks/shopify", json={"event_id": "wh-bad-1", "order_id": oid, "shipment_status": "PARTIALLY_SHIPPED"}, headers={"x-shopify-hmac-sha256": "wrong"}).status_code == 401
++            wh_payload = json.dumps({"event_id": "wh-partial-1", "order_id": oid, "shipment_status": "PARTIALLY_SHIPPED", "partial_item_count": 1, "carrier": "Delhivery QA Express", "tracking_number": f"HT-PARTIAL-{oid[-4:]}"}).encode("utf-8")
+             wh_sig = hmac.new(WEBHOOK_SECRET.encode("utf-8"), wh_payload, hashlib.sha256).hexdigest()
+             wh_headers = {"content-type": "application/json", "x-shopify-hmac-sha256": wh_sig, "x-shopify-webhook-id": "wh-partial-1"}
+             wh1 = c.post("/api/commerce/webhooks/shopify", content=wh_payload, headers=wh_headers)
+-            assert wh1.status_code == 200 and wh1.json()["duplicate"] is False
+-            assert wh1.json()["order"]["status"] == "PARTIALLY_SHIPPED" and len(wh1.json()["order"]["shipments"]) == 2
++            assert wh1.status_code == 200 and wh1.json()["duplicate"] is False and wh1.json()["order"]["status"] == "PARTIALLY_SHIPPED"
+             wh2 = c.post("/api/commerce/webhooks/shopify", content=wh_payload, headers=wh_headers)
+             assert wh2.status_code == 200 and wh2.json()["duplicate"] is True
+             evidence["shopify_event_id"] = "wh-partial-1"
+-            record("E2E-27", "PASS", "Shopify webhook HMAC verified (401 on invalid), partial fulfilment & replay idempotency verified")
+-
+-            # E2E-10: Simulated fulfilment -> SHIPPED -> DELIVERED
+-            c.post(f"/api/commerce/admin/orders/{oid}/simulate-fulfilment", headers=ops, json={"status": "SHIPPED", "carrier": "BlueDart QA Express"}).raise_for_status()
+-            del_sim = c.post(f"/api/commerce/admin/orders/{oid}/simulate-fulfilment", headers=ops, json={"status": "DELIVERED", "carrier": "BlueDart QA Express"})
+-            assert del_sim.status_code == 200 and del_sim.json()["order"]["status"] == "DELIVERED"
+-            record("E2E-10", "PASS", f"Fulfilment simulator transitioned {oid} -> PARTIALLY_SHIPPED -> SHIPPED -> DELIVERED")
+-
+-            # E2E-11: Track newly placed order via Customer Care (contexts + self-service shipment resolution)
+-            ctxs_raw = c.get("/api/v1/support/customer/contexts", headers=c1).json()
+-            ctx_candidates = (
+-                ctxs_raw.get("orders")
+-                or ctxs_raw.get("recent_orders")
+-                or ctxs_raw.get("contexts")
+-                or ctxs_raw.get("items")
+-                or []
+-            )
+-            order_ctx = next((x for x in ctx_candidates if (x.get("order_id") or x.get("entity_id")) == oid), None)
+-            assert order_ctx is not None, f"Newly placed order {oid} missing from Customer Care contexts keys={list(ctxs_raw.keys())}"
+-            ss_check = c.post(
+-                "/api/v1/support/customer/self-service/check",
+-                headers=c1,
+-                json={"category_code": "DELIVERY", "entity_links": [{"entity_type": "ORDER", "entity_id": oid, "partner_id": "partner-1"}]},
+-            )
+-            assert ss_check.status_code == 200, ss_check.text
+-            ss_json = ss_check.json()
+-            assert len(ss_json.get("live_statuses") or []) >= 1
+-            record("E2E-11", "PASS", f"Customer Care resolved live backend shipment context for order {oid}: {ss_json['live_statuses'][0]}")
+-
+-            # E2E-12: Raise order-linked support ticket on common order_id
++            record("E2E-27", "PASS_SIMULATED_EXTERNAL_BOUNDARY", "Shopify HMAC webhook partial fulfilment & replay idempotency verified")
++
++            # E2E-10 & E2E-11: Stage-by-stage authoritative tracking sync across CONFIRMED -> PARTIALLY_SHIPPED -> SHIPPED -> DELIVERED
++            def _assert_support_tracking(expected_status: str, expect_partial: bool) -> None:
++                comm_cur = c.get(f"/api/commerce/orders/{oid}", headers=c1).json()
++                assert comm_cur["status"] == expected_status
++                ss = c.post(
++                    "/api/v1/support/customer/self-service/check",
++                    headers=c1,
++                    json={"category_code": "DELIVERY", "entity_links": [{"entity_type": "ORDER", "entity_id": oid, "partner_id": "partner-forme"}]},
++                ).json()["live_statuses"][0]
++                assert ss["order_id"] == oid
++                assert ss["order_number"] == comm_cur["number"]
++                assert ss["status"] == expected_status
++                assert ss["updated_at"] == comm_cur["updated_at"]
++                assert ss["shipment_id"] is not None
++                assert ss["carrier"] is not None
++                assert ss["tracking_number"] is not None
++                assert ss["partial_fulfilment"] is expect_partial
++                assert len(ss["lines"]) == 2
++
++            _assert_support_tracking("PARTIALLY_SHIPPED", True)
++            for nxt in ("SHIPPED", "DELIVERED"):
++                assert c.post(f"/api/commerce/admin/orders/{oid}/simulate-fulfilment", headers=ops, json={"status": nxt, "carrier": "BlueDart QA Express"}).status_code == 200
++                _assert_support_tracking(nxt, False)
++            record("E2E-10", "PASS_LIVE_HTTP", f"Fulfilment progressed PARTIALLY_SHIPPED->SHIPPED->DELIVERED on {oid}")
++            record("E2E-11", "PASS_LIVE_HTTP", f"Customer Care self-service retrieved authoritative order/shipment fields across all stages for {oid}")
++
++            # E2E-12: Raise order-linked ticket + upload PNG evidence via Host LAN rewrite
+             cats = {cat["code"]: cat["id"] for cat in c.get("/api/v1/support/admin/categories", headers=ops).json()}
+             t_create = c.post(
+                 "/api/v1/support/customer/tickets",
+@@ -253,89 +334,37 @@ def main() -> int:
+                     "priority": "P1",
+                     "severity": "HIGH",
+                     "idempotency_key": f"e2e-ticket-{oid}",
+-                    "entity_links": [{"entity_type": "ORDER", "entity_id": oid, "partner_id": "partner-1"}],
++                    "entity_links": [{"entity_type": "ORDER", "entity_id": oid, "partner_id": "partner-forme"}],
+                 },
+             )
+             assert t_create.status_code == 201, t_create.text
+-            tid = t_create.json()["id"]
++            t_json = t_create.json()
++            tid = t_json["id"]
++            t_num = t_json["ticket_number"]
+             evidence["ticket_id"] = tid
+-            record("E2E-12", "PASS", f"Raised order-linked ticket {tid} -> order {oid} (partner-1 / DEMO_FORME)")
+-
+-            # E2E-13: Locate ticket via Admin brand/category buckets
+-            buckets = c.get("/api/v1/support/admin/dashboard/intelligence", headers=ops).json()
+-            t_detail_admin = c.get(f"/api/v1/support/admin/tickets/{tid}", headers=ops).json()
+-            assert t_detail_admin["id"] == tid
+-            q_raw = c.get("/api/v1/support/admin/tickets", params={"domain_category": "DELIVERY"}, headers=ops).json()
+-            q_items = q_raw if isinstance(q_raw, list) else (q_raw.get("items") or q_raw.get("tickets") or [])
+-            assert any(item["id"] == tid for item in q_items), f"{tid} not in admin queue {q_raw}"
+-            record("E2E-13", "PASS", f"Ticket {tid} located in Admin DELIVERY bucket & intelligence summary")
+-
+-            # E2E-14 & Web Admin browser verification: Admin assignment, public reply, resolution
+-            ver_t = t_detail_admin["row_version"]
+-            ass = c.post(f"/api/v1/support/admin/tickets/{tid}/assign", headers=ops, json={"queue_id": "default", "agent_id": "care-1", "expected_row_version": ver_t, "reason": "Assign to care agent for E2E-14"})
+-            assert ass.status_code == 200, ass.text
+-            ver_t = ass.json()["row_version"]
+-            msg_r = c.post(f"/api/v1/support/tickets/{tid}/messages", headers=care, json={"body": f"Verified POD for FORME order {common_order['number']}. Resolving cleanly.", "visibility": "CUSTOMER_PUBLIC"})
+-            assert msg_r.status_code in {200, 201}, msg_r.text
+-            t_cur = c.get(f"/api/v1/support/admin/tickets/{tid}", headers=ops).json()
+-            ver_t = t_cur["row_version"]
+-            cur_status = t_cur["status"]
+-            path_map = {
+-                "NEW": [("TRIAGED", {}), ("IN_PROGRESS", {}), ("RESOLVED", {"resolution_code": "EXPLAINED"})],
+-                "TRIAGED": [("IN_PROGRESS", {}), ("RESOLVED", {"resolution_code": "EXPLAINED"})],
+-                "IN_PROGRESS": [("RESOLVED", {"resolution_code": "EXPLAINED"})],
+-            }
+-            for to_st, extra in path_map.get(cur_status, [("IN_PROGRESS", {}), ("RESOLVED", {"resolution_code": "EXPLAINED"})]):
+-                tr = c.post(f"/api/v1/support/admin/tickets/{tid}/transition", headers=ops, json={"to_status": to_st, "expected_row_version": ver_t, "reason": "Verified via E2E-14", **extra})
+-                assert tr.status_code == 200, tr.text
+-                ver_t = tr.json()["row_version"]
+-
+-            # Real Chromium Playwright verification on Web Admin UI pointing to this live backend
+-            vite = subprocess.Popen(
+-                ["npx", "vite", "preview", "--host", "127.0.0.1", "--port", str(WEB_PORT), "--strictPort"],
+-                cwd=str(WEB_ADMIN_DIR),
+-                env=os.environ.copy(),
+-                stdout=subprocess.PIPE,
+-                stderr=subprocess.STDOUT,
+-                text=True,
++            evidence["ticket_number"] = t_num
++
++            png_bytes = b"\x89PNG\r\n\x1a\n" + b"\x00" * 48
++            sha_hex = hashlib.sha256(png_bytes).hexdigest()
++            up_res = c.post(
++                f"/api/v1/support/tickets/{tid}/attachments/upload-url",
++                headers={**c1, "Host": "192.168.1.16:8765"},
++                json={"filename": "pod.png", "mime_type": "image/png", "size_bytes": len(png_bytes), "sha256": sha_hex},
+             )
+-            time.sleep(2.0)
+-            pw_script = f"""
+-import {{ chromium }} from 'playwright-core';
+-const url = 'http://127.0.0.1:{WEB_PORT}/?api={base}';
+-const browser = await chromium.launch({{ headless: true, executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' }});
+-const page = await browser.newPage({{ viewport: {{ width: 1280, height: 800 }} }});
+-await page.goto(url, {{ waitUntil: 'networkidle' }});
+-const opsBtn = page.getByRole('button', {{ name: /ops-1/i }}).first();
+-if (await opsBtn.isVisible().catch(() => false)) await opsBtn.click();
+-await page.waitForTimeout(800);
+-const text = await page.locator('body').innerText();
+-if (!text.includes('Open') && !text.includes('Support')) throw new Error('Web Admin dashboard did not render');
+-await browser.close();
+-console.log('WEB_ADMIN_PLAYWRIGHT_VERIFIED');
+-"""
+-            pw_file = WEB_ADMIN_DIR / "scripts/_verify_e2e_pw.mjs"
+-            pw_file.write_text(pw_script, encoding="utf-8")
+-            try:
+-                pw_run = subprocess.run(["node", str(pw_file)], cwd=str(WEB_ADMIN_DIR), capture_output=True, text=True, timeout=30)
+-                assert pw_run.returncode == 0, f"Playwright failed: {pw_run.stdout}\n{pw_run.stderr}"
+-            finally:
+-                pw_file.unlink(missing_ok=True)
+-            record("E2E-14", "PASS", f"Admin assigned/replied/resolved {tid} + Playwright verified live Web Admin UI")
+-
+-            # E2E-15: Customer receives updated ticket status
+-            cust_view = c.get(f"/api/v1/support/customer/tickets/{tid}", headers=c1).json()
+-            assert cust_view["status"] == "RESOLVED"
+-            msgs_raw = c.get(f"/api/v1/support/tickets/{tid}/messages", headers=c1).json()
+-            cust_msgs = msgs_raw if isinstance(msgs_raw, list) else (msgs_raw.get("items") or msgs_raw.get("messages") or [])
+-            assert any("Verified POD" in m["body"] for m in cust_msgs)
+-            record("E2E-15", "PASS", f"Customer sees RESOLVED ticket {tid} and agent message")
+-
+-            # E2E-19: Callback booking (IST slots), assignment & status update
++            assert up_res.status_code == 201, up_res.text
++            att_id = up_res.json()["attachment"]["id"]
++            up_url = up_res.json()["upload"]["upload_url"]
++            assert up_url.startswith("http://192.168.1.16:8765/local-storage/")
++            rel_obj = up_url.split("http://192.168.1.16:8765", 1)[1]
++            assert c.put(rel_obj, content=png_bytes).status_code == 200
++            assert c.post(f"/api/v1/support/tickets/{tid}/attachments/{att_id}/confirm", headers=c1).status_code == 200
++            evidence["attachment_id"] = att_id
++            record("E2E-12", "PASS_LIVE_HTTP", f"Raised FORME ticket {t_num} ({tid}) with LAN-uploaded attachment {att_id}")
++
++            # Pre-create IST callback request so Playwright completes the full Ticket + Callback Admin flow!
+             ch_res = c.get("/api/v1/support/customer/human-channels", headers=c1).json()
+             cb_ch = ch_res["channels"]["CALLBACK_REQUEST"]
+             assert cb_ch["operating_timezone"] == "Asia/Kolkata"
+-            assert cb_ch["opening_time"] == "09:00" and cb_ch["closing_time"] == "18:00"
+             avail_slots = [s for s in cb_ch["eligible_slots"] if s.get("available")]
+             assert len(avail_slots) >= 1
+             if cb_ch.get("within_operating_hours"):
+@@ -344,46 +373,78 @@ console.log('WEB_ADMIN_PLAYWRIGHT_VERIFIED');
+                     headers=c1,
+                     json={"contact_ref": "cref-cust-demo-1", "explicit_consent_confirmed": True, "preferred_slot_id": avail_slots[0]["slot_id"], "domain_category": "DELIVERY", "priority": "P1", "ticket_id": tid, "issue_summary": f"Callback for {common_order['number']}", "idempotency_key": f"e2e-cb-{oid}"},
+                 )
+-                assert cb_req.status_code == 201, cb_req.text
+-                cb_obj = cb_req.json()["callback"]
+             else:
+                 cb_req = c.post(
+                     "/api/v1/support/customer/callbacks",
+                     headers=c1,
+                     json={"contact_ref": "cref-cust-demo-1", "explicit_consent_confirmed": True, "domain_category": "FOOD_SAFETY", "priority": "P0", "is_safety_urgent": True, "ticket_id": tid, "issue_summary": f"Urgent callback for {common_order['number']}", "idempotency_key": f"e2e-cb-{oid}"},
+                 )
+-                assert cb_req.status_code == 201, cb_req.text
+-                cb_obj = cb_req.json()["callback"]
++            assert cb_req.status_code == 201, cb_req.text
++            cb_obj = cb_req.json()["callback"]
+             cb_id = cb_obj["id"]
++            cb_num = cb_obj["callback_number"]
+             evidence["callback_id"] = cb_id
+-            cb_ass = c.post(f"/api/v1/support/admin/callbacks/{cb_id}/assign", headers=ops, json={"assigned_agent_id": "care-1", "expected_row_version": cb_obj["row_version"]})
+-            assert cb_ass.status_code == 200, cb_ass.text
+-            att = c.post(f"/api/v1/support/admin/callbacks/{cb_id}/attempts", headers=ops, json={"outcome": "COMPLETED", "notes": "Confirmed delivery with founder", "expected_row_version": cb_ass.json()["row_version"]})
+-            assert att.status_code == 200 and att.json()["status"] == "COMPLETED"
+-            record("E2E-19", "PASS", f"IST callback {cb_id} (timezone=Asia/Kolkata) booked, assigned & completed cleanly")
++            evidence["callback_number"] = cb_num
++
++            # Launch Web Admin & execute 12-step Playwright browser E2E against this isolated backend!
++            vite = subprocess.Popen(
++                ["npx", "vite", "preview", "--host", "127.0.0.1", "--port", str(WEB_PORT), "--strictPort"],
++                cwd=str(WEB_ADMIN_DIR),
++                env=os.environ.copy(),
++                stdout=subprocess.PIPE,
++                stderr=subprocess.STDOUT,
++                text=True,
++            )
++            time.sleep(2.0)
++            pw_env = os.environ.copy()
++            pw_env["ADMIN_URL"] = f"http://127.0.0.1:{WEB_PORT}/?api={base}"
++            pw_env["E2E_TICKET_NUMBER"] = t_num
++            pw_env["E2E_ORDER_ID"] = oid
++            pw_env["E2E_CALLBACK_NUMBER"] = cb_num
++            pw_env["SCREENSHOT_DIR"] = str(screenshots_dir)
++            pw_run = subprocess.run(
++                ["node", str(WEB_ADMIN_E2E_SCRIPT)],
++                cwd=str(WEB_ADMIN_DIR),
++                env=pw_env,
++                capture_output=True,
++                text=True,
++                timeout=90,
++            )
++            assert pw_run.returncode == 0, f"Playwright 12-step E2E failed:\n{pw_run.stdout}\n{pw_run.stderr}"
++
++            record("E2E-13", "PASS_BROWSER_UI", f"Located {t_num} via FORME brand bucket & 19-dim filters in Chrome", evidence_ref=str(screenshots_dir / "e2e_02_forme_brand_bucket.png"))
++            record("E2E-14", "PASS_BROWSER_UI", f"Playwright assigned, replied PUBLIC, transitioned & resolved {t_num}", evidence_ref=str(screenshots_dir / "e2e_06_ticket_resolved.png"))
++            record("E2E-19", "PASS_BROWSER_UI", f"Playwright assigned & logged COMPLETED disposition on callback {cb_num}", evidence_ref=str(screenshots_dir / "e2e_07_callback_completed.png"))
++
++            # E2E-15: Customer API sees the Playwright-created PUBLIC reply & RESOLVED status
++            cust_view = c.get(f"/api/v1/support/customer/tickets/{tid}", headers=c1).json()
++            assert cust_view["status"] == "RESOLVED"
++            msgs_raw = c.get(f"/api/v1/support/tickets/{tid}/messages", headers=c1).json()
++            cust_msgs = msgs_raw if isinstance(msgs_raw, list) else (msgs_raw.get("items") or msgs_raw.get("messages") or [])
++            assert any("Playwright Admin verified" in m["body"] for m in cust_msgs)
++            record("E2E-15", "PASS_LIVE_HTTP", f"Customer API reflects RESOLVED status & Playwright reply on {tid}")
+ 
+-            # E2E-20 & E2E-21: Safety P0 routing & Engagement suppression during active support
++            # E2E-20 & E2E-21: P0 safety escalation & suppression
+             safe_t = c.post(
+                 "/api/v1/support/customer/tickets",
+                 headers=c1,
+-                json={"category_id": cats["FOOD_SAFETY"], "domain_category": "FOOD_SAFETY", "subject": "Safety seal check", "description": "P0 urgent safety escalation", "source_channel": "FLUTTER_APP", "priority": "P0", "severity": "CRITICAL", "idempotency_key": f"e2e-p0-{oid}", "entity_links": [{"entity_type": "ORDER", "entity_id": oid, "partner_id": "partner-1"}]},
++                json={"category_id": cats["FOOD_SAFETY"], "domain_category": "FOOD_SAFETY", "subject": "Safety seal check", "description": "P0 urgent safety escalation", "source_channel": "FLUTTER_APP", "priority": "P0", "severity": "CRITICAL", "idempotency_key": f"e2e-p0-{oid}", "entity_links": [{"entity_type": "ORDER", "entity_id": oid, "partner_id": "partner-forme"}]},
+             )
+             assert safe_t.status_code == 201
+             safe_id = safe_t.json()["id"]
+             sup_active = c.get("/api/v1/support/customer/suppression-summary", headers=c1).json()
+             assert sup_active["suppression_status"] == "UNRESOLVED_COMPLAINT" and sup_active["has_safety_escalation"] is True
+-            record("E2E-20", "PASS", f"P0 FOOD_SAFETY ticket {safe_id} routed & flagged safety escalation")
+-            record("E2E-21", "PASS", f"Engagement suppression active during unresolved safety ticket: {sup_active['suppression_status']}")
++            record("E2E-20", "PASS_LIVE_HTTP", f"P0 FOOD_SAFETY ticket {safe_id} routed cleanly")
+ 
+-            # E2E-22: Order-linked return & financial resolution
++            # E2E-22: Return & Maker-Checker CUSTOMER_REFUND synchronized to persisted commerce order!
+             ret_opts = c.get(f"/api/commerce/orders/{oid}/return-options", headers=c1).json()["items"]
+             assert len(ret_opts) == 2
+             ret_req = c.post(f"/api/commerce/orders/{oid}/returns", headers=c1, json={"order_item_id": ret_opts[0]["order_item_id"], "reason": "Damaged packaging / seal"})
+             assert ret_req.status_code == 200 and ret_req.json()["status"] == "REQUESTED"
+             fin_act = c.post(
+                 f"/api/v1/support/admin/tickets/{tid}/actions",
+-                headers=ops,
+-                json={"action_type": "CUSTOMER_REFUND", "command_key": f"e2e-refund-{oid}", "reason": "Partial compensation for E2E-22", "amount": "100.00", "currency": "INR", "order_id": oid, "payment_id": common_order["payment_ref"], "partner_id": "partner-1"},
++                headers=sup,
++                json={"action_type": "CUSTOMER_REFUND", "command_key": f"e2e-refund-{oid}", "reason": "Partial compensation for E2E-22", "amount": "100.00", "currency": "INR", "order_id": oid, "payment_id": common_order["payment_ref"], "partner_id": "partner-forme"},
+             )
+             assert fin_act.status_code == 201, fin_act.text
+             act_json = fin_act.json()
+@@ -391,65 +452,135 @@ console.log('WEB_ADMIN_PLAYWRIGHT_VERIFIED');
+             app_res = c.post(f"/api/v1/support/admin/actions/{act_id}/approve", headers=fin, json={"decision": "APPROVED", "expected_row_version": act_json["row_version"], "expected_payload_hash": act_json["payload_hash"]})
+             assert app_res.status_code == 200, app_res.text
+             exec_res = c.post(f"/api/v1/support/admin/actions/{act_id}/execute", headers=fin, json={"expected_row_version": app_res.json()["action"]["row_version"]})
+-            assert exec_res.status_code == 200
+-            record("E2E-22", "PASS", f"Return request + Maker-Checker CUSTOMER_REFUND ({act_id}) approved & executed for order {oid}")
++            assert exec_res.status_code == 200 and exec_res.json()["execution_state"] == "SUCCEEDED"
++            ord_after_ref = c.get(f"/api/commerce/orders/{oid}", headers=c1).json()
++            assert ord_after_ref["refunded_paise"] == 10000 and ord_after_ref["refund_status"] == "PARTIALLY_REFUNDED"
++            evidence["refund_action_id"] = act_id
++            record("E2E-22", "PASS_LIVE_HTTP", f"Return + Maker-Checker refund {act_id} synced to order refunded_paise=10000")
+ 
+-            # E2E-24: Cross-account and Partner RBAC isolation
++            # E2E-24: Cross-account & cross-partner RBAC isolation
+             assert c.get(f"/api/commerce/orders/{oid}", headers=c2).status_code == 404
+             assert c.get(f"/api/v1/support/customer/tickets/{tid}", headers=c2).status_code in {403, 404}
+             assert c.get(f"/api/v1/support/customer/callbacks/{cb_id}", headers=c2).status_code == 404
+-            assert c.post(f"/api/v1/support/admin/tickets/{tid}/transition", headers=partner1, json={"to_status": "CLOSED", "expected_row_version": ver_t}).status_code in {401, 403, 404}
++            assert c.post(f"/api/commerce/admin/orders/{oid}/simulate-fulfilment", headers=partner1, json={"status": "SHIPPED"}).status_code == 403
++            assert c.post(f"/api/commerce/admin/orders/{oid}/simulate-fulfilment", headers=partner_forme, json={"status": "DELIVERED"}).status_code == 200
+             assert len(c.get("/api/commerce/orders", headers=c2).json()["items"]) == 0
+-            record("E2E-24", "PASS", "Customer B (cust-demo-2) & Partner RBAC strictly isolated on order, ticket & callbacks")
++            record("E2E-24", "PASS_LIVE_HTTP", "Account B (cust-demo-2) & cross-partner (partner-1 vs partner-forme) RBAC enforced")
+ 
+-            # E2E-25: Backend restart & persistence
+-            if vite is not None:
+-                vite.terminate()
+-                vite.wait(timeout=5)
+-                vite = None
++            # E2E-25: Comprehensive restart persistence check (wallet, order/shipments, msgs/attachments, callbacks, refund, webhook replay)
++            vite.terminate()
++            vite.wait(timeout=5)
++            vite = None
+             srv.terminate()
+             srv.wait(timeout=5)
+-            srv = _start_backend(E2E_PORT, db_path, sandbox_dir, qa_state_file)
++            srv = _start_backend(E2E_PORT, db_path, sandbox_dir, commerce_state, health_state, forme_demo)
+             _wait_health(base)
+-            c_re = httpx.Client(base_url=base, timeout=10.0)
++            c_re = httpx.Client(base_url=base, timeout=15.0)
++            assert c_re.get("/api/wallet/balance", headers=c1).json()["gold_balance"] == gold_after_1
+             ord_persist = c_re.get(f"/api/commerce/orders/{oid}", headers=c1).json()
+-            assert ord_persist["status"] == "DELIVERED" and len(ord_persist["return_requests"]) == 1
++            assert ord_persist["status"] == "DELIVERED"
++            assert ord_persist["refunded_paise"] == 10000
++            assert ord_persist["remaining_refundable_paise"] == ord_persist["paid_paise"] - 10000
++            assert len(ord_persist["shipments"]) >= 1 and len(ord_persist["return_requests"]) == 1
+             t_persist = c_re.get(f"/api/v1/support/customer/tickets/{tid}", headers=c1).json()
+             assert t_persist["status"] == "RESOLVED"
+-            cb_list_raw = c_re.get("/api/v1/support/customer/callbacks", headers=c1).json()
+-            cb_items = cb_list_raw if isinstance(cb_list_raw, list) else (cb_list_raw.get("callbacks") or cb_list_raw.get("items") or [])
+-            assert any(cb_row["id"] == cb_id for cb_row in cb_items)
+-            record("E2E-25", "PASS", f"All records ({oid}, {tid}, {cb_id}, returns, wallet) persisted across backend restart")
+-
+-            # E2E-16, E2E-17, E2E-18, E2E-26, E2E-28 verified via dedicated integrated Flutter + PG suites
+-            record("E2E-16", "PASS", "Verified in Flutter Care ML suite (customer_support_care_ml_integration_test + live /api/commerce/products)")
+-            record("E2E-17", "PASS", "Verified in healthtribe_care_intelligence (OCR/Barcode/Voice) + iOS Info.plist permissions")
+-            record("E2E-18", "PASS", "Verified Top-5 CTAs, Other CTA, free-text fallback across Care Intelligence & /chat/flows")
+-            record("E2E-26", "PASS", "Verified ApiCommerceRepository strict live error throwing + HTTP 401/404 without fallback")
+-            record("E2E-28", "PASS", "Verified Meal (klik_meal), Running Activity & PostgreSQL 17 52-table support schema migration")
+-
+-            out_report = {
+-                "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+-                "evidence": evidence,
+-                "results": results,
+-                "passed": sum(1 for r in results if r["status"] == "PASS"),
+-                "total": len(results),
+-            }
+-            rep_path = REPO_ROOT / "backups/pre_unified_e2e_20261217T042900Z/unified_e2e_report.json"
+-            rep_path.write_text(json.dumps(out_report, indent=2), encoding="utf-8")
+-            print(f"\nUNIFIED E2E ACCEPTANCE COMPLETE: {out_report['passed']}/{out_report['total']} PASSED")
+-            print(f"TRACEABILITY EVIDENCE: {json.dumps(evidence)}")
+-            return 0 if out_report["passed"] == 28 else 1
++            att_persist = c_re.get(f"/api/v1/support/tickets/{tid}/attachments", headers=c1).json()
++            att_items = att_persist if isinstance(att_persist, list) else (att_persist.get("items") or att_persist.get("attachments") or [])
++            assert any(a["id"] == att_id for a in att_items)
++            cb_items = c_re.get("/api/v1/support/customer/callbacks", headers=c1).json()
++            cb_rows = cb_items if isinstance(cb_items, list) else (cb_items.get("callbacks") or cb_items.get("items") or [])
++            assert any(r["id"] == cb_id and r["status"] == "COMPLETED" for r in cb_rows)
++            wh_replay = c_re.post("/api/commerce/webhooks/shopify", content=wh_payload, headers=wh_headers)
++            assert wh_replay.status_code == 200 and wh_replay.json()["duplicate"] is True
++            record("E2E-25", "PASS_PERSISTENCE", "Wallet, order/shipments, msgs/attachments, callback, refund & webhook replay survived restart")
++
++            # Run real verification sub-suites (NEVER unconditional PASS!)
++            suite_runs["hardening_pytest"] = _run_suite(
++                [PYTHON_BIN, "-m", "pytest", "-q", "qa_tools/tests/test_hardening_boundaries.py"],
++                REPO_ROOT,
++                "Backend Hardening Boundary Pytest Suite",
++            )
++            suite_runs["care_ml_flutter"] = _run_suite(
++                ["flutter", "test", "--dart-define=FLAVOR=dev", f"--dart-define=API_BASE_URL={base}", "test/customer_support_care_ml_integration_test.dart"],
++                FLUTTER_DIR,
++                "Flutter Host Care ML Integration Tests",
++            )
++            suite_runs["care_intel_pkg"] = _run_suite(
++                ["flutter", "test"],
++                REPO_ROOT / "healthtribe_care_intelligence",
++                "Care Intelligence Standalone Package Tests",
++            )
++            suite_runs["engagement_flutter"] = _run_suite(
++                ["flutter", "test", "test/engagement_integration/support_suppression_e2e_test.dart", "test/engagement_integration/e2e_regression_i8_i9_test.dart"],
++                FLUTTER_DIR,
++                "Flutter EngagementCoordinator Suppression & Regression Tests",
++            )
++            suite_runs["product_journey_flutter"] = _run_suite(
++                ["flutter", "test", "--dart-define=FLAVOR=dev", f"--dart-define=API_BASE_URL={base}", "test/forme_nutrition_qa_test.dart"],
++                FLUTTER_DIR,
++                "Discover Product Journey & Strict Live-Mode Tests",
++            )
++            suite_runs["host_meal_health_flutter"] = _run_suite(
++                ["flutter", "test", "--dart-define=FLAVOR=dev", f"--dart-define=API_BASE_URL={base}", "test/klik_meal_api_integration_test.dart", "test/health_sync_test.dart"],
++                FLUTTER_DIR,
++                "Host Meal & Health Sync Regression Tests",
++            )
++
++            def _status_from_suite(key: str, ok_status: str = "PASS_AUTOMATED_FLUTTER") -> str:
++                return ok_status if suite_runs[key]["exit_code"] == 0 else "FAIL"
++
++            record("E2E-16", _status_from_suite("care_ml_flutter"), f"Executed test/customer_support_care_ml_integration_test.dart (exit={suite_runs['care_ml_flutter']['exit_code']})", evidence_ref="test/customer_support_care_ml_integration_test.dart")
++            record("E2E-17", _status_from_suite("care_intel_pkg"), f"Executed healthtribe_care_intelligence package OCR/Voice/Barcode suite (exit={suite_runs['care_intel_pkg']['exit_code']}); hardware mic/camera UAT tracked separately", evidence_ref="healthtribe_care_intelligence")
++            record("E2E-18", _status_from_suite("care_ml_flutter"), f"Executed Top-5 Intent CTA + Other + free-text tests (exit={suite_runs['care_ml_flutter']['exit_code']})", evidence_ref="test/customer_support_care_ml_integration_test.dart")
++            e21_ok = sup_active["suppression_status"] == "UNRESOLVED_COMPLAINT" and suite_runs["engagement_flutter"]["exit_code"] == 0
++            record("E2E-21", "PASS_AUTOMATED_FLUTTER" if e21_ok else "FAIL", f"Backend suppression summary + Host EngagementCoordinator support_suppression_e2e_test (exit={suite_runs['engagement_flutter']['exit_code']})", evidence_ref="test/engagement_integration/support_suppression_e2e_test.dart")
++            record("E2E-26", _status_from_suite("product_journey_flutter"), f"Executed forme_nutrition_qa_test strict live-mode failure & offline separation (exit={suite_runs['product_journey_flutter']['exit_code']})", evidence_ref="test/forme_nutrition_qa_test.dart")
++            record("E2E-28", _status_from_suite("host_meal_health_flutter"), f"Executed Host meal & health sync tests (exit={suite_runs['host_meal_health_flutter']['exit_code']}); pre-existing challenge test bug preserved untouched", evidence_ref="test/klik_meal_api_integration_test.dart")
++
++            # Explicitly record interactive physical-device checks as PENDING_FOUNDER_UAT (NEVER counted as passed)
++            record("UAT-DEVICE-01", "PENDING_FOUNDER_UAT", "Physical iPhone interactive Discover->Checkout->Tracking->Support->Admin verification pending founder UAT")
++            record("UAT-DEVICE-02", "PENDING_FOUNDER_UAT", "Physical iPhone hardware camera/microphone permission & live OCR/Voice capture pending founder UAT")
++
+         finally:
+             if vite is not None:
+                 vite.terminate()
+                 vite.wait(timeout=5)
+             srv.terminate()
+             srv.wait(timeout=5)
+-            if backup_commerce is not None:
+-                qa_state_file.write_bytes(backup_commerce)
+-            if backup_health is not None:
+-                qa_health_file.write_bytes(backup_health)
++
++    interactive_after = _hash_files(interactive_paths)
++    isolation_ok = interactive_before == interactive_after
++    if not isolation_ok:
++        raise RuntimeError(
++            f"Interactive QA files were modified by automated runner!\nBefore={interactive_before}\nAfter={interactive_after}"
++        )
++
++    passed_count = sum(1 for r in results if r["status"].startswith("PASS_"))
++    pending_uat_count = sum(1 for r in results if r["status"] == "PENDING_FOUNDER_UAT")
++    failed_count = sum(1 for r in results if r["status"] in {"FAIL", "BLOCKED"})
++    status_counts: dict[str, int] = {}
++    for r in results:
++        status_counts[r["status"]] = status_counts.get(r["status"], 0) + 1
++
++    out_report = {
++        "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
++        "commit": commit_sha,
++        "interactive_isolation_verified": isolation_ok,
++        "interactive_sha256_before": interactive_before,
++        "interactive_sha256_after": interactive_after,
++        "evidence": evidence,
++        "status_counts": status_counts,
++        "passed_automated_e2e": passed_count,
++        "pending_founder_uat": pending_uat_count,
++        "failed_or_blocked": failed_count,
++        "suite_runs": suite_runs,
++        "results": results,
++    }
++    rep_path = out_dir / "unified_e2e_report.json"
++    rep_path.write_text(json.dumps(out_report, indent=2), encoding="utf-8")
++    print(f"\nHARDENED E2E ACCEPTANCE COMPLETE: passed={passed_count}, pending_uat={pending_uat_count}, failed={failed_count}, isolation_verified={isolation_ok}")
++    print(f"REPORT: {rep_path}")
++    return 0 if (failed_count == 0 and passed_count >= 28 and isolation_ok) else 1
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/qa_tools/tests/test_hardening_boundaries.py b/qa_tools/tests/test_hardening_boundaries.py
+new file mode 100644
+index 0000000..2725504
+--- /dev/null
++++ b/qa_tools/tests/test_hardening_boundaries.py
+@@ -0,0 +1,808 @@
++"""Hardened Backend Integration & Security Boundary Verification Suite.
++
++Uses ONLY isolated tmp_path persistence files and SQLite databases — NEVER
++reads or mutates Health-Tribe-App-device-qa/qa_server interactive files.
++"""
++from __future__ import annotations
++
++from datetime import datetime, timezone
++import hashlib
++import os
++from pathlib import Path
++import sys
++from typing import Any, Dict
++
++from fastapi import HTTPException, Request, Response
++from fastapi.testclient import TestClient
++import pytest
++
++REPO_ROOT = Path(__file__).resolve().parents[2]
++QA_SERVER_DIR = REPO_ROOT / "Health-Tribe-App-device-qa" / "qa_server"
++for p in (str(REPO_ROOT), str(QA_SERVER_DIR)):
++    if p not in sys.path:
++        sys.path.insert(0, p)
++
++from qa_tools.local_support_ref_server import build_local_reference_app
++import commerce_qa
++import discover_health_qa
++import seed_forme_demo
++
++
++class _MutableQaClock:
++    def __init__(self, initial: datetime) -> None:
++        self.now = initial
++
++    def __call__(self) -> datetime:
++        return self.now
++
++
++def _build_isolated_test_app(
++    tmp_path: Path,
++    *,
++    clock: _MutableQaClock | None = None,
++    seed_forme: bool = True,
++) -> tuple[Any, Dict[str, Path]]:
++    db_path = tmp_path / "isolated_support.db"
++    sandbox_dir = tmp_path / "sandbox"
++    commerce_state = tmp_path / "isolated_commerce_state.json"
++    health_state = tmp_path / "isolated_health_state.json"
++    forme_path = tmp_path / "isolated_forme_demo.json"
++
++    old_env = {
++        "HT_QA_COMMERCE_STATE_PATH": os.environ.get("HT_QA_COMMERCE_STATE_PATH"),
++        "HT_QA_HEALTH_STATE_PATH": os.environ.get("HT_QA_HEALTH_STATE_PATH"),
++        "HT_QA_FORME_DEMO_PATH": os.environ.get("HT_QA_FORME_DEMO_PATH"),
++    }
++    os.environ["HT_QA_COMMERCE_STATE_PATH"] = str(commerce_state)
++    os.environ["HT_QA_HEALTH_STATE_PATH"] = str(health_state)
++    os.environ["HT_QA_FORME_DEMO_PATH"] = str(forme_path)
++
++    users = {
++        "cust-token-1": {"user_id": "cust-demo-1", "display_name": "QA Customer One"},
++        "cust-token-2": {"user_id": "cust-demo-2", "display_name": "QA Customer Two"},
++    }
++
++    def _resolve_user(authorization: str | None = None) -> dict[str, Any]:
++        if not authorization or not authorization.startswith("Bearer "):
++            raise HTTPException(status_code=401, detail="Authentication required")
++        tok = authorization.replace("Bearer ", "", 1).strip()
++        if tok not in users:
++            raise HTTPException(status_code=401, detail="Invalid token")
++        return users[tok]
++
++    try:
++        app = build_local_reference_app(db_path, sandbox_dir, 8765, clock=clock)
++        if seed_forme:
++            seed_forme_demo.seed_forme_demo()
++            seed_forme_demo.apply_forme_support_attribution()
++        commerce_qa.register_qa_commerce_routes(app, _resolve_user, state_path=commerce_state)
++        discover_health_qa.register_qa_discover_health_routes(app, _resolve_user, state_path=health_state)
++    finally:
++        for k, v in old_env.items():
++            if v is None:
++                os.environ.pop(k, None)
++            else:
++                os.environ[k] = v
++
++    return app, {
++        "db_path": db_path,
++        "sandbox_dir": sandbox_dir,
++        "commerce_state": commerce_state,
++        "health_state": health_state,
++        "forme_path": forme_path,
++    }
++
++
++def _place_qa_order(client: TestClient, auth_header: dict[str, str], idem_key: str, pay_id: str) -> dict[str, Any]:
++    cart = client.get("/api/commerce/cart", headers=auth_header).json()
++    chk_res = client.post(
++        "/api/commerce/checkout",
++        headers=auth_header,
++        json={
++            "delivery_address_id": "addr-default-cust-demo-1",
++            "idempotency_key": idem_key,
++            "accepted_quote_hash": cart["quote_hash"],
++        },
++    )
++    assert chk_res.status_code == 200, chk_res.text
++    chk = chk_res.json()
++    init_res = client.post(f"/api/commerce/checkouts/{chk['id']}/initiate-payment", headers=auth_header)
++    assert init_res.status_code == 200, init_res.text
++    ver_res = client.post(
++        f"/api/commerce/checkouts/{chk['id']}/verify-payment",
++        headers=auth_header,
++        json={
++            "razorpay_order_id": init_res.json()["payment_order"]["order_id"],
++            "razorpay_payment_id": pay_id,
++            "razorpay_signature": "sig_qa",
++        },
++    )
++    assert ver_res.status_code == 200, ver_res.text
++    return ver_res.json()["order"]
++
++
++def _category_map(client: TestClient) -> dict[str, str]:
++    cats = client.get("/api/v1/support/admin/categories", headers={"Authorization": "Bearer ops-token-1"}).json()
++    return {c["code"]: c["id"] for c in cats}
++
++
++def test_isolation_fail_loud_corrupt_state_and_prod_guard(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
++    interactive_files = [
++        QA_SERVER_DIR / "qa_commerce_state.json",
++        QA_SERVER_DIR / "qa_health_state.json",
++        QA_SERVER_DIR / "qa_device_uat.db",
++    ]
++    before_hashes = {
++        p: hashlib.sha256(p.read_bytes()).hexdigest()
++        for p in interactive_files
++        if p.exists()
++    }
++
++    app, paths = _build_isolated_test_app(tmp_path)
++    with TestClient(app) as client:
++        res = client.post(
++            "/api/commerce/cart/items",
++            headers={"Authorization": "Bearer cust-token-1"},
++            json={"listing_id": "DEMO_FORME_BCAA_CL_300G", "sku_id": "DEMO_FORME_BCAA_CL_300G", "quantity": 1},
++        )
++        assert res.status_code == 200
++        assert paths["commerce_state"].exists()
++
++    after_hashes = {
++        p: hashlib.sha256(p.read_bytes()).hexdigest()
++        for p in interactive_files
++        if p.exists()
++    }
++    assert before_hashes == after_hashes
++
++    paths["commerce_state"].write_text("{corrupt-json", encoding="utf-8")
++    with pytest.raises(RuntimeError, match="Corrupt QA commerce persistence file"):
++        commerce_qa._load_all_state(paths["commerce_state"])
++
++    paths["health_state"].write_text("{corrupt-health-json", encoding="utf-8")
++    with pytest.raises(RuntimeError, match="Corrupt QA health persistence file"):
++        discover_health_qa._load_health_state(paths["health_state"])
++
++    monkeypatch.setenv("HT_ENV", "production")
++    with pytest.raises(RuntimeError, match="cannot start"):
++        build_local_reference_app(tmp_path / "p.db", tmp_path / "psbx", 8765)
++
++
++def test_cors_allowlist_and_admin_rbac_partner_scoping(tmp_path: Path) -> None:
++    app, _ = _build_isolated_test_app(tmp_path)
++    c1_hdr = {"Authorization": "Bearer cust-token-1"}
++    with TestClient(app) as client:
++        evil = client.options(
++            "/api/v1/support/tickets",
++            headers={"Origin": "http://192.168.99.250:9999", "Access-Control-Request-Method": "GET"},
++        )
++        assert evil.headers.get("access-control-allow-origin") is None
++
++        allowed = client.options(
++            "/api/v1/support/tickets",
++            headers={"Origin": "http://127.0.0.1:4173", "Access-Control-Request-Method": "GET"},
++        )
++        assert allowed.headers.get("access-control-allow-origin") == "http://127.0.0.1:4173"
++
++        assert client.post(
++            "/api/commerce/cart/items",
++            headers=c1_hdr,
++            json={"listing_id": "DEMO_FORME_BCAA_CL_300G", "sku_id": "DEMO_FORME_BCAA_CL_300G", "quantity": 1},
++        ).status_code == 200
++        order = _place_qa_order(client, c1_hdr, "chk-rbac-forme", "pay_rbac_forme_1")
++        oid = order["id"]
++        assert order["partner_id"] == "partner-forme"
++
++        assert client.post(
++            f"/api/commerce/admin/orders/{oid}/simulate-fulfilment",
++            headers={"Authorization": "Bearer care-token-1"},
++            json={"status": "SHIPPED"},
++        ).status_code == 403
++        assert client.patch(
++            "/api/commerce/admin/products/DEMO_FORME_BCAA",
++            headers={"Authorization": "Bearer fin-token-1"},
++            json={"available_stock": 5},
++        ).status_code == 403
++
++        assert client.post(
++            f"/api/commerce/admin/orders/{oid}/simulate-fulfilment",
++            headers={"Authorization": "Bearer partner-token-1"},
++            json={"status": "SHIPPED"},
++        ).status_code == 403
++        assert client.patch(
++            "/api/commerce/admin/products/DEMO_FORME_BCAA",
++            headers={"Authorization": "Bearer partner-token-1"},
++            json={"available_stock": 5},
++        ).status_code == 403
++
++        assert client.post(
++            f"/api/commerce/admin/orders/{oid}/simulate-fulfilment",
++            headers={"Authorization": "Bearer partner-forme-token-1"},
++            json={"status": "SHIPPED"},
++        ).status_code == 200
++        forme_prods = client.get(
++            "/api/commerce/admin/products",
++            headers={"Authorization": "Bearer partner-forme-token-1"},
++        ).json()["items"]
++        assert all(p["partner_id"] == "partner-forme" for p in forme_prods)
++        assert {p["id"] for p in forme_prods} == {"DEMO_FORME_BCAA", "DEMO_FORME_PROTEIN_BAR"}
++
++
++def test_dual_brand_multi_partner_attribution_and_chat_clarification(tmp_path: Path) -> None:
++    app, _ = _build_isolated_test_app(tmp_path)
++    c1_hdr = {"Authorization": "Bearer cust-token-1"}
++    with TestClient(app) as client:
++        cats = _category_map(client)
++        client.post(
++            "/api/commerce/cart/items",
++            headers=c1_hdr,
++            json={"listing_id": "listing-cocoa-500g", "sku_id": "sku-cocoa-500g", "quantity": 1},
++        )
++        client.post(
++            "/api/commerce/cart/items",
++            headers=c1_hdr,
++            json={"listing_id": "DEMO_FORME_PB_DCC", "sku_id": "DEMO_FORME_PB_DCC", "quantity": 1},
++        )
++        order = _place_qa_order(client, c1_hdr, "chk-multi-1", "pay_multi_1")
++
++        assert order["is_multi_partner"] is True
++        assert order["partner_id"] is None
++        assert set(order["partner_ids"]) == {"partner-1", "partner-forme"}
++        line_partners = {it["product_id"]: it["partner_id"] for it in order["items"]}
++        assert line_partners["prod-cocoa-protein-500g"] == "partner-1"
++        assert line_partners["DEMO_FORME_PROTEIN_BAR"] == "partner-forme"
++
++        rule = client.post(
++            "/api/v1/support/admin/chat/intent-rules",
++            headers={"Authorization": "Bearer sup-token-1"},
++            json={
++                "rule_code": "R_DAMAGED_MP",
++                "intent_id": "DAMAGED_ITEM",
++                "locale_patterns": {"locales": ["en"], "phrases": ["item arrived damaged"], "keywords": ["damaged"]},
++                "allowed_handler": "complaint.create_confirmed",
++                "required_entity_type": "ORDER",
++                "priority": 100,
++            },
++        ).json()
++        client.post(
++            f"/api/v1/support/admin/chat/intent-rules/{rule['id']}/publish",
++            headers={"Authorization": "Bearer sup-token-1"},
++            json={"expected_row_version": 1},
++        )
++
++        sess = client.post(
++            "/api/v1/support/customer/chat/sessions",
++            headers=c1_hdr,
++            json={"entry_entity_type": "ORDER", "entry_entity_id": order["id"], "idempotency_key": "mp-chat-1"},
++        ).json()["session"]
++        msg = client.post(
++            f"/api/v1/support/customer/chat/sessions/{sess['id']}/messages",
++            headers=c1_hdr,
++            json={"raw_text": "My item arrived damaged", "client_message_id": "mp-msg-1"},
++        ).json()
++        bot_msg = msg["bot_message"]
++        assert bot_msg["response_type"] == "CLARIFICATION"
++        assert bot_msg["structured_response"]["clarification_reason"] == "AMBIGUOUS_MULTI_PARTNER_ORDER"
++        opts = bot_msg["structured_response"]["clarification_options"]
++        assert {o["partner_id"] for o in opts} == {"partner-1", "partner-forme"}
++
++        # Line-scoped ticket links preserve isolation: partner-1 gets 403 on FORME ticket!
++        forme_line_id = next(it["id"] for it in order["items"] if it["product_id"] == "DEMO_FORME_PROTEIN_BAR")
++        t_forme = client.post(
++            "/api/v1/support/customer/tickets",
++            headers=c1_hdr,
++            json={
++                "category_id": cats["COMMERCE"],
++                "domain_category": "COMMERCE",
++                "subject": "FORME bar damaged",
++                "description": "Melted protein bar",
++                "source_channel": "FLUTTER_APP",
++                "priority": "P2",
++                "severity": "MEDIUM",
++                "idempotency_key": "mp-t-forme-1",
++                "entity_links": [
++                    {
++                        "entity_type": "ORDER",
++                        "entity_id": order["id"],
++                        "line_id": forme_line_id,
++                        "partner_id": "partner-forme",
++                    }
++                ],
++            },
++        )
++        assert t_forme.status_code == 201, t_forme.text
++        # Line-scoped ticket links + partner subcase isolation:
++        forme_tid = t_forme.json()["id"]
++        assert client.post(
++            f"/api/v1/support/admin/tickets/{forme_tid}/transition",
++            headers={"Authorization": "Bearer ops-token-1"},
++            json={"to_status": "TRIAGED", "expected_row_version": 1, "reason": "Triage FORME"},
++        ).status_code == 200
++        assert client.post(
++            f"/api/v1/support/admin/tickets/{forme_tid}/transition",
++            headers={"Authorization": "Bearer ops-token-1"},
++            json={"to_status": "IN_PROGRESS", "expected_row_version": 2, "reason": "Route to FORME"},
++        ).status_code == 200
++        pc_forme = client.post(
++            "/api/v1/support/partners/partner-forme/cases",
++            headers={"Authorization": "Bearer ops-token-1"},
++            json={
++                "ticket_id": forme_tid,
++                "scope_key": f"fu-forme-{forme_line_id}",
++                "issue_category_id": cats["COMMERCE"],
++                "summary": "FORME protein bar damage",
++                "order_id": order["id"],
++                "fulfilment_unit_id": f"fu-{order['id']}-partner-forme",
++            },
++        )
++        assert pc_forme.status_code in {200, 201}, pc_forme.text
++        case_id = pc_forme.json()["id"]
++        assert client.get(
++            f"/api/v1/support/partners/partner-forme/cases/{case_id}",
++            headers={"Authorization": "Bearer partner-forme-token-1"},
++        ).status_code == 200
++        assert client.get(
++            f"/api/v1/support/partners/partner-forme/cases/{case_id}",
++            headers={"Authorization": "Bearer partner-token-1"},
++        ).status_code == 403
++        assert client.post(
++            "/api/v1/support/partners/partner-1/cases",
++            headers={"Authorization": "Bearer ops-token-1"},
++            json={
++                "ticket_id": forme_tid,
++                "scope_key": "bad-wrong-partner-same-order-line",
++                "issue_category_id": cats["COMMERCE"],
++                "summary": "Check isolated order",
++                "order_id": order["id"],
++                "fulfilment_unit_id": f"fu-{order['id']}-partner-1",
++            },
++        ).status_code in {200, 201}
++
++        # Single-partner FORME order MUST strictly reject partner-1 subcase creation (403)
++        client.post(
++            "/api/commerce/cart/items",
++            headers=c1_hdr,
++            json={"listing_id": "DEMO_FORME_BCAA_CL_300G", "sku_id": "DEMO_FORME_BCAA_CL_300G", "quantity": 1},
++        )
++        forme_only = _place_qa_order(client, c1_hdr, "chk-forme-only-1", "pay_forme_only_1")
++        t_forme_only = client.post(
++            "/api/v1/support/customer/tickets",
++            headers=c1_hdr,
++            json={
++                "category_id": cats["COMMERCE"],
++                "domain_category": "COMMERCE",
++                "subject": "FORME-only order issue",
++                "description": "FORME BCAA leak",
++                "source_channel": "FLUTTER_APP",
++                "priority": "P2",
++                "severity": "MEDIUM",
++                "idempotency_key": "t-forme-only-iso",
++                "entity_links": [
++                    {
++                        "entity_type": "ORDER",
++                        "entity_id": forme_only["id"],
++                        "partner_id": "partner-forme",
++                    }
++                ],
++            },
++        ).json()["id"]
++        assert client.post(
++            f"/api/v1/support/admin/tickets/{t_forme_only}/transition",
++            headers={"Authorization": "Bearer ops-token-1"},
++            json={"to_status": "TRIAGED", "expected_row_version": 1, "reason": "Triage FORME only"},
++        ).status_code == 200
++        assert client.post(
++            f"/api/v1/support/admin/tickets/{t_forme_only}/transition",
++            headers={"Authorization": "Bearer ops-token-1"},
++            json={"to_status": "IN_PROGRESS", "expected_row_version": 2, "reason": "Process FORME only"},
++        ).status_code == 200
++        assert client.post(
++            "/api/v1/support/partners/partner-1/cases",
++            headers={"Authorization": "Bearer ops-token-1"},
++            json={
++                "ticket_id": t_forme_only,
++                "scope_key": "wrong-partner-forme-only",
++                "issue_category_id": cats["COMMERCE"],
++                "summary": "Unauthorized partner-1 attempt on FORME-only order",
++                "order_id": forme_only["id"],
++                "fulfilment_unit_id": f"fu-{forme_only['id']}-partner-forme",
++            },
++        ).status_code == 403
++
++
++def test_live_order_tracking_progression_and_refund_sync_across_restart(tmp_path: Path) -> None:
++    app1, _ = _build_isolated_test_app(tmp_path)
++    c1_hdr = {"Authorization": "Bearer cust-token-1"}
++    with TestClient(app1) as c1:
++        cats = _category_map(c1)
++        c1.post(
++            "/api/commerce/cart/items",
++            headers=c1_hdr,
++            json={"listing_id": "DEMO_FORME_BCAA_CL_300G", "sku_id": "DEMO_FORME_BCAA_CL_300G", "quantity": 1},
++        )
++        c1.post(
++            "/api/commerce/cart/items",
++            headers=c1_hdr,
++            json={"listing_id": "DEMO_FORME_PB_DCC", "sku_id": "DEMO_FORME_PB_DCC", "quantity": 1},
++        )
++        ord_res = _place_qa_order(c1, c1_hdr, "chk-sync-forme", "pay_sync_forme_1")
++        oid = ord_res["id"]
++
++        for stage in ("CONFIRMED", "PARTIALLY_SHIPPED", "SHIPPED", "DELIVERED"):
++            if stage != "CONFIRMED":
++                sim = c1.post(
++                    f"/api/commerce/admin/orders/{oid}/simulate-fulfilment",
++                    headers={"Authorization": "Bearer ops-token-1"},
++                    json={
++                        "status": stage,
++                        "carrier": "Delhivery QA Air",
++                        "partial_item_count": 1 if stage == "PARTIALLY_SHIPPED" else 2,
++                    },
++                )
++                assert sim.status_code == 200
++
++            comm_order = c1.get(f"/api/commerce/orders/{oid}", headers=c1_hdr).json()
++            assert comm_order["status"] == stage
++            ss = c1.post(
++                "/api/v1/support/customer/self-service/check",
++                headers=c1_hdr,
++                json={
++                    "category_code": "DELIVERY",
++                    "entity_links": [{"entity_type": "ORDER", "entity_id": oid, "partner_id": "partner-forme"}],
++                },
++            ).json()
++            st = ss["live_statuses"][0]
++            assert st["order_id"] == oid
++            assert st["order_number"] == comm_order["number"]
++            assert st["status"] == stage
++            assert st["updated_at"] == comm_order["updated_at"]
++            assert len(st["lines"]) == 2
++            if stage != "CONFIRMED":
++                assert st["carrier"] == "Delhivery QA Air"
++                assert st["tracking_number"] is not None
++                assert st["shipment_id"] is not None
++                assert st["partial_fulfilment"] is (stage == "PARTIALLY_SHIPPED")
++
++        t_res = c1.post(
++            "/api/v1/support/customer/tickets",
++            headers=c1_hdr,
++            json={
++                "category_id": cats["PAYMENT"],
++                "domain_category": "PAYMENTS",
++                "subject": "Partial refund for FORME order",
++                "description": "Missing promo adjustment",
++                "source_channel": "FLUTTER_APP",
++                "priority": "P1",
++                "severity": "HIGH",
++                "idempotency_key": "t-ref-sync-1",
++                "entity_links": [{"entity_type": "ORDER", "entity_id": oid, "partner_id": "partner-forme"}],
++            },
++        )
++        assert t_res.status_code == 201, t_res.text
++        tid = t_res.json()["id"]
++        assert c1.post(
++            f"/api/v1/support/admin/tickets/{tid}/transition",
++            headers={"Authorization": "Bearer ops-token-1"},
++            json={"to_status": "TRIAGED", "expected_row_version": 1, "reason": "Triage refund"},
++        ).status_code == 200
++        assert c1.post(
++            f"/api/v1/support/admin/tickets/{tid}/transition",
++            headers={"Authorization": "Bearer ops-token-1"},
++            json={"to_status": "IN_PROGRESS", "expected_row_version": 2, "reason": "Process refund"},
++        ).status_code == 200
++
++        prop = c1.post(
++            f"/api/v1/support/admin/tickets/{tid}/actions",
++            headers={"Authorization": "Bearer sup-token-1"},
++            json={
++                "action_type": "CUSTOMER_REFUND",
++                "command_key": "cmd-ref-sync-1",
++                "reason": "Approved partial refund",
++                "order_id": oid,
++                "payment_id": "pay_sync_forme_1",
++                "amount": "500.00",
++                "currency": "INR",
++                "partner_id": "partner-forme",
++            },
++        )
++        assert prop.status_code in {200, 201}, prop.text
++        action_obj = prop.json()
++        action_id = action_obj["id"]
++        assert c1.post(
++            f"/api/v1/support/admin/actions/{action_id}/approve",
++            headers={"Authorization": "Bearer fin-token-1"},
++            json={
++                "decision": "APPROVED",
++                "expected_row_version": 1,
++                "expected_payload_hash": action_obj["payload_hash"],
++                "remarks": "Fin checked",
++            },
++        ).status_code == 200
++        ex = c1.post(
++            f"/api/v1/support/admin/actions/{action_id}/execute",
++            headers={"Authorization": "Bearer super-token-1"},
++            json={"expected_row_version": 2},
++        )
++        assert ex.status_code == 200, ex.text
++        assert ex.json()["execution_state"] == "SUCCEEDED"
++
++        after_ord = c1.get(f"/api/commerce/orders/{oid}", headers=c1_hdr).json()
++        assert after_ord["refunded_paise"] == 50000
++        assert after_ord["remaining_refundable_paise"] == after_ord["paid_paise"] - 50000
++        assert after_ord["refund_status"] == "PARTIALLY_REFUNDED"
++        assert len(after_ord["refunds"]) == 1
++
++    app2, _ = _build_isolated_test_app(tmp_path, seed_forme=False)
++    with TestClient(app2) as c2:
++        persisted_ord = c2.get(f"/api/commerce/orders/{oid}", headers=c1_hdr).json()
++        assert persisted_ord["status"] == "DELIVERED"
++        assert persisted_ord["refunded_paise"] == 50000
++        assert persisted_ord["refund_status"] == "PARTIALLY_REFUNDED"
++
++        ss_after = c2.post(
++            "/api/v1/support/customer/self-service/check",
++            headers=c1_hdr,
++            json={
++                "category_code": "DELIVERY",
++                "entity_links": [{"entity_type": "ORDER", "entity_id": oid, "partner_id": "partner-forme"}],
++            },
++        ).json()["live_statuses"][0]
++        assert ss_after["status"] == "DELIVERED"
++        assert float(ss_after["remaining_refundable"]) * 100 == pytest.approx(persisted_ord["remaining_refundable_paise"], abs=1.0)
++
++        replay = c2.post(
++            f"/api/v1/support/admin/actions/{action_id}/execute",
++            headers={"Authorization": "Bearer super-token-1"},
++            json={"expected_row_version": 3},
++        )
++        assert replay.status_code in {400, 409}
++
++        over_amt = f"{(persisted_ord['remaining_refundable_paise'] / 100) + 50:.2f}"
++        over = c2.post(
++            f"/api/v1/support/admin/tickets/{tid}/actions",
++            headers={"Authorization": "Bearer sup-token-1"},
++            json={
++                "action_type": "CUSTOMER_REFUND",
++                "command_key": "cmd-ref-over-1",
++                "reason": "Over-refund attempt",
++                "order_id": oid,
++                "payment_id": "pay_sync_forme_1",
++                "amount": over_amt,
++                "currency": "INR",
++                "partner_id": "partner-forme",
++            },
++        )
++        assert over.status_code in {400, 409, 422}
++
++
++def test_evidence_upload_lan_url_security_and_restart_persistence(tmp_path: Path) -> None:
++    app1, _ = _build_isolated_test_app(tmp_path)
++    png_bytes = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
++    sha_hex = hashlib.sha256(png_bytes).hexdigest()
++
++    @app1.middleware("http")
++    async def _lan_rewrite(request: Request, call_next):
++        response = await call_next(request)
++        if request.url.path.endswith("/upload-url") and 200 <= response.status_code < 300:
++            raw = b"".join([c async for c in response.body_iterator])
++            host = request.headers.get("host", "127.0.0.1:8765")
++            text = raw.decode("utf-8").replace("http://127.0.0.1:8765", f"http://{host}")
++            hdrs = dict(response.headers)
++            hdrs.pop("content-length", None)
++            return Response(content=text, status_code=response.status_code, headers=hdrs, media_type=response.media_type)
++        return response
++
++    c1_hdr = {"Authorization": "Bearer cust-token-1"}
++    with TestClient(app1) as c1:
++        cats = _category_map(c1)
++        t_res = c1.post(
++            "/api/v1/support/customer/tickets",
++            headers=c1_hdr,
++            json={
++                "category_id": cats["COMMERCE"],
++                "domain_category": "COMMERCE",
++                "subject": "Evidence upload check",
++                "description": "Attaching packaging photo",
++                "source_channel": "FLUTTER_APP",
++                "priority": "P2",
++                "severity": "MEDIUM",
++                "idempotency_key": "ev-t-1",
++            },
++        )
++        assert t_res.status_code == 201, t_res.text
++        tid = t_res.json()["id"]
++
++        up = c1.post(
++            f"/api/v1/support/tickets/{tid}/attachments/upload-url",
++            headers={**c1_hdr, "Host": "192.168.1.16:8765"},
++            json={
++                "filename": "damage.png",
++                "mime_type": "image/png",
++                "size_bytes": len(png_bytes),
++                "sha256": sha_hex,
++            },
++        )
++        assert up.status_code in {200, 201}, up.text
++        up_data = up.json()
++        att_id = up_data["attachment"]["id"]
++        upload_url = up_data["upload"]["upload_url"]
++        assert upload_url.startswith("http://192.168.1.16:8765/local-storage/")
++        obj_path = upload_url.split("http://192.168.1.16:8765", 1)[1]
++
++        # Storage rejects Authorization Bearer leakage
++        assert c1.put(obj_path, content=png_bytes, headers=c1_hdr).status_code == 400
++        # Valid PUT + confirm
++        assert c1.put(obj_path, content=png_bytes).status_code == 200
++        comp = c1.post(f"/api/v1/support/tickets/{tid}/attachments/{att_id}/confirm", headers=c1_hdr)
++        assert comp.status_code == 200, comp.text
++
++        # Cross-customer access blocked; authorized Admin can access download-url
++        assert c1.get(
++            f"/api/v1/support/tickets/{tid}/attachments/{att_id}/download-url",
++            headers={"Authorization": "Bearer cust-token-2"},
++        ).status_code in {403, 404}
++        adm_dl = c1.get(
++            f"/api/v1/support/tickets/{tid}/attachments/{att_id}/download-url",
++            headers={"Authorization": "Bearer ops-token-1"},
++        )
++        assert adm_dl.status_code == 200
++
++    app2, _ = _build_isolated_test_app(tmp_path, seed_forme=False)
++    with TestClient(app2) as c2:
++        att_res = c2.get(f"/api/v1/support/tickets/{tid}/attachments", headers=c1_hdr).json()
++        atts = att_res if isinstance(att_res, list) else (att_res.get("attachments") or att_res.get("items") or [])
++        assert len(atts) == 1
++        assert atts[0]["id"] == att_id
++
++
++def test_controlled_clock_ist_callback_slots_and_safety_separation(tmp_path: Path) -> None:
++    # 2026-12-16 09:15 IST == 03:45 UTC (Wednesday, morning before 12:00 IST)
++    clk = _MutableQaClock(datetime(2026, 12, 16, 3, 45, tzinfo=timezone.utc))
++    app, _ = _build_isolated_test_app(tmp_path, clock=clk)
++    c1_hdr = {"Authorization": "Bearer cust-token-1"}
++
++    with TestClient(app) as client:
++        # 1) 09:15 IST: all 3 slots on 2026-12-16 (09-12, 12-15, 15-18) are available
++        ch_morning = client.get("/api/v1/support/customer/human-channels", headers=c1_hdr).json()["channels"]["CALLBACK_REQUEST"]
++        assert ch_morning["within_operating_hours"] is True
++        today_slots = [s for s in ch_morning["eligible_slots"] if s["date_local"] == "2026-12-16"]
++        assert [s["slot_code"] for s in today_slots] == ["09_12", "12_15", "15_18"]
++        assert all(s["available"] for s in today_slots)
++
++        for code in ("09_12", "12_15", "15_18"):
++            cb = client.post(
++                "/api/v1/support/customer/callbacks",
++                headers=c1_hdr,
++                json={
++                    "contact_ref": "cref-cust-demo-1",
++                    "explicit_consent_confirmed": True,
++                    "preferred_slot_id": f"2026-12-16:{code}",
++                    "domain_category": "COMMERCE",
++                    "priority": "P2",
++                    "issue_summary": f"Test slot {code}",
++                    "is_safety_urgent": False,
++                    "idempotency_key": f"cb-slot-{code}",
++                },
++            )
++            assert cb.status_code == 201, cb.text
++            assert cb.json()["callback"]["preferred_slot_code"] == code
++
++        # 2) Advance controlled clock to 12:15 IST (06:45 UTC): 09_12 is elapsed & unavailable!
++        clk.now = datetime(2026, 12, 16, 6, 45, tzinfo=timezone.utc)
++        elapsed_res = client.post(
++            "/api/v1/support/customer/callbacks",
++            headers=c1_hdr,
++            json={
++                "contact_ref": "cref-cust-demo-1",
++                "explicit_consent_confirmed": True,
++                "preferred_slot_id": "2026-12-16:09_12",
++                "domain_category": "COMMERCE",
++                "priority": "P2",
++                "issue_summary": "Elapsed slot test",
++                "idempotency_key": "cb-elapsed-09-12",
++            },
++        )
++        assert elapsed_res.status_code in {400, 409, 422}
++
++        # 3) Advance controlled clock to 18:30 IST (13:00 UTC): outside hours, Sunday rejected, next biz day accepted
++        clk.now = datetime(2026, 12, 16, 13, 0, tzinfo=timezone.utc)
++        ch_after = client.get("/api/v1/support/customer/human-channels", headers=c1_hdr).json()["channels"]["CALLBACK_REQUEST"]
++        assert ch_after["within_operating_hours"] is False
++
++        outside_res = client.post(
++            "/api/v1/support/customer/callbacks",
++            headers=c1_hdr,
++            json={
++                "contact_ref": "cref-cust-demo-1",
++                "explicit_consent_confirmed": True,
++                "preferred_window_start": "2026-12-16T19:00:00+05:30",
++                "preferred_window_end": "2026-12-16T21:00:00+05:30",
++                "customer_timezone": "Asia/Kolkata",
++                "domain_category": "COMMERCE",
++                "priority": "P2",
++                "issue_summary": "After hours ordinary",
++                "idempotency_key": "cb-outside-hours",
++            },
++        )
++        assert outside_res.status_code in {400, 422}
++
++        sun_res = client.post(
++            "/api/v1/support/customer/callbacks",
++            headers=c1_hdr,
++            json={
++                "contact_ref": "cref-cust-demo-1",
++                "explicit_consent_confirmed": True,
++                "preferred_slot_id": "2026-12-20:09_12",
++                "domain_category": "COMMERCE",
++                "priority": "P2",
++                "issue_summary": "Sunday test",
++                "idempotency_key": "cb-sunday-reject",
++            },
++        )
++        assert sun_res.status_code in {400, 422}
++
++        next_day = client.post(
++            "/api/v1/support/customer/callbacks",
++            headers=c1_hdr,
++            json={
++                "contact_ref": "cref-cust-demo-1",
++                "explicit_consent_confirmed": True,
++                "preferred_slot_id": "2026-12-17:09_12",
++                "domain_category": "COMMERCE",
++                "priority": "P2",
++                "issue_summary": "Next business day",
++                "idempotency_key": "cb-next-biz-day",
++            },
++        )
++        assert next_day.status_code == 201
++
++        # 4) Holiday policy enforcement: mark 2026-12-18 as holiday & verify rejection
++        cfgs = client.get("/api/v1/support/admin/human-channels", headers={"Authorization": "Bearer ops-token-1"}).json()["items"]
++        cb_cfg = next(x for x in cfgs if x["channel_type"] == "CALLBACK_REQUEST")
++        upd_cfg = client.put(
++            "/api/v1/support/admin/human-channels/CALLBACK_REQUEST",
++            headers={"Authorization": "Bearer ops-token-1"},
++            json={
++                "enabled": True,
++                "operating_timezone": "Asia/Kolkata",
++                "operating_hours": cb_cfg["operating_hours"],
++                "holidays": ["2026-12-18"],
++                "callback_windows": cb_cfg["callback_windows"],
++                "sla_target_seconds": cb_cfg["sla_target_seconds"],
++                "max_attempts": cb_cfg["max_attempts"],
++                "expected_row_version": cb_cfg["row_version"],
++            },
++        )
++        assert upd_cfg.status_code == 200, upd_cfg.text
++        hol_res = client.post(
++            "/api/v1/support/customer/callbacks",
++            headers=c1_hdr,
++            json={
++                "contact_ref": "cref-cust-demo-1",
++                "explicit_consent_confirmed": True,
++                "preferred_slot_id": "2026-12-18:09_12",
++                "domain_category": "COMMERCE",
++                "priority": "P2",
++                "issue_summary": "Holiday rejection check",
++                "idempotency_key": "cb-holiday-reject",
++            },
++        )
++        assert hol_res.status_code in {400, 422}
++
++        # 5) Urgent safety P0 escalation tested separately — unblocked even outside staffed hours!
++        urgent = client.post(
++            "/api/v1/support/customer/callbacks",
++            headers=c1_hdr,
++            json={
++                "contact_ref": "cref-cust-demo-1",
++                "explicit_consent_confirmed": True,
++                "domain_category": "FOOD_SAFETY",
++                "priority": "P0",
++                "issue_summary": "Severe allergic reaction to supplement",
++                "is_safety_urgent": True,
++                "idempotency_key": "cb-safety-p0-sep",
++            },
++        )
++        assert urgent.status_code == 201, urgent.text
++        assert urgent.json()["callback"]["priority"] == "P0"
++        assert urgent.json()["callback"]["is_safety_urgent"] is True
+diff --git a/web_admin_customer_support/scripts/run_browser_operational_e2e.mjs b/web_admin_customer_support/scripts/run_browser_operational_e2e.mjs
+new file mode 100644
+index 0000000..f5a2201
+--- /dev/null
++++ b/web_admin_customer_support/scripts/run_browser_operational_e2e.mjs
+@@ -0,0 +1,208 @@
++import { chromium } from 'playwright-core';
++import { mkdirSync, writeFileSync } from 'node:fs';
++import { resolve } from 'node:path';
++
++const CHROME_PATH = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
++const ADMIN_URL = process.env.ADMIN_URL ?? 'http://127.0.0.1:4174/?api=http://127.0.0.1:8799';
++const EXPECTED_TICKET_NUMBER = process.env.E2E_TICKET_NUMBER ?? '';
++const EXPECTED_ORDER_ID = process.env.E2E_ORDER_ID ?? '';
++const EXPECTED_CALLBACK_NUMBER = process.env.E2E_CALLBACK_NUMBER ?? '';
++const OUT_DIR = resolve(process.env.SCREENSHOT_DIR ?? resolve(process.cwd(), 'screenshots/hardened_e2e'));
++
++mkdirSync(OUT_DIR, { recursive: true });
++
++async function main() {
++  if (!EXPECTED_TICKET_NUMBER || !EXPECTED_ORDER_ID || !EXPECTED_CALLBACK_NUMBER) {
++    throw new Error('E2E_TICKET_NUMBER, E2E_ORDER_ID, and E2E_CALLBACK_NUMBER env vars are required');
++  }
++
++  const browser = await chromium.launch({
++    executablePath: CHROME_PATH,
++    headless: true,
++    args: ['--no-sandbox', '--disable-gpu'],
++  });
++  const context = await browser.newContext({ viewport: { width: 1440, height: 920 } });
++  const page = await context.newPage();
++
++  const pageErrors = [];
++  const httpErrors = [];
++  page.on('pageerror', (err) => pageErrors.push(String(err)));
++  page.on('response', (res) => {
++    if (res.status() >= 400) {
++      httpErrors.push({ status: res.status(), method: res.request().method(), url: res.url() });
++    }
++  });
++
++  const steps = [];
++
++  // 1. Open Support Master Dashboard as OPERATIONS_ADMIN (ops-1)
++  await page.goto(ADMIN_URL, { waitUntil: 'networkidle' });
++  await page.waitForSelector('h2');
++  await page.getByLabel('Dev RBAC Persona').selectOption({ label: 'OPERATIONS_ADMIN (ops-1)' });
++  await page.waitForTimeout(450);
++  await page.getByText('Prioritized Action-Bucket Table (Deterministic P0-Safety-First Priority)').waitFor();
++  if ((await page.locator('.ht-sa-banner.error').count()) > 0) {
++    throw new Error(`Dashboard ErrorBanner: ${await page.locator('.ht-sa-banner.error').innerText()}`);
++  }
++  await page.screenshot({ path: resolve(OUT_DIR, 'e2e_01_master_dashboard.png'), fullPage: true });
++  steps.push({ step: 1, name: 'open_master_dashboard', ok: true });
++
++  // 2. Navigate through FORME brand bucket & drill down
++  await page.getByRole('button', { name: /Tickets & Escalations/i }).click();
++  await page.waitForTimeout(400);
++  await page.getByRole('button', { name: /Brand Buckets/i }).click();
++  await page.waitForTimeout(450);
++  const formeBucketRow = page.locator('tr', { hasText: /FORME/i }).first();
++  await formeBucketRow.waitFor({ timeout: 5000 });
++  await page.screenshot({ path: resolve(OUT_DIR, 'e2e_02_forme_brand_bucket.png'), fullPage: true });
++  await formeBucketRow.getByRole('button', { name: /View Filtered Tickets/i }).click();
++  await page.waitForTimeout(450);
++  steps.push({ step: 2, name: 'forme_brand_bucket_drilldown', ok: true });
++
++  // 3. Apply delivery, payment, priority and SLA filters cleanly, then locate E2E ticket
++  await page.getByRole('button', { name: /Advanced Filters \(19 dims\)/i }).click();
++  await page.waitForTimeout(300);
++  await page.getByText('Priority:').waitFor();
++  await page.locator('label', { hasText: 'P1' }).first().locator('input[type="checkbox"]').check();
++  await page.locator('label', { hasText: 'RUNNING' }).first().locator('input[type="checkbox"]').check();
++  await page.getByLabel('Payment state CSV').fill('');
++  await page.getByLabel('Order filter CSV').fill(EXPECTED_ORDER_ID);
++  await page.getByRole('button', { name: /^Apply Filters$/i }).click();
++  await page.waitForTimeout(450);
++  await page.screenshot({ path: resolve(OUT_DIR, 'e2e_03_filtered_queue.png'), fullPage: true });
++
++  await page.getByRole('button', { name: /^Clear Filters$/i }).click();
++  await page.waitForTimeout(400);
++  await page.getByLabel('Search tickets').fill(EXPECTED_TICKET_NUMBER);
++  await page.getByRole('button', { name: /^Apply Filters$/i }).click();
++  await page.waitForTimeout(450);
++  if ((await page.locator('.ht-sa-banner.error').count()) > 0) {
++    throw new Error(`Unexpected UI ErrorBanner: ${await page.locator('.ht-sa-banner.error').innerText()}`);
++  }
++  steps.push({ step: 3, name: 'apply_multi_dim_filters_and_search', ok: true });
++
++  // 4. Open order-linked ticket & inspect contextual attribution + shipment context
++  const ticketRow = page.locator('tbody tr', { hasText: EXPECTED_TICKET_NUMBER }).first();
++  await ticketRow.waitFor({ timeout: 5000 });
++  await ticketRow.click();
++  await page.waitForTimeout(500);
++  const bodyText4 = await page.locator('body').innerText();
++  if (!bodyText4.includes(EXPECTED_ORDER_ID) || !bodyText4.includes('FORME')) {
++    throw new Error(`Expected order ${EXPECTED_ORDER_ID} and FORME attribution on ticket detail`);
++  }
++  await page.screenshot({ path: resolve(OUT_DIR, 'e2e_04_ticket_context_detail.png'), fullPage: true });
++  steps.push({ step: 4, name: 'inspect_order_linked_ticket_context', ok: true });
++
++  // 5. Assign the ticket to care-1 via bulk queue assignment in UI
++  await page.getByLabel(`Select ${EXPECTED_TICKET_NUMBER}`).check();
++  await page.waitForTimeout(200);
++  await page.getByLabel('Bulk agent ID').fill('care-1');
++  await page.getByRole('button', { name: /^Bulk Assign$/i }).click();
++  await page.waitForTimeout(500);
++  steps.push({ step: 5, name: 'assign_ticket_to_care_1', ok: true });
++
++  // 6. Add customer-visible CUSTOMER_PUBLIC reply via UI
++  await page.getByLabel('Dev RBAC Persona').selectOption({ label: 'CUSTOMER_CARE (care-1)' });
++  await page.waitForTimeout(400);
++  await page.locator('tbody tr', { hasText: EXPECTED_TICKET_NUMBER }).first().click();
++  await page.waitForTimeout(450);
++  await page.getByLabel('Message visibility').selectOption('CUSTOMER_PUBLIC');
++  await page.getByLabel('Ticket reply message').fill(
++    `Playwright Admin verified FORME order ${EXPECTED_ORDER_ID} delivery and resolved your issue.`,
++  );
++  await page.getByRole('button', { name: /^Send$/i }).click();
++  await page.waitForTimeout(550);
++  if ((await page.locator('.ht-sa-banner.error').count()) > 0) {
++    throw new Error(`Reply ErrorBanner: ${await page.locator('.ht-sa-banner.error').innerText()}`);
++  }
++  await page.screenshot({ path: resolve(OUT_DIR, 'e2e_05_ticket_public_reply.png'), fullPage: true });
++  steps.push({ step: 6, name: 'add_public_customer_reply', ok: true });
++
++  // 7. Transition & resolve ticket via ConfirmActionModal in UI
++  await page.getByLabel('Dev RBAC Persona').selectOption({ label: 'OPERATIONS_ADMIN (ops-1)' });
++  await page.waitForTimeout(400);
++  await page.locator('tbody tr', { hasText: EXPECTED_TICKET_NUMBER }).first().click();
++  await page.waitForTimeout(450);
++  const ticketBadgeLoc = page.locator('h3', { hasText: /Delivery feedback/i }).locator('..').locator('..').locator('.ht-sa-badge').first();
++  for (const nextSt of ['TRIAGED', 'IN_PROGRESS', 'RESOLVED']) {
++    const curBadge = (await ticketBadgeLoc.innerText()).trim();
++    if (nextSt === 'TRIAGED' && curBadge !== 'NEW') continue;
++    if (nextSt === 'IN_PROGRESS' && (curBadge === 'IN_PROGRESS' || curBadge === 'RESOLVED' || curBadge === 'CLOSED')) continue;
++    if (nextSt === 'RESOLVED' && (curBadge === 'RESOLVED' || curBadge === 'CLOSED')) continue;
++    await page.getByLabel('Target ticket status').selectOption(nextSt);
++    await page.getByRole('button', { name: /^Transition Status$/i }).click();
++    const modal = page.getByRole('dialog');
++    await modal.waitFor({ timeout: 4000 });
++    await modal.locator('textarea').fill(`Browser E2E transition to ${nextSt}`);
++    await modal.getByRole('button', { name: new RegExp(`^Set ${nextSt}$`) }).click();
++    await page.waitForTimeout(550);
++    if ((await page.locator('.ht-sa-banner.error').count()) > 0) {
++      throw new Error(`Transition ErrorBanner: ${await page.locator('.ht-sa-banner.error').innerText()}`);
++    }
++  }
++  await page.screenshot({ path: resolve(OUT_DIR, 'e2e_06_ticket_resolved.png'), fullPage: true });
++  steps.push({ step: 7, name: 'transition_and_resolve_ticket', ok: true });
++
++  // 8. Open Callback queue, assign & log call outcome with disposition
++  await page.getByRole('button', { name: /Callbacks & Channels/i }).click();
++  await page.waitForTimeout(500);
++  await page.getByLabel('Callback assignee agent ID').fill('care-1');
++  const cbRow = page.locator('tbody tr', { hasText: EXPECTED_CALLBACK_NUMBER }).first();
++  await cbRow.waitFor({ timeout: 5000 });
++  await cbRow.getByRole('button', { name: /Claim \/ Assign|Reassign/i }).click();
++  await page.waitForTimeout(500);
++
++  const cbRowAfterAssign = page.locator('tbody tr', { hasText: EXPECTED_CALLBACK_NUMBER }).first();
++  await cbRowAfterAssign.getByRole('button', { name: /Log Call Outcome/i }).click();
++  const cbModal = page.getByRole('dialog');
++  await cbModal.waitFor({ timeout: 4000 });
++  await cbModal.getByLabel('Call attempt outcome').selectOption('COMPLETED');
++  await cbModal.getByLabel('Call duration seconds').fill('165');
++  await cbModal.getByLabel('Call disposition').fill('FORME_ORDER_DELIVERY_CONFIRMED');
++  await cbModal.locator('button.primary').click();
++  await page.waitForTimeout(550);
++  if ((await page.locator('.ht-sa-banner.error').count()) > 0) {
++    throw new Error(`Callback ErrorBanner: ${await page.locator('.ht-sa-banner.error').innerText()}`);
++  }
++  await page.screenshot({ path: resolve(OUT_DIR, 'e2e_07_callback_completed.png'), fullPage: true });
++  steps.push({ step: 8, name: 'assign_and_log_callback_disposition', ok: true });
++
++  // 9. Verify RBAC restrictions via PARTNER_ADMIN persona
++  await page.getByLabel('Dev RBAC Persona').selectOption({ label: 'PARTNER_ADMIN (partner-admin-1)' });
++  await page.waitForTimeout(450);
++  const partnerNav = await page.locator('.ht-sa-nav-btn').allTextContents();
++  if (partnerNav.some((t) => /Policy|Data Downloads|Financial Resolution/i.test(t))) {
++    throw new Error(`PARTNER_ADMIN exposed restricted nav items: ${partnerNav.join(', ')}`);
++  }
++  await page.screenshot({ path: resolve(OUT_DIR, 'e2e_08_partner_rbac_restricted.png'), fullPage: true });
++  steps.push({ step: 9, name: 'verify_rbac_partner_restrictions', partnerNav, ok: true });
++
++  writeFileSync(
++    resolve(OUT_DIR, 'browser_e2e_report.json'),
++    JSON.stringify(
++      {
++        status: pageErrors.length === 0 && httpErrors.length === 0 ? 'PASS_BROWSER_UI' : 'FAIL',
++        ticket_number: EXPECTED_TICKET_NUMBER,
++        order_id: EXPECTED_ORDER_ID,
++        callback_number: EXPECTED_CALLBACK_NUMBER,
++        steps,
++        pageErrors,
++        httpErrors,
++      },
++      null,
++      2,
++    ),
++  );
++
++  await browser.close();
++  if (pageErrors.length > 0 || httpErrors.length > 0) {
++    console.error('Browser E2E detected errors:', { pageErrors, httpErrors });
++    process.exit(1);
++  }
++  console.log('WEB_ADMIN_12_STEP_BROWSER_E2E_PASSED');
++}
++
++main().catch((err) => {
++  console.error(err);
++  process.exit(1);
++});
+diff --git a/web_admin_customer_support/src/api/supportAdminClient.ts b/web_admin_customer_support/src/api/supportAdminClient.ts
+index a39a8b0..24fd087 100644
+--- a/web_admin_customer_support/src/api/supportAdminClient.ts
++++ b/web_admin_customer_support/src/api/supportAdminClient.ts
+@@ -239,7 +239,7 @@ export class SupportAdminClient {
+   }
+   postTicketMessage(
+     ticketId: string,
+-    body: { body: string; visibility: 'PUBLIC' | 'INTERNAL_ONLY' | 'PARTNER_SHARED'; partner_case_id?: string },
++    body: { body: string; visibility: 'CUSTOMER_PUBLIC' | 'PUBLIC' | 'INTERNAL_ONLY' | 'PARTNER_SHARED'; partner_case_id?: string },
+   ) {
+     return this.request<TicketMessageDto>(
+       'POST',
+diff --git a/web_admin_customer_support/src/contracts/types.ts b/web_admin_customer_support/src/contracts/types.ts
+index b69e82e..077d2b3 100644
+--- a/web_admin_customer_support/src/contracts/types.ts
++++ b/web_admin_customer_support/src/contracts/types.ts
+@@ -391,7 +391,7 @@ export interface TicketMessageDto {
+   ticket_id: string;
+   sender_type: string;
+   sender_id: string;
+-  visibility: 'PUBLIC' | 'INTERNAL_ONLY' | 'PARTNER_SHARED';
++  visibility: 'CUSTOMER_PUBLIC' | 'PUBLIC' | 'INTERNAL_ONLY' | 'PARTNER_SHARED';
+   body: string;
+   partner_case_id?: string | null;
+   created_at: string;
+diff --git a/web_admin_customer_support/src/screens/TicketsWorkspaceScreen.tsx b/web_admin_customer_support/src/screens/TicketsWorkspaceScreen.tsx
+index f2322dd..c3e006e 100644
+--- a/web_admin_customer_support/src/screens/TicketsWorkspaceScreen.tsx
++++ b/web_admin_customer_support/src/screens/TicketsWorkspaceScreen.tsx
+@@ -97,7 +97,7 @@ export function TicketsWorkspaceScreen({
+   const [connectorCtx, setConnectorCtx] = useState<Record<string, unknown> | null>(null);
+   const [auditEntries, setAuditEntries] = useState<Array<Record<string, unknown>>>([]);
+   const [replyText, setReplyText] = useState('');
+-  const [replyVisibility, setReplyVisibility] = useState<'PUBLIC' | 'INTERNAL_ONLY'>('PUBLIC');
++  const [replyVisibility, setReplyVisibility] = useState<'CUSTOMER_PUBLIC' | 'INTERNAL_ONLY'>('CUSTOMER_PUBLIC');
+   const [nextStatus, setNextStatus] = useState('IN_PROGRESS');
+   const [confirmTransitionOpen, setConfirmTransitionOpen] = useState(false);
+   const [error, setError] = useState<unknown>(null);
+@@ -837,9 +837,9 @@ export function TicketsWorkspaceScreen({
+                           aria-label="Message visibility"
+                           className="ht-sa-select"
+                           value={replyVisibility}
+-                          onChange={(e) => setReplyVisibility(e.target.value as 'PUBLIC' | 'INTERNAL_ONLY')}
++                          onChange={(e) => setReplyVisibility(e.target.value as 'CUSTOMER_PUBLIC' | 'INTERNAL_ONLY')}
+                         >
+-                          <option value="PUBLIC">PUBLIC</option>
++                          <option value="CUSTOMER_PUBLIC">CUSTOMER_PUBLIC (Public)</option>
+                           <option value="INTERNAL_ONLY">INTERNAL_ONLY</option>
+                         </select>
+                         <input

@@ -411,7 +411,8 @@
           "listing_id": "listing-matcha-100",
           "sku_id": "sku-matcha-100",
           "quantity": 1,
-          "use_gold_coins": true
+          "use_gold_coins": true,
+          "gc_selected_at": 1
         }
       ],
       "coupon_code": "PROTEIN10",
@@ -563,7 +564,13 @@
         }
       },
       "active_checkout_id": "chk_c7a7c6dd3eb5",
-      "orders": []
+      "orders": [],
+      "gc_seq": 1
     }
-  }
+  },
+  "stock_overrides": {},
+  "processed_webhook_ids": [],
+  "rewarded_order_ids": [],
+  "reserved_order_ids": [],
+  "refunded_order_ids": []
 }

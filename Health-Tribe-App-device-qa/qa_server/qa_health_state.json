@@ -165,14 +165,24 @@
     "cust-demo-1": {
       "vitals": [
         {
+          "id": "vit-3b9ab80c31",
+          "metric_type": "distance",
+          "value": 0.56,
+          "unit": "km",
+          "source": "apple_health",
+          "recorded_at": "2026-12-17T05:58:05Z",
+          "created_at": "2026-12-17T05:57:55Z",
+          "updated_at": "2026-12-17T05:58:05Z"
+        },
+        {
           "id": "vit-a1d2f31ac5",
           "metric_type": "steps",
-          "value": 879.0,
+          "value": 887.0,
           "unit": "count",
           "source": "apple_health",
-          "recorded_at": "2026-12-17T04:17:34Z",
+          "recorded_at": "2026-12-17T05:58:05Z",
           "created_at": "2026-12-17T03:34:44Z",
-          "updated_at": "2026-12-17T04:17:34Z"
+          "updated_at": "2026-12-17T05:58:05Z"
         },
         {
           "id": "vit-d545000766",
@@ -187,10 +197,10 @@
       ],
       "last_summary": {
         "date": "2026-12-17",
-        "steps": 879,
+        "steps": 887,
         "active_calories": 0.0,
         "active_minutes": 0,
-        "distance_meters": 0.0,
+        "distance_meters": 559.0799999954179,
         "avg_heart_rate": null,
         "resting_heart_rate": null,
         "sleep_minutes": null,
@@ -202,7 +212,9 @@
         "temperature": null,
         "last_workout_name": null,
         "last_workout_minutes": null,
-        "source_apps": []
+        "source_apps": [
+          "Admin\u2019s iPhone"
+        ]
       }
     }
   }

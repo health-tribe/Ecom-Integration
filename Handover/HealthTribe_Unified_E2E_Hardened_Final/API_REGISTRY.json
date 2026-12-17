@@ -1,0 +1,4698 @@
+{
+  "local_base_url": "http://192.168.1.16:8765",
+  "web_admin_preview_url": "http://127.0.0.1:4173",
+  "total_mounted_routes": 260,
+  "support_route_count": 189,
+  "commerce_route_count": 35,
+  "counts_by_service": {
+    "commerce": 29,
+    "commerce_qa_simulator": 6,
+    "customer_support": 189,
+    "discover_health_qa": 29,
+    "qa_sandbox_media_storage": 2,
+    "qa_synthetic_auth": 5
+  },
+  "openapi_path_count": 228,
+  "support_openapi_paths": [
+    "/api/v1/support/admin/actions/{action_id}/approve",
+    "/api/v1/support/admin/actions/{action_id}/execute",
+    "/api/v1/support/admin/actions/{action_id}/partner-recovery",
+    "/api/v1/support/admin/actions/{action_id}/reconcile",
+    "/api/v1/support/admin/agents/availability",
+    "/api/v1/support/admin/agents/me/availability",
+    "/api/v1/support/admin/agents/{agent_id}/availability",
+    "/api/v1/support/admin/approvals/pending",
+    "/api/v1/support/admin/attachments/{attachment_id}",
+    "/api/v1/support/admin/attachments/{attachment_id}/legal-hold",
+    "/api/v1/support/admin/audit",
+    "/api/v1/support/admin/automation/dlq",
+    "/api/v1/support/admin/automation/dlq/{dlq_id}/replay",
+    "/api/v1/support/admin/automation/rules",
+    "/api/v1/support/admin/automation/rules/{rule_id}/kill-switch",
+    "/api/v1/support/admin/automation/rules/{rule_id}/publish",
+    "/api/v1/support/admin/automation/rules/{rule_id}/simulate",
+    "/api/v1/support/admin/automation/runs",
+    "/api/v1/support/admin/buckets",
+    "/api/v1/support/admin/calendars",
+    "/api/v1/support/admin/callbacks",
+    "/api/v1/support/admin/callbacks/bulk-assign",
+    "/api/v1/support/admin/callbacks/queue",
+    "/api/v1/support/admin/callbacks/{callback_id}",
+    "/api/v1/support/admin/callbacks/{callback_id}/assign",
+    "/api/v1/support/admin/callbacks/{callback_id}/attempts",
+    "/api/v1/support/admin/callbacks/{callback_id}/contact-reveal",
+    "/api/v1/support/admin/callbacks/{callback_id}/link-ticket",
+    "/api/v1/support/admin/categories",
+    "/api/v1/support/admin/categories/{category_id}",
+    "/api/v1/support/admin/chat/flows",
+    "/api/v1/support/admin/chat/flows/{flow_id}/draft",
+    "/api/v1/support/admin/chat/flows/{flow_id}/publish",
+    "/api/v1/support/admin/chat/handoffs",
+    "/api/v1/support/admin/chat/intent-rules",
+    "/api/v1/support/admin/chat/intent-rules/{rule_id}/publish",
+    "/api/v1/support/admin/chat/intent-rules/{rule_id}/retire",
+    "/api/v1/support/admin/chat/simulate",
+    "/api/v1/support/admin/customers/{customer_id}/erasure-hold",
+    "/api/v1/support/admin/dashboard/intelligence",
+    "/api/v1/support/admin/dashboard/summary",
+    "/api/v1/support/admin/escalation-rules",
+    "/api/v1/support/admin/exports",
+    "/api/v1/support/admin/exports/{export_id}",
+    "/api/v1/support/admin/exports/{export_id}/cancel",
+    "/api/v1/support/admin/exports/{export_id}/download",
+    "/api/v1/support/admin/human-channels",
+    "/api/v1/support/admin/human-channels/{channel_type}",
+    "/api/v1/support/admin/kb/articles",
+    "/api/v1/support/admin/kb/articles/{article_id}",
+    "/api/v1/support/admin/kb/articles/{article_id}/publish",
+    "/api/v1/support/admin/kb/articles/{article_id}/retire",
+    "/api/v1/support/admin/notifications/deliveries",
+    "/api/v1/support/admin/notifications/deliveries/{delivery_id}/replay",
+    "/api/v1/support/admin/notifications/templates",
+    "/api/v1/support/admin/queues",
+    "/api/v1/support/admin/queues/{queue_id}",
+    "/api/v1/support/admin/queues/{queue_id}/members",
+    "/api/v1/support/admin/queues/{queue_id}/members/{agent_id}",
+    "/api/v1/support/admin/reports/ageing",
+    "/api/v1/support/admin/reports/agents-queues",
+    "/api/v1/support/admin/reports/automation",
+    "/api/v1/support/admin/reports/brands",
+    "/api/v1/support/admin/reports/callbacks",
+    "/api/v1/support/admin/reports/csat",
+    "/api/v1/support/admin/reports/daily-operations",
+    "/api/v1/support/admin/reports/financial-exposure",
+    "/api/v1/support/admin/reports/notifications",
+    "/api/v1/support/admin/reports/partners",
+    "/api/v1/support/admin/reports/payment-refunds",
+    "/api/v1/support/admin/reports/product-safety",
+    "/api/v1/support/admin/reports/resolution-performance",
+    "/api/v1/support/admin/reports/skus",
+    "/api/v1/support/admin/reports/sla-compliance",
+    "/api/v1/support/admin/reports/volume",
+    "/api/v1/support/admin/resolution-policies",
+    "/api/v1/support/admin/resolution-policies/{policy_id}/versions",
+    "/api/v1/support/admin/routing-rules",
+    "/api/v1/support/admin/routing-rules/simulate",
+    "/api/v1/support/admin/routing-rules/{rule_id}/publish",
+    "/api/v1/support/admin/routing-rules/{rule_id}/retire",
+    "/api/v1/support/admin/routing-rules/{rule_id}/simulate",
+    "/api/v1/support/admin/sla-policies",
+    "/api/v1/support/admin/sla-policies/simulate",
+    "/api/v1/support/admin/sla-policies/{policy_id}",
+    "/api/v1/support/admin/sla-policies/{policy_id}/publish",
+    "/api/v1/support/admin/sla-policies/{policy_id}/retire",
+    "/api/v1/support/admin/sla/instances",
+    "/api/v1/support/admin/tickets",
+    "/api/v1/support/admin/tickets/bulk-operations",
+    "/api/v1/support/admin/tickets/search",
+    "/api/v1/support/admin/tickets/{ticket_id}",
+    "/api/v1/support/admin/tickets/{ticket_id}/actions",
+    "/api/v1/support/admin/tickets/{ticket_id}/assign",
+    "/api/v1/support/admin/tickets/{ticket_id}/assignments",
+    "/api/v1/support/admin/tickets/{ticket_id}/audit",
+    "/api/v1/support/admin/tickets/{ticket_id}/claim",
+    "/api/v1/support/admin/tickets/{ticket_id}/connector-context",
+    "/api/v1/support/admin/tickets/{ticket_id}/link-entity",
+    "/api/v1/support/admin/tickets/{ticket_id}/participants",
+    "/api/v1/support/admin/tickets/{ticket_id}/participants/{participant_id}",
+    "/api/v1/support/admin/tickets/{ticket_id}/partner-cases",
+    "/api/v1/support/admin/tickets/{ticket_id}/reclassify",
+    "/api/v1/support/admin/tickets/{ticket_id}/relationships",
+    "/api/v1/support/admin/tickets/{ticket_id}/relationships/{relationship_id}",
+    "/api/v1/support/admin/tickets/{ticket_id}/route",
+    "/api/v1/support/admin/tickets/{ticket_id}/slas",
+    "/api/v1/support/admin/tickets/{ticket_id}/transition",
+    "/api/v1/support/admin/views",
+    "/api/v1/support/admin/views/{view_id}",
+    "/api/v1/support/customer/attachments/staging/upload-url",
+    "/api/v1/support/customer/attachments/staging/{staged_id}/confirm",
+    "/api/v1/support/customer/bootstrap",
+    "/api/v1/support/customer/callbacks",
+    "/api/v1/support/customer/callbacks/{callback_id}",
+    "/api/v1/support/customer/callbacks/{callback_id}/cancel",
+    "/api/v1/support/customer/callbacks/{callback_id}/reschedule",
+    "/api/v1/support/customer/categories",
+    "/api/v1/support/customer/chat/sessions",
+    "/api/v1/support/customer/chat/sessions/{session_id}",
+    "/api/v1/support/customer/chat/sessions/{session_id}/confirm",
+    "/api/v1/support/customer/chat/sessions/{session_id}/context",
+    "/api/v1/support/customer/chat/sessions/{session_id}/escalate",
+    "/api/v1/support/customer/chat/sessions/{session_id}/history",
+    "/api/v1/support/customer/chat/sessions/{session_id}/messages",
+    "/api/v1/support/customer/chat/sessions/{session_id}/ticket",
+    "/api/v1/support/customer/contact-references",
+    "/api/v1/support/customer/contexts",
+    "/api/v1/support/customer/human-channels",
+    "/api/v1/support/customer/live-agent-chat/sessions",
+    "/api/v1/support/customer/self-service/check",
+    "/api/v1/support/customer/suppression-summary",
+    "/api/v1/support/customer/tickets",
+    "/api/v1/support/customer/tickets/{ticket_id}",
+    "/api/v1/support/customer/tickets/{ticket_id}/cancel-request",
+    "/api/v1/support/customer/tickets/{ticket_id}/dispute",
+    "/api/v1/support/customer/tickets/{ticket_id}/feedback",
+    "/api/v1/support/internal/attachments/{attachment_id}/scan-result",
+    "/api/v1/support/internal/events/ingest",
+    "/api/v1/support/internal/events/{event_id}",
+    "/api/v1/support/internal/health",
+    "/api/v1/support/internal/notifications/callbacks",
+    "/api/v1/support/internal/notifications/dispatch",
+    "/api/v1/support/internal/reconciliation/trigger",
+    "/api/v1/support/internal/workers/run-once",
+    "/api/v1/support/kb/articles",
+    "/api/v1/support/kb/articles/{slug}",
+    "/api/v1/support/notifications/deep-link/{token}",
+    "/api/v1/support/partners/{partner_id}/cases",
+    "/api/v1/support/partners/{partner_id}/cases/{case_id}",
+    "/api/v1/support/partners/{partner_id}/cases/{case_id}/acknowledge",
+    "/api/v1/support/partners/{partner_id}/cases/{case_id}/history",
+    "/api/v1/support/partners/{partner_id}/cases/{case_id}/messages",
+    "/api/v1/support/partners/{partner_id}/cases/{case_id}/propose-resolution",
+    "/api/v1/support/partners/{partner_id}/cases/{case_id}/slas",
+    "/api/v1/support/partners/{partner_id}/cases/{case_id}/transition",
+    "/api/v1/support/partners/{partner_id}/profile",
+    "/api/v1/support/tickets/{ticket_id}/attachments",
+    "/api/v1/support/tickets/{ticket_id}/attachments/upload-url",
+    "/api/v1/support/tickets/{ticket_id}/attachments/{attachment_id}/confirm",
+    "/api/v1/support/tickets/{ticket_id}/attachments/{attachment_id}/download-url",
+    "/api/v1/support/tickets/{ticket_id}/messages"
+  ],
+  "commerce_openapi_paths": [
+    "/api/commerce/addresses",
+    "/api/commerce/addresses/{address_id}",
+    "/api/commerce/addresses/{address_id}/default",
+    "/api/commerce/addresses/{address_id}/select",
+    "/api/commerce/admin/brands",
+    "/api/commerce/admin/campaigns",
+    "/api/commerce/admin/orders/{order_id}/simulate-fulfilment",
+    "/api/commerce/admin/products",
+    "/api/commerce/admin/products/{product_id}",
+    "/api/commerce/cart",
+    "/api/commerce/cart/coupon",
+    "/api/commerce/cart/items",
+    "/api/commerce/cart/items/{item_id}",
+    "/api/commerce/cart/payment-method",
+    "/api/commerce/checkout",
+    "/api/commerce/checkouts/active",
+    "/api/commerce/checkouts/{checkout_id}",
+    "/api/commerce/checkouts/{checkout_id}/cancel",
+    "/api/commerce/checkouts/{checkout_id}/initiate-payment",
+    "/api/commerce/checkouts/{checkout_id}/payment-failed",
+    "/api/commerce/checkouts/{checkout_id}/payment-processing",
+    "/api/commerce/checkouts/{checkout_id}/recover-payment",
+    "/api/commerce/checkouts/{checkout_id}/verify-payment",
+    "/api/commerce/orders",
+    "/api/commerce/orders/{order_id}",
+    "/api/commerce/orders/{order_id}/return-options",
+    "/api/commerce/orders/{order_id}/returns",
+    "/api/commerce/products",
+    "/api/commerce/products/{product_id}",
+    "/api/commerce/webhooks/shopify",
+    "/api/wallet/balance"
+  ],
+  "routes": [
+    {
+      "path": "/api/auth/logout",
+      "methods": [
+        "POST"
+      ],
+      "name": "qa_logout",
+      "service_ownership": "qa_synthetic_auth",
+      "auth_roles": [
+        "PUBLIC_QA_ONLY"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/auth/logout",
+      "canonical_dependency": "Cognito OTP & JWT session lifecycle in production"
+    },
+    {
+      "path": "/api/auth/refresh",
+      "methods": [
+        "POST"
+      ],
+      "name": "qa_refresh",
+      "service_ownership": "qa_synthetic_auth",
+      "auth_roles": [
+        "PUBLIC_QA_ONLY"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/auth/refresh",
+      "canonical_dependency": "Cognito OTP & JWT session lifecycle in production"
+    },
+    {
+      "path": "/api/auth/send-otp",
+      "methods": [
+        "POST"
+      ],
+      "name": "qa_send_otp",
+      "service_ownership": "qa_synthetic_auth",
+      "auth_roles": [
+        "PUBLIC_QA_ONLY"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/auth/send-otp",
+      "canonical_dependency": "Cognito OTP & JWT session lifecycle in production"
+    },
+    {
+      "path": "/api/auth/session",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_session",
+      "service_ownership": "qa_synthetic_auth",
+      "auth_roles": [
+        "PUBLIC_QA_ONLY"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/auth/session",
+      "canonical_dependency": "Cognito OTP & JWT session lifecycle in production"
+    },
+    {
+      "path": "/api/auth/verify-otp",
+      "methods": [
+        "POST"
+      ],
+      "name": "qa_verify_otp",
+      "service_ownership": "qa_synthetic_auth",
+      "auth_roles": [
+        "PUBLIC_QA_ONLY"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/auth/verify-otp",
+      "canonical_dependency": "Cognito OTP & JWT session lifecycle in production"
+    },
+    {
+      "path": "/api/challenges-v2/official/available",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_official_challenges",
+      "service_ownership": "discover_health_qa",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/challenges-v2/official/available",
+      "canonical_dependency": "canonical Discover feed, Stories, Challenges, Health sync & profile APIs"
+    },
+    {
+      "path": "/api/commerce/addresses",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_list_addresses",
+      "service_ownership": "commerce",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/commerce/addresses",
+      "canonical_dependency": "canonical commerce, cart, checkout, payment, order & wallet APIs"
+    },
+    {
+      "path": "/api/commerce/addresses",
+      "methods": [
+        "POST"
+      ],
+      "name": "qa_create_address",
+      "service_ownership": "commerce",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/commerce/addresses",
+      "canonical_dependency": "canonical commerce, cart, checkout, payment, order & wallet APIs"
+    },
+    {
+      "path": "/api/commerce/addresses/{address_id}",
+      "methods": [
+        "DELETE"
+      ],
+      "name": "qa_delete_address",
+      "service_ownership": "commerce",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/commerce/addresses/{address_id}",
+      "canonical_dependency": "canonical commerce, cart, checkout, payment, order & wallet APIs"
+    },
+    {
+      "path": "/api/commerce/addresses/{address_id}",
+      "methods": [
+        "PUT"
+      ],
+      "name": "qa_update_address",
+      "service_ownership": "commerce",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/commerce/addresses/{address_id}",
+      "canonical_dependency": "canonical commerce, cart, checkout, payment, order & wallet APIs"
+    },
+    {
+      "path": "/api/commerce/addresses/{address_id}/default",
+      "methods": [
+        "POST"
+      ],
+      "name": "qa_default_address",
+      "service_ownership": "commerce",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/commerce/addresses/{address_id}/default",
+      "canonical_dependency": "canonical commerce, cart, checkout, payment, order & wallet APIs"
+    },
+    {
+      "path": "/api/commerce/addresses/{address_id}/select",
+      "methods": [
+        "POST"
+      ],
+      "name": "qa_select_address",
+      "service_ownership": "commerce",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/commerce/addresses/{address_id}/select",
+      "canonical_dependency": "canonical commerce, cart, checkout, payment, order & wallet APIs"
+    },
+    {
+      "path": "/api/commerce/admin/brands",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_admin_brands",
+      "service_ownership": "commerce_qa_simulator",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPER_ADMIN",
+        "PARTNER_ADMIN"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/commerce/admin/brands",
+      "canonical_dependency": "Shopify connector & admin catalogue/fulfilment webhook adapter"
+    },
+    {
+      "path": "/api/commerce/admin/campaigns",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_admin_campaigns",
+      "service_ownership": "commerce_qa_simulator",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPER_ADMIN",
+        "PARTNER_ADMIN"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/commerce/admin/campaigns",
+      "canonical_dependency": "Shopify connector & admin catalogue/fulfilment webhook adapter"
+    },
+    {
+      "path": "/api/commerce/admin/orders/{order_id}/simulate-fulfilment",
+      "methods": [
+        "POST"
+      ],
+      "name": "qa_admin_simulate_fulfilment",
+      "service_ownership": "commerce_qa_simulator",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPER_ADMIN",
+        "PARTNER_ADMIN"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/commerce/admin/orders/{order_id}/simulate-fulfilment",
+      "canonical_dependency": "Shopify connector & admin catalogue/fulfilment webhook adapter"
+    },
+    {
+      "path": "/api/commerce/admin/products",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_admin_products",
+      "service_ownership": "commerce_qa_simulator",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPER_ADMIN",
+        "PARTNER_ADMIN"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/commerce/admin/products",
+      "canonical_dependency": "Shopify connector & admin catalogue/fulfilment webhook adapter"
+    },
+    {
+      "path": "/api/commerce/admin/products/{product_id}",
+      "methods": [
+        "PATCH"
+      ],
+      "name": "qa_admin_update_product_inventory",
+      "service_ownership": "commerce_qa_simulator",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPER_ADMIN",
+        "PARTNER_ADMIN"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/commerce/admin/products/{product_id}",
+      "canonical_dependency": "Shopify connector & admin catalogue/fulfilment webhook adapter"
+    },
+    {
+      "path": "/api/commerce/cart",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_get_cart",
+      "service_ownership": "commerce",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/commerce/cart",
+      "canonical_dependency": "canonical commerce, cart, checkout, payment, order & wallet APIs"
+    },
+    {
+      "path": "/api/commerce/cart/coupon",
+      "methods": [
+        "DELETE"
+      ],
+      "name": "qa_remove_coupon",
+      "service_ownership": "commerce",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/commerce/cart/coupon",
+      "canonical_dependency": "canonical commerce, cart, checkout, payment, order & wallet APIs"
+    },
+    {
+      "path": "/api/commerce/cart/coupon",
+      "methods": [
+        "POST"
+      ],
+      "name": "qa_apply_coupon",
+      "service_ownership": "commerce",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/commerce/cart/coupon",
+      "canonical_dependency": "canonical commerce, cart, checkout, payment, order & wallet APIs"
+    },
+    {
+      "path": "/api/commerce/cart/items",
+      "methods": [
+        "POST"
+      ],
+      "name": "qa_add_cart_item",
+      "service_ownership": "commerce",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/commerce/cart/items",
+      "canonical_dependency": "canonical commerce, cart, checkout, payment, order & wallet APIs"
+    },
+    {
+      "path": "/api/commerce/cart/items/{item_id}",
+      "methods": [
+        "DELETE"
+      ],
+      "name": "qa_delete_cart_item",
+      "service_ownership": "commerce",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/commerce/cart/items/{item_id}",
+      "canonical_dependency": "canonical commerce, cart, checkout, payment, order & wallet APIs"
+    },
+    {
+      "path": "/api/commerce/cart/items/{item_id}",
+      "methods": [
+        "PATCH"
+      ],
+      "name": "qa_update_cart_item",
+      "service_ownership": "commerce",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/commerce/cart/items/{item_id}",
+      "canonical_dependency": "canonical commerce, cart, checkout, payment, order & wallet APIs"
+    },
+    {
+      "path": "/api/commerce/cart/payment-method",
+      "methods": [
+        "POST"
+      ],
+      "name": "qa_select_payment_method",
+      "service_ownership": "commerce",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/commerce/cart/payment-method",
+      "canonical_dependency": "canonical commerce, cart, checkout, payment, order & wallet APIs"
+    },
+    {
+      "path": "/api/commerce/checkout",
+      "methods": [
+        "POST"
+      ],
+      "name": "qa_start_checkout",
+      "service_ownership": "commerce",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/commerce/checkout",
+      "canonical_dependency": "canonical commerce, cart, checkout, payment, order & wallet APIs"
+    },
+    {
+      "path": "/api/commerce/checkouts/active",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_active_checkout",
+      "service_ownership": "commerce",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/commerce/checkouts/active",
+      "canonical_dependency": "canonical commerce, cart, checkout, payment, order & wallet APIs"
+    },
+    {
+      "path": "/api/commerce/checkouts/{checkout_id}",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_get_checkout",
+      "service_ownership": "commerce",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/commerce/checkouts/{checkout_id}",
+      "canonical_dependency": "canonical commerce, cart, checkout, payment, order & wallet APIs"
+    },
+    {
+      "path": "/api/commerce/checkouts/{checkout_id}/cancel",
+      "methods": [
+        "POST"
+      ],
+      "name": "qa_cancel_checkout",
+      "service_ownership": "commerce",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/commerce/checkouts/{checkout_id}/cancel",
+      "canonical_dependency": "canonical commerce, cart, checkout, payment, order & wallet APIs"
+    },
+    {
+      "path": "/api/commerce/checkouts/{checkout_id}/initiate-payment",
+      "methods": [
+        "POST"
+      ],
+      "name": "qa_initiate_payment",
+      "service_ownership": "commerce",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/commerce/checkouts/{checkout_id}/initiate-payment",
+      "canonical_dependency": "canonical commerce, cart, checkout, payment, order & wallet APIs"
+    },
+    {
+      "path": "/api/commerce/checkouts/{checkout_id}/payment-failed",
+      "methods": [
+        "POST"
+      ],
+      "name": "qa_payment_failed",
+      "service_ownership": "commerce",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/commerce/checkouts/{checkout_id}/payment-failed",
+      "canonical_dependency": "canonical commerce, cart, checkout, payment, order & wallet APIs"
+    },
+    {
+      "path": "/api/commerce/checkouts/{checkout_id}/payment-processing",
+      "methods": [
+        "POST"
+      ],
+      "name": "qa_payment_processing",
+      "service_ownership": "commerce",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/commerce/checkouts/{checkout_id}/payment-processing",
+      "canonical_dependency": "canonical commerce, cart, checkout, payment, order & wallet APIs"
+    },
+    {
+      "path": "/api/commerce/checkouts/{checkout_id}/recover-payment",
+      "methods": [
+        "POST"
+      ],
+      "name": "qa_recover_payment",
+      "service_ownership": "commerce",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/commerce/checkouts/{checkout_id}/recover-payment",
+      "canonical_dependency": "canonical commerce, cart, checkout, payment, order & wallet APIs"
+    },
+    {
+      "path": "/api/commerce/checkouts/{checkout_id}/verify-payment",
+      "methods": [
+        "POST"
+      ],
+      "name": "qa_verify_payment",
+      "service_ownership": "commerce",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/commerce/checkouts/{checkout_id}/verify-payment",
+      "canonical_dependency": "canonical commerce, cart, checkout, payment, order & wallet APIs"
+    },
+    {
+      "path": "/api/commerce/orders",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_list_orders",
+      "service_ownership": "commerce",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/commerce/orders",
+      "canonical_dependency": "canonical commerce, cart, checkout, payment, order & wallet APIs"
+    },
+    {
+      "path": "/api/commerce/orders/{order_id}",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_get_order",
+      "service_ownership": "commerce",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/commerce/orders/{order_id}",
+      "canonical_dependency": "canonical commerce, cart, checkout, payment, order & wallet APIs"
+    },
+    {
+      "path": "/api/commerce/orders/{order_id}/return-options",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_return_options",
+      "service_ownership": "commerce",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/commerce/orders/{order_id}/return-options",
+      "canonical_dependency": "canonical commerce, cart, checkout, payment, order & wallet APIs"
+    },
+    {
+      "path": "/api/commerce/orders/{order_id}/returns",
+      "methods": [
+        "POST"
+      ],
+      "name": "qa_create_return",
+      "service_ownership": "commerce",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/commerce/orders/{order_id}/returns",
+      "canonical_dependency": "canonical commerce, cart, checkout, payment, order & wallet APIs"
+    },
+    {
+      "path": "/api/commerce/products",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_commerce_products",
+      "service_ownership": "commerce",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/commerce/products",
+      "canonical_dependency": "canonical commerce, cart, checkout, payment, order & wallet APIs"
+    },
+    {
+      "path": "/api/commerce/products/{product_id}",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_commerce_product_detail",
+      "service_ownership": "commerce",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/commerce/products/{product_id}",
+      "canonical_dependency": "canonical commerce, cart, checkout, payment, order & wallet APIs"
+    },
+    {
+      "path": "/api/commerce/webhooks/shopify",
+      "methods": [
+        "POST"
+      ],
+      "name": "qa_shopify_webhook",
+      "service_ownership": "commerce_qa_simulator",
+      "auth_roles": [
+        "SHOPIFY_HMAC"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/commerce/webhooks/shopify",
+      "canonical_dependency": "Shopify connector & admin catalogue/fulfilment webhook adapter"
+    },
+    {
+      "path": "/api/config/features",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_config_features",
+      "service_ownership": "discover_health_qa",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/config/features",
+      "canonical_dependency": "canonical Discover feed, Stories, Challenges, Health sync & profile APIs"
+    },
+    {
+      "path": "/api/discovery/filters",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_discovery_filters",
+      "service_ownership": "discover_health_qa",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/discovery/filters",
+      "canonical_dependency": "canonical Discover feed, Stories, Challenges, Health sync & profile APIs"
+    },
+    {
+      "path": "/api/discovery/filters/{filter_id}/content",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_discovery_filter_content",
+      "service_ownership": "discover_health_qa",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/discovery/filters/{filter_id}/content",
+      "canonical_dependency": "canonical Discover feed, Stories, Challenges, Health sync & profile APIs"
+    },
+    {
+      "path": "/api/discovery/profiles/{user_id}/stories/latest",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_latest_profile_story",
+      "service_ownership": "discover_health_qa",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/discovery/profiles/{user_id}/stories/latest",
+      "canonical_dependency": "canonical Discover feed, Stories, Challenges, Health sync & profile APIs"
+    },
+    {
+      "path": "/api/health/disease-profile",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_get_disease_profile",
+      "service_ownership": "discover_health_qa",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/health/disease-profile",
+      "canonical_dependency": "canonical Discover feed, Stories, Challenges, Health sync & profile APIs"
+    },
+    {
+      "path": "/api/health/documents",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_get_health_documents",
+      "service_ownership": "discover_health_qa",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/health/documents",
+      "canonical_dependency": "canonical Discover feed, Stories, Challenges, Health sync & profile APIs"
+    },
+    {
+      "path": "/api/health/food-recommendations",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_get_food_recommendations",
+      "service_ownership": "discover_health_qa",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/health/food-recommendations",
+      "canonical_dependency": "canonical Discover feed, Stories, Challenges, Health sync & profile APIs"
+    },
+    {
+      "path": "/api/health/insights",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_get_health_insights",
+      "service_ownership": "discover_health_qa",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/health/insights",
+      "canonical_dependency": "canonical Discover feed, Stories, Challenges, Health sync & profile APIs"
+    },
+    {
+      "path": "/api/health/sync-hub",
+      "methods": [
+        "POST"
+      ],
+      "name": "qa_health_sync_hub",
+      "service_ownership": "discover_health_qa",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/health/sync-hub",
+      "canonical_dependency": "canonical Discover feed, Stories, Challenges, Health sync & profile APIs"
+    },
+    {
+      "path": "/api/health/vitals",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_get_health_vitals",
+      "service_ownership": "discover_health_qa",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/health/vitals",
+      "canonical_dependency": "canonical Discover feed, Stories, Challenges, Health sync & profile APIs"
+    },
+    {
+      "path": "/api/health/vitals",
+      "methods": [
+        "POST"
+      ],
+      "name": "qa_post_health_vital",
+      "service_ownership": "discover_health_qa",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/health/vitals",
+      "canonical_dependency": "canonical Discover feed, Stories, Challenges, Health sync & profile APIs"
+    },
+    {
+      "path": "/api/messaging/otp/send",
+      "methods": [
+        "POST"
+      ],
+      "name": "qa_send_otp",
+      "service_ownership": "discover_health_qa",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/messaging/otp/send",
+      "canonical_dependency": "canonical Discover feed, Stories, Challenges, Health sync & profile APIs"
+    },
+    {
+      "path": "/api/messaging/otp/verify",
+      "methods": [
+        "POST"
+      ],
+      "name": "qa_verify_otp",
+      "service_ownership": "discover_health_qa",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/messaging/otp/verify",
+      "canonical_dependency": "canonical Discover feed, Stories, Challenges, Health sync & profile APIs"
+    },
+    {
+      "path": "/api/offers/active",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_active_offers",
+      "service_ownership": "discover_health_qa",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/offers/active",
+      "canonical_dependency": "canonical Discover feed, Stories, Challenges, Health sync & profile APIs"
+    },
+    {
+      "path": "/api/stories/challenges",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_stories_feed",
+      "service_ownership": "discover_health_qa",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/stories/challenges",
+      "canonical_dependency": "canonical Discover feed, Stories, Challenges, Health sync & profile APIs"
+    },
+    {
+      "path": "/api/stories/discover",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_stories_feed",
+      "service_ownership": "discover_health_qa",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/stories/discover",
+      "canonical_dependency": "canonical Discover feed, Stories, Challenges, Health sync & profile APIs"
+    },
+    {
+      "path": "/api/stories/friends",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_stories_feed",
+      "service_ownership": "discover_health_qa",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/stories/friends",
+      "canonical_dependency": "canonical Discover feed, Stories, Challenges, Health sync & profile APIs"
+    },
+    {
+      "path": "/api/stories/user/{user_id}",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_user_stories",
+      "service_ownership": "discover_health_qa",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/stories/user/{user_id}",
+      "canonical_dependency": "canonical Discover feed, Stories, Challenges, Health sync & profile APIs"
+    },
+    {
+      "path": "/api/tribes/me",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_my_tribes",
+      "service_ownership": "discover_health_qa",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/tribes/me",
+      "canonical_dependency": "canonical Discover feed, Stories, Challenges, Health sync & profile APIs"
+    },
+    {
+      "path": "/api/users-v2/profile",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_profile",
+      "service_ownership": "discover_health_qa",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/users-v2/profile",
+      "canonical_dependency": "canonical Discover feed, Stories, Challenges, Health sync & profile APIs"
+    },
+    {
+      "path": "/api/users-v2/suggestions",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_empty_user_lists",
+      "service_ownership": "discover_health_qa",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/users-v2/suggestions",
+      "canonical_dependency": "canonical Discover feed, Stories, Challenges, Health sync & profile APIs"
+    },
+    {
+      "path": "/api/users/suggestions",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_empty_user_lists",
+      "service_ownership": "discover_health_qa",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/users/suggestions",
+      "canonical_dependency": "canonical Discover feed, Stories, Challenges, Health sync & profile APIs"
+    },
+    {
+      "path": "/api/users/{user_id}/follow-counts",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_follow_counts",
+      "service_ownership": "discover_health_qa",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/users/{user_id}/follow-counts",
+      "canonical_dependency": "canonical Discover feed, Stories, Challenges, Health sync & profile APIs"
+    },
+    {
+      "path": "/api/users/{user_id}/following",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_empty_user_lists",
+      "service_ownership": "discover_health_qa",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/users/{user_id}/following",
+      "canonical_dependency": "canonical Discover feed, Stories, Challenges, Health sync & profile APIs"
+    },
+    {
+      "path": "/api/v1/me/onboarding",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_onboarding",
+      "service_ownership": "discover_health_qa",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/v1/me/onboarding",
+      "canonical_dependency": "canonical Discover feed, Stories, Challenges, Health sync & profile APIs"
+    },
+    {
+      "path": "/api/v1/series",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_series_programs",
+      "service_ownership": "discover_health_qa",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/api/v1/series",
+      "canonical_dependency": "canonical Discover feed, Stories, Challenges, Health sync & profile APIs"
+    },
+    {
+      "path": "/api/v1/support/admin/actions/{action_id}/approve",
+      "methods": [
+        "POST"
+      ],
+      "name": "approve_or_reject_action",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/actions/{action_id}/approve",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/actions/{action_id}/execute",
+      "methods": [
+        "POST"
+      ],
+      "name": "execute_resolution_action",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/actions/{action_id}/execute",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/actions/{action_id}/partner-recovery",
+      "methods": [
+        "POST"
+      ],
+      "name": "update_partner_recovery",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/actions/{action_id}/partner-recovery",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/actions/{action_id}/reconcile",
+      "methods": [
+        "POST"
+      ],
+      "name": "reconcile_resolution_action",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/actions/{action_id}/reconcile",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/agents/availability",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_agent_availability",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/agents/availability",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/agents/me/availability",
+      "methods": [
+        "PUT"
+      ],
+      "name": "update_my_availability",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/agents/me/availability",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/agents/{agent_id}/availability",
+      "methods": [
+        "PUT"
+      ],
+      "name": "update_agent_availability",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/agents/{agent_id}/availability",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/approvals/pending",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_pending_approvals",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/approvals/pending",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/attachments/{attachment_id}",
+      "methods": [
+        "DELETE"
+      ],
+      "name": "delete_ticket_attachment",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/attachments/{attachment_id}",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/attachments/{attachment_id}/legal-hold",
+      "methods": [
+        "POST"
+      ],
+      "name": "update_attachment_legal_hold",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/attachments/{attachment_id}/legal-hold",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/audit",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_audit",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/audit",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/automation/dlq",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_dlq_jobs",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/automation/dlq",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/automation/dlq/{dlq_id}/replay",
+      "methods": [
+        "POST"
+      ],
+      "name": "replay_dlq_job",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/automation/dlq/{dlq_id}/replay",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/automation/rules",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_automation_rules",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/automation/rules",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/automation/rules",
+      "methods": [
+        "POST"
+      ],
+      "name": "create_automation_rule",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/automation/rules",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/automation/rules/{rule_id}/kill-switch",
+      "methods": [
+        "POST"
+      ],
+      "name": "toggle_automation_kill_switch",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/automation/rules/{rule_id}/kill-switch",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/automation/rules/{rule_id}/publish",
+      "methods": [
+        "POST"
+      ],
+      "name": "publish_automation_rule",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/automation/rules/{rule_id}/publish",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/automation/rules/{rule_id}/simulate",
+      "methods": [
+        "POST"
+      ],
+      "name": "simulate_automation_rule",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/automation/rules/{rule_id}/simulate",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/automation/runs",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_automation_runs",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/automation/runs",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/buckets",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_issue_buckets",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/buckets",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/calendars",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_calendars",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/calendars",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/calendars",
+      "methods": [
+        "POST"
+      ],
+      "name": "create_calendar",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/calendars",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/callbacks",
+      "methods": [
+        "GET"
+      ],
+      "name": "admin_list_callbacks",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/callbacks",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/callbacks/bulk-assign",
+      "methods": [
+        "POST"
+      ],
+      "name": "admin_bulk_assign_callbacks",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/callbacks/bulk-assign",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/callbacks/queue",
+      "methods": [
+        "GET"
+      ],
+      "name": "admin_callback_operations_queue",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/callbacks/queue",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/callbacks/{callback_id}",
+      "methods": [
+        "GET"
+      ],
+      "name": "admin_get_callback_detail",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/callbacks/{callback_id}",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/callbacks/{callback_id}/assign",
+      "methods": [
+        "POST"
+      ],
+      "name": "admin_assign_callback",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/callbacks/{callback_id}/assign",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/callbacks/{callback_id}/attempts",
+      "methods": [
+        "POST"
+      ],
+      "name": "admin_record_callback_attempt",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/callbacks/{callback_id}/attempts",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/callbacks/{callback_id}/contact-reveal",
+      "methods": [
+        "POST"
+      ],
+      "name": "admin_reveal_callback_contact",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/callbacks/{callback_id}/contact-reveal",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/callbacks/{callback_id}/link-ticket",
+      "methods": [
+        "POST"
+      ],
+      "name": "admin_link_or_create_ticket",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/callbacks/{callback_id}/link-ticket",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/categories",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_admin_categories",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/categories",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/categories",
+      "methods": [
+        "POST"
+      ],
+      "name": "create_category",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/categories",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/categories/{category_id}",
+      "methods": [
+        "DELETE"
+      ],
+      "name": "delete_category",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/categories/{category_id}",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/categories/{category_id}",
+      "methods": [
+        "PUT"
+      ],
+      "name": "update_category",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/categories/{category_id}",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/chat/flows",
+      "methods": [
+        "GET"
+      ],
+      "name": "admin_list_flows",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/chat/flows",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/chat/flows",
+      "methods": [
+        "POST"
+      ],
+      "name": "admin_create_flow",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/chat/flows",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/chat/flows/{flow_id}/draft",
+      "methods": [
+        "PATCH"
+      ],
+      "name": "admin_update_flow_draft",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/chat/flows/{flow_id}/draft",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/chat/flows/{flow_id}/publish",
+      "methods": [
+        "POST"
+      ],
+      "name": "admin_publish_flow",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/chat/flows/{flow_id}/publish",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/chat/handoffs",
+      "methods": [
+        "GET"
+      ],
+      "name": "admin_list_handoffs",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/chat/handoffs",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/chat/intent-rules",
+      "methods": [
+        "GET"
+      ],
+      "name": "admin_list_intent_rules",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/chat/intent-rules",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/chat/intent-rules",
+      "methods": [
+        "POST"
+      ],
+      "name": "admin_create_intent_rule",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/chat/intent-rules",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/chat/intent-rules/{rule_id}/publish",
+      "methods": [
+        "POST"
+      ],
+      "name": "admin_publish_intent_rule",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/chat/intent-rules/{rule_id}/publish",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/chat/intent-rules/{rule_id}/retire",
+      "methods": [
+        "POST"
+      ],
+      "name": "admin_retire_intent_rule",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/chat/intent-rules/{rule_id}/retire",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/chat/simulate",
+      "methods": [
+        "POST"
+      ],
+      "name": "admin_simulate_chat",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/chat/simulate",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/customers/{customer_id}/erasure-hold",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_admin_customer_erasure_hold",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/customers/{customer_id}/erasure-hold",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/dashboard/intelligence",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_dashboard_intelligence",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/dashboard/intelligence",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/dashboard/summary",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_admin_dashboard_summary",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/dashboard/summary",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/escalation-rules",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_escalation_rules",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/escalation-rules",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/escalation-rules",
+      "methods": [
+        "POST"
+      ],
+      "name": "create_escalation_rule",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/escalation-rules",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/exports",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_data_exports",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/exports",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/exports",
+      "methods": [
+        "POST"
+      ],
+      "name": "create_data_export",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/exports",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/exports/{export_id}",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_data_export",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/exports/{export_id}",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/exports/{export_id}/cancel",
+      "methods": [
+        "POST"
+      ],
+      "name": "cancel_data_export",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/exports/{export_id}/cancel",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/exports/{export_id}/download",
+      "methods": [
+        "GET"
+      ],
+      "name": "download_data_export",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/exports/{export_id}/download",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/human-channels",
+      "methods": [
+        "GET"
+      ],
+      "name": "admin_list_human_channels",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/human-channels",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/human-channels/{channel_type}",
+      "methods": [
+        "PUT"
+      ],
+      "name": "admin_update_human_channel",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/human-channels/{channel_type}",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/kb/articles",
+      "methods": [
+        "GET"
+      ],
+      "name": "admin_list_kb_articles",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/kb/articles",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/kb/articles",
+      "methods": [
+        "POST"
+      ],
+      "name": "admin_create_kb_article_draft",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/kb/articles",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/kb/articles/{article_id}",
+      "methods": [
+        "PUT"
+      ],
+      "name": "admin_update_kb_article_draft",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/kb/articles/{article_id}",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/kb/articles/{article_id}/publish",
+      "methods": [
+        "POST"
+      ],
+      "name": "admin_publish_kb_article",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/kb/articles/{article_id}/publish",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/kb/articles/{article_id}/retire",
+      "methods": [
+        "POST"
+      ],
+      "name": "admin_retire_kb_article",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/kb/articles/{article_id}/retire",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/notifications/deliveries",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_notification_deliveries",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/notifications/deliveries",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/notifications/deliveries/{delivery_id}/replay",
+      "methods": [
+        "POST"
+      ],
+      "name": "replay_notification_delivery",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/notifications/deliveries/{delivery_id}/replay",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/notifications/templates",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_notification_templates",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/notifications/templates",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/notifications/templates",
+      "methods": [
+        "POST"
+      ],
+      "name": "upsert_notification_template",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/notifications/templates",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/queues",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_queues",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/queues",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/queues",
+      "methods": [
+        "POST"
+      ],
+      "name": "create_queue",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/queues",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/queues/{queue_id}",
+      "methods": [
+        "PUT"
+      ],
+      "name": "update_queue",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/queues/{queue_id}",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/queues/{queue_id}/members",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_queue_members",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/queues/{queue_id}/members",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/queues/{queue_id}/members",
+      "methods": [
+        "POST"
+      ],
+      "name": "upsert_queue_member",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/queues/{queue_id}/members",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/queues/{queue_id}/members/{agent_id}",
+      "methods": [
+        "DELETE"
+      ],
+      "name": "remove_queue_member",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/queues/{queue_id}/members/{agent_id}",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/reports/ageing",
+      "methods": [
+        "GET"
+      ],
+      "name": "_get_report",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/reports/ageing",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/reports/agents-queues",
+      "methods": [
+        "GET"
+      ],
+      "name": "_get_report",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/reports/agents-queues",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/reports/automation",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_automation_report",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/reports/automation",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/reports/brands",
+      "methods": [
+        "GET"
+      ],
+      "name": "_get_report",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/reports/brands",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/reports/callbacks",
+      "methods": [
+        "GET"
+      ],
+      "name": "_get_report",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/reports/callbacks",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/reports/csat",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_csat_report",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/reports/csat",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/reports/daily-operations",
+      "methods": [
+        "GET"
+      ],
+      "name": "_get_report",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/reports/daily-operations",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/reports/financial-exposure",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_financial_exposure_report",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/reports/financial-exposure",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/reports/notifications",
+      "methods": [
+        "GET"
+      ],
+      "name": "_get_report",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/reports/notifications",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/reports/partners",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_partner_scorecard_report",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/reports/partners",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/reports/payment-refunds",
+      "methods": [
+        "GET"
+      ],
+      "name": "_get_report",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/reports/payment-refunds",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/reports/product-safety",
+      "methods": [
+        "GET"
+      ],
+      "name": "_get_report",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/reports/product-safety",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/reports/resolution-performance",
+      "methods": [
+        "GET"
+      ],
+      "name": "_get_report",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/reports/resolution-performance",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/reports/skus",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_sku_complaints_report",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/reports/skus",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/reports/sla-compliance",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_sla_compliance_report",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/reports/sla-compliance",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/reports/volume",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_ticket_volume_report",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/reports/volume",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/resolution-policies",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_resolution_policies",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/resolution-policies",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/resolution-policies",
+      "methods": [
+        "POST"
+      ],
+      "name": "create_resolution_policy",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/resolution-policies",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/resolution-policies/{policy_id}/versions",
+      "methods": [
+        "POST"
+      ],
+      "name": "publish_resolution_policy_version",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/resolution-policies/{policy_id}/versions",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/routing-rules",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_routing_rules",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/routing-rules",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/routing-rules",
+      "methods": [
+        "POST"
+      ],
+      "name": "create_routing_rule",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/routing-rules",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/routing-rules/simulate",
+      "methods": [
+        "POST"
+      ],
+      "name": "simulate_routing",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/routing-rules/simulate",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/routing-rules/{rule_id}/publish",
+      "methods": [
+        "POST"
+      ],
+      "name": "publish_routing_rule",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/routing-rules/{rule_id}/publish",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/routing-rules/{rule_id}/retire",
+      "methods": [
+        "POST"
+      ],
+      "name": "retire_routing_rule",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/routing-rules/{rule_id}/retire",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/routing-rules/{rule_id}/simulate",
+      "methods": [
+        "POST"
+      ],
+      "name": "simulate_routing_for_rule",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/routing-rules/{rule_id}/simulate",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/sla-policies",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_sla_policies",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/sla-policies",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/sla-policies",
+      "methods": [
+        "POST"
+      ],
+      "name": "create_sla_policy",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/sla-policies",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/sla-policies/simulate",
+      "methods": [
+        "POST"
+      ],
+      "name": "simulate_sla_policy",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/sla-policies/simulate",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/sla-policies/{policy_id}",
+      "methods": [
+        "PUT"
+      ],
+      "name": "update_draft_sla_policy",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/sla-policies/{policy_id}",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/sla-policies/{policy_id}/publish",
+      "methods": [
+        "POST"
+      ],
+      "name": "publish_sla_policy",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/sla-policies/{policy_id}/publish",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/sla-policies/{policy_id}/retire",
+      "methods": [
+        "POST"
+      ],
+      "name": "retire_sla_policy",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/sla-policies/{policy_id}/retire",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/sla/instances",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_sla_instances",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/sla/instances",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/tickets",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_admin_tickets",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/tickets",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/tickets",
+      "methods": [
+        "POST"
+      ],
+      "name": "create_admin_ticket",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/tickets",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/tickets/bulk-operations",
+      "methods": [
+        "POST"
+      ],
+      "name": "execute_bulk_queue_operation",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/tickets/bulk-operations",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/tickets/search",
+      "methods": [
+        "POST"
+      ],
+      "name": "search_admin_tickets",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/tickets/search",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/tickets/{ticket_id}",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_admin_ticket",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/tickets/{ticket_id}",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/tickets/{ticket_id}/actions",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_ticket_actions",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/tickets/{ticket_id}/actions",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/tickets/{ticket_id}/actions",
+      "methods": [
+        "POST"
+      ],
+      "name": "propose_resolution_action",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/tickets/{ticket_id}/actions",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/tickets/{ticket_id}/assign",
+      "methods": [
+        "POST"
+      ],
+      "name": "assign_ticket",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/tickets/{ticket_id}/assign",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/tickets/{ticket_id}/assignments",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_ticket_assignments",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/tickets/{ticket_id}/assignments",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/tickets/{ticket_id}/audit",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_ticket_audit_timeline",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/tickets/{ticket_id}/audit",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/tickets/{ticket_id}/claim",
+      "methods": [
+        "POST"
+      ],
+      "name": "claim_ticket",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/tickets/{ticket_id}/claim",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/tickets/{ticket_id}/connector-context",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_ticket_connector_context",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/tickets/{ticket_id}/connector-context",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/tickets/{ticket_id}/link-entity",
+      "methods": [
+        "POST"
+      ],
+      "name": "link_ticket_entity",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/tickets/{ticket_id}/link-entity",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/tickets/{ticket_id}/participants",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_ticket_participants",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/tickets/{ticket_id}/participants",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/tickets/{ticket_id}/participants",
+      "methods": [
+        "POST"
+      ],
+      "name": "add_ticket_participant",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/tickets/{ticket_id}/participants",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/tickets/{ticket_id}/participants/{participant_id}",
+      "methods": [
+        "DELETE"
+      ],
+      "name": "revoke_ticket_participant",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/tickets/{ticket_id}/participants/{participant_id}",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/tickets/{ticket_id}/partner-cases",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_ticket_partner_cases",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/tickets/{ticket_id}/partner-cases",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/tickets/{ticket_id}/reclassify",
+      "methods": [
+        "POST"
+      ],
+      "name": "reclassify_ticket",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/tickets/{ticket_id}/reclassify",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/tickets/{ticket_id}/relationships",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_ticket_relationships",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/tickets/{ticket_id}/relationships",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/tickets/{ticket_id}/relationships",
+      "methods": [
+        "POST"
+      ],
+      "name": "create_ticket_relationship",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/tickets/{ticket_id}/relationships",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/tickets/{ticket_id}/relationships/{relationship_id}",
+      "methods": [
+        "DELETE"
+      ],
+      "name": "delete_ticket_relationship",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/tickets/{ticket_id}/relationships/{relationship_id}",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/tickets/{ticket_id}/route",
+      "methods": [
+        "POST"
+      ],
+      "name": "route_ticket_endpoint",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/tickets/{ticket_id}/route",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/tickets/{ticket_id}/slas",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_ticket_slas",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/tickets/{ticket_id}/slas",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/tickets/{ticket_id}/transition",
+      "methods": [
+        "POST"
+      ],
+      "name": "transition_admin_ticket",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/tickets/{ticket_id}/transition",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/views",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_saved_views",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/views",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/views",
+      "methods": [
+        "POST"
+      ],
+      "name": "create_saved_view",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/views",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/admin/views/{view_id}",
+      "methods": [
+        "DELETE"
+      ],
+      "name": "delete_saved_view",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR",
+        "CUSTOMER_CARE",
+        "FINANCE_ADMIN",
+        "COMPLIANCE_OFFICER",
+        "TECHNICAL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/admin/views/{view_id}",
+      "canonical_dependency": "canonical support admin & resolution APIs (/api/v1/support/admin/*)"
+    },
+    {
+      "path": "/api/v1/support/customer/attachments/staging/upload-url",
+      "methods": [
+        "POST"
+      ],
+      "name": "request_staged_upload_url",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/customer/attachments/staging/upload-url",
+      "canonical_dependency": "canonical customer support gateway (/api/v1/support/customer/*)"
+    },
+    {
+      "path": "/api/v1/support/customer/attachments/staging/{staged_id}/confirm",
+      "methods": [
+        "POST"
+      ],
+      "name": "confirm_staged_upload",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/customer/attachments/staging/{staged_id}/confirm",
+      "canonical_dependency": "canonical customer support gateway (/api/v1/support/customer/*)"
+    },
+    {
+      "path": "/api/v1/support/customer/bootstrap",
+      "methods": [
+        "GET"
+      ],
+      "name": "customer_bootstrap",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/customer/bootstrap",
+      "canonical_dependency": "canonical customer support gateway (/api/v1/support/customer/*)"
+    },
+    {
+      "path": "/api/v1/support/customer/callbacks",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_customer_callbacks",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/customer/callbacks",
+      "canonical_dependency": "canonical customer support gateway (/api/v1/support/customer/*)"
+    },
+    {
+      "path": "/api/v1/support/customer/callbacks",
+      "methods": [
+        "POST"
+      ],
+      "name": "create_customer_callback",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/customer/callbacks",
+      "canonical_dependency": "canonical customer support gateway (/api/v1/support/customer/*)"
+    },
+    {
+      "path": "/api/v1/support/customer/callbacks/{callback_id}",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_customer_callback",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/customer/callbacks/{callback_id}",
+      "canonical_dependency": "canonical customer support gateway (/api/v1/support/customer/*)"
+    },
+    {
+      "path": "/api/v1/support/customer/callbacks/{callback_id}/cancel",
+      "methods": [
+        "POST"
+      ],
+      "name": "cancel_customer_callback",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/customer/callbacks/{callback_id}/cancel",
+      "canonical_dependency": "canonical customer support gateway (/api/v1/support/customer/*)"
+    },
+    {
+      "path": "/api/v1/support/customer/callbacks/{callback_id}/reschedule",
+      "methods": [
+        "POST"
+      ],
+      "name": "reschedule_customer_callback",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/customer/callbacks/{callback_id}/reschedule",
+      "canonical_dependency": "canonical customer support gateway (/api/v1/support/customer/*)"
+    },
+    {
+      "path": "/api/v1/support/customer/categories",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_customer_categories",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/customer/categories",
+      "canonical_dependency": "canonical customer support gateway (/api/v1/support/customer/*)"
+    },
+    {
+      "path": "/api/v1/support/customer/chat/sessions",
+      "methods": [
+        "POST"
+      ],
+      "name": "start_chat_session",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/customer/chat/sessions",
+      "canonical_dependency": "canonical customer support gateway (/api/v1/support/customer/*)"
+    },
+    {
+      "path": "/api/v1/support/customer/chat/sessions/{session_id}",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_chat_session",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/customer/chat/sessions/{session_id}",
+      "canonical_dependency": "canonical customer support gateway (/api/v1/support/customer/*)"
+    },
+    {
+      "path": "/api/v1/support/customer/chat/sessions/{session_id}/confirm",
+      "methods": [
+        "POST"
+      ],
+      "name": "confirm_chat_action",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/customer/chat/sessions/{session_id}/confirm",
+      "canonical_dependency": "canonical customer support gateway (/api/v1/support/customer/*)"
+    },
+    {
+      "path": "/api/v1/support/customer/chat/sessions/{session_id}/context",
+      "methods": [
+        "POST"
+      ],
+      "name": "submit_chat_context",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/customer/chat/sessions/{session_id}/context",
+      "canonical_dependency": "canonical customer support gateway (/api/v1/support/customer/*)"
+    },
+    {
+      "path": "/api/v1/support/customer/chat/sessions/{session_id}/escalate",
+      "methods": [
+        "POST"
+      ],
+      "name": "escalate_chat_session",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/customer/chat/sessions/{session_id}/escalate",
+      "canonical_dependency": "canonical customer support gateway (/api/v1/support/customer/*)"
+    },
+    {
+      "path": "/api/v1/support/customer/chat/sessions/{session_id}/history",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_chat_history",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/customer/chat/sessions/{session_id}/history",
+      "canonical_dependency": "canonical customer support gateway (/api/v1/support/customer/*)"
+    },
+    {
+      "path": "/api/v1/support/customer/chat/sessions/{session_id}/messages",
+      "methods": [
+        "POST"
+      ],
+      "name": "submit_chat_message",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/customer/chat/sessions/{session_id}/messages",
+      "canonical_dependency": "canonical customer support gateway (/api/v1/support/customer/*)"
+    },
+    {
+      "path": "/api/v1/support/customer/chat/sessions/{session_id}/ticket",
+      "methods": [
+        "POST"
+      ],
+      "name": "create_or_link_chat_ticket",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/customer/chat/sessions/{session_id}/ticket",
+      "canonical_dependency": "canonical customer support gateway (/api/v1/support/customer/*)"
+    },
+    {
+      "path": "/api/v1/support/customer/contact-references",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_customer_verified_contacts",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/customer/contact-references",
+      "canonical_dependency": "canonical customer support gateway (/api/v1/support/customer/*)"
+    },
+    {
+      "path": "/api/v1/support/customer/contexts",
+      "methods": [
+        "GET"
+      ],
+      "name": "customer_contexts",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/customer/contexts",
+      "canonical_dependency": "canonical customer support gateway (/api/v1/support/customer/*)"
+    },
+    {
+      "path": "/api/v1/support/customer/human-channels",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_customer_human_channels",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/customer/human-channels",
+      "canonical_dependency": "canonical customer support gateway (/api/v1/support/customer/*)"
+    },
+    {
+      "path": "/api/v1/support/customer/live-agent-chat/sessions",
+      "methods": [
+        "POST"
+      ],
+      "name": "request_live_agent_chat",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/customer/live-agent-chat/sessions",
+      "canonical_dependency": "canonical customer support gateway (/api/v1/support/customer/*)"
+    },
+    {
+      "path": "/api/v1/support/customer/self-service/check",
+      "methods": [
+        "POST"
+      ],
+      "name": "customer_self_service_check",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/customer/self-service/check",
+      "canonical_dependency": "canonical customer support gateway (/api/v1/support/customer/*)"
+    },
+    {
+      "path": "/api/v1/support/customer/suppression-summary",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_customer_suppression_summary",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/customer/suppression-summary",
+      "canonical_dependency": "canonical customer support gateway (/api/v1/support/customer/*)"
+    },
+    {
+      "path": "/api/v1/support/customer/tickets",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_customer_tickets",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/customer/tickets",
+      "canonical_dependency": "canonical customer support gateway (/api/v1/support/customer/*)"
+    },
+    {
+      "path": "/api/v1/support/customer/tickets",
+      "methods": [
+        "POST"
+      ],
+      "name": "create_customer_ticket",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/customer/tickets",
+      "canonical_dependency": "canonical customer support gateway (/api/v1/support/customer/*)"
+    },
+    {
+      "path": "/api/v1/support/customer/tickets/{ticket_id}",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_customer_ticket",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/customer/tickets/{ticket_id}",
+      "canonical_dependency": "canonical customer support gateway (/api/v1/support/customer/*)"
+    },
+    {
+      "path": "/api/v1/support/customer/tickets/{ticket_id}/cancel-request",
+      "methods": [
+        "POST"
+      ],
+      "name": "customer_cancel_request",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/customer/tickets/{ticket_id}/cancel-request",
+      "canonical_dependency": "canonical customer support gateway (/api/v1/support/customer/*)"
+    },
+    {
+      "path": "/api/v1/support/customer/tickets/{ticket_id}/dispute",
+      "methods": [
+        "POST"
+      ],
+      "name": "customer_dispute_or_confirm_closure",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/customer/tickets/{ticket_id}/dispute",
+      "canonical_dependency": "canonical customer support gateway (/api/v1/support/customer/*)"
+    },
+    {
+      "path": "/api/v1/support/customer/tickets/{ticket_id}/feedback",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_customer_ticket_feedback",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/customer/tickets/{ticket_id}/feedback",
+      "canonical_dependency": "canonical customer support gateway (/api/v1/support/customer/*)"
+    },
+    {
+      "path": "/api/v1/support/customer/tickets/{ticket_id}/feedback",
+      "methods": [
+        "POST"
+      ],
+      "name": "submit_customer_ticket_feedback",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/customer/tickets/{ticket_id}/feedback",
+      "canonical_dependency": "canonical customer support gateway (/api/v1/support/customer/*)"
+    },
+    {
+      "path": "/api/v1/support/internal/attachments/{attachment_id}/scan-result",
+      "methods": [
+        "POST"
+      ],
+      "name": "record_attachment_scan_result",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER",
+        "INTERNAL_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/internal/attachments/{attachment_id}/scan-result",
+      "canonical_dependency": "canonical customer support attachment & messaging routes"
+    },
+    {
+      "path": "/api/v1/support/internal/events/ingest",
+      "methods": [
+        "POST"
+      ],
+      "name": "ingest_internal_event",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER",
+        "INTERNAL_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/internal/events/ingest",
+      "canonical_dependency": "canonical customer support attachment & messaging routes"
+    },
+    {
+      "path": "/api/v1/support/internal/events/{event_id}",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_internal_event",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER",
+        "INTERNAL_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/internal/events/{event_id}",
+      "canonical_dependency": "canonical customer support attachment & messaging routes"
+    },
+    {
+      "path": "/api/v1/support/internal/health",
+      "methods": [
+        "GET"
+      ],
+      "name": "internal_health",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER",
+        "INTERNAL_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/internal/health",
+      "canonical_dependency": "canonical customer support attachment & messaging routes"
+    },
+    {
+      "path": "/api/v1/support/internal/notifications/callbacks",
+      "methods": [
+        "POST"
+      ],
+      "name": "receive_notification_callback",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER",
+        "INTERNAL_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/internal/notifications/callbacks",
+      "canonical_dependency": "canonical customer support attachment & messaging routes"
+    },
+    {
+      "path": "/api/v1/support/internal/notifications/dispatch",
+      "methods": [
+        "POST"
+      ],
+      "name": "dispatch_notifications_tick",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER",
+        "INTERNAL_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/internal/notifications/dispatch",
+      "canonical_dependency": "canonical customer support attachment & messaging routes"
+    },
+    {
+      "path": "/api/v1/support/internal/reconciliation/trigger",
+      "methods": [
+        "POST"
+      ],
+      "name": "trigger_reconciliation_sweep",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER",
+        "INTERNAL_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/internal/reconciliation/trigger",
+      "canonical_dependency": "canonical customer support attachment & messaging routes"
+    },
+    {
+      "path": "/api/v1/support/internal/workers/run-once",
+      "methods": [
+        "POST"
+      ],
+      "name": "run_worker_once",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER",
+        "INTERNAL_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/internal/workers/run-once",
+      "canonical_dependency": "canonical customer support attachment & messaging routes"
+    },
+    {
+      "path": "/api/v1/support/kb/articles",
+      "methods": [
+        "GET"
+      ],
+      "name": "search_published_kb_articles",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER",
+        "INTERNAL_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/kb/articles",
+      "canonical_dependency": "canonical customer support attachment & messaging routes"
+    },
+    {
+      "path": "/api/v1/support/kb/articles/{slug}",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_published_kb_article",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER",
+        "INTERNAL_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/kb/articles/{slug}",
+      "canonical_dependency": "canonical customer support attachment & messaging routes"
+    },
+    {
+      "path": "/api/v1/support/notifications/deep-link/{token}",
+      "methods": [
+        "GET"
+      ],
+      "name": "resolve_notification_deep_link",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER",
+        "INTERNAL_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/notifications/deep-link/{token}",
+      "canonical_dependency": "canonical customer support attachment & messaging routes"
+    },
+    {
+      "path": "/api/v1/support/partners/{partner_id}/cases",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_partner_cases",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "PARTNER_ADMIN",
+        "PARTNER_AGENT",
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/partners/{partner_id}/cases",
+      "canonical_dependency": "canonical partner case & SLA APIs (/api/v1/support/partners/*)"
+    },
+    {
+      "path": "/api/v1/support/partners/{partner_id}/cases",
+      "methods": [
+        "POST"
+      ],
+      "name": "create_partner_case",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "PARTNER_ADMIN",
+        "PARTNER_AGENT",
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/partners/{partner_id}/cases",
+      "canonical_dependency": "canonical partner case & SLA APIs (/api/v1/support/partners/*)"
+    },
+    {
+      "path": "/api/v1/support/partners/{partner_id}/cases/{case_id}",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_partner_case",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "PARTNER_ADMIN",
+        "PARTNER_AGENT",
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/partners/{partner_id}/cases/{case_id}",
+      "canonical_dependency": "canonical partner case & SLA APIs (/api/v1/support/partners/*)"
+    },
+    {
+      "path": "/api/v1/support/partners/{partner_id}/cases/{case_id}/acknowledge",
+      "methods": [
+        "POST"
+      ],
+      "name": "acknowledge_partner_case",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "PARTNER_ADMIN",
+        "PARTNER_AGENT",
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/partners/{partner_id}/cases/{case_id}/acknowledge",
+      "canonical_dependency": "canonical partner case & SLA APIs (/api/v1/support/partners/*)"
+    },
+    {
+      "path": "/api/v1/support/partners/{partner_id}/cases/{case_id}/history",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_partner_case_history",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "PARTNER_ADMIN",
+        "PARTNER_AGENT",
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/partners/{partner_id}/cases/{case_id}/history",
+      "canonical_dependency": "canonical partner case & SLA APIs (/api/v1/support/partners/*)"
+    },
+    {
+      "path": "/api/v1/support/partners/{partner_id}/cases/{case_id}/messages",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_partner_case_messages",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "PARTNER_ADMIN",
+        "PARTNER_AGENT",
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/partners/{partner_id}/cases/{case_id}/messages",
+      "canonical_dependency": "canonical partner case & SLA APIs (/api/v1/support/partners/*)"
+    },
+    {
+      "path": "/api/v1/support/partners/{partner_id}/cases/{case_id}/messages",
+      "methods": [
+        "POST"
+      ],
+      "name": "post_partner_case_message",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "PARTNER_ADMIN",
+        "PARTNER_AGENT",
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/partners/{partner_id}/cases/{case_id}/messages",
+      "canonical_dependency": "canonical partner case & SLA APIs (/api/v1/support/partners/*)"
+    },
+    {
+      "path": "/api/v1/support/partners/{partner_id}/cases/{case_id}/propose-resolution",
+      "methods": [
+        "POST"
+      ],
+      "name": "propose_partner_resolution",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "PARTNER_ADMIN",
+        "PARTNER_AGENT",
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/partners/{partner_id}/cases/{case_id}/propose-resolution",
+      "canonical_dependency": "canonical partner case & SLA APIs (/api/v1/support/partners/*)"
+    },
+    {
+      "path": "/api/v1/support/partners/{partner_id}/cases/{case_id}/slas",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_partner_case_slas",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "PARTNER_ADMIN",
+        "PARTNER_AGENT",
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/partners/{partner_id}/cases/{case_id}/slas",
+      "canonical_dependency": "canonical partner case & SLA APIs (/api/v1/support/partners/*)"
+    },
+    {
+      "path": "/api/v1/support/partners/{partner_id}/cases/{case_id}/transition",
+      "methods": [
+        "POST"
+      ],
+      "name": "transition_partner_case",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "PARTNER_ADMIN",
+        "PARTNER_AGENT",
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/partners/{partner_id}/cases/{case_id}/transition",
+      "canonical_dependency": "canonical partner case & SLA APIs (/api/v1/support/partners/*)"
+    },
+    {
+      "path": "/api/v1/support/partners/{partner_id}/profile",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_partner_profile",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "PARTNER_ADMIN",
+        "PARTNER_AGENT",
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/partners/{partner_id}/profile",
+      "canonical_dependency": "canonical partner case & SLA APIs (/api/v1/support/partners/*)"
+    },
+    {
+      "path": "/api/v1/support/partners/{partner_id}/profile",
+      "methods": [
+        "PUT"
+      ],
+      "name": "upsert_partner_profile",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "PARTNER_ADMIN",
+        "PARTNER_AGENT",
+        "OPERATIONS_ADMIN",
+        "SUPPORT_SUPERVISOR"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/partners/{partner_id}/profile",
+      "canonical_dependency": "canonical partner case & SLA APIs (/api/v1/support/partners/*)"
+    },
+    {
+      "path": "/api/v1/support/tickets/{ticket_id}/attachments",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_ticket_attachments",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER",
+        "INTERNAL_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/tickets/{ticket_id}/attachments",
+      "canonical_dependency": "canonical customer support attachment & messaging routes"
+    },
+    {
+      "path": "/api/v1/support/tickets/{ticket_id}/attachments/upload-url",
+      "methods": [
+        "POST"
+      ],
+      "name": "request_attachment_upload_url",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER",
+        "INTERNAL_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/tickets/{ticket_id}/attachments/upload-url",
+      "canonical_dependency": "canonical customer support attachment & messaging routes"
+    },
+    {
+      "path": "/api/v1/support/tickets/{ticket_id}/attachments/{attachment_id}/confirm",
+      "methods": [
+        "POST"
+      ],
+      "name": "confirm_attachment_upload",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER",
+        "INTERNAL_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/tickets/{ticket_id}/attachments/{attachment_id}/confirm",
+      "canonical_dependency": "canonical customer support attachment & messaging routes"
+    },
+    {
+      "path": "/api/v1/support/tickets/{ticket_id}/attachments/{attachment_id}/download-url",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_attachment_download_url",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER",
+        "INTERNAL_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/tickets/{ticket_id}/attachments/{attachment_id}/download-url",
+      "canonical_dependency": "canonical customer support attachment & messaging routes"
+    },
+    {
+      "path": "/api/v1/support/tickets/{ticket_id}/messages",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_messages",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER",
+        "INTERNAL_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/tickets/{ticket_id}/messages",
+      "canonical_dependency": "canonical customer support attachment & messaging routes"
+    },
+    {
+      "path": "/api/v1/support/tickets/{ticket_id}/messages",
+      "methods": [
+        "POST"
+      ],
+      "name": "post_message",
+      "service_ownership": "customer_support",
+      "auth_roles": [
+        "CUSTOMER",
+        "INTERNAL_ADMIN"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/v1/support/tickets/{ticket_id}/messages",
+      "canonical_dependency": "canonical customer support attachment & messaging routes"
+    },
+    {
+      "path": "/api/wallet/balance",
+      "methods": [
+        "GET"
+      ],
+      "name": "qa_wallet_balance",
+      "service_ownership": "commerce",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": false,
+      "local_url": "http://192.168.1.16:8765/api/wallet/balance",
+      "canonical_dependency": "canonical commerce, cart, checkout, payment, order & wallet APIs"
+    },
+    {
+      "path": "/auth/logout",
+      "methods": [
+        "POST"
+      ],
+      "name": "qa_logout",
+      "service_ownership": "discover_health_qa",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/auth/logout",
+      "canonical_dependency": "canonical Discover feed, Stories, Challenges, Health sync & profile APIs"
+    },
+    {
+      "path": "/health",
+      "methods": [
+        "GET"
+      ],
+      "name": "health_check",
+      "service_ownership": "discover_health_qa",
+      "auth_roles": [
+        "CUSTOMER"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/health",
+      "canonical_dependency": "canonical Discover feed, Stories, Challenges, Health sync & profile APIs"
+    },
+    {
+      "path": "/local-storage/{object_path:path}",
+      "methods": [
+        "PUT"
+      ],
+      "name": "local_storage_put",
+      "service_ownership": "qa_sandbox_media_storage",
+      "auth_roles": [
+        "PRESIGNED_LOCAL_QA"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/local-storage/{object_path:path}",
+      "canonical_dependency": "S3 presigned object storage & CDN"
+    },
+    {
+      "path": "/qa-media/{filename}",
+      "methods": [
+        "GET"
+      ],
+      "name": "serve_qa_media",
+      "service_ownership": "qa_sandbox_media_storage",
+      "auth_roles": [
+        "PRESIGNED_LOCAL_QA"
+      ],
+      "qa_only": true,
+      "local_url": "http://192.168.1.16:8765/qa-media/{filename}",
+      "canonical_dependency": "S3 presigned object storage & CDN"
+    }
+  ]
+}
