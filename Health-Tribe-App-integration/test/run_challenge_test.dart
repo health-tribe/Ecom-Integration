@@ -58,10 +58,11 @@ void main() {
         route: const [],
       );
 
-      final goal = runChallengeGoalMeters.toDouble();
+      const goal = 1000.0;
       final snapshot = RunYourWayWidget.snapshot(
         joined: start,
         runs: [run('a', 1, goal / 2), run('b', 1, goal / 2), run('c', 3, goal)],
+        goalMeters: goal,
       );
 
       expect(snapshot['startDate'], '2026-12-13');
@@ -71,7 +72,11 @@ void main() {
       expect(snapshot['remaining'], '8 days');
       expect(snapshot['progress'], 20);
 
-      final firstDay = RunDailyProgress(start, [run('long', 1, 100)]);
+      final firstDay = RunDailyProgress(
+        start,
+        [run('long', 1, 1500)],
+        goalMeters: goal,
+      );
       expect(firstDay.complete, isFalse);
       expect(firstDay.creditedMeters, goal);
       final rejected = RecordedRun.fromJson({
@@ -84,25 +89,52 @@ void main() {
       final restored = RecordedRun.fromJson(retry.toJson());
       expect(restored.sharePhoto, isFalse);
       expect(restored.rejected, isTrue);
-      expect(RunDailyProgress(start, [restored]).creditedMeters, 0);
-      expect(RunYourWayWidget.snapshot(joined: start, runs: [restored])['recordedDays'], isEmpty);
+      expect(
+        RunDailyProgress(start, [restored], goalMeters: goal).creditedMeters,
+        0,
+      );
+      expect(
+        RunYourWayWidget.snapshot(
+          joined: start,
+          runs: [restored],
+          goalMeters: goal,
+        )['recordedDays'],
+        isEmpty,
+      );
       expect(firstDay.metersOn(2), 0);
       expect(firstDay.completedDays, {1});
       final runs = [
         for (var day = 0; day <= 11; day++)
-          if (day != 5) run('day$day', day, 10),
+          if (day != 5) run('day$day', day, goal),
       ];
-      expect(RunDailyProgress(start, runs).complete, isFalse);
+      expect(RunDailyProgress(start, runs, goalMeters: goal).complete, isFalse);
       expect(
-        RunYourWayWidget.snapshot(joined: start, runs: runs)['progress'],
+        RunYourWayWidget.snapshot(
+          joined: start,
+          runs: runs,
+          goalMeters: goal,
+        )['progress'],
         90,
       );
-      runs.add(run('five', 5, 1));
-      expect(RunDailyProgress(start, runs).complete, isTrue);
+      runs.add(run('five', 5, goal));
+      expect(RunDailyProgress(start, runs, goalMeters: goal).complete, isTrue);
       expect(
-        RunYourWayWidget.snapshot(joined: start, runs: runs)['progress'],
+        RunYourWayWidget.snapshot(
+          joined: start,
+          runs: runs,
+          goalMeters: goal,
+        )['progress'],
         100,
       );
+
+      // Without structured challenge config (goalMeters == null), runs record distance
+      // without fabricating challenge completions or reward credit.
+      final generalOnly = RunDailyProgress(null, [run('gen', 1, 500)]);
+      expect(generalOnly.hasChallengeGoal, isFalse);
+      expect(generalOnly.totalMeters, 500);
+      expect(generalOnly.completedDays, isEmpty);
+      expect(generalOnly.creditedMeters, 0);
+      expect(generalOnly.complete, isFalse);
     },
   );
 
@@ -297,9 +329,9 @@ void main() {
       final now = DateTime.now();
       gps.fixes.add(_fix(10, now, 4));
       gps.fixes.add(_fix(11, now.add(const Duration(seconds: 1)), 2));
-      gps.fixes.add(_fix(10.00005, now.add(const Duration(seconds: 2)), 4));
+      gps.fixes.add(_fix(10.00025, now.add(const Duration(seconds: 4)), 4));
       expect(tracker.route.single.length, 2);
-      expect(tracker.meters, closeTo(5.56, .1));
+      expect(tracker.meters, closeTo(27.8, .5));
     }
 
     test(
@@ -379,7 +411,7 @@ void main() {
         await Future.wait([tracker.finish(), tracker.finish()]);
         await tracker.resume();
         expect(tracker.active, isFalse);
-        expect(tracker.meters, closeTo(5.56, .1));
+        expect(tracker.meters, closeTo(27.8, .5));
         expect(await store.loadDraft(), isNull);
         final header = (await store.sessions({RunState.pendingSync})).single;
         final run = await store.restore(header);
@@ -453,19 +485,20 @@ void main() {
       await tracker.resume();
       final now = DateTime.now();
       location.fixes.add(_fix(19, now, 3));
+      // 1m indoor jitter must NOT be counted as GPS movement (< 3.0 m floor).
       location.fixes.add(
         _fix(19.00001, now.add(const Duration(seconds: 1)), 3),
       );
-      expect(tracker.meters, greaterThanOrEqualTo(runMinimumSaveMeters));
-      expect(runDistance(tracker.meters), '1 m');
+      expect(tracker.meters, 0);
       location.fixes.add(_fix(19.009, now.add(const Duration(seconds: 2)), 60));
       location.fixes.add(
-        _fix(19.00009, now.add(const Duration(seconds: 5)), 3),
+        _fix(19.00025, now.add(const Duration(seconds: 5)), 3),
       );
       await tracker.pause();
       final firstDistance = tracker.meters;
-      expect(firstDistance, closeTo(10, 1));
-      expect((await store.loadDraft())?.meters, closeTo(10, 1));
+      expect(firstDistance, greaterThanOrEqualTo(runMinimumSaveMeters));
+      expect(firstDistance, closeTo(27.8, 1));
+      expect((await store.loadDraft())?.meters, closeTo(27.8, 1));
 
       await tracker.resume();
       location.fixes.add(_fix(19.01, DateTime.now(), 3));

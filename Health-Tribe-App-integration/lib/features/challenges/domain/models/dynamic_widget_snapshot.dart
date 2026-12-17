@@ -316,7 +316,7 @@ class DynamicWidgetSnapshot {
           : WidgetActivityFamily.running,
       periodType: WidgetPeriodType.daily,
       dailyCurrent: 0,
-      dailyTarget: isMeal ? 1 : runChallengeGoalMeters.toDouble(),
+      dailyTarget: isMeal ? 1 : 0,
       overallCurrent: completed.toDouble(),
       overallTarget: duration.toDouble(),
       canonicalUnit: isMeal ? 'days' : 'm',
@@ -415,13 +415,15 @@ DynamicWidgetSnapshot resolveRunningWidgetSnapshot({
       ? officialRun.target * 1000
       : officialRun.target;
 
-  final dailyGoal =
-      dailyTargetMeters ??
-      officialTargetMeters ??
-      runChallengeGoalMeters.toDouble();
+  final dailyGoal = dailyTargetMeters ?? officialTargetMeters ?? 0.0;
   final overallGoal = cumulativeTargetMeters ?? (dailyGoal * safeDays);
 
-  final dailyProgress = RunDailyProgress(start, eligibleRuns);
+  final dailyProgress = RunDailyProgress(
+    start,
+    eligibleRuns,
+    goalMeters: dailyGoal > 0 ? dailyGoal : null,
+    challengeDays: safeDays,
+  );
   final todayMeters = start == null ? 0.0 : dailyProgress.metersOn(currentDay);
   final overallMeters = eligibleRuns.fold<double>(
     0,

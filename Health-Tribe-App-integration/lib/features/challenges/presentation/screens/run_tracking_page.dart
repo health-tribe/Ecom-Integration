@@ -21,6 +21,9 @@ class RunTrackingPage extends ConsumerStatefulWidget {
     this.destination,
     this.draft,
     this.skipCountdown = false,
+    this.subtitleOverride,
+    this.autoPauseEnabled = false,
+    this.batterySaverMode = false,
   });
   final RunChallengeStore store;
   final int day;
@@ -29,6 +32,9 @@ class RunTrackingPage extends ConsumerStatefulWidget {
   final RunPlace? destination;
   final RecordedRun? draft;
   final bool skipCountdown;
+  final String? subtitleOverride;
+  final bool autoPauseEnabled;
+  final bool batterySaverMode;
 
   @override
   ConsumerState<RunTrackingPage> createState() => _RunTrackingPageState();
@@ -36,7 +42,12 @@ class RunTrackingPage extends ConsumerStatefulWidget {
 
 class _RunTrackingPageState extends ConsumerState<RunTrackingPage>
     with WidgetsBindingObserver {
-  late final _tracker = RunTracker(store: widget.store, draft: widget.draft);
+  late final _tracker = RunTracker(
+    store: widget.store,
+    draft: widget.draft,
+    autoPauseEnabled: widget.autoPauseEnabled,
+    batterySaverMode: widget.batterySaverMode,
+  );
   late final _elapsedNotifier = ValueNotifier<Duration>(_tracker.elapsed);
   Timer? _ticker;
   Timer? _restoredTimer;
@@ -137,7 +148,10 @@ class _RunTrackingPageState extends ConsumerState<RunTrackingPage>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.inactive && _tracker.active) {
+    if ((state == AppLifecycleState.inactive ||
+            state == AppLifecycleState.paused ||
+            state == AppLifecycleState.hidden) &&
+        (_tracker.active || _tracker.isAutoPaused)) {
       unawaited(_tracker.checkpoint());
     }
   }
@@ -361,7 +375,8 @@ class _RunTrackingPageState extends ConsumerState<RunTrackingPage>
                     : _tracker.busy
                     ? 'Starting GPS'
                     : 'Run paused',
-                subtitle: 'Day ${widget.day} of 10 · Run your way',
+                subtitle: widget.subtitleOverride ??
+                    'Day ${widget.day} of 10 · Run your way',
                 showBack: false,
                 actions: [
                   if (!_saving && !_leaving)

@@ -20,19 +20,61 @@ class RunSubmission {
   int get pointCount =>
       run.route.fold<int>(0, (sum, leg) => sum + leg.length);
 
+  DateTime get _effectiveStarted {
+    DateTime? firstFix;
+    for (final leg in run.route) {
+      if (leg.isNotEmpty && leg.first.recordedAt != null) {
+        firstFix = leg.first.recordedAt;
+        break;
+      }
+    }
+    if (firstFix != null && firstFix.isBefore(run.started)) {
+      return firstFix;
+    }
+    return run.started;
+  }
+
+  DateTime get _effectiveEnded {
+    final start = _effectiveStarted;
+    var candidate = end;
+    for (final leg in run.route.reversed) {
+      if (leg.isNotEmpty && leg.last.recordedAt != null) {
+        final lastFix = leg.last.recordedAt!;
+        if (lastFix.isAfter(candidate)) candidate = lastFix;
+        break;
+      }
+    }
+    final minEnd = start.add(const Duration(seconds: 1));
+    return candidate.isBefore(minEnd) ? minEnd : candidate;
+  }
+
   RunJson get start => {
     'client_session_id': run.id,
-    'started_at': run.started.toUtc().toIso8601String(),
+    'started_at': _effectiveStarted.toUtc().toIso8601String(),
   };
 
   RunJson get complete {
     var sequence = 0;
+    final startUtc = _effectiveStarted.toUtc();
+    final endUtc = _effectiveEnded.toUtc();
+    final wallSecondsFloat =
+        endUtc.difference(startUtc).inMilliseconds / 1000.0;
+    // Backend requires total_paused_seconds < elapsed_seconds AND int(elapsed_seconds - total_paused_seconds) > 0.
+    final maxPausedSeconds = wallSecondsFloat > 1.0
+        ? math.max(0, (wallSecondsFloat - 1.0).floor())
+        : 0;
+    final derivedPaused =
+        ((endUtc.difference(startUtc) - run.elapsed).inMilliseconds / 1000.0)
+            .floor();
+    final preferredPaused =
+        run.pausedSeconds > 0 ? run.pausedSeconds : derivedPaused;
+    final totalPausedSeconds = preferredPaused.clamp(0, maxPausedSeconds);
+
     return {
-      ...start,
-      'ended_at': end.toUtc().toIso8601String(),
-      'total_paused_seconds': (end.difference(run.started) - run.elapsed)
-          .inSeconds
-          .clamp(0, 0x7fffffff),
+      'client_session_id': run.id,
+      'started_at': startUtc.toIso8601String(),
+      'ended_at': endUtc.toIso8601String(),
+      'total_paused_seconds': totalPausedSeconds,
       'points': [
         for (final (index, leg) in run.route.indexed)
           for (final point in leg)
@@ -140,6 +182,13 @@ final class ApiRunningRepository implements RunningRepository {
         : result;
     return RunReceipt.fromJson(sessionJson);
   }
+
+  Future<RunReceipt> abort(String sessionId) async => RunReceipt.fromJson(
+    await _client.post<RunJson>(
+      '$_base/${Uri.encodeComponent(sessionId)}/abort',
+      body: const <String, dynamic>{},
+    ),
+  );
 }
 
 enum RunSyncFailureKind { transient, authRequired, conflict, permanent }

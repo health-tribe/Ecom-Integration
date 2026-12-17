@@ -228,10 +228,10 @@ void main() {
         await tracker.resume();
 
         gps.fixes.add(makeFix(lat: 19.0, time: clock, accuracy: 3.0));
-        clock = clock.add(const Duration(seconds: 2));
-        gps.fixes.add(makeFix(lat: 19.0001, time: clock, accuracy: 3.0));
+        clock = clock.add(const Duration(seconds: 4));
+        gps.fixes.add(makeFix(lat: 19.00025, time: clock, accuracy: 3.0));
         final firstLegMeters = tracker.meters;
-        expect(firstLegMeters, closeTo(11.1, 0.5));
+        expect(firstLegMeters, closeTo(27.8, 0.5));
 
         // 45-second tunnel signal loss -> new segment, no bridge distance!
         clock = clock.add(const Duration(seconds: 45));

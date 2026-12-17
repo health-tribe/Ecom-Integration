@@ -43,6 +43,8 @@ class RunCoordinate {
   );
 
   double distanceTo(RunCoordinate other) {
+    // WGS-84 mean Earth radius aligned with backend services/distance_calculator.py.
+    const earthRadiusMetres = 6371008.8;
     const radians = math.pi / 180;
     final lat = (other.latitude - latitude) * radians;
     final lon = (other.longitude - longitude) * radians;
@@ -51,7 +53,9 @@ class RunCoordinate {
         math.cos(latitude * radians) *
             math.cos(other.latitude * radians) *
             math.pow(math.sin(lon / 2), 2);
-    return 12742000 * math.asin(math.sqrt(a.clamp(0, 1)));
+    final clamped = a.clamp(0.0, 1.0);
+    final c = 2 * math.atan2(math.sqrt(clamped), math.sqrt(1 - clamped));
+    return earthRadiusMetres * c;
   }
 }
 
@@ -181,6 +185,10 @@ class RecordedRun {
     required this.elapsed,
     required this.meters,
     required this.route,
+    this.ended,
+    this.pausedSeconds = 0,
+    this.elevationGainMeters = 0,
+    this.pointCount,
     this.rejected = false,
     this.sharePhoto = false,
     this.visibility = RunVisibility.privateOnly,
@@ -192,8 +200,12 @@ class RecordedRun {
 
   final String id;
   final DateTime started;
+  final DateTime? ended;
   final Duration elapsed;
+  final int pausedSeconds;
   final double meters;
+  final double elevationGainMeters;
+  final int? pointCount;
   final List<List<RunCoordinate>> route;
   final bool rejected;
   final bool sharePhoto;
@@ -203,14 +215,42 @@ class RecordedRun {
   final String? storyId;
   final List<String> uploadedMedia;
 
+  int get resolvedPointCount =>
+      pointCount ?? route.fold<int>(0, (sum, leg) => sum + leg.length);
+
   // Keep local sharing choices when a background sync changes validation.
   RecordedRun withValidation(RecordedRun result) => RecordedRun(
     id: id,
     started: started,
+    ended: ended ?? result.ended,
     elapsed: elapsed,
+    pausedSeconds: pausedSeconds > 0 ? pausedSeconds : result.pausedSeconds,
     meters: result.meters,
+    elevationGainMeters: elevationGainMeters > 0
+        ? elevationGainMeters
+        : result.elevationGainMeters,
+    pointCount: pointCount ?? result.pointCount,
     route: route,
     rejected: result.rejected,
+    sharePhoto: sharePhoto,
+    visibility: visibility,
+    publicRoute: publicRoute,
+    photoPath: photoPath,
+    storyId: storyId,
+    uploadedMedia: uploadedMedia,
+  );
+
+  RecordedRun withRoute(List<List<RunCoordinate>> hydratedRoute) => RecordedRun(
+    id: id,
+    started: started,
+    ended: ended,
+    elapsed: elapsed,
+    pausedSeconds: pausedSeconds,
+    meters: meters,
+    elevationGainMeters: elevationGainMeters,
+    pointCount: hydratedRoute.fold<int>(0, (sum, leg) => sum + leg.length),
+    route: hydratedRoute,
+    rejected: rejected,
     sharePhoto: sharePhoto,
     visibility: visibility,
     publicRoute: publicRoute,
@@ -222,8 +262,12 @@ class RecordedRun {
   RecordedRun withPhoto(String? path) => RecordedRun(
     id: id,
     started: started,
+    ended: ended,
     elapsed: elapsed,
+    pausedSeconds: pausedSeconds,
     meters: meters,
+    elevationGainMeters: elevationGainMeters,
+    pointCount: pointCount,
     route: route,
     rejected: rejected,
     sharePhoto: sharePhoto,
@@ -243,8 +287,12 @@ class RecordedRun {
   }) => RecordedRun(
     id: id,
     started: started,
+    ended: ended,
     elapsed: elapsed,
+    pausedSeconds: pausedSeconds,
     meters: meters,
+    elevationGainMeters: elevationGainMeters,
+    pointCount: pointCount,
     route: route,
     rejected: rejected,
     sharePhoto: chosen != RunVisibility.privateOnly && (includePhoto ?? sharePhoto),
@@ -258,8 +306,15 @@ class RecordedRun {
   factory RecordedRun.fromJson(Map<String, dynamic> json) => RecordedRun(
     id: json['id'] as String,
     started: DateTime.parse(json['started'] as String),
+    ended: json['ended'] != null
+        ? DateTime.tryParse(json['ended'] as String)
+        : null,
     elapsed: Duration(milliseconds: json['elapsed'] as int),
+    pausedSeconds: (json['pausedSeconds'] as num?)?.toInt() ?? 0,
     meters: (json['meters'] as num).toDouble(),
+    elevationGainMeters:
+        (json['elevationGain'] as num?)?.toDouble() ?? 0.0,
+    pointCount: (json['pointCount'] as num?)?.toInt(),
     route: _routeFromJson(json['route'] as List?),
     rejected: json['rejected'] == true,
     sharePhoto: json['sharePhoto'] == true ||
@@ -276,13 +331,39 @@ class RecordedRun {
   Map<String, dynamic> toJson() => {
     'id': id,
     'started': started.toIso8601String(),
+    if (ended != null) 'ended': ended!.toIso8601String(),
     'elapsed': elapsed.inMilliseconds,
+    if (pausedSeconds > 0) 'pausedSeconds': pausedSeconds,
+    if (elevationGainMeters > 0) 'elevationGain': elevationGainMeters,
+    if (pointCount != null) 'pointCount': pointCount,
     'meters': meters,
     'route': _routeToJson(route),
     if (rejected) 'rejected': true,
     'sharePhoto': sharePhoto,
     'visibility': visibility.name,
     'publicRoute': _routeToJson(publicRoute),
+    'photo': photoPath,
+    'story': storyId,
+    'media': uploadedMedia,
+  };
+
+  /// Compact summary payload for SharedPreferences index (omits raw GPS route).
+  Map<String, dynamic> toSummaryJson() => {
+    'id': id,
+    'started': started.toIso8601String(),
+    if (ended != null) 'ended': ended!.toIso8601String(),
+    'elapsed': elapsed.inMilliseconds,
+    if (pausedSeconds > 0) 'pausedSeconds': pausedSeconds,
+    if (elevationGainMeters > 0) 'elevationGain': elevationGainMeters,
+    'pointCount': resolvedPointCount,
+    'meters': meters,
+    'route': const <dynamic>[],
+    if (rejected) 'rejected': true,
+    'sharePhoto': sharePhoto,
+    'visibility': visibility.name,
+    'publicRoute': visibility == RunVisibility.standard
+        ? _routeToJson(publicRoute)
+        : const <dynamic>[],
     'photo': photoPath,
     'story': storyId,
     'media': uploadedMedia,
@@ -295,37 +376,58 @@ int runDayIndex(DateTime start, DateTime date) {
   return day(date).difference(day(start)).inDays + 1;
 }
 
-// Promotional Run Your Way only. Credit distance on the local start date.
+/// Duration of the legacy Run Your Way timeline when a structured challenge window is active.
 const runChallengeDays = 10;
-const int runChallengeGoalMeters = 1;
-const double runMinimumSaveMeters = 1;
+
+/// Minimum GPS step movement (metres) aligned with server `MIN_MOVEMENT_METRES = 3.0`.
+const double runGpsMinMovementMeters = 3.0;
+
+/// Maximum realistic running speed (m/s) aligned with server `MAX_SPEED_METRES_PER_SECOND = 10.0`.
+const double runMaxSpeedMetersPerSecond = 10.0;
+
+/// Minimum valid distance (metres) required to persist a finished run (matches `runPace` 20 m floor).
+const double runMinimumSaveMeters = 20.0;
 
 class RunDailyProgress {
-  RunDailyProgress(DateTime? joined, Iterable<RecordedRun> runs) {
-    if (joined == null) return;
-    final start = joined.toLocal();
+  RunDailyProgress(
+    DateTime? joined,
+    Iterable<RecordedRun> runs, {
+    this.goalMeters,
+    this.challengeDays = runChallengeDays,
+  }) {
+    final start = joined?.toLocal();
     for (final run in runs) {
+      if (run.rejected || !run.meters.isFinite || run.meters <= 0) continue;
+      totalMeters += run.meters;
+      totalRuns++;
+      if (start == null) continue;
       final day = runDayIndex(start, run.started.toLocal());
-      if (run.rejected ||
-          day < 1 ||
-          day > runChallengeDays ||
-          !run.meters.isFinite ||
-          run.meters <= 0)
-        continue;
+      if (day < 1 || day > challengeDays) continue;
       _meters[day] = metersOn(day) + run.meters;
     }
   }
 
+  final double? goalMeters;
+  final int challengeDays;
+  double totalMeters = 0;
+  int totalRuns = 0;
   final _meters = <int, double>{};
+
+  bool get hasChallengeGoal =>
+      goalMeters != null && goalMeters!.isFinite && goalMeters! > 0;
   double metersOn(int day) => _meters[day] ?? 0;
-  late final completedDays = _meters.keys
-      .where((day) => metersOn(day) >= runChallengeGoalMeters)
-      .toSet();
+  late final Set<int> completedDays = !hasChallengeGoal
+      ? const <int>{}
+      : _meters.keys.where((day) => metersOn(day) >= goalMeters!).toSet();
   // Excess distance cannot satisfy a later day's goal.
-  double get creditedMeters => _meters.values.fold<double>(
-    0, (sum, meters) => sum + math.min(meters, runChallengeGoalMeters.toDouble()),
-  );
-  bool get complete => completedDays.length == runChallengeDays;
+  double get creditedMeters => !hasChallengeGoal
+      ? 0.0
+      : _meters.values.fold<double>(
+          0,
+          (sum, meters) => sum + math.min(meters, goalMeters!),
+        );
+  bool get complete =>
+      hasChallengeGoal && completedDays.length == challengeDays;
 }
 
 String runDistance(double meters) => meters < 1000
@@ -374,25 +476,80 @@ class RunChallengeStore {
       _prefsOpener?.call() ?? SharedPreferences.getInstance();
 
   Future<Map<String, dynamic>> load() async {
+    if (accountId.trim().isEmpty) return {};
     final prefs = await _prefs;
     final value = prefs.getString(_key);
     return value == null ? {} : jsonDecode(value) as Map<String, dynamic>;
   }
 
+  /// Persists summary index in SharedPreferences while keeping Hive `running_v1`
+  /// as the single authoritative store for raw GPS coordinates.
   Future<void> save(Map<String, dynamic> data) async {
+    if (accountId.trim().isEmpty) {
+      throw StateError('Account required to save runs.');
+    }
+    final sanitized = Map<String, dynamic>.from(data);
+    final rawRuns = sanitized['runs'];
+    if (rawRuns is List) {
+      final summaries = <Map<String, dynamic>>[];
+      for (final item in rawRuns) {
+        if (item is Map) {
+          final run = RecordedRun.fromJson(Map<String, dynamic>.from(item));
+          if (run.route.any((leg) => leg.isNotEmpty)) {
+            await _ensureMigratedToHive(run);
+          }
+          summaries.add(run.toSummaryJson());
+        }
+      }
+      sanitized['runs'] = summaries;
+    }
     final prefs = await _prefs;
-    if (!await prefs.setString(_key, jsonEncode(data))) {
+    if (!await prefs.setString(_key, jsonEncode(sanitized))) {
       throw StateError('Could not save your run.');
     }
   }
 
-  // The promotion keeps its original private history and sharing format.
-  // Only this account's journal contains raw samples and sync metadata.
+  Future<void> _ensureMigratedToHive(RecordedRun run) async {
+    final box = await _journal;
+    final key = '$_prefix${run.id}';
+    if (box.containsKey(key)) return;
+    final additions = <int, List<Object?>>{};
+    var idx = 0;
+    for (var seg = 0; seg < run.route.length; seg++) {
+      for (final pt in run.route[seg]) {
+        final encoded = pt.recordedAt != null ? pt.sample : pt.toJson();
+        additions[idx++] = [seg, ...encoded];
+      }
+    }
+    if (idx == 0) return;
+    final endedAt = run.ended ??
+        run.started.add(
+          run.elapsed > Duration.zero ? run.elapsed : const Duration(seconds: 1),
+        );
+    await box.putAll({
+      for (final e in additions.entries) _point(run.id, e.key): e.value,
+      key: {
+        'id': run.id,
+        'started': run.started.toUtc().toIso8601String(),
+        'elapsed': run.elapsed.inMilliseconds,
+        'paused_ms': run.pausedSeconds * 1000,
+        'elevation_gain': run.elevationGainMeters,
+        'meters': run.meters,
+        'count': idx,
+        'state': run.rejected ? RunState.rejected.name : RunState.synced.name,
+        'ended_at': endedAt.toUtc().toIso8601String(),
+      },
+    });
+    await box.flush();
+  }
+
+  // Only this account's Hive journal contains authoritative raw GPS samples and sync metadata.
   Future<Box> get _journal =>
       _boxOpener?.call() ?? HiveService.instance.getBox('running_v1');
   String get _prefix => '${Uri.encodeComponent(accountId)}:session:';
   String _point(String id, int index) =>
       '${Uri.encodeComponent(accountId)}:fix:$id:$index';
+  DateTime? _lastFlushAt;
 
   Future<void> record(
     RecordedRun run,
@@ -400,7 +557,12 @@ class RunChallengeStore {
     int count,
     Map<int, (int, RunCoordinate)> additions, {
     DateTime? end,
+    Duration pausedDuration = Duration.zero,
+    double elevationGainMeters = 0.0,
   }) async {
+    if (accountId.trim().isEmpty) {
+      throw StateError('Account required to record GPS data.');
+    }
     final box = await _journal;
     final key = '$_prefix${run.id}';
     final previous = box.get(key);
@@ -411,6 +573,19 @@ class RunChallengeStore {
         key,
       ]);
       await box.flush();
+      _lastFlushAt = DateTime.now();
+      return;
+    }
+    final prevState = previous is Map ? previous['state'] : null;
+    final prevCount = previous is Map ? previous['count'] : null;
+    final nowWall = DateTime.now();
+    // Skip redundant header-only flushes within 10s when no new fixes arrived.
+    if (additions.isEmpty &&
+        end == null &&
+        prevState == state.name &&
+        prevCount == count &&
+        _lastFlushAt != null &&
+        nowWall.difference(_lastFlushAt!).inSeconds < 10) {
       return;
     }
     await box.putAll({
@@ -420,16 +595,26 @@ class RunChallengeStore {
         'id': run.id,
         'started': run.started.toUtc().toIso8601String(),
         'elapsed': run.elapsed.inMilliseconds,
+        'paused_ms': pausedDuration.inMilliseconds,
+        'elevation_gain': elevationGainMeters,
         'meters': run.meters,
         'count': count,
         'state': state.name,
         if (end != null) 'ended_at': end.toUtc().toIso8601String(),
       },
     });
-    await box.flush();
+    if (additions.isNotEmpty ||
+        end != null ||
+        prevState != state.name ||
+        _lastFlushAt == null ||
+        nowWall.difference(_lastFlushAt!).inSeconds >= 10) {
+      await box.flush();
+      _lastFlushAt = nowWall;
+    }
   }
 
   Future<List<Map>> sessions(Set<RunState> states) async {
+    if (accountId.trim().isEmpty) return const [];
     final box = await _journal;
     return [
       for (final k in box.keys.whereType<String>().where(
@@ -441,6 +626,7 @@ class RunChallengeStore {
   }
 
   Future<Map<String, dynamic>?> sessionHeader(String id) async {
+    if (accountId.trim().isEmpty) return null;
     final box = await _journal;
     final raw = box.get('$_prefix$id');
     if (raw is! Map) return null;
@@ -459,18 +645,47 @@ class RunChallengeStore {
   Future<RecordedRun> restore(Map header) async {
     final box = await _journal;
     final legs = <List<RunCoordinate>>[];
-    for (var i = 0; i < header['count']; i++) {
-      final row = box.get(_point(header['id'], i)) as List;
-      if (row.first == legs.length) legs.add([]);
-      legs[row.first].add(RunCoordinate.fromJson(row.sublist(1)));
+    final count = (header['count'] as num?)?.toInt() ?? 0;
+    final id = header['id'] as String;
+    for (var i = 0; i < count; i++) {
+      final row = box.get(_point(id, i)) as List;
+      final segIndex = row[0] as int;
+      while (legs.length <= segIndex) {
+        legs.add([]);
+      }
+      legs[segIndex].add(RunCoordinate.fromJson(row.sublist(1)));
     }
+    final endedRaw = header['ended_at'] as String?;
     return RecordedRun(
-      id: header['id'],
-      started: DateTime.parse(header['started']).toLocal(),
-      elapsed: Duration(milliseconds: header['elapsed']),
-      meters: header['meters'],
+      id: id,
+      started: DateTime.parse(header['started'] as String).toLocal(),
+      ended: endedRaw != null ? DateTime.tryParse(endedRaw)?.toLocal() : null,
+      elapsed: Duration(milliseconds: (header['elapsed'] as num).toInt()),
+      pausedSeconds: ((header['paused_ms'] as num?)?.toInt() ?? 0) ~/ 1000,
+      elevationGainMeters:
+          (header['elevation_gain'] as num?)?.toDouble() ?? 0.0,
+      pointCount: count,
+      meters: (header['meters'] as num).toDouble(),
       route: legs,
     );
+  }
+
+  /// Hydrates raw GPS route coordinates from Hive `running_v1` on demand for UI/sharing.
+  Future<RecordedRun> hydrateRun(RecordedRun summary) async {
+    if (summary.route.any((leg) => leg.isNotEmpty)) return summary;
+    final header = await sessionHeader(summary.id);
+    if (header == null) return summary;
+    final restored = await restore(header);
+    return summary.withRoute(restored.route);
+  }
+
+  /// Returns general recorded activity history for this account independent of any challenge.
+  Future<List<RecordedRun>> loadActivityHistory() async {
+    final data = await recoverHistory();
+    return (data['runs'] as List? ?? const [])
+        .whereType<Map>()
+        .map((row) => RecordedRun.fromJson(Map<String, dynamic>.from(row)))
+        .toList();
   }
 
   Future<void> mark(
@@ -525,12 +740,30 @@ class RunChallengeStore {
     await box.flush();
   }
 
-  // Reconcile a process exit between journal commit and promotion review.
+  // Reconcile Hive journal state into compact summary index in SharedPreferences.
   Future<Map<String, dynamic>> recoverHistory() async {
+    if (accountId.trim().isEmpty) return {};
     final data = await load();
     final history = List<dynamic>.of(data['runs'] as List? ?? []);
-    final byId = {for (final row in history) row['id']: row};
+    final byId = <String, Map<String, dynamic>>{};
     var changed = false;
+    for (var i = 0; i < history.length; i++) {
+      final raw = history[i];
+      if (raw is! Map) continue;
+      final map = Map<String, dynamic>.from(raw);
+      final rawRoute = map['route'];
+      if (rawRoute is List && rawRoute.isNotEmpty) {
+        final full = RecordedRun.fromJson(map);
+        await _ensureMigratedToHive(full);
+        final compacted = full.toSummaryJson();
+        history[i] = compacted;
+        byId[full.id] = compacted;
+        changed = true;
+      } else {
+        history[i] = map;
+        byId[map['id'] as String] = map;
+      }
+    }
     final committed = await sessions({
       RunState.completed,
       RunState.pendingSync,
@@ -539,25 +772,40 @@ class RunChallengeStore {
       RunState.rejected,
     });
     for (final header in committed) {
-      final id = header['id'];
-      if (header['state'] == RunState.completed.name)
+      final id = header['id'] as String;
+      if (header['state'] == RunState.completed.name) {
         await mark(id, RunState.pendingSync);
+      }
       if (!byId.containsKey(id)) {
-        final run = await restore(header);
-        history.add(byId[id] = run.toJson());
-        data['joined'] ??= run.started.toIso8601String();
+        final endedRaw = header['ended_at'] as String?;
+        final summaryRun = RecordedRun(
+          id: id,
+          started: DateTime.parse(header['started'] as String).toLocal(),
+          ended: endedRaw != null ? DateTime.tryParse(endedRaw)?.toLocal() : null,
+          elapsed: Duration(milliseconds: (header['elapsed'] as num).toInt()),
+          pausedSeconds: ((header['paused_ms'] as num?)?.toInt() ?? 0) ~/ 1000,
+          elevationGainMeters:
+              (header['elevation_gain'] as num?)?.toDouble() ?? 0.0,
+          pointCount: (header['count'] as num?)?.toInt(),
+          meters: (header['meters'] as num).toDouble(),
+          route: const [],
+        );
+        final summaryJson = summaryRun.toSummaryJson();
+        history.add(summaryJson);
+        byId[id] = summaryJson;
+        data['joined'] ??= summaryRun.started.toIso8601String();
         changed = true;
       }
       if (header['state'] == RunState.rejected.name &&
-          byId[id]['rejected'] != true) {
-        byId[id]['rejected'] = true;
+          byId[id]!['rejected'] != true) {
+        byId[id]!['rejected'] = true;
         changed = true;
       }
       final confirmed = header['confirmed_metres'];
       if (header['state'] == RunState.synced.name &&
           confirmed != null &&
-          byId[id]['meters'] != confirmed) {
-        byId[id]['meters'] = confirmed;
+          byId[id]!['meters'] != confirmed) {
+        byId[id]!['meters'] = confirmed;
         changed = true;
       }
     }
@@ -569,6 +817,7 @@ class RunChallengeStore {
   }
 
   Future<RecordedRun?> loadDraft() async {
+    if (accountId.trim().isEmpty) return null;
     final drafts = await sessions({RunState.running, RunState.paused});
     if (drafts.isNotEmpty) return restore(drafts.last);
     final prefs = await _prefs;
@@ -579,6 +828,7 @@ class RunChallengeStore {
   }
 
   Future<void> saveDraft(RecordedRun? run) async {
+    if (accountId.trim().isEmpty) return;
     final prefs = await _prefs;
     final saved = run == null
         ? await prefs.remove('${_key}_draft')

@@ -167,11 +167,20 @@ class RunYourWayWidget {
   static Map<String, Object> snapshot({
     required DateTime joined,
     required Iterable<RecordedRun> runs,
+    double? goalMeters,
   }) {
     final start = joined.toLocal();
-    final days = RunDailyProgress(start, runs).completedDays;
+    final days = RunDailyProgress(
+      start,
+      runs,
+      goalMeters: goalMeters,
+    ).completedDays;
     final remaining = _duration - days.length;
-    final v2 = resolveRunningWidgetSnapshot(joined: joined, runs: runs);
+    final v2 = resolveRunningWidgetSnapshot(
+      joined: joined,
+      runs: runs,
+      dailyTargetMeters: goalMeters,
+    );
     return {
       ...v2.toJson(),
       'startDate': start.toIso8601String().split('T').first,
