@@ -47,6 +47,8 @@ export interface SupportAdminHostAdapter {
   actor: SupportActor | null;
   /** Returns current bearer token without embedding login UI or secret keys in the plugin. */
   getAccessToken: () => Promise<string | null> | string | null;
+  /** Optional single-flight refresh callback invoked on HTTP 401 before falling back to [onUnauthorized]. */
+  refreshAccessToken?: () => Promise<string | null>;
   /** Called immediately when backend returns HTTP 401 so host clears/refreshes session. */
   onUnauthorized?: () => void;
   /** Optional host-managed fetch/axios transport override. */

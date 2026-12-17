@@ -6,6 +6,7 @@ import 'package:health_tribe_app/features/account_lifecycle/services/account_lif
 import 'package:health_tribe_app/core/providers/app_providers.dart';
 import 'package:health_tribe_app/core/services/api_service.dart';
 import 'package:health_tribe_app/features/auth/screens/phone_login_page.dart';
+import 'package:health_tribe_app/features/customer_support/presentation/support_navigation.dart';
 import 'privacy_settings_page.dart';
 import 'delete_account_page.dart';
 import 'blocked_accounts_page.dart';
@@ -306,6 +307,27 @@ class _AccountManagementPageState extends ConsumerState<AccountManagementPage> {
             fontSize: 20,
           ),
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Account support',
+            onPressed: () {
+              final auth = ref.read(authProvider);
+              final accountId =
+                  auth.user?['id']?.toString() ??
+                  auth.profile?['id']?.toString() ??
+                  '';
+              CustomerSupportNavigator.openFromProfile(
+                context,
+                ref,
+                accountId: accountId,
+              );
+            },
+            icon: const Icon(
+              Icons.help_outline_rounded,
+              color: Color(0xFF242424),
+            ),
+          ),
+        ],
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())

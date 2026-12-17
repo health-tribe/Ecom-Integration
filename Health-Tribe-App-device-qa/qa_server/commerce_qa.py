@@ -522,10 +522,55 @@ def register_qa_commerce_routes(
         total_silver = gold * 1000 + silver
         chat_rew = refs.get("chat_rew")
         rew_br = refs.get("rew_br")
+        ident = refs.get("ident")
+        if ident is not None:
+            from customer_support.domain.enums import EntityType
+
+            ident.register_entity(uid, EntityType.WALLET, uid)
+            ident.register_entity(uid, EntityType.WALLET, f"wallet-{uid}")
+            ident.register_entity(uid, EntityType.WALLET, f"wallet-qa-{uid}")
+            for chg_id in (
+                "chg-qa-steps-1",
+                "chg-qa-nutrition-1",
+                "chg-qa-sleep-1",
+                "local_run_your_way",
+                "chal-1",
+            ):
+                ident.register_entity(uid, EntityType.CHALLENGE, chg_id)
         if chat_rew is not None:
             chat_rew.register_wallet(uid, balance=str(total_silver), currency="SILVER")
+            chat_rew.register_challenge(uid, "chg-qa-steps-1", status="IN_PROGRESS", progress_pct=40)
+            chat_rew.register_challenge(uid, "chg-qa-nutrition-1", status="IN_PROGRESS", progress_pct=60)
+            chat_rew.register_challenge(uid, "local_run_your_way", status="IN_PROGRESS", progress_pct=30)
         if rew_br is not None:
             rew_br.register_wallet(uid, balance=str(total_silver), currency="SILVER")
+
+    def _sync_checkout_payment_to_support_refs(
+        uid: str, chk: dict[str, Any], *, status_override: Optional[str] = None
+    ) -> None:
+        refs = getattr(app.state, "qa_support_refs", None)
+        if not refs:
+            return
+        pay_id = chk.get("payment_order_id")
+        if not pay_id:
+            return
+        from customer_support.domain.enums import EntityType
+
+        ident = refs.get("ident")
+        pay_br = refs.get("pay_br")
+        if ident is not None:
+            ident.register_entity(uid, EntityType.PAYMENT, str(pay_id))
+        if pay_br is not None:
+            total_rupees = f"{int(chk.get('payable_paise', 0)) / 100:.2f}"
+            pay_br.register_payment(
+                uid,
+                payment_id=str(pay_id),
+                order_id=chk.get("order_id"),
+                status=status_override or str(chk.get("payment_status") or "REQUIRES_PAYMENT"),
+                amount=total_rupees,
+                remaining_refundable="0.00",
+                currency="INR",
+            )
 
     def _build_shipment_bridge_payloads(order_obj: dict[str, Any]) -> list[dict[str, Any]]:
         shipments_out: list[dict[str, Any]] = []
@@ -809,8 +854,13 @@ def register_qa_commerce_routes(
                     }
         for uid, ustate in (state_store.get("users") or {}).items():
             _sync_wallet_to_support_refs(uid, ustate)
+            for chk in (ustate.get("checkouts") or {}).values():
+                _sync_checkout_payment_to_support_refs(uid, chk)
             for ord_obj in ustate.get("orders") or []:
                 _sync_order_to_support_refs(uid, ord_obj)
+        for default_uid in ("cust-demo-1", "cust-demo-2"):
+            if default_uid not in (state_store.get("users") or {}):
+                _sync_wallet_to_support_refs(default_uid, {"gold_balance": 250, "silver_balance": 0})
 
     def _get_user_state(user: dict[str, Any]) -> dict[str, Any]:
         uid = user["user_id"]
@@ -818,6 +868,9 @@ def register_qa_commerce_routes(
         if uid not in users:
             users[uid] = _default_user_state(user)
             _save_all_state(state_store)
+            _sync_wallet_to_support_refs(uid, users[uid])
+            for ord_obj in users[uid].get("orders") or []:
+                _sync_order_to_support_refs(uid, ord_obj)
         return users[uid]
 
     def _build_cart_payload(user_state: dict[str, Any], base: str) -> dict[str, Any]:
@@ -1621,6 +1674,9 @@ def register_qa_commerce_routes(
             "description": "Cocoa Plant Protein & Wellness Order",
         }
         chk["payment_order"] = payment_order
+        _sync_checkout_payment_to_support_refs(
+            user["user_id"], chk, status_override="REQUIRES_PAYMENT"
+        )
         _save_all_state(state_store)
         return {
             "payment_required": True,
@@ -1811,6 +1867,9 @@ def register_qa_commerce_routes(
         chk["payment_status"] = "CANCELLED" if cancelled else "FAILED"
         chk["payment_failure_reason"] = str(
             body.get("reason") or ("Payment cancelled by user" if cancelled else "Simulated payment failure")
+        )
+        _sync_checkout_payment_to_support_refs(
+            user["user_id"], chk, status_override=chk["payment_status"]
         )
         _save_all_state(state_store)
         return {

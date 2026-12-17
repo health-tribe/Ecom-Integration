@@ -7,6 +7,8 @@ import 'package:health_tribe_app/core/models/bug_report_model.dart';
 import 'package:health_tribe_app/core/models/error_page_content.dart';
 import 'package:health_tribe_app/core/services/error_page_service.dart';
 import 'package:health_tribe_app/core/theme/app_theme.dart';
+import 'package:health_tribe_app/features/customer_support/domain/models/care_models.dart';
+import 'package:health_tribe_app/features/customer_support/presentation/support_navigation.dart';
 import 'package:health_tribe_app/features/settings/presentation/screens/issue_reporting_page.dart';
 
 class ApiErrorState extends StatefulWidget {
@@ -109,22 +111,37 @@ class _ApiErrorLayout extends StatelessWidget {
                 color: isDark ? Colors.white : AppColors.textPrimary,
               ),
             ),
-            if (_canReportBug) ...[
-              const SizedBox(height: 18),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 12,
-                runSpacing: 12,
-                children: [
-                  if (_canReportBug)
-                    OutlinedButton.icon(
-                      onPressed: () => _openBugReport(context),
-                      icon: const Icon(Icons.bug_report_outlined),
-                      label: const Text('Report'),
-                    ),
-                ],
-              ),
-            ],
+            const SizedBox(height: 18),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                if (_canReportBug)
+                  OutlinedButton.icon(
+                    onPressed: () => _openBugReport(context),
+                    icon: const Icon(Icons.bug_report_outlined),
+                    label: const Text('Report'),
+                  ),
+                OutlinedButton.icon(
+                  onPressed: () => CustomerSupportNavigator.openWithContext(
+                    context,
+                    surface: SupportEntrySurface.apiErrorFallback,
+                    entryContext: (apiEndpoint?.trim().isNotEmpty ?? false)
+                        ? CareContext(
+                            entityType: 'GENERAL',
+                            entityId: 'api-error',
+                            label: 'App support',
+                            status: statusCode?.toString(),
+                            metadata: {'api_endpoint': apiEndpoint!.trim()},
+                          )
+                        : null,
+                  ),
+                  icon: const Icon(Icons.support_agent_rounded),
+                  label: const Text('Get Support'),
+                ),
+              ],
+            ),
           ],
         ),
       ),

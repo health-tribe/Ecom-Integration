@@ -16,6 +16,7 @@ import 'package:health_tribe_app/features/commerce/providers/commerce_provider.d
 import 'package:health_tribe_app/features/rewards/providers/wallet_provider.dart';
 import 'package:health_tribe_app/core/providers/app_providers.dart';
 import 'package:health_tribe_app/core/network/authenticated_cached_image.dart';
+import 'package:health_tribe_app/features/customer_support/presentation/support_navigation.dart';
 
 import '../../domain/models/discover_challenge_model.dart';
 import '../../providers/running_sync_coordinator.dart';
@@ -962,6 +963,23 @@ class _RunChallengePageState extends ConsumerState<RunChallengePage> {
     return RunPage(
       title: 'Challenge of you',
       headerColor: _runHeroColor,
+      actions: [
+        IconButton(
+          tooltip: 'Running challenge support',
+          onPressed: () => CustomerSupportNavigator.openFromRunningChallenge(
+            context,
+            ref,
+            sessionId: _runs.isNotEmpty
+                ? _runs.last.id
+                : localRunChallengeCard.id,
+            challengeId: localRunChallengeCard.id,
+            status: completed
+                ? 'COMPLETED'
+                : (expired ? 'EXPIRED' : (_joined != null ? 'ACTIVE' : 'NOT_JOINED')),
+          ),
+          icon: const Icon(Icons.help_outline_rounded, size: 21),
+        ),
+      ],
       bottom: notJoinedYet
           ? ChallengeHoldToJoinButton(
               buttonKey: const ValueKey('local_run_hold'),

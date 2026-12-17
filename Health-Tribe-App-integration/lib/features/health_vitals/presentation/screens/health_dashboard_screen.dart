@@ -13,6 +13,7 @@ import 'package:health_tribe_app/shared/widgets/hub_gif_loader.dart';
 
 import 'package:health_tribe_app/features/health_vitals/presentation/widgets/document_list_widget.dart';
 import 'package:health_tribe_app/features/health_vitals/presentation/widgets/vital_log_sheet.dart';
+import 'package:health_tribe_app/features/customer_support/presentation/support_navigation.dart';
 import 'cody_screen.dart';
 import 'lens_screen.dart';
 import 'package:health_tribe_app/app/scaffold/bottomnavigation.dart';
@@ -108,6 +109,21 @@ class _HealthDashboardScreenState extends ConsumerState<HealthDashboardScreen>
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         actions: [
+          IconButton(
+            tooltip: 'Health sync support',
+            onPressed: () {
+              final auth = ref.read(authProvider);
+              final accountId =
+                  auth.user?['id']?.toString() ??
+                  auth.profile?['id']?.toString();
+              CustomerSupportNavigator.openFromHealthSync(
+                context,
+                ref,
+                accountId: accountId,
+              );
+            },
+            icon: const Icon(Icons.help_outline_rounded),
+          ),
           IconButton(
             onPressed: () {},
             icon: const Icon(Icons.notifications_none_rounded),

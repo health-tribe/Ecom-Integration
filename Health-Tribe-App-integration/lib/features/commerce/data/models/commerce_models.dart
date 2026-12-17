@@ -115,6 +115,7 @@ class Product {
     this.productCode,
     this.subtitle,
     this.brandId,
+    this.partnerId,
     this.categoryCode,
     this.categoryName,
     this.subcategory,
@@ -140,6 +141,7 @@ class Product {
     productCode: row['product_code'] as String?,
     subtitle: row['subtitle'] as String?,
     brandId: row['brand_id'] as String?,
+    partnerId: row['partner_id'] as String?,
     categoryCode: row['category_code'] as String?,
     categoryName: row['category_name'] as String?,
     subcategory: row['subcategory'] as String?,
@@ -229,6 +231,7 @@ class Product {
       productCode: m['product_code']?.toString(),
       subtitle: subtitle.isNotEmpty ? subtitle : null,
       brandId: m['brand_id']?.toString(),
+      partnerId: m['partner_id']?.toString(),
       categoryCode: m['category_code']?.toString(),
       categoryName: m['category_name']?.toString(),
       subcategory: m['subcategory']?.toString(),
@@ -258,6 +261,7 @@ class Product {
   final String? productCode;
   final String? subtitle;
   final String? brandId;
+  final String? partnerId;
   final String? categoryCode;
   final String? categoryName;
   final String? subcategory;
@@ -520,6 +524,10 @@ class OrderSummary {
     required this.savings,
     required this.placedAt,
     this.returns = const [],
+    this.partnerId,
+    this.partnerIds = const [],
+    this.isMultiPartner = false,
+    this.paymentId,
   });
   factory OrderSummary.fromJson(CartJson row) => OrderSummary(
     id: row['id'] as String,
@@ -531,12 +539,22 @@ class OrderSummary {
     savings: row['gross_savings_paise'] as int,
     placedAt: DateTime.parse(row['placed_at'] as String),
     returns: readList(row, 'return_requests', ReturnReceipt.fromJson),
+    partnerId: row['partner_id']?.toString(),
+    partnerIds: (row['partner_ids'] as List? ?? const [])
+        .map((e) => e.toString())
+        .where((e) => e.isNotEmpty)
+        .toList(growable: false),
+    isMultiPartner: row['is_multi_partner'] as bool? ?? false,
+    paymentId: (row['payment_id'] ?? row['payment_ref'])?.toString(),
   );
   final String id, number, status, label;
   final List<OrderLine> items;
   final int paid, savings;
   final DateTime placedAt;
   final List<ReturnReceipt> returns;
+  final String? partnerId, paymentId;
+  final List<String> partnerIds;
+  final bool isMultiPartner;
   int get quantity => items.fold(0, (sum, line) => sum + line.quantity);
   bool get isDelivered => status == 'DELIVERED';
   bool get active => const {
@@ -562,6 +580,12 @@ class OrderLine {
     required this.unitPrice,
     this.image,
     this.returnable = false,
+    this.productId,
+    this.skuId,
+    this.skuCode,
+    this.brandId,
+    this.brandName,
+    this.partnerId,
   });
   factory OrderLine.fromJson(CartJson row) => OrderLine(
     id: row['id'] as String,
@@ -571,10 +595,16 @@ class OrderLine {
     unitPrice: row['unit_price_paise'] as int,
     image: row['image_url'] as String?,
     returnable: row['can_request_return'] as bool? ?? false,
+    productId: row['product_id']?.toString(),
+    skuId: row['sku_id']?.toString(),
+    skuCode: row['sku_code']?.toString(),
+    brandId: row['brand_id']?.toString(),
+    brandName: row['brand_name']?.toString(),
+    partnerId: row['partner_id']?.toString(),
   );
   final String id, title, variant;
   final int quantity, unitPrice;
-  final String? image;
+  final String? image, productId, skuId, skuCode, brandId, brandName, partnerId;
   final bool returnable;
 }
 

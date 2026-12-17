@@ -3,6 +3,9 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../../customer_support/domain/models/care_models.dart';
+import '../../../customer_support/presentation/care_controller.dart';
+import '../../../customer_support/presentation/support_navigation.dart';
 import '../../data/models/commerce_models.dart';
 import '../../data/repositories/commerce_repository.dart';
 import '../../providers/commerce_provider.dart';
@@ -239,6 +242,46 @@ class _ReturnScreenState extends State<ReturnScreen> {
     return ShopPage(
       title: 'Return or exchange',
       busy: _loading,
+      actions: [
+        IconButton(
+          tooltip: 'Return & cancellation support',
+          onPressed: () {
+            final line = option != null
+                ? _item(option.lineId)
+                : (widget.order.items.length == 1
+                      ? widget.order.items.first
+                      : null);
+            final safePartner = widget.order.isMultiPartner
+                ? null
+                : (line?.partnerId ?? widget.order.partnerId);
+            CustomerSupportNavigator.openWithContext(
+              context,
+              surface: SupportEntrySurface.returnRequest,
+              initialScreen: CareScreen.orderHelp,
+              entryContext: CareContext(
+                entityType: 'ORDER',
+                entityId: widget.order.id,
+                lineId: option?.lineId ?? line?.id,
+                partnerId: safePartner,
+                label: 'Order #${widget.order.number}',
+                status: widget.order.status,
+                metadata: {
+                  'order_id': widget.order.id,
+                  if (option?.lineId != null || line?.id != null)
+                    'order_line_id': option?.lineId ?? line!.id,
+                  if (line?.productId != null) 'product_id': line!.productId,
+                  if (line?.skuId != null) 'sku_id': line!.skuId,
+                  if (line?.brandId != null) 'brand_id': line!.brandId,
+                  if (line?.brandName != null) 'brand_name': line!.brandName,
+                  if (safePartner != null) 'partner_id': safePartner,
+                  if (_receipt?.id != null) 'return_id': _receipt!.id,
+                },
+              ),
+            );
+          },
+          icon: const Icon(Icons.help_outline_rounded, color: green),
+        ),
+      ],
       body: shopList([
         if (_error != null) Failure(_error!, _load),
         if (_loading) const Label('Checking return eligibility…', color: muted),

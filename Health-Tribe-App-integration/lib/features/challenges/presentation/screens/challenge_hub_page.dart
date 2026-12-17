@@ -33,6 +33,7 @@ import 'package:health_tribe_app/features/challenges/presentation/widgets/congra
 export 'package:health_tribe_app/features/challenges/presentation/widgets/congratulation_commitment_screen.dart';
 import 'package:health_tribe_app/features/challenges/presentation/screens/widget_setup_screen.dart';
 import 'package:health_tribe_app/features/challenges/providers/widget_setup_provider.dart';
+import 'package:health_tribe_app/features/customer_support/presentation/support_navigation.dart';
 import 'package:health_tribe_app/features/stories/presentation/screens/create_story_page.dart';
 import 'package:health_tribe_app/features/rewards/providers/wallet_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -1293,6 +1294,31 @@ class _ChallengeHubPageState extends ConsumerState<ChallengeHubPage>
               color: Color(0xFF475569),
             ),
             onPressed: () => _showChallengeInstructionsSheet(currentChallenge),
+          ),
+          IconButton(
+            tooltip: 'Challenge support',
+            icon: const Icon(
+              Icons.help_outline_rounded,
+              size: 21,
+              color: Color(0xFF475569),
+            ),
+            onPressed: () {
+              if (_isStepChallenge) {
+                CustomerSupportNavigator.openFromStepTracking(
+                  context,
+                  ref,
+                  challengeId: currentChallenge.id,
+                  title: currentChallenge.title,
+                );
+              } else {
+                CustomerSupportNavigator.openFromChallenge(
+                  context,
+                  ref,
+                  challengeId: currentChallenge.id,
+                  title: currentChallenge.title,
+                );
+              }
+            },
           ),
           const SizedBox(width: 4),
         ],

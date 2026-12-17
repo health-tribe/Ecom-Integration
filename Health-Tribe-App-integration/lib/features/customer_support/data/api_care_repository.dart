@@ -128,6 +128,7 @@ class ApiCareRepository implements CareRepository {
   @override
   Future<CareTicket> createTicket(CareTicketDraft draft) async {
     final evidenceIds = draft.evidence.map((e) => e.id).toList(growable: false);
+    final attribution = _extractAuthoritativeAttribution(draft.context);
     return CareTicket.fromJson(
       await _post('/customer/tickets', {
         'category_id': draft.category.id,
@@ -144,9 +145,48 @@ class ApiCareRepository implements CareRepository {
           'staged_attachment_ids': evidenceIds,
           if (evidenceIds.isNotEmpty) 'evidence_refs': evidenceIds,
           if (draft.formData.isNotEmpty) 'form_data': draft.formData,
+          if (attribution.isNotEmpty) 'context_attribution': attribution,
         },
       }),
     );
+  }
+
+  static Map<String, dynamic> _extractAuthoritativeAttribution(
+    CareContext? context,
+  ) {
+    if (context == null) return const {};
+    const keys = [
+      'order_id',
+      'order_line_id',
+      'product_id',
+      'sku_id',
+      'payment_id',
+      'challenge_id',
+      'ticket_id',
+      'brand_id',
+      'brand_name',
+      'partner_id',
+      'checkout_session_id',
+      'return_id',
+    ];
+    final out = <String, dynamic>{};
+    for (final k in keys) {
+      final raw = context.metadata[k];
+      if (raw is String && raw.trim().isNotEmpty) {
+        out[k] = raw.trim();
+      }
+    }
+    if (!out.containsKey('partner_id') &&
+        context.partnerId != null &&
+        context.partnerId!.trim().isNotEmpty) {
+      out['partner_id'] = context.partnerId!.trim();
+    }
+    if (!out.containsKey('order_line_id') &&
+        context.lineId != null &&
+        context.lineId!.trim().isNotEmpty) {
+      out['order_line_id'] = context.lineId!.trim();
+    }
+    return out;
   }
 
   @override

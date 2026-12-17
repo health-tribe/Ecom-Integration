@@ -46,10 +46,12 @@ class ClubWalletFrame extends StatelessWidget {
     required this.title,
     required this.body,
     this.bottom,
+    this.actions,
   });
   final String title;
   final Widget body;
   final Widget? bottom;
+  final List<Widget>? actions;
 
   @override
   Widget build(BuildContext context) => Theme(
@@ -84,6 +86,7 @@ class ClubWalletFrame extends StatelessWidget {
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
         ),
         title: Text(title, style: clubWalletTitle),
+        actions: actions,
       ),
       body: SafeArea(top: false, child: body),
       bottomNavigationBar: bottom == null

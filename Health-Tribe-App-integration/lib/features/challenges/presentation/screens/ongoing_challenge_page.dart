@@ -14,6 +14,7 @@ import 'package:health_tribe_app/features/challenges/services/challenge_mock_ser
 import 'package:health_tribe_app/features/challenges/presentation/widgets/challenge_progress_calendar.dart';
 import 'package:health_tribe_app/features/stories/presentation/screens/create_story_page.dart';
 import 'package:health_tribe_app/shared/widgets/api_error_state.dart';
+import 'package:health_tribe_app/features/customer_support/presentation/support_navigation.dart';
 import 'package:health_tribe_app/features/rewards/services/tribe_rewards_coordinator.dart';
 import 'package:health_tribe_app/app/scaffold/bottomnavigation.dart';
 
@@ -339,6 +340,18 @@ class _OngoingChallengePageState extends ConsumerState<OngoingChallengePage> {
             icon: const Icon(Icons.info_outline_rounded,
                 color: Color(0xFF64748B), size: 21),
             onPressed: () => _showRulesDialog(context),
+          ),
+          IconButton(
+            tooltip: 'Challenge support',
+            icon: const Icon(Icons.help_outline_rounded,
+                color: Color(0xFF64748B), size: 21),
+            onPressed: () => CustomerSupportNavigator.openFromChallenge(
+              context,
+              ref,
+              challengeId: challenge.id,
+              status: challenge.status,
+              title: challenge.title,
+            ),
           ),
         ],
       ),

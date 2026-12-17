@@ -28,6 +28,7 @@ import 'package:health_tribe_app/core/services/onboarding_service.dart';
 import 'package:health_tribe_app/core/services/user_alias_service.dart';
 import 'package:health_tribe_app/core/utils/calorie_plan_calculator.dart';
 import 'package:health_tribe_app/app/scaffold/bottomnavigation.dart';
+import 'package:health_tribe_app/features/customer_support/presentation/support_navigation.dart';
 
 void main() {
   SystemChrome.setSystemUIOverlayStyle(
@@ -3517,8 +3518,24 @@ class _NutritionScannerScreenState extends State<NutritionScannerScreen>
                         color: Colors.black87,
                       ),
                     ),
-                    InkWell(
-                      onTap: () async {
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: 'Nutrition support',
+                          onPressed: () =>
+                              CustomerSupportNavigator.openWithContext(
+                                context,
+                                surface: SupportEntrySurface.mealTracking,
+                              ),
+                          icon: const Icon(
+                            Icons.help_outline_rounded,
+                            color: Colors.black87,
+                            size: 21,
+                          ),
+                        ),
+                        InkWell(
+                          onTap: () async {
                         final controller = _cameraController;
                         _cameraController = null;
                         _isCameraReady = false;
@@ -3541,13 +3558,15 @@ class _NutritionScannerScreenState extends State<NutritionScannerScreen>
                       borderRadius: BorderRadius.circular(20),
                       child: Padding(
                         padding: const EdgeInsets.all(8.0),
-                        child: Image.asset(
-                          'assets/images/Camera_Shutter.png',
-                          width: 32,
-                          height: 32,
-                          fit: BoxFit.contain,
+                            child: Image.asset(
+                              'assets/images/Camera_Shutter.png',
+                              width: 32,
+                              height: 32,
+                              fit: BoxFit.contain,
+                            ),
+                          ),
                         ),
-                      ),
+                      ],
                     ),
                   ],
                 ),

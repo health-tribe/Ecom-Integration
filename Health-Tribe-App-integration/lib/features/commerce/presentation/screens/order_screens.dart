@@ -6,6 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:health_tribe_app/features/rewards/widgets/reward_coin_image.dart';
 
+import '../../../customer_support/domain/models/care_models.dart';
+import '../../../customer_support/presentation/care_controller.dart';
+import '../../../customer_support/presentation/support_navigation.dart';
 import '../../data/models/commerce_models.dart';
 import '../../data/repositories/commerce_repository.dart';
 import '../../providers/commerce_provider.dart';
@@ -197,6 +200,31 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
     if (order != null) {
       return ShopPage(
         title: 'Order confirmation',
+        actions: [
+          IconButton(
+            tooltip: 'Order support',
+            onPressed: () => CustomerSupportNavigator.openFromOrderDetails(
+              context,
+              ref,
+              orderId: order.id,
+              orderNumber: order.number,
+              status: order.status,
+              partnerId: order.isMultiPartner
+                  ? null
+                  : (order.partnerId ?? order.items.firstOrNull?.partnerId),
+              lineId: order.items.length == 1 ? order.items.first.id : null,
+              productId:
+                  order.items.length == 1 ? order.items.first.productId : null,
+              skuId: order.items.length == 1 ? order.items.first.skuId : null,
+              brandId:
+                  order.items.length == 1 ? order.items.first.brandId : null,
+              brandName:
+                  order.items.length == 1 ? order.items.first.brandName : null,
+              paymentId: order.paymentId,
+            ),
+            icon: const Icon(Icons.help_outline_rounded, color: green),
+          ),
+        ],
         body: shopList([
           const Panel(
             color: mint,
@@ -336,6 +364,34 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
           ? 'Payment pending'
           : 'Payment status',
       busy: busy,
+      actions: [
+        IconButton(
+          tooltip: 'Checkout & payment support',
+          onPressed: () {
+            if (_session.status == CheckoutStatus.failed || isPendingPayment) {
+              CustomerSupportNavigator.openFromPaymentFailure(
+                context,
+                ref,
+                paymentId: _session.paymentOrderId,
+                orderId: _session.orderId,
+                checkoutSessionId: _session.id,
+                failureReason:
+                    _session.paymentFailureReason ?? _session.paymentStatus,
+              );
+            } else {
+              CustomerSupportNavigator.openFromCheckout(
+                context,
+                ref,
+                checkoutSessionId: _session.id,
+                orderId: _session.orderId,
+                paymentId: _session.paymentOrderId,
+                status: _session.status.name,
+              );
+            }
+          },
+          icon: const Icon(Icons.help_outline_rounded, color: green),
+        ),
+      ],
       refresh: isReservedCheckout
           ? _refresh
           : (canRefresh ? _recover : null),
@@ -531,6 +587,21 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
           const SizedBox(height: 12),
           wideButton('Check payment status', busy ? null : _recover),
         ],
+        if (_session.status == CheckoutStatus.failed || isPendingPayment) ...[
+          const SizedBox(height: 8),
+          TextButton.icon(
+            onPressed: () => CustomerSupportNavigator.openPaymentDisputeHelp(
+              context,
+              ref,
+              paymentId: _session.paymentOrderId,
+              orderId: _session.orderId,
+              checkoutSessionId: _session.id,
+              reason: _session.paymentFailureReason ?? _session.paymentStatus,
+            ),
+            icon: const Icon(Icons.support_agent_rounded, color: green),
+            label: const Text('Payment help & dispute'),
+          ),
+        ],
       ]),
       footer: isReservedCheckout
           ? Column(
@@ -706,6 +777,36 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     return ShopPage(
       title: 'Order history',
       busy: _busy,
+      actions: [
+        IconButton(
+          tooltip: 'Order support',
+          onPressed: () {
+            final latest = _items.firstOrNull;
+            CustomerSupportNavigator.openWithContext(
+              context,
+              surface: SupportEntrySurface.orderHistory,
+              initialScreen: CareScreen.orderHelp,
+              entryContext: latest == null
+                  ? null
+                  : CareContext(
+                      entityType: 'ORDER',
+                      entityId: latest.id,
+                      label: 'Order #${latest.number}',
+                      status: latest.status,
+                      partnerId: latest.isMultiPartner ? null : latest.partnerId,
+                      metadata: {
+                        'order_id': latest.id,
+                        if (!latest.isMultiPartner && latest.partnerId != null)
+                          'partner_id': latest.partnerId,
+                        if (latest.paymentId != null)
+                          'payment_id': latest.paymentId,
+                      },
+                    ),
+            );
+          },
+          icon: const Icon(Icons.help_outline_rounded, color: green),
+        ),
+      ],
       refresh: _load,
       body: shopList([
         Wrap(
@@ -921,6 +1022,47 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
       refresh: _load,
       actions: [
         IconButton(
+          tooltip: 'Order support',
+          onPressed: () {
+            final singleLine =
+                order != null && order.items.length == 1
+                    ? order.items.first
+                    : null;
+            final safePartner = order == null || order.isMultiPartner
+                ? null
+                : (order.partnerId ?? singleLine?.partnerId);
+            CustomerSupportNavigator.openWithContext(
+              context,
+              surface: SupportEntrySurface.orderDetails,
+              initialScreen: CareScreen.orderHelp,
+              entryContext: CareContext(
+                entityType: 'ORDER',
+                entityId: order?.id ?? widget.id,
+                label: order != null
+                    ? 'Order #${order.number}'
+                    : 'Order ${widget.id}',
+                status: order?.status,
+                partnerId: safePartner,
+                lineId: singleLine?.id,
+                metadata: {
+                  'order_id': order?.id ?? widget.id,
+                  if (singleLine != null) 'order_line_id': singleLine.id,
+                  if (singleLine?.productId != null)
+                    'product_id': singleLine!.productId,
+                  if (singleLine?.skuId != null) 'sku_id': singleLine!.skuId,
+                  if (singleLine?.brandId != null)
+                    'brand_id': singleLine!.brandId,
+                  if (singleLine?.brandName != null)
+                    'brand_name': singleLine!.brandName,
+                  if (safePartner != null) 'partner_id': safePartner,
+                  if (order?.paymentId != null) 'payment_id': order!.paymentId,
+                },
+              ),
+            );
+          },
+          icon: const Icon(Icons.help_outline_rounded, color: green),
+        ),
+        IconButton(
           tooltip: 'Refresh tracking',
           onPressed: _busy ? null : _load,
           icon: const Icon(Icons.refresh_rounded, color: green),
@@ -1039,6 +1181,53 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
                 ),
               ),
             ],
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () {
+                  final singleLine =
+                      order.items.length == 1 ? order.items.first : null;
+                  final safePartner = order.isMultiPartner
+                      ? null
+                      : (order.partnerId ?? singleLine?.partnerId);
+                  CustomerSupportNavigator.openWithContext(
+                    context,
+                    surface: SupportEntrySurface.orderDetails,
+                    initialScreen: CareScreen.orderHelp,
+                    entryContext: CareContext(
+                      entityType: 'ORDER',
+                      entityId: order.id,
+                      label: 'Order #${order.number}',
+                      status: order.status,
+                      partnerId: safePartner,
+                      lineId: singleLine?.id,
+                      metadata: {
+                        'order_id': order.id,
+                        if (singleLine != null) 'order_line_id': singleLine.id,
+                        if (singleLine?.productId != null)
+                          'product_id': singleLine!.productId,
+                        if (singleLine?.skuId != null)
+                          'sku_id': singleLine!.skuId,
+                        if (singleLine?.brandId != null)
+                          'brand_id': singleLine!.brandId,
+                        if (singleLine?.brandName != null)
+                          'brand_name': singleLine!.brandName,
+                        if (safePartner != null) 'partner_id': safePartner,
+                        if (order.paymentId != null)
+                          'payment_id': order.paymentId,
+                      },
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.support_agent_rounded, color: green),
+                label: Text(
+                  order.active
+                      ? 'Need help, tracking or cancellation?'
+                      : 'Need help with this order or payment?',
+                ),
+              ),
+            ),
           ],
         ],
       ),

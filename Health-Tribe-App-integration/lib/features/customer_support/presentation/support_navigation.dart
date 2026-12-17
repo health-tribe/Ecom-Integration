@@ -6,6 +6,7 @@ import '../data/care_repository.dart';
 import '../data/host_care_adapters.dart';
 import '../domain/models/care_models.dart';
 import '../providers/customer_support_providers.dart';
+import 'care_controller.dart';
 import 'customer_care_page.dart';
 
 /// Enumerates all 17 mapped contextual Customer Care entry surfaces from
@@ -32,7 +33,7 @@ enum SupportEntrySurface {
 }
 
 enum SupportEntryWiringState {
-  /// Directly wired into existing host UI/services (`Settings`, Push, Deep Link).
+  /// Directly wired into existing host UI/services (`Settings`, Push, Deep Link, Commerce, Rewards, Challenges, Health, Account).
   connected,
 
   /// Provisioned helper & context contract ready for opt-in screen buttons
@@ -73,87 +74,100 @@ class CustomerSupportNavigator {
     ),
     SupportEntrySurface.orderHistory: SupportEntryContract(
       surface: SupportEntrySurface.orderHistory,
-      wiringState: SupportEntryWiringState.provisioned,
+      wiringState: SupportEntryWiringState.connected,
       expectedEntityType: 'ORDER',
-      hostLocation: 'CustomerSupportNavigator.openFromOrderHistory',
+      hostLocation:
+          'lib/features/commerce/presentation/screens/order_screens.dart',
     ),
     SupportEntrySurface.orderDetails: SupportEntryContract(
       surface: SupportEntrySurface.orderDetails,
-      wiringState: SupportEntryWiringState.provisioned,
+      wiringState: SupportEntryWiringState.connected,
       expectedEntityType: 'ORDER',
-      hostLocation: 'CustomerSupportNavigator.openFromOrderDetails',
+      hostLocation:
+          'lib/features/commerce/presentation/screens/order_screens.dart',
     ),
     SupportEntrySurface.checkout: SupportEntryContract(
       surface: SupportEntrySurface.checkout,
-      wiringState: SupportEntryWiringState.provisioned,
-      expectedEntityType: 'ORDER|PAYMENT',
-      hostLocation: 'CustomerSupportNavigator.openFromCheckout',
+      wiringState: SupportEntryWiringState.connected,
+      expectedEntityType: 'ORDER|PAYMENT|GENERAL',
+      hostLocation:
+          'lib/features/commerce/presentation/screens/order_screens.dart',
     ),
     SupportEntrySurface.paymentFailure: SupportEntryContract(
       surface: SupportEntrySurface.paymentFailure,
-      wiringState: SupportEntryWiringState.provisioned,
-      expectedEntityType: 'PAYMENT',
-      hostLocation: 'CustomerSupportNavigator.openFromPaymentFailure',
+      wiringState: SupportEntryWiringState.connected,
+      expectedEntityType: 'PAYMENT|ORDER',
+      hostLocation:
+          'lib/features/commerce/presentation/screens/order_screens.dart',
     ),
     SupportEntrySurface.returnRequest: SupportEntryContract(
       surface: SupportEntrySurface.returnRequest,
-      wiringState: SupportEntryWiringState.provisioned,
+      wiringState: SupportEntryWiringState.connected,
       expectedEntityType: 'ORDER',
-      hostLocation: 'CustomerSupportNavigator.openFromReturn',
+      hostLocation:
+          'lib/features/commerce/presentation/screens/return_screen.dart',
     ),
     SupportEntrySurface.productDetails: SupportEntryContract(
       surface: SupportEntrySurface.productDetails,
-      wiringState: SupportEntryWiringState.provisioned,
+      wiringState: SupportEntryWiringState.connected,
       expectedEntityType: 'GENERAL',
-      hostLocation: 'CustomerSupportNavigator.openFromProduct',
+      hostLocation:
+          'lib/features/commerce/presentation/screens/product_screen.dart',
     ),
     SupportEntrySurface.walletActivity: SupportEntryContract(
       surface: SupportEntrySurface.walletActivity,
-      wiringState: SupportEntryWiringState.provisioned,
+      wiringState: SupportEntryWiringState.connected,
       expectedEntityType: 'WALLET|REWARD_TX',
-      hostLocation: 'CustomerSupportNavigator.openFromWallet',
+      hostLocation:
+          'lib/features/rewards/screens/wallet_activity_screen.dart',
     ),
     SupportEntrySurface.challengeDetails: SupportEntryContract(
       surface: SupportEntrySurface.challengeDetails,
-      wiringState: SupportEntryWiringState.provisioned,
+      wiringState: SupportEntryWiringState.connected,
       expectedEntityType: 'CHALLENGE',
-      hostLocation: 'CustomerSupportNavigator.openFromChallenge',
+      hostLocation:
+          'lib/features/challenges/presentation/screens/ongoing_challenge_page.dart',
     ),
     SupportEntrySurface.stepTracking: SupportEntryContract(
       surface: SupportEntrySurface.stepTracking,
-      wiringState: SupportEntryWiringState.provisioned,
+      wiringState: SupportEntryWiringState.connected,
       expectedEntityType: 'CHALLENGE',
-      hostLocation: 'CustomerSupportNavigator.openFromStepTracking',
+      hostLocation:
+          'lib/features/challenges/presentation/screens/challenge_hub_page.dart',
     ),
     SupportEntrySurface.runningChallenge: SupportEntryContract(
       surface: SupportEntrySurface.runningChallenge,
-      wiringState: SupportEntryWiringState.provisioned,
+      wiringState: SupportEntryWiringState.connected,
       expectedEntityType: 'CHALLENGE',
-      hostLocation: 'CustomerSupportNavigator.openFromRunningChallenge',
+      hostLocation:
+          'lib/features/challenges/presentation/screens/run_challenge_page.dart',
     ),
     SupportEntrySurface.mealTracking: SupportEntryContract(
       surface: SupportEntrySurface.mealTracking,
-      wiringState: SupportEntryWiringState.provisioned,
+      wiringState: SupportEntryWiringState.connected,
       expectedEntityType: 'GENERAL',
-      hostLocation: 'CustomerSupportNavigator.openFromMealTracking',
+      hostLocation:
+          'lib/features/nutrition/presentation/screens/nutritionpage.dart',
     ),
     SupportEntrySurface.healthSync: SupportEntryContract(
       surface: SupportEntrySurface.healthSync,
-      wiringState: SupportEntryWiringState.provisioned,
+      wiringState: SupportEntryWiringState.connected,
       expectedEntityType: 'ACCOUNT',
-      hostLocation: 'CustomerSupportNavigator.openFromHealthSync',
+      hostLocation:
+          'lib/features/health_vitals/presentation/screens/health_dashboard_screen.dart',
     ),
     SupportEntrySurface.profileAccount: SupportEntryContract(
       surface: SupportEntrySurface.profileAccount,
-      wiringState: SupportEntryWiringState.provisioned,
+      wiringState: SupportEntryWiringState.connected,
       expectedEntityType: 'ACCOUNT',
-      hostLocation: 'CustomerSupportNavigator.openFromProfile',
+      hostLocation:
+          'lib/features/settings/account/account_management_page.dart',
     ),
     SupportEntrySurface.apiErrorFallback: SupportEntryContract(
       surface: SupportEntrySurface.apiErrorFallback,
-      wiringState: SupportEntryWiringState.provisioned,
+      wiringState: SupportEntryWiringState.connected,
       expectedEntityType: 'GENERAL',
-      hostLocation: 'CustomerSupportNavigator.open(surface: apiErrorFallback)',
+      hostLocation: 'lib/shared/widgets/api_error_state.dart',
     ),
     SupportEntrySurface.notificationAction: SupportEntryContract(
       surface: SupportEntrySurface.notificationAction,
@@ -174,6 +188,45 @@ class CustomerSupportNavigator {
       id.length <= 128 &&
       RegExp(r'^[A-Za-z0-9._:-]+$').hasMatch(id);
 
+  static String? _clean(String? value) {
+    final trimmed = value?.trim();
+    if (trimmed == null || trimmed.isEmpty) return null;
+    return trimmed;
+  }
+
+  static Map<String, dynamic> _buildMetadata({
+    String? orderId,
+    String? orderLineId,
+    String? productId,
+    String? skuId,
+    String? paymentId,
+    String? challengeId,
+    String? ticketId,
+    String? brandId,
+    String? brandName,
+    String? partnerId,
+    String? checkoutSessionId,
+    String? returnId,
+    String? surfaceName,
+  }) {
+    return <String, dynamic>{
+      if (_clean(orderId) != null) 'order_id': _clean(orderId),
+      if (_clean(orderLineId) != null) 'order_line_id': _clean(orderLineId),
+      if (_clean(productId) != null) 'product_id': _clean(productId),
+      if (_clean(skuId) != null) 'sku_id': _clean(skuId),
+      if (_clean(paymentId) != null) 'payment_id': _clean(paymentId),
+      if (_clean(challengeId) != null) 'challenge_id': _clean(challengeId),
+      if (_clean(ticketId) != null) 'ticket_id': _clean(ticketId),
+      if (_clean(brandId) != null) 'brand_id': _clean(brandId),
+      if (_clean(brandName) != null) 'brand_name': _clean(brandName),
+      if (_clean(partnerId) != null) 'partner_id': _clean(partnerId),
+      if (_clean(checkoutSessionId) != null)
+        'checkout_session_id': _clean(checkoutSessionId),
+      if (_clean(returnId) != null) 'return_id': _clean(returnId),
+      if (_clean(surfaceName) != null) 'entry_surface': _clean(surfaceName),
+    };
+  }
+
   static Future<void> open(
     BuildContext context,
     WidgetRef ref, {
@@ -182,6 +235,7 @@ class CustomerSupportNavigator {
     String? ticketId,
     String? callbackId,
     String? deepLinkToken,
+    CareScreen? initialScreen,
     CareIntelligenceCoordinator? intelligenceCoordinator,
   }) async {
     await _push(
@@ -195,7 +249,56 @@ class CustomerSupportNavigator {
       ticketId: ticketId,
       callbackId: callbackId,
       deepLinkToken: deepLinkToken,
-      intelligenceCoordinator: ref.read(careIntelligenceCoordinatorProvider),
+      initialScreen: initialScreen,
+      intelligenceCoordinator:
+          intelligenceCoordinator ?? ref.read(careIntelligenceCoordinatorProvider),
+    );
+  }
+
+  /// Opens Customer Support from a non-Consumer widget using [ProviderScope.containerOf].
+  static Future<void> openWithContext(
+    BuildContext context, {
+    required SupportEntrySurface surface,
+    CareContext? entryContext,
+    String? ticketId,
+    String? callbackId,
+    String? deepLinkToken,
+    CareScreen? initialScreen,
+  }) async {
+    ProviderContainer? container;
+    try {
+      container = ProviderScope.containerOf(context, listen: false);
+    } catch (_) {
+      container = null;
+    }
+    final nav = Navigator.maybeOf(context);
+    if (container == null || nav == null) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        const SnackBar(
+          content: Text('Sign in to access Health Tribe Customer Support.'),
+        ),
+      );
+      return;
+    }
+    final scope = container.read(customerCareScopeProvider);
+    final repo = container.read(customerCareRepositoryProvider);
+    if (scope == null || repo == null) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        const SnackBar(
+          content: Text('Sign in to access Health Tribe Customer Support.'),
+        ),
+      );
+      return;
+    }
+    await openFromContainer(
+      nav,
+      container,
+      surface: surface,
+      entryContext: entryContext,
+      ticketId: ticketId,
+      callbackId: callbackId,
+      deepLinkToken: deepLinkToken,
+      initialScreen: initialScreen,
     );
   }
 
@@ -209,6 +312,7 @@ class CustomerSupportNavigator {
     String? ticketId,
     String? callbackId,
     String? deepLinkToken,
+    CareScreen? initialScreen,
     CareIntelligenceCoordinator? intelligenceCoordinator,
   }) async {
     final notifier = ValueNotifier<CareScope?>(
@@ -225,7 +329,8 @@ class CustomerSupportNavigator {
     final repo = container.read(customerCareRepositoryProvider);
     final contact = container.read(customerCareVerifiedContactProvider);
     final persistence = container.read(customerCareDraftPersistenceProvider);
-    final intelCoord = container.read(careIntelligenceCoordinatorProvider);
+    final intelCoord =
+        intelligenceCoordinator ?? container.read(careIntelligenceCoordinatorProvider);
 
     if (scope == null || repo == null) {
       sub.close();
@@ -248,6 +353,7 @@ class CustomerSupportNavigator {
           initialTicketId: ticketId,
           initialCallbackId: callbackId,
           initialDeepLinkToken: deepLinkToken,
+          initialScreen: initialScreen,
           intelligenceCoordinator: intelCoord,
           onOpenMarketplace: ({query, brand, category}) async {
             openCommerceShop(
@@ -276,6 +382,7 @@ class CustomerSupportNavigator {
     String? ticketId,
     String? callbackId,
     String? deepLinkToken,
+    CareScreen? initialScreen,
     CareIntelligenceCoordinator? intelligenceCoordinator,
   }) async {
     final scope = readScope();
@@ -304,6 +411,7 @@ class CustomerSupportNavigator {
           initialTicketId: ticketId,
           initialCallbackId: callbackId,
           initialDeepLinkToken: deepLinkToken,
+          initialScreen: initialScreen,
           intelligenceCoordinator: intelligenceCoordinator,
           onOpenMarketplace: ({query, brand, category}) async {
             openCommerceShop(
@@ -322,6 +430,21 @@ class CustomerSupportNavigator {
 
   // ---- Typed helpers for each of the 17 mapped entry surfaces ----
 
+  static Future<void> openSupportHome(BuildContext context, WidgetRef ref) =>
+      open(context, ref, surface: SupportEntrySurface.settingsSupport);
+
+  static Future<void> openCallbacks(
+    BuildContext context,
+    WidgetRef ref, {
+    CareContext? entryContext,
+  }) => open(
+    context,
+    ref,
+    surface: SupportEntrySurface.settingsSupport,
+    entryContext: entryContext,
+    initialScreen: CareScreen.human,
+  );
+
   static Future<void> openFromSettings(BuildContext context, WidgetRef ref) =>
       open(context, ref, surface: SupportEntrySurface.settingsSupport);
 
@@ -330,18 +453,33 @@ class CustomerSupportNavigator {
     WidgetRef ref, {
     String? orderId,
     String? orderNumber,
-  }) => open(
-    context,
-    ref,
-    surface: SupportEntrySurface.orderHistory,
-    entryContext: orderId == null
-        ? null
-        : CareContext(
-            entityType: 'ORDER',
-            entityId: orderId,
-            label: orderNumber ?? 'Order $orderId',
-          ),
-  );
+    String? partnerId,
+    String? brandId,
+    String? brandName,
+  }) {
+    final cleanOrderId = _clean(orderId);
+    return open(
+      context,
+      ref,
+      surface: SupportEntrySurface.orderHistory,
+      initialScreen: CareScreen.orderHelp,
+      entryContext: cleanOrderId == null || !isValidEntityId(cleanOrderId)
+          ? null
+          : CareContext(
+              entityType: 'ORDER',
+              entityId: cleanOrderId,
+              label: _clean(orderNumber) ?? 'Order $cleanOrderId',
+              partnerId: _clean(partnerId),
+              metadata: _buildMetadata(
+                orderId: cleanOrderId,
+                partnerId: partnerId,
+                brandId: brandId,
+                brandName: brandName,
+                surfaceName: SupportEntrySurface.orderHistory.name,
+              ),
+            ),
+    );
+  }
 
   static Future<void> openFromOrderDetails(
     BuildContext context,
@@ -349,16 +487,71 @@ class CustomerSupportNavigator {
     required String orderId,
     String? orderNumber,
     String? status,
-  }) => open(
+    String? partnerId,
+    String? lineId,
+    String? productId,
+    String? skuId,
+    String? brandId,
+    String? brandName,
+    String? paymentId,
+    CareScreen? initialScreen,
+  }) {
+    final cleanOrderId = _clean(orderId);
+    return open(
+      context,
+      ref,
+      surface: SupportEntrySurface.orderDetails,
+      initialScreen: initialScreen ?? CareScreen.orderHelp,
+      entryContext: cleanOrderId == null || !isValidEntityId(cleanOrderId)
+          ? null
+          : CareContext(
+              entityType: 'ORDER',
+              entityId: cleanOrderId,
+              label: _clean(orderNumber) ?? 'Order $cleanOrderId',
+              status: _clean(status),
+              partnerId: _clean(partnerId),
+              lineId: _clean(lineId),
+              metadata: _buildMetadata(
+                orderId: cleanOrderId,
+                orderLineId: lineId,
+                productId: productId,
+                skuId: skuId,
+                paymentId: paymentId,
+                brandId: brandId,
+                brandName: brandName,
+                partnerId: partnerId,
+                surfaceName: SupportEntrySurface.orderDetails.name,
+              ),
+            ),
+    );
+  }
+
+  static Future<void> openOrderHelp(
+    BuildContext context,
+    WidgetRef ref, {
+    required String orderId,
+    String? orderNumber,
+    String? status,
+    String? partnerId,
+    String? lineId,
+    String? productId,
+    String? skuId,
+    String? brandId,
+    String? brandName,
+    String? paymentId,
+  }) => openFromOrderDetails(
     context,
     ref,
-    surface: SupportEntrySurface.orderDetails,
-    entryContext: CareContext(
-      entityType: 'ORDER',
-      entityId: orderId,
-      label: orderNumber ?? 'Order $orderId',
-      status: status,
-    ),
+    orderId: orderId,
+    orderNumber: orderNumber,
+    status: status,
+    partnerId: partnerId,
+    lineId: lineId,
+    productId: productId,
+    skuId: skuId,
+    brandId: brandId,
+    brandName: brandName,
+    paymentId: paymentId,
   );
 
   static Future<void> openFromCheckout(
@@ -366,36 +559,145 @@ class CustomerSupportNavigator {
     WidgetRef ref, {
     required String checkoutSessionId,
     String? orderId,
+    String? paymentId,
     String? status,
-  }) => open(
-    context,
-    ref,
-    surface: SupportEntrySurface.checkout,
-    entryContext: CareContext(
-      entityType: orderId != null && orderId.isNotEmpty ? 'ORDER' : 'PAYMENT',
-      entityId: orderId != null && orderId.isNotEmpty
-          ? orderId
-          : checkoutSessionId,
-      label: 'Checkout $checkoutSessionId',
-      status: status,
-    ),
-  );
+    String? partnerId,
+  }) {
+    final cleanOrderId = _clean(orderId);
+    final cleanPaymentId = _clean(paymentId);
+    final cleanSessionId = _clean(checkoutSessionId);
+    CareContext? ctx;
+    if (cleanOrderId != null && isValidEntityId(cleanOrderId)) {
+      ctx = CareContext(
+        entityType: 'ORDER',
+        entityId: cleanOrderId,
+        label: 'Checkout · Order $cleanOrderId',
+        status: _clean(status),
+        partnerId: _clean(partnerId),
+        metadata: _buildMetadata(
+          orderId: cleanOrderId,
+          paymentId: cleanPaymentId,
+          partnerId: partnerId,
+          checkoutSessionId: cleanSessionId,
+          surfaceName: SupportEntrySurface.checkout.name,
+        ),
+      );
+    } else if (cleanPaymentId != null && isValidEntityId(cleanPaymentId)) {
+      ctx = CareContext(
+        entityType: 'PAYMENT',
+        entityId: cleanPaymentId,
+        label: 'Checkout $cleanSessionId',
+        status: _clean(status),
+        partnerId: _clean(partnerId),
+        metadata: _buildMetadata(
+          paymentId: cleanPaymentId,
+          partnerId: partnerId,
+          checkoutSessionId: cleanSessionId,
+          surfaceName: SupportEntrySurface.checkout.name,
+        ),
+      );
+    } else if (cleanSessionId != null && isValidEntityId(cleanSessionId)) {
+      ctx = CareContext(
+        entityType: 'GENERAL',
+        entityId: cleanSessionId,
+        label: 'Checkout $cleanSessionId',
+        status: _clean(status),
+        partnerId: _clean(partnerId),
+        metadata: _buildMetadata(
+          partnerId: partnerId,
+          checkoutSessionId: cleanSessionId,
+          surfaceName: SupportEntrySurface.checkout.name,
+        ),
+      );
+    }
+    return open(
+      context,
+      ref,
+      surface: SupportEntrySurface.checkout,
+      entryContext: ctx,
+    );
+  }
 
   static Future<void> openFromPaymentFailure(
     BuildContext context,
     WidgetRef ref, {
-    required String paymentId,
+    String? paymentId,
+    String? orderId,
+    String? checkoutSessionId,
     String? failureReason,
-  }) => open(
+    String? partnerId,
+  }) {
+    final cleanPaymentId = _clean(paymentId);
+    final cleanOrderId = _clean(orderId);
+    final cleanSessionId = _clean(checkoutSessionId);
+    CareContext? ctx;
+    if (cleanPaymentId != null && isValidEntityId(cleanPaymentId)) {
+      ctx = CareContext(
+        entityType: 'PAYMENT',
+        entityId: cleanPaymentId,
+        label: 'Payment $cleanPaymentId',
+        status: _clean(failureReason) ?? 'PAYMENT_FAILED',
+        partnerId: _clean(partnerId),
+        metadata: _buildMetadata(
+          orderId: cleanOrderId,
+          paymentId: cleanPaymentId,
+          partnerId: partnerId,
+          checkoutSessionId: cleanSessionId,
+          surfaceName: SupportEntrySurface.paymentFailure.name,
+        ),
+      );
+    } else if (cleanOrderId != null && isValidEntityId(cleanOrderId)) {
+      ctx = CareContext(
+        entityType: 'ORDER',
+        entityId: cleanOrderId,
+        label: 'Order $cleanOrderId',
+        status: _clean(failureReason) ?? 'PAYMENT_FAILED',
+        partnerId: _clean(partnerId),
+        metadata: _buildMetadata(
+          orderId: cleanOrderId,
+          partnerId: partnerId,
+          checkoutSessionId: cleanSessionId,
+          surfaceName: SupportEntrySurface.paymentFailure.name,
+        ),
+      );
+    } else if (cleanSessionId != null && isValidEntityId(cleanSessionId)) {
+      ctx = CareContext(
+        entityType: 'GENERAL',
+        entityId: cleanSessionId,
+        label: 'Checkout payment issue',
+        status: _clean(failureReason) ?? 'PAYMENT_FAILED',
+        partnerId: _clean(partnerId),
+        metadata: _buildMetadata(
+          partnerId: partnerId,
+          checkoutSessionId: cleanSessionId,
+          surfaceName: SupportEntrySurface.paymentFailure.name,
+        ),
+      );
+    }
+    return open(
+      context,
+      ref,
+      surface: SupportEntrySurface.paymentFailure,
+      entryContext: ctx,
+    );
+  }
+
+  static Future<void> openPaymentDisputeHelp(
+    BuildContext context,
+    WidgetRef ref, {
+    String? paymentId,
+    String? orderId,
+    String? checkoutSessionId,
+    String? reason,
+    String? partnerId,
+  }) => openFromPaymentFailure(
     context,
     ref,
-    surface: SupportEntrySurface.paymentFailure,
-    entryContext: CareContext(
-      entityType: 'PAYMENT',
-      entityId: paymentId,
-      label: 'Payment $paymentId',
-      status: failureReason ?? 'PAYMENT_FAILED',
-    ),
+    paymentId: paymentId,
+    orderId: orderId,
+    checkoutSessionId: checkoutSessionId,
+    failureReason: reason ?? 'PAYMENT_DISPUTE',
+    partnerId: partnerId,
   );
 
   static Future<void> openFromReturn(
@@ -404,16 +706,66 @@ class CustomerSupportNavigator {
     required String orderId,
     String? lineId,
     String? returnId,
-  }) => open(
+    String? productId,
+    String? skuId,
+    String? brandId,
+    String? brandName,
+    String? partnerId,
+  }) {
+    final cleanOrderId = _clean(orderId);
+    final cleanReturnId = _clean(returnId);
+    return open(
+      context,
+      ref,
+      surface: SupportEntrySurface.returnRequest,
+      initialScreen: CareScreen.orderHelp,
+      entryContext: cleanOrderId == null || !isValidEntityId(cleanOrderId)
+          ? null
+          : CareContext(
+              entityType: 'ORDER',
+              entityId: cleanOrderId,
+              lineId: _clean(lineId),
+              partnerId: _clean(partnerId),
+              label: cleanReturnId != null
+                  ? 'Return $cleanReturnId'
+                  : 'Order $cleanOrderId',
+              metadata: _buildMetadata(
+                orderId: cleanOrderId,
+                orderLineId: lineId,
+                productId: productId,
+                skuId: skuId,
+                brandId: brandId,
+                brandName: brandName,
+                partnerId: partnerId,
+                returnId: cleanReturnId,
+                surfaceName: SupportEntrySurface.returnRequest.name,
+              ),
+            ),
+    );
+  }
+
+  static Future<void> openReturnHelp(
+    BuildContext context,
+    WidgetRef ref, {
+    required String orderId,
+    String? lineId,
+    String? returnId,
+    String? productId,
+    String? skuId,
+    String? brandId,
+    String? brandName,
+    String? partnerId,
+  }) => openFromReturn(
     context,
     ref,
-    surface: SupportEntrySurface.returnRequest,
-    entryContext: CareContext(
-      entityType: 'ORDER',
-      entityId: orderId,
-      lineId: lineId,
-      label: returnId != null ? 'Return $returnId' : 'Order $orderId',
-    ),
+    orderId: orderId,
+    lineId: lineId,
+    returnId: returnId,
+    productId: productId,
+    skuId: skuId,
+    brandId: brandId,
+    brandName: brandName,
+    partnerId: partnerId,
   );
 
   static Future<void> openFromProduct(
@@ -421,15 +773,57 @@ class CustomerSupportNavigator {
     WidgetRef ref, {
     required String productId,
     String? title,
-  }) => open(
+    String? skuId,
+    String? brandId,
+    String? brandName,
+    String? partnerId,
+    CareScreen? initialScreen,
+  }) {
+    final cleanProductId = _clean(productId);
+    return open(
+      context,
+      ref,
+      surface: SupportEntrySurface.productDetails,
+      initialScreen: initialScreen,
+      entryContext: cleanProductId == null || !isValidEntityId(cleanProductId)
+          ? null
+          : CareContext(
+              entityType: 'GENERAL',
+              entityId: cleanProductId,
+              label: _clean(title) ?? 'Product $cleanProductId',
+              partnerId: _clean(partnerId),
+              metadata: _buildMetadata(
+                productId: cleanProductId,
+                skuId: skuId,
+                brandId: brandId,
+                brandName: brandName,
+                partnerId: partnerId,
+                surfaceName: SupportEntrySurface.productDetails.name,
+              ),
+            ),
+    );
+  }
+
+  static Future<void> openProductSafetyOrDamageHelp(
+    BuildContext context,
+    WidgetRef ref, {
+    required String productId,
+    String? title,
+    String? skuId,
+    String? brandId,
+    String? brandName,
+    String? partnerId,
+    bool safetyUrgent = false,
+  }) => openFromProduct(
     context,
     ref,
-    surface: SupportEntrySurface.productDetails,
-    entryContext: CareContext(
-      entityType: 'GENERAL',
-      entityId: productId,
-      label: title ?? 'Product $productId',
-    ),
+    productId: productId,
+    title: title,
+    skuId: skuId,
+    brandId: brandId,
+    brandName: brandName,
+    partnerId: partnerId,
+    initialScreen: safetyUrgent ? CareScreen.safety : CareScreen.categories,
   );
 
   static Future<void> openFromWallet(
@@ -437,15 +831,47 @@ class CustomerSupportNavigator {
     WidgetRef ref, {
     required String walletAccountId,
     String? transactionId,
-  }) => open(
+  }) {
+    final cleanTx = _clean(transactionId);
+    final cleanAccount = _clean(walletAccountId);
+    CareContext? ctx;
+    if (cleanTx != null && isValidEntityId(cleanTx)) {
+      ctx = CareContext(
+        entityType: 'REWARD_TX',
+        entityId: cleanTx,
+        label: 'Reward $cleanTx',
+        metadata: _buildMetadata(
+          surfaceName: SupportEntrySurface.walletActivity.name,
+        ),
+      );
+    } else if (cleanAccount != null && isValidEntityId(cleanAccount)) {
+      ctx = CareContext(
+        entityType: 'WALLET',
+        entityId: cleanAccount,
+        label: 'Wallet',
+        metadata: _buildMetadata(
+          surfaceName: SupportEntrySurface.walletActivity.name,
+        ),
+      );
+    }
+    return open(
+      context,
+      ref,
+      surface: SupportEntrySurface.walletActivity,
+      entryContext: ctx,
+    );
+  }
+
+  static Future<void> openRewardsHelp(
+    BuildContext context,
+    WidgetRef ref, {
+    required String walletAccountId,
+    String? transactionId,
+  }) => openFromWallet(
     context,
     ref,
-    surface: SupportEntrySurface.walletActivity,
-    entryContext: CareContext(
-      entityType: transactionId != null ? 'REWARD_TX' : 'WALLET',
-      entityId: transactionId ?? walletAccountId,
-      label: transactionId != null ? 'Reward $transactionId' : 'Wallet',
-    ),
+    walletAccountId: walletAccountId,
+    transactionId: transactionId,
   );
 
   static Future<void> openFromChallenge(
@@ -453,94 +879,146 @@ class CustomerSupportNavigator {
     WidgetRef ref, {
     required String challengeId,
     String? status,
-  }) => open(
-    context,
-    ref,
-    surface: SupportEntrySurface.challengeDetails,
-    entryContext: CareContext(
-      entityType: 'CHALLENGE',
-      entityId: challengeId,
-      label: 'Challenge $challengeId',
-      status: status,
-    ),
-  );
+    String? title,
+  }) {
+    final cleanId = _clean(challengeId);
+    return open(
+      context,
+      ref,
+      surface: SupportEntrySurface.challengeDetails,
+      entryContext: cleanId == null || !isValidEntityId(cleanId)
+          ? null
+          : CareContext(
+              entityType: 'CHALLENGE',
+              entityId: cleanId,
+              label: _clean(title) ?? 'Challenge $cleanId',
+              status: _clean(status),
+              metadata: _buildMetadata(
+                challengeId: cleanId,
+                surfaceName: SupportEntrySurface.challengeDetails.name,
+              ),
+            ),
+    );
+  }
 
   static Future<void> openFromStepTracking(
     BuildContext context,
     WidgetRef ref, {
     required String challengeId,
-  }) => open(
-    context,
-    ref,
-    surface: SupportEntrySurface.stepTracking,
-    entryContext: CareContext(
-      entityType: 'CHALLENGE',
-      entityId: challengeId,
-      label: 'Step tracking · $challengeId',
-    ),
-  );
+    String? title,
+  }) {
+    final cleanId = _clean(challengeId);
+    return open(
+      context,
+      ref,
+      surface: SupportEntrySurface.stepTracking,
+      entryContext: cleanId == null || !isValidEntityId(cleanId)
+          ? null
+          : CareContext(
+              entityType: 'CHALLENGE',
+              entityId: cleanId,
+              label: _clean(title) ?? 'Step tracking · $cleanId',
+              metadata: _buildMetadata(
+                challengeId: cleanId,
+                surfaceName: SupportEntrySurface.stepTracking.name,
+              ),
+            ),
+    );
+  }
 
   static Future<void> openFromRunningChallenge(
     BuildContext context,
     WidgetRef ref, {
     required String sessionId,
+    String? challengeId,
     String? status,
-  }) => open(
-    context,
-    ref,
-    surface: SupportEntrySurface.runningChallenge,
-    entryContext: CareContext(
-      entityType: 'CHALLENGE',
-      entityId: sessionId,
-      label: 'Run session $sessionId',
-      status: status,
-    ),
-  );
+  }) {
+    final targetId = _clean(challengeId) ?? _clean(sessionId);
+    return open(
+      context,
+      ref,
+      surface: SupportEntrySurface.runningChallenge,
+      entryContext: targetId == null || !isValidEntityId(targetId)
+          ? null
+          : CareContext(
+              entityType: 'CHALLENGE',
+              entityId: targetId,
+              label: 'Run session $targetId',
+              status: _clean(status),
+              metadata: _buildMetadata(
+                challengeId: targetId,
+                surfaceName: SupportEntrySurface.runningChallenge.name,
+              ),
+            ),
+    );
+  }
 
   static Future<void> openFromMealTracking(
     BuildContext context,
     WidgetRef ref, {
     String? entryId,
-  }) => open(
-    context,
-    ref,
-    surface: SupportEntrySurface.mealTracking,
-    entryContext: entryId == null
-        ? null
-        : CareContext(
-            entityType: 'GENERAL',
-            entityId: entryId,
-            label: 'Meal entry $entryId',
-          ),
-  );
+  }) {
+    final cleanEntryId = _clean(entryId);
+    return open(
+      context,
+      ref,
+      surface: SupportEntrySurface.mealTracking,
+      entryContext: cleanEntryId == null || !isValidEntityId(cleanEntryId)
+          ? null
+          : CareContext(
+              entityType: 'GENERAL',
+              entityId: cleanEntryId,
+              label: 'Meal entry $cleanEntryId',
+              metadata: _buildMetadata(
+                surfaceName: SupportEntrySurface.mealTracking.name,
+              ),
+            ),
+    );
+  }
 
   static Future<void> openFromHealthSync(
     BuildContext context,
     WidgetRef ref, {
     String? accountId,
-  }) => open(
-    context,
-    ref,
-    surface: SupportEntrySurface.healthSync,
-    entryContext: CareContext(
-      entityType: 'ACCOUNT',
-      entityId: accountId ?? 'health-sync',
-      label: 'Health Sync',
-    ),
-  );
+  }) {
+    final cleanAccount = _clean(accountId);
+    return open(
+      context,
+      ref,
+      surface: SupportEntrySurface.healthSync,
+      entryContext: cleanAccount == null || !isValidEntityId(cleanAccount)
+          ? null
+          : CareContext(
+              entityType: 'ACCOUNT',
+              entityId: cleanAccount,
+              label: 'Health Sync',
+              metadata: _buildMetadata(
+                surfaceName: SupportEntrySurface.healthSync.name,
+              ),
+            ),
+    );
+  }
 
   static Future<void> openFromProfile(
     BuildContext context,
     WidgetRef ref, {
     required String accountId,
-  }) => open(
-    context,
-    ref,
-    surface: SupportEntrySurface.profileAccount,
-    entryContext: CareContext(
-      entityType: 'ACCOUNT',
-      entityId: accountId,
-      label: 'Account Support',
-    ),
-  );
+  }) {
+    final cleanAccount = _clean(accountId);
+    return open(
+      context,
+      ref,
+      surface: SupportEntrySurface.profileAccount,
+      entryContext: cleanAccount == null || !isValidEntityId(cleanAccount)
+          ? null
+          : CareContext(
+              entityType: 'ACCOUNT',
+              entityId: cleanAccount,
+              label: 'Account Support',
+              metadata: _buildMetadata(
+                surfaceName: SupportEntrySurface.profileAccount.name,
+              ),
+            ),
+    );
+  }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:health_tribe_app/features/customer_support/presentation/support_navigation.dart';
 import 'package:health_tribe_app/features/rewards/models/wallet_balance.dart';
 import 'package:health_tribe_app/features/rewards/models/wallet_conversion.dart';
 import 'package:health_tribe_app/features/rewards/models/wallet_transaction.dart';
@@ -39,6 +40,17 @@ class WalletActivityScreen extends ConsumerWidget {
     final profile = onBackToProfile;
     return ClubWalletFrame(
       title: title,
+      actions: [
+        IconButton(
+          tooltip: 'Wallet & rewards support',
+          onPressed: () => CustomerSupportNavigator.openFromWallet(
+            context,
+            ref,
+            walletAccountId: account ?? '',
+          ),
+          icon: const Icon(Icons.help_outline_rounded, size: 20),
+        ),
+      ],
       bottom: coin != WalletCoin.gold
           ? null
           : ClubMetalButton(

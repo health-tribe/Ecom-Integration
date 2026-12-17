@@ -101,6 +101,19 @@ class _CustomerCarePageState extends State<CustomerCarePage> {
         await c.openCallback(widget.initialCallbackId!);
       } else if (widget.initialScreen == CareScreen.requests) {
         await c.openRequests();
+      } else if (widget.initialScreen == CareScreen.safety) {
+        await c.openSafety();
+      } else if (widget.initialScreen == CareScreen.human) {
+        await c.openHuman();
+      } else if (widget.initialScreen == CareScreen.callbackForm) {
+        await c.openHuman();
+        if (mounted && c.valid && c.capabilities.callbackEnabled) {
+          c.openCallbackForm();
+        }
+      } else if (widget.initialScreen == CareScreen.orderHelp) {
+        await c.openOrderHelp();
+      } else if (widget.initialScreen == CareScreen.categories) {
+        await c.openCategories();
       }
     });
   }

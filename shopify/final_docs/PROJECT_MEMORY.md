@@ -14,3 +14,6 @@ Phase 1: 255; 2A: 277; 2B: 303; 2C: 326; Phase 3 (formerly 3A): 339; Phase 4: 35
 
 ## Final-stage deltas
 `connector/api_trail.py`: classify root UNCERTAIN business status as BUSINESS_ERROR even when HTTP status is 200; unauthorised/unattributed Admin payloads are metadata only. `test_final_stage.py`: shared-repository HTTP acceptance with actual Shopify adapters and synthetic MockTransport. `final_live_read.py`: exact query allowlist, development-store host lock, confirmed API version, no secret output. `final_release.py`: source fingerprints, isolated full allowlisted regression, runtime inventory, immutable ZIP manifest. Prior phase documentation remains unchanged as historical evidence; this directory supersedes earlier pending regression counts based on operator reports.
+
+## Combined Host Continuation Note (2026-12-17)
+Shopify Admin API `2026-10`, existing `shopify/` connectors, and webhook contracts were preserved unmodified during the Flutter Customer Care (17/17 host entrypoints) and Web Admin plugin continuation phase (verified via `shopify/test_*.py` 40/40 + `E2E-27` webhook HMAC/replay check).

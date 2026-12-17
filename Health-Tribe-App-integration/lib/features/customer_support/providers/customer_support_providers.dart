@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:healthtribe_care_intelligence/healthtribe_care_intelligence.dart';
+import 'package:health_tribe_app/core/config/env.dart';
 import 'package:health_tribe_app/core/network/api_client.dart';
 import 'package:health_tribe_app/core/network/dio_client.dart';
 import 'package:health_tribe_app/core/providers/app_providers.dart';
@@ -83,7 +84,16 @@ final customerCareRepositoryProvider = Provider<CareRepository?>((ref) {
     scope,
     () => ref.read(customerCareScopeProvider),
   );
-  final baseUploader = HostCareSignedUploader();
+  final parsedBase = Uri.tryParse(dio.options.baseUrl);
+  final baseUploader = HostCareSignedUploader(
+    approvedLocalOrigins: [
+      if (Env.isDev &&
+          parsedBase != null &&
+          parsedBase.scheme == 'http' &&
+          Env.isLocalOrPrivateHost(parsedBase.host))
+        parsedBase,
+    ],
+  );
   final scopedUploader = ScopedCareUploader(
     baseUploader,
     scope,

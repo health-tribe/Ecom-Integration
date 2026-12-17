@@ -288,7 +288,7 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                             ],
                             _relatedCatalogProducts(controller, product),
                             const SizedBox(height: 10),
-                            _supportEntryPanel(product),
+                            _supportEntryPanel(product, listing),
                           ],
                         ),
                       ),
@@ -764,52 +764,82 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
     );
   }
 
-  Widget _supportEntryPanel(Product product) => Panel(
-    child: InkWell(
-      onTap: () => CustomerSupportNavigator.openFromProduct(
-        context,
-        ref,
-        productId: product.id,
-        title: product.title,
-      ),
-      borderRadius: BorderRadius.circular(10),
-      child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: brightGreen.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(10),
+  Widget _supportEntryPanel(Product product, Listing? listing) => Panel(
+    child: Row(
+      children: [
+        Expanded(
+          child: InkWell(
+            onTap: () => CustomerSupportNavigator.openFromProduct(
+              context,
+              ref,
+              productId: product.id,
+              title: product.title,
+              skuId: listing?.skuId ?? product.primaryListing?.skuId,
+              brandId: product.brandId,
+              brandName: product.brand,
+              partnerId: product.partnerId,
             ),
-            alignment: Alignment.center,
-            child: const Icon(
-              Icons.support_agent_rounded,
-              size: 18,
-              color: green,
-            ),
-          ),
-          const SizedBox(width: 12),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            borderRadius: BorderRadius.circular(10),
+            child: Row(
               children: [
-                Label(
-                  'Need help with this product?',
-                  size: 13,
-                  weight: FontWeight.w700,
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: brightGreen.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.support_agent_rounded,
+                    size: 18,
+                    color: green,
+                  ),
                 ),
-                Label(
-                  'Ask Customer Care about variants or delivery',
-                  size: 11.5,
-                  color: muted,
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Label(
+                        'Need help with this product?',
+                        size: 13,
+                        weight: FontWeight.w700,
+                      ),
+                      Label(
+                        'Ask Customer Care about variants or delivery',
+                        size: 11.5,
+                        color: muted,
+                      ),
+                    ],
+                  ),
                 ),
+                const Icon(Icons.chevron_right_rounded, color: muted),
               ],
             ),
           ),
-          const Icon(Icons.chevron_right_rounded, color: muted),
-        ],
-      ),
+        ),
+        IconButton(
+          tooltip: 'Report safety or damaged product',
+          onPressed: () =>
+              CustomerSupportNavigator.openProductSafetyOrDamageHelp(
+                context,
+                ref,
+                productId: product.id,
+                title: product.title,
+                skuId: listing?.skuId ?? product.primaryListing?.skuId,
+                brandId: product.brandId,
+                brandName: product.brand,
+                partnerId: product.partnerId,
+                safetyUrgent: true,
+              ),
+          icon: const Icon(
+            Icons.report_problem_outlined,
+            size: 20,
+            color: Color(0xffb42318),
+          ),
+        ),
+      ],
     ),
   );
 

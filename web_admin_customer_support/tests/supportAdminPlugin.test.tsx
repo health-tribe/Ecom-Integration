@@ -517,6 +517,35 @@ describe('CustomerSupportAdminPlugin', () => {
     );
     await expect(client.listTickets()).rejects.toThrow(/Authentication token missing/i);
     expect(unauthorizedCount).toBe(1);
+
+    // Token refresh on mid-flight 401 retries once before failing closed
+    const originalFetch = globalThis.fetch;
+    let fetchAttempt = 0;
+    let refreshUnauthorized = 0;
+    globalThis.fetch = (async () => {
+      fetchAttempt += 1;
+      if (fetchAttempt === 1) {
+        return new Response(JSON.stringify({ detail: 'Expired token' }), { status: 401 });
+      }
+      return new Response(JSON.stringify([]), { status: 200 });
+    }) as typeof fetch;
+    try {
+      const refreshClient = new SupportAdminClient({
+        apiBaseUrl: 'http://127.0.0.1:8765',
+        actor: { id: 'ops-1', role: 'OPERATIONS_ADMIN', principalType: 'ADMIN' },
+        getAccessToken: () => 'expired-token',
+        refreshAccessToken: async () => 'fresh-token',
+        onUnauthorized: () => {
+          refreshUnauthorized += 1;
+        },
+      });
+      const tickets = await refreshClient.listTickets();
+      expect(tickets).toEqual([]);
+      expect(fetchAttempt).toBe(2);
+      expect(refreshUnauthorized).toBe(0);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
   });
 
   it('renders intelligence dashboard drill-down, hides finalized action buttons, and loads Data Downloads', async () => {

@@ -82,25 +82,34 @@ export class SupportAdminClient {
     }
 
     const url = this.buildUrl(path, opts?.query);
+    const performFetch = async (rawToken: string) => {
+      const headers: Record<string, string> = {
+        Authorization: rawToken.startsWith('Bearer ') ? rawToken : `Bearer ${rawToken}`,
+        'Cache-Control': 'no-store',
+      };
+      if (opts?.body !== undefined) {
+        headers['Content-Type'] = 'application/json';
+      }
+      return fetch(url, {
+        method,
+        headers,
+        body: opts?.body === undefined ? undefined : JSON.stringify(opts.body),
+      });
+    };
+
     const token = await this.adapter.getAccessToken();
     if (!token) {
       this.adapter.onUnauthorized?.();
       throw new SupportApiError('Authentication token missing', 401, 'UNAUTHENTICATED');
     }
 
-    const headers: Record<string, string> = {
-      Authorization: token.startsWith('Bearer ') ? token : `Bearer ${token}`,
-      'Cache-Control': 'no-store',
-    };
-    if (opts?.body !== undefined) {
-      headers['Content-Type'] = 'application/json';
+    let res = await performFetch(token);
+    if (res.status === 401 && this.adapter.refreshAccessToken) {
+      const refreshed = await this.adapter.refreshAccessToken();
+      if (refreshed && refreshed !== token) {
+        res = await performFetch(refreshed);
+      }
     }
-
-    const res = await fetch(url, {
-      method,
-      headers,
-      body: opts?.body === undefined ? undefined : JSON.stringify(opts.body),
-    });
 
     if (res.status === 401) {
       this.adapter.onUnauthorized?.();

@@ -6,6 +6,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:health_tribe_app/features/rewards/models/tribe_rewards_model.dart';
 import 'package:health_tribe_app/features/rewards/providers/tribe_rewards_provider.dart';
+import 'package:health_tribe_app/features/rewards/providers/wallet_provider.dart';
+import 'package:health_tribe_app/features/customer_support/presentation/support_navigation.dart';
 import 'package:health_tribe_app/features/rewards/widgets/reward_coin_image.dart';
 import 'package:health_tribe_app/features/nutrition/presentation/screens/full_camera_screen.dart';
 import 'package:health_tribe_app/features/challenges/presentation/screens/challenge_experience.dart';
@@ -518,6 +520,19 @@ class _TribeRewardsScreenState extends ConsumerState<TribeRewardsScreen> {
           ),
         ),
         actions: [
+          IconButton(
+            tooltip: 'Rewards support',
+            onPressed: () => CustomerSupportNavigator.openFromWallet(
+              context,
+              ref,
+              walletAccountId: ref.read(walletAccountProvider) ?? '',
+            ),
+            icon: const Icon(
+              Icons.help_outline_rounded,
+              color: Color(0xFF242424),
+              size: 20,
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 14),
             child: Center(

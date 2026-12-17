@@ -10,12 +10,28 @@ import 'package:health_tribe_app/core/services/auth_provider.dart';
 import 'package:health_tribe_app/core/services/notification_action_coordinator.dart';
 import 'package:health_tribe_app/features/auth/domain/auth_controller.dart';
 import 'package:health_tribe_app/features/auth/domain/auth_state.dart';
+import 'package:health_tribe_app/features/commerce/data/models/cart_quote.dart';
+import 'package:health_tribe_app/features/commerce/data/models/commerce_models.dart';
+import 'package:health_tribe_app/features/commerce/data/models/delivery_address.dart';
+import 'package:health_tribe_app/features/commerce/data/repositories/commerce_repository.dart';
+import 'package:health_tribe_app/features/commerce/data/repositories/delivery_address_repository.dart';
+import 'package:health_tribe_app/features/commerce/presentation/screens/order_screens.dart';
+import 'package:health_tribe_app/features/commerce/presentation/screens/product_screen.dart';
+import 'package:health_tribe_app/features/commerce/presentation/screens/return_screen.dart';
+import 'package:health_tribe_app/features/commerce/providers/commerce_provider.dart';
+import 'package:health_tribe_app/features/customer_support/data/api_care_repository.dart';
+import 'package:health_tribe_app/features/customer_support/data/care_repository.dart';
 import 'package:health_tribe_app/features/customer_support/data/host_care_adapters.dart';
 import 'package:health_tribe_app/features/customer_support/domain/models/care_models.dart';
 import 'package:health_tribe_app/features/customer_support/presentation/care_theme.dart';
+import 'package:health_tribe_app/features/customer_support/presentation/customer_care_page.dart';
 import 'package:health_tribe_app/features/customer_support/presentation/support_navigation.dart';
 import 'package:health_tribe_app/features/customer_support/providers/customer_support_providers.dart';
+import 'package:health_tribe_app/features/rewards/models/wallet_balance.dart';
+import 'package:health_tribe_app/features/rewards/screens/wallet_activity_screen.dart';
+import 'package:health_tribe_app/features/settings/account/account_management_page.dart';
 import 'package:health_tribe_app/features/settings/presentation/screens/settings_page.dart';
+import 'package:health_tribe_app/shared/widgets/api_error_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeAuthNotifier extends AuthController {
@@ -220,7 +236,7 @@ void main() {
   );
 
   test(
-    'All 17 contextual entry surfaces distinguish connected vs provisioned contracts (CARE-04)',
+    'All 17 contextual entry surfaces are connected and wired to host screens (CARE-04)',
     () {
       expect(SupportEntrySurface.values.length, 17);
       expect(CustomerSupportNavigator.entryContracts.length, 17);
@@ -228,11 +244,7 @@ void main() {
           .where((c) => c.wiringState == SupportEntryWiringState.connected)
           .map((c) => c.surface)
           .toSet();
-      expect(connected, {
-        SupportEntrySurface.settingsSupport,
-        SupportEntrySurface.notificationAction,
-        SupportEntrySurface.deepLinkToken,
-      });
+      expect(connected, SupportEntrySurface.values.toSet());
       expect(CustomerSupportNavigator.isValidEntityId('ord-123_a'), isTrue);
       expect(CustomerSupportNavigator.isValidEntityId('../admin'), isFalse);
     },
@@ -344,4 +356,390 @@ void main() {
       expect(prefs.getString('ht_notification_pending_action_v2'), isNull);
     },
   );
+
+  test('ApiCareRepository.createTicket forwards authoritative attribution without fabricating missing IDs', () async {
+    final fake = _RecordingCareTransport();
+    final repo = ApiCareRepository(transport: fake);
+    const cat = CareCategory(
+      id: 'cat-dmg',
+      code: 'DAMAGED',
+      label: 'Damaged product',
+      domain: 'PRODUCT',
+    );
+    await repo.createTicket(
+      CareTicketDraft(
+        category: cat,
+        description: 'Seal broken on delivery',
+        idempotencyKey: 'idem-attr-1',
+        context: const CareContext(
+          entityType: 'ORDER',
+          entityId: 'ord-forme-1',
+          partnerId: 'partner-forme',
+          lineId: 'oi-1',
+          metadata: {
+            'order_id': 'ord-forme-1',
+            'order_line_id': 'oi-1',
+            'product_id': 'prod-forme-bcaa',
+            'sku_id': 'DEMO_FORME_BCAA_CL_300G',
+            'brand_id': 'DEMO_FORME',
+            'brand_name': 'FORME Nutrition',
+            'partner_id': 'partner-forme',
+          },
+        ),
+      ),
+    );
+    final body = fake.lastBody!;
+    expect(body['entity_links'], [
+      {
+        'entity_type': 'ORDER',
+        'entity_id': 'ord-forme-1',
+        'partner_id': 'partner-forme',
+        'line_id': 'oi-1',
+      },
+    ]);
+    final meta = body['metadata'] as Map<String, dynamic>;
+    final attr = meta['context_attribution'] as Map<String, dynamic>;
+    expect(attr['order_id'], 'ord-forme-1');
+    expect(attr['order_line_id'], 'oi-1');
+    expect(attr['product_id'], 'prod-forme-bcaa');
+    expect(attr['sku_id'], 'DEMO_FORME_BCAA_CL_300G');
+    expect(attr['brand_id'], 'DEMO_FORME');
+    expect(attr['partner_id'], 'partner-forme');
+    expect(attr.containsKey('payment_id'), isFalse);
+    expect(attr.containsKey('challenge_id'), isFalse);
+  });
+
+  testWidgets(
+    'Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug',
+    (tester) async {
+      final fakeCare = _RecordingCareRepository();
+      final authState = Authenticated(
+        userId: 'cust-demo-1',
+        expiresAt: DateTime.now().toUtc().add(const Duration(hours: 1)),
+      );
+      final order = OrderSummary(
+        id: 'ord-forme-99',
+        number: 'HT-QA-1099',
+        status: 'CONFIRMED',
+        label: 'Confirmed',
+        paid: 129900,
+        savings: 20000,
+        placedAt: DateTime(2026, 12, 17),
+        partnerId: 'partner-forme',
+        paymentId: 'pay_qa_99',
+        items: const [
+          OrderLine(
+            id: 'oi-1',
+            title: 'FORME BCAA',
+            variant: 'Citrus Lime · 300g',
+            quantity: 1,
+            unitPrice: 129900,
+            productId: 'prod-forme-bcaa',
+            skuId: 'DEMO_FORME_BCAA_CL_300G',
+            brandId: 'DEMO_FORME',
+            brandName: 'FORME Nutrition',
+            partnerId: 'partner-forme',
+          ),
+        ],
+      );
+      const prod = Product(
+        id: 'prod-forme-bcaa',
+        title: 'FORME BCAA',
+        brand: 'FORME Nutrition',
+        brandId: 'DEMO_FORME',
+        partnerId: 'partner-forme',
+        images: [],
+        sections: {},
+        listings: [
+          Listing(
+            'lst-bcaa-1',
+            'Citrus Lime · 300g',
+            129900,
+            149900,
+            5,
+            0,
+            skuId: 'DEMO_FORME_BCAA_CL_300G',
+          ),
+        ],
+      );
+      final stubCommerce = _StubCommerceRepository(order, product: prod);
+      final overrides = [
+        authControllerProvider.overrideWith(() => _FakeAuthNotifier(authState)),
+        customerCareRepositoryProvider.overrideWithValue(fakeCare),
+        customerCareScopeProvider.overrideWithValue(const CareScope('cust-demo-1', 1)),
+        customerCareVerifiedContactProvider.overrideWithValue(
+          const CareContact(reference: 'cref-demo-1', maskedNumber: '•••• 4821'),
+        ),
+        commerceRepositoryProvider.overrideWithValue(stubCommerce),
+        deliveryAddressRepositoryProvider.overrideWith(
+          (ref) => HiveDeliveryAddressRepository(
+            ref.read(deliveryAddressProvider.notifier),
+            null,
+          ),
+        ),
+        deliveryAddressProvider.overrideWith((_) => DeliveryAddressNotifier()),
+      ];
+
+      // 1. Settings preserves Report a Bug alongside Support
+      await tester.pumpWidget(
+        ProviderScope(
+          key: const ValueKey('scope-settings'),
+          overrides: overrides,
+          child: const MaterialApp(home: SettingsPage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Support'), findsOneWidget);
+      expect(find.text('Report a Bug'), findsOneWidget);
+
+      // 2. ApiErrorState preserves Report button & adds Get Support -> opens CustomerCarePage
+      await tester.pumpWidget(
+        ProviderScope(
+          key: const ValueKey('scope-api-error'),
+          overrides: overrides,
+          child: const MaterialApp(
+            home: Scaffold(
+              body: ApiErrorState(
+                apiEndpoint: '/api/commerce/orders',
+                errorMessage: 'Timeout',
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Report'), findsOneWidget);
+      expect(find.text('Get Support'), findsOneWidget);
+      await tester.tap(find.text('Get Support'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CustomerCarePage), findsOneWidget);
+
+      // 3. CheckoutScreen (failed payment) passes payment_id & opens CustomerCarePage
+      await tester.pumpWidget(
+        ProviderScope(
+          key: const ValueKey('scope-checkout-fail'),
+          overrides: overrides,
+          child: MaterialApp(
+            home: CheckoutScreen(
+              initial: const CheckoutSession(
+                'chk-fail-1',
+                CheckoutStatus.failed,
+                paymentOrderId: 'order_QA_fail1',
+                paymentStatus: 'FAILED',
+                paymentFailureReason: 'UPI declined',
+              ),
+              openHistory: () {},
+              openOrder: (_) {},
+              shop: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Payment help & dispute'), findsOneWidget);
+      await tester.ensureVisible(find.text('Payment help & dispute'));
+      await tester.tap(find.text('Payment help & dispute'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CustomerCarePage), findsOneWidget);
+      final page = tester.widget<CustomerCarePage>(find.byType(CustomerCarePage));
+      expect(page.entryContext?.entityType, 'PAYMENT');
+      expect(page.entryContext?.entityId, 'order_QA_fail1');
+      expect(page.entryContext?.metadata['checkout_session_id'], 'chk-fail-1');
+
+      // 4. OrderDetailScreen passes authoritative order_id, order_line_id, sku_id, partner_id
+      await tester.pumpWidget(
+        ProviderScope(
+          key: const ValueKey('scope-order-detail'),
+          overrides: overrides,
+          child: MaterialApp(
+            home: OrderDetailScreen(
+              repository: stubCommerce,
+              id: order.id,
+              seed: order,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Order support'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CustomerCarePage), findsOneWidget);
+      final orderPage = tester.widget<CustomerCarePage>(find.byType(CustomerCarePage));
+      expect(orderPage.entryContext?.entityType, 'ORDER');
+      expect(orderPage.entryContext?.entityId, 'ord-forme-99');
+      expect(orderPage.entryContext?.partnerId, 'partner-forme');
+      expect(orderPage.entryContext?.lineId, 'oi-1');
+      expect(orderPage.entryContext?.metadata['sku_id'], 'DEMO_FORME_BCAA_CL_300G');
+      expect(orderPage.entryContext?.metadata['payment_id'], 'pay_qa_99');
+
+      // 5. ProductScreen passes SKU, brand, partner & urgent safety route
+      await tester.pumpWidget(
+        ProviderScope(
+          key: const ValueKey('scope-product'),
+          overrides: overrides,
+          child: MaterialApp(
+            home: ProductScreen(
+              id: prod.id,
+              openCart: () {},
+              openShop: () {},
+              openChallenge: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final safetyBtn = find.byTooltip('Report safety or damaged product');
+      expect(safetyBtn, findsOneWidget);
+      await tester.drag(find.byType(ListView).first, const Offset(0, -350));
+      await tester.pumpAndSettle();
+      await tester.tap(safetyBtn);
+      await tester.pumpAndSettle();
+      expect(find.byType(CustomerCarePage), findsOneWidget);
+      final prodPage = tester.widget<CustomerCarePage>(find.byType(CustomerCarePage));
+      expect(prodPage.entryContext?.entityType, 'GENERAL');
+      expect(prodPage.entryContext?.entityId, 'prod-forme-bcaa');
+      expect(prodPage.entryContext?.partnerId, 'partner-forme');
+      expect(prodPage.entryContext?.metadata['sku_id'], 'DEMO_FORME_BCAA_CL_300G');
+      expect(prodPage.entryContext?.metadata['brand_id'], 'DEMO_FORME');
+
+      // 6. WalletActivityScreen & AccountManagementPage expose support icon
+      await tester.pumpWidget(
+        ProviderScope(
+          key: const ValueKey('scope-wallet'),
+          overrides: overrides,
+          child: const MaterialApp(
+            home: WalletActivityScreen(coin: WalletCoin.silver),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.byTooltip('Wallet & rewards support'), findsOneWidget);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          key: const ValueKey('scope-account'),
+          overrides: overrides,
+          child: const MaterialApp(home: AccountManagementPage()),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.byTooltip('Account support'), findsOneWidget);
+    },
+  );
+}
+
+class _RecordingCareTransport implements CareTransport {
+  Map<String, dynamic>? lastBody;
+
+  @override
+  Future<Object?> get(String path, {Json? query}) async => const <String, dynamic>{};
+
+  @override
+  Future<Object?> post(String path, {Json? body}) async {
+    lastBody = body;
+    return {
+      'id': 't-rec-1',
+      'ticket_number': 'HT-REC-1',
+      'domain_category': 'PRODUCT',
+      'subject': 'Damaged product',
+      'status_label': 'Received',
+      'status': 'NEW',
+      'updated_at': '2026-12-17T00:00:00Z',
+      'row_version': 1,
+      'entity_links': [],
+    };
+  }
+}
+
+class _RecordingCareRepository implements CareRepository {
+  @override
+  bool get isDemo => false;
+
+  @override
+  Future<CareBootstrap> bootstrap({bool requireLiveOrders = false}) async =>
+      const CareBootstrap(
+        orderContextAvailable: true,
+        orderlessIntakeSupported: true,
+        activeTicketCount: 0,
+        recentOrders: [],
+      );
+
+  @override
+  Future<CareCapabilities> capabilities({bool isSafetyUrgent = false}) async =>
+      const CareCapabilities(callbackEnabled: true);
+
+  @override
+  Future<List<CareCategory>> categories() async => const [
+        CareCategory(
+          id: 'cat-safety',
+          code: 'FOOD_SAFETY',
+          label: 'Food safety',
+          domain: 'FOOD_SAFETY',
+          isSafetyCritical: true,
+        ),
+      ];
+
+  @override
+  Future<List<CareContext>> contexts({String? domain, String? entityType}) async =>
+      const [];
+
+  @override
+  Future<List<CareContext>> recentOrders() async => const [];
+
+  @override
+  Future<CareSelfServiceResult> selfServiceCheck(
+    String categoryCode,
+    List<CareContext> entityLinks,
+  ) async =>
+      const CareSelfServiceResult(
+        categoryCode: 'COMMERCE',
+        safetyBypassed: false,
+        selfServiceEligible: false,
+        advisoryMessage: '',
+        activeMatchingTickets: [],
+      );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _StubCommerceRepository implements CommerceRepository {
+  _StubCommerceRepository(this._order, {Product? product}) : _product = product;
+
+  final OrderSummary _order;
+  final Product? _product;
+
+  @override
+  Future<OrderDetails> order(String id) async =>
+      OrderDetails(_order, const [], const [], DateTime(2026, 12, 17));
+
+  @override
+  Future<Product> product(String id) async => _product!;
+
+  @override
+  Future<List<Product>> catalog({
+    String? query,
+    String? brandId,
+    String? categoryId,
+  }) async =>
+      _product == null ? const [] : [_product];
+
+  @override
+  Future<CartQuote> cart() async => CartQuote.fromJson(const {
+        'items': <Object>[],
+        'subtotal_paise': 0,
+        'payable_paise': 0,
+        'mrp_savings_paise': 0,
+        'gross_savings_paise': 0,
+        'bill': <Object>[],
+        'savings': <Object>[],
+        'available_coupons': <Object>[],
+        'notices': <Object>[],
+        'can_enter_coupon': false,
+        'can_checkout': false,
+        'all_eligible': true,
+      });
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
