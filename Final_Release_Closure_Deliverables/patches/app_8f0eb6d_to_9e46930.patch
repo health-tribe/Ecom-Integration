@@ -1,0 +1,96 @@
+diff --git a/lib/core/services/klik/meal_planning_engine.dart b/lib/core/services/klik/meal_planning_engine.dart
+index f08b576..404b619 100644
+--- a/lib/core/services/klik/meal_planning_engine.dart
++++ b/lib/core/services/klik/meal_planning_engine.dart
+@@ -255,6 +255,7 @@ class SevenDayMealPlan {
+     this.title,
+     this.targetDailyCalories,
+     this.version = 1,
++    this.lastSyncedServerVersion,
+     this.isCancelled = false,
+     this.isLimitedByConstraints = false,
+     this.constraintNotice,
+@@ -271,6 +272,7 @@ class SevenDayMealPlan {
+   final String? title;
+   final int? targetDailyCalories;
+   final int version;
++  final int? lastSyncedServerVersion;
+   final bool isCancelled;
+   final bool isLimitedByConstraints;
+   final String? constraintNotice;
+@@ -287,6 +289,7 @@ class SevenDayMealPlan {
+     String? title,
+     int? targetDailyCalories,
+     int? version,
++    int? lastSyncedServerVersion,
+     bool? isCancelled,
+     bool? isLimitedByConstraints,
+     String? constraintNotice,
+@@ -304,6 +307,8 @@ class SevenDayMealPlan {
+       title: title ?? this.title,
+       targetDailyCalories: targetDailyCalories ?? this.targetDailyCalories,
+       version: version ?? this.version,
++      lastSyncedServerVersion:
++          lastSyncedServerVersion ?? this.lastSyncedServerVersion,
+       isCancelled: isCancelled ?? this.isCancelled,
+       isLimitedByConstraints:
+           isLimitedByConstraints ?? this.isLimitedByConstraints,
+@@ -324,6 +329,9 @@ class SevenDayMealPlan {
+     if (targetDailyCalories != null)
+       'target_daily_calories': targetDailyCalories,
+     'version': version,
++    'expected_version': lastSyncedServerVersion ?? 0,
++    if (lastSyncedServerVersion != null)
++      'last_synced_server_version': lastSyncedServerVersion,
+     'is_cancelled': isCancelled,
+     'is_limited_by_constraints': isLimitedByConstraints,
+     if (constraintNotice != null) 'constraint_notice': constraintNotice,
+@@ -356,6 +364,11 @@ class SevenDayMealPlan {
+       targetDailyCalories:
+           (json['target_daily_calories'] as num?)?.toInt(),
+       version: (json['version'] as num?)?.toInt() ?? 1,
++      lastSyncedServerVersion:
++          (json['last_synced_server_version'] as num?)?.toInt() ??
++          (syncState == PlanSyncState.synced
++              ? ((json['version'] as num?)?.toInt() ?? 1)
++              : null),
+       isCancelled: json['is_cancelled'] == true,
+       isLimitedByConstraints: json['is_limited_by_constraints'] == true,
+       constraintNotice: json['constraint_notice']?.toString(),
+@@ -1210,11 +1223,13 @@ class MealPlanningEngine {
+             serverPlan.version > next.version &&
+             serverPlan.planId == next.planId) {
+           next = serverPlan.copyWith(
++            lastSyncedServerVersion: serverPlan.version,
+             syncState: PlanSyncState.synced,
+             clearSyncError: true,
+           );
+         } else {
+           next = next.copyWith(
++            lastSyncedServerVersion: serverPlan?.version ?? next.version,
+             syncState: PlanSyncState.synced,
+             clearSyncError: true,
+           );
+@@ -1411,6 +1426,7 @@ class MealPlanningEngine {
+           await _writeLocalPlanRecord(
+             authorized,
+             merged.copyWith(
++              lastSyncedServerVersion: pushed.remotePlan?.version ?? merged.version,
+               syncState: PlanSyncState.synced,
+               clearSyncError: true,
+             ),
+diff --git a/lib/core/services/nutrition_service.dart b/lib/core/services/nutrition_service.dart
+index 6f25b9e..f6c3ae5 100644
+--- a/lib/core/services/nutrition_service.dart
++++ b/lib/core/services/nutrition_service.dart
+@@ -66,7 +66,9 @@ class NutritionInferenceMetadata {
+       imageUrl: json['image_url']?.toString(),
+       sourceMode: json['source_mode']?.toString() ?? json['source']?.toString(),
+       modelName: json['model']?.toString(),
+-      isSimulatedQaInference: json['simulated_qa_inference'] == true,
++      isSimulatedQaInference:
++          json['simulated_qa_inference'] == true ||
++          json['simulated_inference'] == true,
+       retryable: json['retryable'] == true,
+     );
+   }
