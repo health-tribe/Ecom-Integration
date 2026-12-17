@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   LayoutDashboard,
   Ticket,
@@ -83,10 +83,12 @@ class SupportSectionErrorBoundary extends React.Component<
 export function CustomerSupportAdminPlugin({
   adapter,
   initialSection,
+  onSectionChange,
   headerSlot,
 }: {
   adapter: SupportAdminHostAdapter;
   initialSection?: SupportAdminSectionKey;
+  onSectionChange?: (section: SupportAdminSectionKey) => void;
   headerSlot?: React.ReactNode;
 }) {
   const client = useMemo(() => new SupportAdminClient(adapter), [adapter]);
@@ -106,6 +108,17 @@ export function CustomerSupportAdminPlugin({
   const [drillLabel, setDrillLabel] = useState<string | null>(null);
   const [callbackView, setCallbackView] = useState<string>('ALL_OPEN');
   const [exportSelectedIds, setExportSelectedIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (initialSection && initialSection !== section) {
+      setSection(initialSection);
+    }
+  }, [initialSection]);
+
+  const navigateSection = (next: SupportAdminSectionKey) => {
+    setSection(next);
+    onSectionChange?.(next);
+  };
 
   const activeItem = SUPPORT_ADMIN_SIDEBAR_ITEMS.find((i) => i.key === section);
   const isAuthorizedForSection = activeItem
@@ -135,7 +148,7 @@ export function CustomerSupportAdminPlugin({
             key={item.key}
             type="button"
             className={`ht-sa-nav-btn ${section === item.key ? 'active' : ''}`}
-            onClick={() => setSection(item.key)}
+            onClick={() => navigateSection(item.key)}
           >
             {ICONS[item.key]}
             <span>{item.label}</span>
@@ -170,16 +183,16 @@ export function CustomerSupportAdminPlugin({
                   actor={adapter.actor}
                   onSelectTicket={(tid) => {
                     setSelectedTicketId(tid);
-                    setSection('tickets');
+                    navigateSection('tickets');
                   }}
                   onDrillDownFilters={(f, label) => {
                     setDrillFilters(f);
                     setDrillLabel(label ?? null);
-                    setSection('tickets');
+                    navigateSection('tickets');
                   }}
                   onOpenCallbackQueue={(view) => {
                     setCallbackView(view ?? 'ALL_OPEN');
-                    setSection('callbacks');
+                    navigateSection('callbacks');
                   }}
                 />
               )}
@@ -193,7 +206,7 @@ export function CustomerSupportAdminPlugin({
                   onSendFiltersToExports={(f, selIds) => {
                     setDrillFilters(f);
                     setExportSelectedIds(selIds);
-                    setSection('downloads');
+                    navigateSection('downloads');
                   }}
                 />
               )}
@@ -210,7 +223,7 @@ export function CustomerSupportAdminPlugin({
                   initialView={callbackView}
                   onSelectTicket={(tid) => {
                     setSelectedTicketId(tid);
-                    setSection('tickets');
+                    navigateSection('tickets');
                   }}
                 />
               )}

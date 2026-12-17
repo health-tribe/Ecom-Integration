@@ -1,0 +1,55 @@
+diff --git a/package-lock.json b/package-lock.json
+index 5c40a62..0947d77 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -15,6 +15,7 @@
+         "@dnd-kit/core": "^6.3.1",
+         "@dnd-kit/sortable": "^10.0.0",
+         "@dnd-kit/utilities": "^3.2.2",
++        "@healthtribe/customer-support-web-admin": "file:./packages/customer-support-web-admin",
+         "@hookform/resolvers": "^3.10.0",
+         "@radix-ui/react-accordion": "^1.2.11",
+         "@radix-ui/react-alert-dialog": "^1.1.14",
+@@ -2411,6 +2412,10 @@
+       "integrity": "sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==",
+       "license": "MIT"
+     },
++    "node_modules/@healthtribe/customer-support-web-admin": {
++      "resolved": "packages/customer-support-web-admin",
++      "link": true
++    },
+     "node_modules/@hookform/resolvers": {
+       "version": "3.10.0",
+       "resolved": "https://registry.npmjs.org/@hookform/resolvers/-/resolvers-3.10.0.tgz",
+@@ -15267,6 +15272,17 @@
+         "type": "github",
+         "url": "https://github.com/sponsors/wooorm"
+       }
++    },
++    "packages/customer-support-web-admin": {
++      "name": "@healthtribe/customer-support-web-admin",
++      "version": "1.0.0",
++      "dependencies": {
++        "lucide-react": "^0.462.0"
++      },
++      "peerDependencies": {
++        "react": "^18.3.1",
++        "react-dom": "^18.3.1"
++      }
+     }
+   }
+ }
+diff --git a/package.json b/package.json
+index 1d9cb23..3061c23 100644
+--- a/package.json
++++ b/package.json
+@@ -76,7 +76,8 @@
+     "vaul": "^0.9.9",
+     "vite-plugin-pwa": "^1.2.0",
+     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
+-    "zod": "^3.25.76"
++    "zod": "^3.25.76",
++    "@healthtribe/customer-support-web-admin": "file:./packages/customer-support-web-admin"
+   },
+   "devDependencies": {
+     "@eslint/js": "^9.32.0",

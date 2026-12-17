@@ -1,0 +1,2923 @@
+diff --git a/Health-Tribe-App-integration/lib/features/challenges/presentation/screens/challenge_hub_page.dart b/Health-Tribe-App-integration/lib/features/challenges/presentation/screens/challenge_hub_page.dart
+index cca7c43..34fef7b 100644
+--- a/Health-Tribe-App-integration/lib/features/challenges/presentation/screens/challenge_hub_page.dart
++++ b/Health-Tribe-App-integration/lib/features/challenges/presentation/screens/challenge_hub_page.dart
+@@ -33,6 +33,7 @@ import 'package:health_tribe_app/features/challenges/presentation/widgets/congra
+ export 'package:health_tribe_app/features/challenges/presentation/widgets/congratulation_commitment_screen.dart';
+ import 'package:health_tribe_app/features/challenges/presentation/screens/widget_setup_screen.dart';
+ import 'package:health_tribe_app/features/challenges/providers/widget_setup_provider.dart';
++import 'package:health_tribe_app/features/customer_support/presentation/support_navigation.dart';
+ import 'package:health_tribe_app/features/stories/presentation/screens/create_story_page.dart';
+ import 'package:health_tribe_app/features/rewards/providers/wallet_provider.dart';
+ import 'package:shared_preferences/shared_preferences.dart';
+@@ -1294,6 +1295,31 @@ class _ChallengeHubPageState extends ConsumerState<ChallengeHubPage>
+             ),
+             onPressed: () => _showChallengeInstructionsSheet(currentChallenge),
+           ),
++          IconButton(
++            tooltip: 'Challenge support',
++            icon: const Icon(
++              Icons.help_outline_rounded,
++              size: 21,
++              color: Color(0xFF475569),
++            ),
++            onPressed: () {
++              if (_isStepChallenge) {
++                CustomerSupportNavigator.openFromStepTracking(
++                  context,
++                  ref,
++                  challengeId: currentChallenge.id,
++                  title: currentChallenge.title,
++                );
++              } else {
++                CustomerSupportNavigator.openFromChallenge(
++                  context,
++                  ref,
++                  challengeId: currentChallenge.id,
++                  title: currentChallenge.title,
++                );
++              }
++            },
++          ),
+           const SizedBox(width: 4),
+         ],
+       ),
+diff --git a/Health-Tribe-App-integration/lib/features/challenges/presentation/screens/ongoing_challenge_page.dart b/Health-Tribe-App-integration/lib/features/challenges/presentation/screens/ongoing_challenge_page.dart
+index 6fbe60d..c58810c 100644
+--- a/Health-Tribe-App-integration/lib/features/challenges/presentation/screens/ongoing_challenge_page.dart
++++ b/Health-Tribe-App-integration/lib/features/challenges/presentation/screens/ongoing_challenge_page.dart
+@@ -14,6 +14,7 @@ import 'package:health_tribe_app/features/challenges/services/challenge_mock_ser
+ import 'package:health_tribe_app/features/challenges/presentation/widgets/challenge_progress_calendar.dart';
+ import 'package:health_tribe_app/features/stories/presentation/screens/create_story_page.dart';
+ import 'package:health_tribe_app/shared/widgets/api_error_state.dart';
++import 'package:health_tribe_app/features/customer_support/presentation/support_navigation.dart';
+ import 'package:health_tribe_app/features/rewards/services/tribe_rewards_coordinator.dart';
+ import 'package:health_tribe_app/app/scaffold/bottomnavigation.dart';
+ 
+@@ -340,6 +341,18 @@ class _OngoingChallengePageState extends ConsumerState<OngoingChallengePage> {
+                 color: Color(0xFF64748B), size: 21),
+             onPressed: () => _showRulesDialog(context),
+           ),
++          IconButton(
++            tooltip: 'Challenge support',
++            icon: const Icon(Icons.help_outline_rounded,
++                color: Color(0xFF64748B), size: 21),
++            onPressed: () => CustomerSupportNavigator.openFromChallenge(
++              context,
++              ref,
++              challengeId: challenge.id,
++              status: challenge.status,
++              title: challenge.title,
++            ),
++          ),
+         ],
+       ),
+       bottomNavigationBar: Container(
+diff --git a/Health-Tribe-App-integration/lib/features/challenges/presentation/screens/run_challenge_page.dart b/Health-Tribe-App-integration/lib/features/challenges/presentation/screens/run_challenge_page.dart
+index 373f1d0..c5342a1 100644
+--- a/Health-Tribe-App-integration/lib/features/challenges/presentation/screens/run_challenge_page.dart
++++ b/Health-Tribe-App-integration/lib/features/challenges/presentation/screens/run_challenge_page.dart
+@@ -16,6 +16,7 @@ import 'package:health_tribe_app/features/commerce/providers/commerce_provider.d
+ import 'package:health_tribe_app/features/rewards/providers/wallet_provider.dart';
+ import 'package:health_tribe_app/core/providers/app_providers.dart';
+ import 'package:health_tribe_app/core/network/authenticated_cached_image.dart';
++import 'package:health_tribe_app/features/customer_support/presentation/support_navigation.dart';
+ 
+ import '../../domain/models/discover_challenge_model.dart';
+ import '../../providers/running_sync_coordinator.dart';
+@@ -962,6 +963,21 @@ class _RunChallengePageState extends ConsumerState<RunChallengePage> {
+     return RunPage(
+       title: 'Challenge of you',
+       headerColor: _runHeroColor,
++      actions: [
++        IconButton(
++          tooltip: 'Running challenge support',
++          onPressed: () => CustomerSupportNavigator.openFromRunningChallenge(
++            context,
++            ref,
++            sessionId: _runs.isNotEmpty ? _runs.last.id : '',
++            challengeId: _joined != null ? localRunChallengeCard.id : null,
++            status: completed
++                ? 'COMPLETED'
++                : (expired ? 'EXPIRED' : (_joined != null ? 'ACTIVE' : 'GENERAL_RUN')),
++          ),
++          icon: const Icon(Icons.help_outline_rounded, size: 21),
++        ),
++      ],
+       bottom: notJoinedYet
+           ? ChallengeHoldToJoinButton(
+               buttonKey: const ValueKey('local_run_hold'),
+diff --git a/Health-Tribe-App-integration/lib/features/commerce/data/models/commerce_models.dart b/Health-Tribe-App-integration/lib/features/commerce/data/models/commerce_models.dart
+index 661bb4f..65bb111 100644
+--- a/Health-Tribe-App-integration/lib/features/commerce/data/models/commerce_models.dart
++++ b/Health-Tribe-App-integration/lib/features/commerce/data/models/commerce_models.dart
+@@ -115,6 +115,7 @@ class Product {
+     this.productCode,
+     this.subtitle,
+     this.brandId,
++    this.partnerId,
+     this.categoryCode,
+     this.categoryName,
+     this.subcategory,
+@@ -139,7 +140,8 @@ class Product {
+     lowStockThreshold: (row['low_stock_threshold'] as num?)?.toInt() ?? 5,
+     productCode: row['product_code'] as String?,
+     subtitle: row['subtitle'] as String?,
+-    brandId: row['brand_id'] as String?,
++    brandId: row['brand_id']?.toString(),
++    partnerId: (row['partner_id'] ?? row['seller_id'])?.toString(),
+     categoryCode: row['category_code'] as String?,
+     categoryName: row['category_name'] as String?,
+     subcategory: row['subcategory'] as String?,
+@@ -229,6 +231,7 @@ class Product {
+       productCode: m['product_code']?.toString(),
+       subtitle: subtitle.isNotEmpty ? subtitle : null,
+       brandId: m['brand_id']?.toString(),
++      partnerId: (m['partner_id'] ?? m['seller_id'])?.toString(),
+       categoryCode: m['category_code']?.toString(),
+       categoryName: m['category_name']?.toString(),
+       subcategory: m['subcategory']?.toString(),
+@@ -258,6 +261,7 @@ class Product {
+   final String? productCode;
+   final String? subtitle;
+   final String? brandId;
++  final String? partnerId;
+   final String? categoryCode;
+   final String? categoryName;
+   final String? subcategory;
+@@ -520,6 +524,10 @@ class OrderSummary {
+     required this.savings,
+     required this.placedAt,
+     this.returns = const [],
++    this.partnerId,
++    this.partnerIds = const [],
++    this.isMultiPartner = false,
++    this.paymentId,
+   });
+   factory OrderSummary.fromJson(CartJson row) => OrderSummary(
+     id: row['id'] as String,
+@@ -531,12 +539,22 @@ class OrderSummary {
+     savings: row['gross_savings_paise'] as int,
+     placedAt: DateTime.parse(row['placed_at'] as String),
+     returns: readList(row, 'return_requests', ReturnReceipt.fromJson),
++    partnerId: (row['partner_id'] ?? row['seller_id'])?.toString(),
++    partnerIds: (row['partner_ids'] as List? ?? const [])
++        .map((e) => e.toString())
++        .where((e) => e.isNotEmpty)
++        .toList(growable: false),
++    isMultiPartner: row['is_multi_partner'] as bool? ?? false,
++    paymentId: (row['payment_id'] ?? row['payment_ref'])?.toString(),
+   );
+   final String id, number, status, label;
+   final List<OrderLine> items;
+   final int paid, savings;
+   final DateTime placedAt;
+   final List<ReturnReceipt> returns;
++  final String? partnerId, paymentId;
++  final List<String> partnerIds;
++  final bool isMultiPartner;
+   int get quantity => items.fold(0, (sum, line) => sum + line.quantity);
+   bool get isDelivered => status == 'DELIVERED';
+   bool get active => const {
+@@ -562,6 +580,12 @@ class OrderLine {
+     required this.unitPrice,
+     this.image,
+     this.returnable = false,
++    this.productId,
++    this.skuId,
++    this.skuCode,
++    this.brandId,
++    this.brandName,
++    this.partnerId,
+   });
+   factory OrderLine.fromJson(CartJson row) => OrderLine(
+     id: row['id'] as String,
+@@ -571,10 +595,16 @@ class OrderLine {
+     unitPrice: row['unit_price_paise'] as int,
+     image: row['image_url'] as String?,
+     returnable: row['can_request_return'] as bool? ?? false,
++    productId: row['product_id']?.toString(),
++    skuId: row['sku_id']?.toString(),
++    skuCode: row['sku_code']?.toString(),
++    brandId: row['brand_id']?.toString(),
++    brandName: row['brand_name']?.toString(),
++    partnerId: (row['partner_id'] ?? row['seller_id'])?.toString(),
+   );
+   final String id, title, variant;
+   final int quantity, unitPrice;
+-  final String? image;
++  final String? image, productId, skuId, skuCode, brandId, brandName, partnerId;
+   final bool returnable;
+ }
+ 
+diff --git a/Health-Tribe-App-integration/lib/features/commerce/presentation/screens/order_screens.dart b/Health-Tribe-App-integration/lib/features/commerce/presentation/screens/order_screens.dart
+index 16c9ea6..ab7502d 100644
+--- a/Health-Tribe-App-integration/lib/features/commerce/presentation/screens/order_screens.dart
++++ b/Health-Tribe-App-integration/lib/features/commerce/presentation/screens/order_screens.dart
+@@ -6,6 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ import 'package:flutter_svg/flutter_svg.dart';
+ import 'package:health_tribe_app/features/rewards/widgets/reward_coin_image.dart';
+ 
++import '../../../customer_support/domain/models/care_models.dart';
++import '../../../customer_support/presentation/care_controller.dart';
++import '../../../customer_support/presentation/support_navigation.dart';
+ import '../../data/models/commerce_models.dart';
+ import '../../data/repositories/commerce_repository.dart';
+ import '../../providers/commerce_provider.dart';
+@@ -197,6 +200,31 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
+     if (order != null) {
+       return ShopPage(
+         title: 'Order confirmation',
++        actions: [
++          IconButton(
++            tooltip: 'Order support',
++            onPressed: () => CustomerSupportNavigator.openFromOrderDetails(
++              context,
++              ref,
++              orderId: order.id,
++              orderNumber: order.number,
++              status: order.status,
++              partnerId: order.isMultiPartner
++                  ? null
++                  : (order.partnerId ?? order.items.firstOrNull?.partnerId),
++              lineId: order.items.length == 1 ? order.items.first.id : null,
++              productId:
++                  order.items.length == 1 ? order.items.first.productId : null,
++              skuId: order.items.length == 1 ? order.items.first.skuId : null,
++              brandId:
++                  order.items.length == 1 ? order.items.first.brandId : null,
++              brandName:
++                  order.items.length == 1 ? order.items.first.brandName : null,
++              paymentId: order.paymentId,
++            ),
++            icon: const Icon(Icons.help_outline_rounded, color: green),
++          ),
++        ],
+         body: shopList([
+           const Panel(
+             color: mint,
+@@ -336,6 +364,34 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
+           ? 'Payment pending'
+           : 'Payment status',
+       busy: busy,
++      actions: [
++        IconButton(
++          tooltip: 'Checkout & payment support',
++          onPressed: () {
++            if (_session.status == CheckoutStatus.failed || isPendingPayment) {
++              CustomerSupportNavigator.openFromPaymentFailure(
++                context,
++                ref,
++                paymentId: _session.paymentOrderId,
++                orderId: _session.orderId,
++                checkoutSessionId: _session.id,
++                failureReason:
++                    _session.paymentFailureReason ?? _session.paymentStatus,
++              );
++            } else {
++              CustomerSupportNavigator.openFromCheckout(
++                context,
++                ref,
++                checkoutSessionId: _session.id,
++                orderId: _session.orderId,
++                paymentId: _session.paymentOrderId,
++                status: _session.status.name,
++              );
++            }
++          },
++          icon: const Icon(Icons.help_outline_rounded, color: green),
++        ),
++      ],
+       refresh: isReservedCheckout
+           ? _refresh
+           : (canRefresh ? _recover : null),
+@@ -531,6 +587,21 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
+           const SizedBox(height: 12),
+           wideButton('Check payment status', busy ? null : _recover),
+         ],
++        if (_session.status == CheckoutStatus.failed || isPendingPayment) ...[
++          const SizedBox(height: 8),
++          TextButton.icon(
++            onPressed: () => CustomerSupportNavigator.openPaymentDisputeHelp(
++              context,
++              ref,
++              paymentId: _session.paymentOrderId,
++              orderId: _session.orderId,
++              checkoutSessionId: _session.id,
++              reason: _session.paymentFailureReason ?? _session.paymentStatus,
++            ),
++            icon: const Icon(Icons.support_agent_rounded, color: green),
++            label: const Text('Payment help & dispute'),
++          ),
++        ],
+       ]),
+       footer: isReservedCheckout
+           ? Column(
+@@ -699,6 +770,170 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
+     if (mounted) await _load();
+   }
+ 
++  CareContext _buildOrderSupportContext(
++    OrderSummary order, {
++    OrderLine? selectedLine,
++  }) {
++    final singleLine =
++        selectedLine ?? (order.items.length == 1 ? order.items.first : null);
++    final safePartner = selectedLine != null
++        ? (selectedLine.partnerId ??
++            (order.isMultiPartner ? null : order.partnerId))
++        : (order.isMultiPartner
++            ? null
++            : (order.partnerId ?? singleLine?.partnerId));
++    return CareContext(
++      entityType: 'ORDER',
++      entityId: order.id,
++      label: selectedLine != null
++          ? 'Order #${order.number} · ${selectedLine.title}'
++          : 'Order #${order.number}',
++      status: order.status,
++      partnerId: safePartner,
++      lineId: singleLine?.id,
++      metadata: {
++        'order_id': order.id,
++        if (singleLine != null) 'order_line_id': singleLine.id,
++        if (singleLine?.productId != null) 'product_id': singleLine!.productId,
++        if (singleLine?.skuId != null) 'sku_id': singleLine!.skuId,
++        if (singleLine?.brandId != null) 'brand_id': singleLine!.brandId,
++        if (singleLine?.brandName != null) 'brand_name': singleLine!.brandName,
++        if (safePartner != null) 'partner_id': safePartner,
++        if (order.paymentId != null) 'payment_id': order.paymentId,
++      },
++    );
++  }
++
++  Future<void> _openOrderHistorySupport(BuildContext context) async {
++    if (_items.isEmpty) {
++      await CustomerSupportNavigator.openWithContext(
++        context,
++        surface: SupportEntrySurface.orderHistory,
++        initialScreen: CareScreen.orderHelp,
++        entryContext: null,
++      );
++      return;
++    }
++
++    OrderSummary? chosen;
++    if (_items.length == 1) {
++      chosen = _items.single;
++    } else {
++      final selection = await showModalBottomSheet<({bool confirmed, OrderSummary? order})>(
++        context: context,
++        builder: (sheetCtx) => SafeArea(
++          child: Padding(
++            padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
++            child: Column(
++              mainAxisSize: MainAxisSize.min,
++              crossAxisAlignment: CrossAxisAlignment.start,
++              children: [
++                const Label('Select an order for support', size: 17, weight: FontWeight.w800),
++                const SizedBox(height: 6),
++                const Label(
++                  'Choose the order you need help with, or continue without selecting one.',
++                  color: muted,
++                  size: 12,
++                ),
++                const SizedBox(height: 12),
++                Flexible(
++                  child: ListView(
++                    shrinkWrap: true,
++                    children: [
++                      for (final order in _items)
++                        ListTile(
++                          key: ValueKey('order-support-pick-${order.id}'),
++                          contentPadding: EdgeInsets.zero,
++                          title: Text('#${order.number} · ${order.status}'),
++                          subtitle: Text(
++                            order.isMultiPartner
++                                ? '${order.quantity} ${order.quantity == 1 ? 'item' : 'items'} · Multiple partners · ${money(order.paid)}'
++                                : '${order.quantity} ${order.quantity == 1 ? 'item' : 'items'} · ${money(order.paid)}',
++                          ),
++                          trailing: const Icon(Icons.chevron_right_rounded),
++                          onTap: () => Navigator.of(sheetCtx).pop((confirmed: true, order: order)),
++                        ),
++                      ListTile(
++                        key: const ValueKey('order-support-pick-general'),
++                        contentPadding: EdgeInsets.zero,
++                        title: const Text('General or unlisted order help'),
++                        trailing: const Icon(Icons.help_outline_rounded),
++                        onTap: () => Navigator.of(sheetCtx).pop((confirmed: true, order: null)),
++                      ),
++                    ],
++                  ),
++                ),
++              ],
++            ),
++          ),
++        ),
++      );
++      if (!context.mounted || selection == null || !selection.confirmed) return;
++      chosen = selection.order;
++      if (chosen == null) {
++        await CustomerSupportNavigator.openWithContext(
++          context,
++          surface: SupportEntrySurface.orderHistory,
++          initialScreen: CareScreen.orderHelp,
++          entryContext: null,
++        );
++        return;
++      }
++    }
++
++    OrderLine? chosenLine;
++    if (chosen.items.length > 1) {
++      final lineSel = await showModalBottomSheet<({bool confirmed, OrderLine? line})>(
++        context: context,
++        builder: (sheetCtx) => SafeArea(
++          child: Padding(
++            padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
++            child: Column(
++              mainAxisSize: MainAxisSize.min,
++              crossAxisAlignment: CrossAxisAlignment.start,
++              children: [
++                Label('Select item in #${chosen!.number}', size: 17, weight: FontWeight.w800),
++                const SizedBox(height: 8),
++                Flexible(
++                  child: ListView(
++                    shrinkWrap: true,
++                    children: [
++                      for (final line in chosen.items)
++                        ListTile(
++                          key: ValueKey('order-line-pick-${line.id}'),
++                          contentPadding: EdgeInsets.zero,
++                          title: Text(line.title),
++                          subtitle: Text(
++                            line.brandName ?? (line.partnerId ?? 'Order item'),
++                          ),
++                          onTap: () => Navigator.of(sheetCtx).pop((confirmed: true, line: line)),
++                        ),
++                      ListTile(
++                        key: const ValueKey('order-line-pick-entire-order'),
++                        contentPadding: EdgeInsets.zero,
++                        title: const Text('Entire order'),
++                        onTap: () => Navigator.of(sheetCtx).pop((confirmed: true, line: null)),
++                      ),
++                    ],
++                  ),
++                ),
++              ],
++            ),
++          ),
++        ),
++      );
++      if (!context.mounted || lineSel == null || !lineSel.confirmed) return;
++      chosenLine = lineSel.line;
++    }
++
++    await CustomerSupportNavigator.openWithContext(
++      context,
++      surface: SupportEntrySurface.orderHistory,
++      initialScreen: CareScreen.orderHelp,
++      entryContext: _buildOrderSupportContext(chosen, selectedLine: chosenLine),
++    );
++  }
++
+   @override
+   Widget build(BuildContext context) {
+     final active = _items.where((order) => order.active);
+@@ -706,6 +941,13 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
+     return ShopPage(
+       title: 'Order history',
+       busy: _busy,
++      actions: [
++        IconButton(
++          tooltip: 'Order support',
++          onPressed: () => _openOrderHistorySupport(context),
++          icon: const Icon(Icons.help_outline_rounded, color: green),
++        ),
++      ],
+       refresh: _load,
+       body: shopList([
+         Wrap(
+@@ -920,6 +1162,47 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
+       busy: _busy,
+       refresh: _load,
+       actions: [
++        IconButton(
++          tooltip: 'Order support',
++          onPressed: () {
++            final singleLine =
++                order != null && order.items.length == 1
++                    ? order.items.first
++                    : null;
++            final safePartner = order == null || order.isMultiPartner
++                ? null
++                : (order.partnerId ?? singleLine?.partnerId);
++            CustomerSupportNavigator.openWithContext(
++              context,
++              surface: SupportEntrySurface.orderDetails,
++              initialScreen: CareScreen.orderHelp,
++              entryContext: CareContext(
++                entityType: 'ORDER',
++                entityId: order?.id ?? widget.id,
++                label: order != null
++                    ? 'Order #${order.number}'
++                    : 'Order ${widget.id}',
++                status: order?.status,
++                partnerId: safePartner,
++                lineId: singleLine?.id,
++                metadata: {
++                  'order_id': order?.id ?? widget.id,
++                  if (singleLine != null) 'order_line_id': singleLine.id,
++                  if (singleLine?.productId != null)
++                    'product_id': singleLine!.productId,
++                  if (singleLine?.skuId != null) 'sku_id': singleLine!.skuId,
++                  if (singleLine?.brandId != null)
++                    'brand_id': singleLine!.brandId,
++                  if (singleLine?.brandName != null)
++                    'brand_name': singleLine!.brandName,
++                  if (safePartner != null) 'partner_id': safePartner,
++                  if (order?.paymentId != null) 'payment_id': order!.paymentId,
++                },
++              ),
++            );
++          },
++          icon: const Icon(Icons.help_outline_rounded, color: green),
++        ),
+         IconButton(
+           tooltip: 'Refresh tracking',
+           onPressed: _busy ? null : _load,
+@@ -1039,6 +1322,53 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
+                 ),
+               ),
+             ],
++            const SizedBox(height: 12),
++            Align(
++              alignment: Alignment.centerLeft,
++              child: TextButton.icon(
++                onPressed: () {
++                  final singleLine =
++                      order.items.length == 1 ? order.items.first : null;
++                  final safePartner = order.isMultiPartner
++                      ? null
++                      : (order.partnerId ?? singleLine?.partnerId);
++                  CustomerSupportNavigator.openWithContext(
++                    context,
++                    surface: SupportEntrySurface.orderDetails,
++                    initialScreen: CareScreen.orderHelp,
++                    entryContext: CareContext(
++                      entityType: 'ORDER',
++                      entityId: order.id,
++                      label: 'Order #${order.number}',
++                      status: order.status,
++                      partnerId: safePartner,
++                      lineId: singleLine?.id,
++                      metadata: {
++                        'order_id': order.id,
++                        if (singleLine != null) 'order_line_id': singleLine.id,
++                        if (singleLine?.productId != null)
++                          'product_id': singleLine!.productId,
++                        if (singleLine?.skuId != null)
++                          'sku_id': singleLine!.skuId,
++                        if (singleLine?.brandId != null)
++                          'brand_id': singleLine!.brandId,
++                        if (singleLine?.brandName != null)
++                          'brand_name': singleLine!.brandName,
++                        if (safePartner != null) 'partner_id': safePartner,
++                        if (order.paymentId != null)
++                          'payment_id': order.paymentId,
++                      },
++                    ),
++                  );
++                },
++                icon: const Icon(Icons.support_agent_rounded, color: green),
++                label: Text(
++                  order.active
++                      ? 'Need help, tracking or cancellation?'
++                      : 'Need help with this order or payment?',
++                ),
++              ),
++            ),
+           ],
+         ],
+       ),
+diff --git a/Health-Tribe-App-integration/lib/features/commerce/presentation/screens/product_screen.dart b/Health-Tribe-App-integration/lib/features/commerce/presentation/screens/product_screen.dart
+index 8c2a69d..0574934 100644
+--- a/Health-Tribe-App-integration/lib/features/commerce/presentation/screens/product_screen.dart
++++ b/Health-Tribe-App-integration/lib/features/commerce/presentation/screens/product_screen.dart
+@@ -288,7 +288,7 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
+                             ],
+                             _relatedCatalogProducts(controller, product),
+                             const SizedBox(height: 10),
+-                            _supportEntryPanel(product),
++                            _supportEntryPanel(product, listing),
+                           ],
+                         ),
+                       ),
+@@ -764,52 +764,82 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
+     );
+   }
+ 
+-  Widget _supportEntryPanel(Product product) => Panel(
+-    child: InkWell(
+-      onTap: () => CustomerSupportNavigator.openFromProduct(
+-        context,
+-        ref,
+-        productId: product.id,
+-        title: product.title,
+-      ),
+-      borderRadius: BorderRadius.circular(10),
+-      child: Row(
+-        children: [
+-          Container(
+-            width: 36,
+-            height: 36,
+-            decoration: BoxDecoration(
+-              color: brightGreen.withValues(alpha: 0.12),
+-              borderRadius: BorderRadius.circular(10),
+-            ),
+-            alignment: Alignment.center,
+-            child: const Icon(
+-              Icons.support_agent_rounded,
+-              size: 18,
+-              color: green,
++  Widget _supportEntryPanel(Product product, Listing? listing) => Panel(
++    child: Row(
++      children: [
++        Expanded(
++          child: InkWell(
++            onTap: () => CustomerSupportNavigator.openFromProduct(
++              context,
++              ref,
++              productId: product.id,
++              title: product.title,
++              skuId: listing?.skuId ?? product.primaryListing?.skuId,
++              brandId: product.brandId,
++              brandName: product.brand,
++              partnerId: product.partnerId,
+             ),
+-          ),
+-          const SizedBox(width: 12),
+-          const Expanded(
+-            child: Column(
+-              crossAxisAlignment: CrossAxisAlignment.start,
++            borderRadius: BorderRadius.circular(10),
++            child: Row(
+               children: [
+-                Label(
+-                  'Need help with this product?',
+-                  size: 13,
+-                  weight: FontWeight.w700,
++                Container(
++                  width: 36,
++                  height: 36,
++                  decoration: BoxDecoration(
++                    color: brightGreen.withValues(alpha: 0.12),
++                    borderRadius: BorderRadius.circular(10),
++                  ),
++                  alignment: Alignment.center,
++                  child: const Icon(
++                    Icons.support_agent_rounded,
++                    size: 18,
++                    color: green,
++                  ),
+                 ),
+-                Label(
+-                  'Ask Customer Care about variants or delivery',
+-                  size: 11.5,
+-                  color: muted,
++                const SizedBox(width: 12),
++                const Expanded(
++                  child: Column(
++                    crossAxisAlignment: CrossAxisAlignment.start,
++                    children: [
++                      Label(
++                        'Need help with this product?',
++                        size: 13,
++                        weight: FontWeight.w700,
++                      ),
++                      Label(
++                        'Ask Customer Care about variants or delivery',
++                        size: 11.5,
++                        color: muted,
++                      ),
++                    ],
++                  ),
+                 ),
++                const Icon(Icons.chevron_right_rounded, color: muted),
+               ],
+             ),
+           ),
+-          const Icon(Icons.chevron_right_rounded, color: muted),
+-        ],
+-      ),
++        ),
++        IconButton(
++          tooltip: 'Report safety or damaged product',
++          onPressed: () =>
++              CustomerSupportNavigator.openProductSafetyOrDamageHelp(
++                context,
++                ref,
++                productId: product.id,
++                title: product.title,
++                skuId: listing?.skuId ?? product.primaryListing?.skuId,
++                brandId: product.brandId,
++                brandName: product.brand,
++                partnerId: product.partnerId,
++                safetyUrgent: true,
++              ),
++          icon: const Icon(
++            Icons.report_problem_outlined,
++            size: 20,
++            color: Color(0xffb42318),
++          ),
++        ),
++      ],
+     ),
+   );
+ 
+diff --git a/Health-Tribe-App-integration/lib/features/commerce/presentation/screens/return_screen.dart b/Health-Tribe-App-integration/lib/features/commerce/presentation/screens/return_screen.dart
+index 77714fd..f752b17 100644
+--- a/Health-Tribe-App-integration/lib/features/commerce/presentation/screens/return_screen.dart
++++ b/Health-Tribe-App-integration/lib/features/commerce/presentation/screens/return_screen.dart
+@@ -3,6 +3,9 @@ import 'dart:math';
+ 
+ import 'package:flutter/material.dart';
+ 
++import '../../../customer_support/domain/models/care_models.dart';
++import '../../../customer_support/presentation/care_controller.dart';
++import '../../../customer_support/presentation/support_navigation.dart';
+ import '../../data/models/commerce_models.dart';
+ import '../../data/repositories/commerce_repository.dart';
+ import '../../providers/commerce_provider.dart';
+@@ -239,6 +242,46 @@ class _ReturnScreenState extends State<ReturnScreen> {
+     return ShopPage(
+       title: 'Return or exchange',
+       busy: _loading,
++      actions: [
++        IconButton(
++          tooltip: 'Return & cancellation support',
++          onPressed: () {
++            final line = option != null
++                ? _item(option.lineId)
++                : (widget.order.items.length == 1
++                      ? widget.order.items.first
++                      : null);
++            final safePartner = widget.order.isMultiPartner
++                ? null
++                : (line?.partnerId ?? widget.order.partnerId);
++            CustomerSupportNavigator.openWithContext(
++              context,
++              surface: SupportEntrySurface.returnRequest,
++              initialScreen: CareScreen.orderHelp,
++              entryContext: CareContext(
++                entityType: 'ORDER',
++                entityId: widget.order.id,
++                lineId: option?.lineId ?? line?.id,
++                partnerId: safePartner,
++                label: 'Order #${widget.order.number}',
++                status: widget.order.status,
++                metadata: {
++                  'order_id': widget.order.id,
++                  if (option?.lineId != null || line?.id != null)
++                    'order_line_id': option?.lineId ?? line!.id,
++                  if (line?.productId != null) 'product_id': line!.productId,
++                  if (line?.skuId != null) 'sku_id': line!.skuId,
++                  if (line?.brandId != null) 'brand_id': line!.brandId,
++                  if (line?.brandName != null) 'brand_name': line!.brandName,
++                  if (safePartner != null) 'partner_id': safePartner,
++                  if (_receipt?.id != null) 'return_id': _receipt!.id,
++                },
++              ),
++            );
++          },
++          icon: const Icon(Icons.help_outline_rounded, color: green),
++        ),
++      ],
+       body: shopList([
+         if (_error != null) Failure(_error!, _load),
+         if (_loading) const Label('Checking return eligibility…', color: muted),
+diff --git a/Health-Tribe-App-integration/lib/features/customer_support/data/api_care_repository.dart b/Health-Tribe-App-integration/lib/features/customer_support/data/api_care_repository.dart
+index cb77c5d..092add9 100644
+--- a/Health-Tribe-App-integration/lib/features/customer_support/data/api_care_repository.dart
++++ b/Health-Tribe-App-integration/lib/features/customer_support/data/api_care_repository.dart
+@@ -128,6 +128,7 @@ class ApiCareRepository implements CareRepository {
+   @override
+   Future<CareTicket> createTicket(CareTicketDraft draft) async {
+     final evidenceIds = draft.evidence.map((e) => e.id).toList(growable: false);
++    final attribution = _extractAuthoritativeAttribution(draft.context);
+     return CareTicket.fromJson(
+       await _post('/customer/tickets', {
+         'category_id': draft.category.id,
+@@ -144,11 +145,51 @@ class ApiCareRepository implements CareRepository {
+           'staged_attachment_ids': evidenceIds,
+           if (evidenceIds.isNotEmpty) 'evidence_refs': evidenceIds,
+           if (draft.formData.isNotEmpty) 'form_data': draft.formData,
++          if (attribution.isNotEmpty) 'context_attribution': attribution,
+         },
+       }),
+     );
+   }
+ 
++  static Map<String, dynamic> _extractAuthoritativeAttribution(
++    CareContext? context,
++  ) {
++    if (context == null) return const {};
++    const keys = [
++      'order_id',
++      'order_line_id',
++      'product_id',
++      'sku_id',
++      'payment_id',
++      'challenge_id',
++      'run_session_id',
++      'ticket_id',
++      'brand_id',
++      'brand_name',
++      'partner_id',
++      'checkout_session_id',
++      'return_id',
++    ];
++    final out = <String, dynamic>{};
++    for (final k in keys) {
++      final raw = context.metadata[k];
++      if (raw is String && raw.trim().isNotEmpty) {
++        out[k] = raw.trim();
++      }
++    }
++    if (!out.containsKey('partner_id') &&
++        context.partnerId != null &&
++        context.partnerId!.trim().isNotEmpty) {
++      out['partner_id'] = context.partnerId!.trim();
++    }
++    if (!out.containsKey('order_line_id') &&
++        context.lineId != null &&
++        context.lineId!.trim().isNotEmpty) {
++      out['order_line_id'] = context.lineId!.trim();
++    }
++    return out;
++  }
++
+   @override
+   Future<CareTicket> resolution(
+     CareTicket ticket, {
+diff --git a/Health-Tribe-App-integration/lib/features/customer_support/presentation/customer_care_page.dart b/Health-Tribe-App-integration/lib/features/customer_support/presentation/customer_care_page.dart
+index 67c92a2..2f7c05b 100644
+--- a/Health-Tribe-App-integration/lib/features/customer_support/presentation/customer_care_page.dart
++++ b/Health-Tribe-App-integration/lib/features/customer_support/presentation/customer_care_page.dart
+@@ -101,6 +101,19 @@ class _CustomerCarePageState extends State<CustomerCarePage> {
+         await c.openCallback(widget.initialCallbackId!);
+       } else if (widget.initialScreen == CareScreen.requests) {
+         await c.openRequests();
++      } else if (widget.initialScreen == CareScreen.safety) {
++        await c.openSafety();
++      } else if (widget.initialScreen == CareScreen.human) {
++        await c.openHuman();
++      } else if (widget.initialScreen == CareScreen.callbackForm) {
++        await c.openHuman();
++        if (mounted && c.valid && c.capabilities.callbackEnabled) {
++          c.openCallbackForm();
++        }
++      } else if (widget.initialScreen == CareScreen.orderHelp) {
++        await c.openOrderHelp();
++      } else if (widget.initialScreen == CareScreen.categories) {
++        await c.openCategories();
+       }
+     });
+   }
+diff --git a/Health-Tribe-App-integration/lib/features/customer_support/presentation/support_navigation.dart b/Health-Tribe-App-integration/lib/features/customer_support/presentation/support_navigation.dart
+index 009cb66..a6383a6 100644
+--- a/Health-Tribe-App-integration/lib/features/customer_support/presentation/support_navigation.dart
++++ b/Health-Tribe-App-integration/lib/features/customer_support/presentation/support_navigation.dart
+@@ -6,6 +6,7 @@ import '../data/care_repository.dart';
+ import '../data/host_care_adapters.dart';
+ import '../domain/models/care_models.dart';
+ import '../providers/customer_support_providers.dart';
++import 'care_controller.dart';
+ import 'customer_care_page.dart';
+ 
+ /// Enumerates all 17 mapped contextual Customer Care entry surfaces from
+@@ -32,7 +33,7 @@ enum SupportEntrySurface {
+ }
+ 
+ enum SupportEntryWiringState {
+-  /// Directly wired into existing host UI/services (`Settings`, Push, Deep Link).
++  /// Directly wired into existing host UI/services (`Settings`, Push, Deep Link, Commerce, Rewards, Challenges, Health, Account).
+   connected,
+ 
+   /// Provisioned helper & context contract ready for opt-in screen buttons
+@@ -73,87 +74,100 @@ class CustomerSupportNavigator {
+     ),
+     SupportEntrySurface.orderHistory: SupportEntryContract(
+       surface: SupportEntrySurface.orderHistory,
+-      wiringState: SupportEntryWiringState.provisioned,
++      wiringState: SupportEntryWiringState.connected,
+       expectedEntityType: 'ORDER',
+-      hostLocation: 'CustomerSupportNavigator.openFromOrderHistory',
++      hostLocation:
++          'lib/features/commerce/presentation/screens/order_screens.dart',
+     ),
+     SupportEntrySurface.orderDetails: SupportEntryContract(
+       surface: SupportEntrySurface.orderDetails,
+-      wiringState: SupportEntryWiringState.provisioned,
++      wiringState: SupportEntryWiringState.connected,
+       expectedEntityType: 'ORDER',
+-      hostLocation: 'CustomerSupportNavigator.openFromOrderDetails',
++      hostLocation:
++          'lib/features/commerce/presentation/screens/order_screens.dart',
+     ),
+     SupportEntrySurface.checkout: SupportEntryContract(
+       surface: SupportEntrySurface.checkout,
+-      wiringState: SupportEntryWiringState.provisioned,
+-      expectedEntityType: 'ORDER|PAYMENT',
+-      hostLocation: 'CustomerSupportNavigator.openFromCheckout',
++      wiringState: SupportEntryWiringState.connected,
++      expectedEntityType: 'ORDER|PAYMENT|GENERAL',
++      hostLocation:
++          'lib/features/commerce/presentation/screens/order_screens.dart',
+     ),
+     SupportEntrySurface.paymentFailure: SupportEntryContract(
+       surface: SupportEntrySurface.paymentFailure,
+-      wiringState: SupportEntryWiringState.provisioned,
+-      expectedEntityType: 'PAYMENT',
+-      hostLocation: 'CustomerSupportNavigator.openFromPaymentFailure',
++      wiringState: SupportEntryWiringState.connected,
++      expectedEntityType: 'PAYMENT|ORDER',
++      hostLocation:
++          'lib/features/commerce/presentation/screens/order_screens.dart',
+     ),
+     SupportEntrySurface.returnRequest: SupportEntryContract(
+       surface: SupportEntrySurface.returnRequest,
+-      wiringState: SupportEntryWiringState.provisioned,
++      wiringState: SupportEntryWiringState.connected,
+       expectedEntityType: 'ORDER',
+-      hostLocation: 'CustomerSupportNavigator.openFromReturn',
++      hostLocation:
++          'lib/features/commerce/presentation/screens/return_screen.dart',
+     ),
+     SupportEntrySurface.productDetails: SupportEntryContract(
+       surface: SupportEntrySurface.productDetails,
+-      wiringState: SupportEntryWiringState.provisioned,
++      wiringState: SupportEntryWiringState.connected,
+       expectedEntityType: 'GENERAL',
+-      hostLocation: 'CustomerSupportNavigator.openFromProduct',
++      hostLocation:
++          'lib/features/commerce/presentation/screens/product_screen.dart',
+     ),
+     SupportEntrySurface.walletActivity: SupportEntryContract(
+       surface: SupportEntrySurface.walletActivity,
+-      wiringState: SupportEntryWiringState.provisioned,
++      wiringState: SupportEntryWiringState.connected,
+       expectedEntityType: 'WALLET|REWARD_TX',
+-      hostLocation: 'CustomerSupportNavigator.openFromWallet',
++      hostLocation:
++          'lib/features/rewards/screens/wallet_activity_screen.dart',
+     ),
+     SupportEntrySurface.challengeDetails: SupportEntryContract(
+       surface: SupportEntrySurface.challengeDetails,
+-      wiringState: SupportEntryWiringState.provisioned,
++      wiringState: SupportEntryWiringState.connected,
+       expectedEntityType: 'CHALLENGE',
+-      hostLocation: 'CustomerSupportNavigator.openFromChallenge',
++      hostLocation:
++          'lib/features/challenges/presentation/screens/ongoing_challenge_page.dart',
+     ),
+     SupportEntrySurface.stepTracking: SupportEntryContract(
+       surface: SupportEntrySurface.stepTracking,
+-      wiringState: SupportEntryWiringState.provisioned,
++      wiringState: SupportEntryWiringState.connected,
+       expectedEntityType: 'CHALLENGE',
+-      hostLocation: 'CustomerSupportNavigator.openFromStepTracking',
++      hostLocation:
++          'lib/features/challenges/presentation/screens/challenge_hub_page.dart',
+     ),
+     SupportEntrySurface.runningChallenge: SupportEntryContract(
+       surface: SupportEntrySurface.runningChallenge,
+-      wiringState: SupportEntryWiringState.provisioned,
++      wiringState: SupportEntryWiringState.connected,
+       expectedEntityType: 'CHALLENGE',
+-      hostLocation: 'CustomerSupportNavigator.openFromRunningChallenge',
++      hostLocation:
++          'lib/features/challenges/presentation/screens/run_challenge_page.dart',
+     ),
+     SupportEntrySurface.mealTracking: SupportEntryContract(
+       surface: SupportEntrySurface.mealTracking,
+-      wiringState: SupportEntryWiringState.provisioned,
++      wiringState: SupportEntryWiringState.connected,
+       expectedEntityType: 'GENERAL',
+-      hostLocation: 'CustomerSupportNavigator.openFromMealTracking',
++      hostLocation:
++          'lib/features/nutrition/presentation/screens/nutritionpage.dart',
+     ),
+     SupportEntrySurface.healthSync: SupportEntryContract(
+       surface: SupportEntrySurface.healthSync,
+-      wiringState: SupportEntryWiringState.provisioned,
++      wiringState: SupportEntryWiringState.connected,
+       expectedEntityType: 'ACCOUNT',
+-      hostLocation: 'CustomerSupportNavigator.openFromHealthSync',
++      hostLocation:
++          'lib/features/health_vitals/presentation/screens/health_dashboard_screen.dart',
+     ),
+     SupportEntrySurface.profileAccount: SupportEntryContract(
+       surface: SupportEntrySurface.profileAccount,
+-      wiringState: SupportEntryWiringState.provisioned,
++      wiringState: SupportEntryWiringState.connected,
+       expectedEntityType: 'ACCOUNT',
+-      hostLocation: 'CustomerSupportNavigator.openFromProfile',
++      hostLocation:
++          'lib/features/settings/account/account_management_page.dart',
+     ),
+     SupportEntrySurface.apiErrorFallback: SupportEntryContract(
+       surface: SupportEntrySurface.apiErrorFallback,
+-      wiringState: SupportEntryWiringState.provisioned,
++      wiringState: SupportEntryWiringState.connected,
+       expectedEntityType: 'GENERAL',
+-      hostLocation: 'CustomerSupportNavigator.open(surface: apiErrorFallback)',
++      hostLocation: 'lib/shared/widgets/api_error_state.dart',
+     ),
+     SupportEntrySurface.notificationAction: SupportEntryContract(
+       surface: SupportEntrySurface.notificationAction,
+@@ -174,6 +188,47 @@ class CustomerSupportNavigator {
+       id.length <= 128 &&
+       RegExp(r'^[A-Za-z0-9._:-]+$').hasMatch(id);
+ 
++  static String? _clean(String? value) {
++    final trimmed = value?.trim();
++    if (trimmed == null || trimmed.isEmpty) return null;
++    return trimmed;
++  }
++
++  static Map<String, dynamic> _buildMetadata({
++    String? orderId,
++    String? orderLineId,
++    String? productId,
++    String? skuId,
++    String? paymentId,
++    String? challengeId,
++    String? runSessionId,
++    String? ticketId,
++    String? brandId,
++    String? brandName,
++    String? partnerId,
++    String? checkoutSessionId,
++    String? returnId,
++    String? surfaceName,
++  }) {
++    return <String, dynamic>{
++      if (_clean(orderId) != null) 'order_id': _clean(orderId),
++      if (_clean(orderLineId) != null) 'order_line_id': _clean(orderLineId),
++      if (_clean(productId) != null) 'product_id': _clean(productId),
++      if (_clean(skuId) != null) 'sku_id': _clean(skuId),
++      if (_clean(paymentId) != null) 'payment_id': _clean(paymentId),
++      if (_clean(challengeId) != null) 'challenge_id': _clean(challengeId),
++      if (_clean(runSessionId) != null) 'run_session_id': _clean(runSessionId),
++      if (_clean(ticketId) != null) 'ticket_id': _clean(ticketId),
++      if (_clean(brandId) != null) 'brand_id': _clean(brandId),
++      if (_clean(brandName) != null) 'brand_name': _clean(brandName),
++      if (_clean(partnerId) != null) 'partner_id': _clean(partnerId),
++      if (_clean(checkoutSessionId) != null)
++        'checkout_session_id': _clean(checkoutSessionId),
++      if (_clean(returnId) != null) 'return_id': _clean(returnId),
++      if (_clean(surfaceName) != null) 'entry_surface': _clean(surfaceName),
++    };
++  }
++
+   static Future<void> open(
+     BuildContext context,
+     WidgetRef ref, {
+@@ -182,6 +237,7 @@ class CustomerSupportNavigator {
+     String? ticketId,
+     String? callbackId,
+     String? deepLinkToken,
++    CareScreen? initialScreen,
+     CareIntelligenceCoordinator? intelligenceCoordinator,
+   }) async {
+     await _push(
+@@ -195,7 +251,56 @@ class CustomerSupportNavigator {
+       ticketId: ticketId,
+       callbackId: callbackId,
+       deepLinkToken: deepLinkToken,
+-      intelligenceCoordinator: ref.read(careIntelligenceCoordinatorProvider),
++      initialScreen: initialScreen,
++      intelligenceCoordinator:
++          intelligenceCoordinator ?? ref.read(careIntelligenceCoordinatorProvider),
++    );
++  }
++
++  /// Opens Customer Support from a non-Consumer widget using [ProviderScope.containerOf].
++  static Future<void> openWithContext(
++    BuildContext context, {
++    required SupportEntrySurface surface,
++    CareContext? entryContext,
++    String? ticketId,
++    String? callbackId,
++    String? deepLinkToken,
++    CareScreen? initialScreen,
++  }) async {
++    ProviderContainer? container;
++    try {
++      container = ProviderScope.containerOf(context, listen: false);
++    } catch (_) {
++      container = null;
++    }
++    final nav = Navigator.maybeOf(context);
++    if (container == null || nav == null) {
++      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
++        const SnackBar(
++          content: Text('Sign in to access Health Tribe Customer Support.'),
++        ),
++      );
++      return;
++    }
++    final scope = container.read(customerCareScopeProvider);
++    final repo = container.read(customerCareRepositoryProvider);
++    if (scope == null || repo == null) {
++      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
++        const SnackBar(
++          content: Text('Sign in to access Health Tribe Customer Support.'),
++        ),
++      );
++      return;
++    }
++    await openFromContainer(
++      nav,
++      container,
++      surface: surface,
++      entryContext: entryContext,
++      ticketId: ticketId,
++      callbackId: callbackId,
++      deepLinkToken: deepLinkToken,
++      initialScreen: initialScreen,
+     );
+   }
+ 
+@@ -209,6 +314,7 @@ class CustomerSupportNavigator {
+     String? ticketId,
+     String? callbackId,
+     String? deepLinkToken,
++    CareScreen? initialScreen,
+     CareIntelligenceCoordinator? intelligenceCoordinator,
+   }) async {
+     final notifier = ValueNotifier<CareScope?>(
+@@ -225,7 +331,8 @@ class CustomerSupportNavigator {
+     final repo = container.read(customerCareRepositoryProvider);
+     final contact = container.read(customerCareVerifiedContactProvider);
+     final persistence = container.read(customerCareDraftPersistenceProvider);
+-    final intelCoord = container.read(careIntelligenceCoordinatorProvider);
++    final intelCoord =
++        intelligenceCoordinator ?? container.read(careIntelligenceCoordinatorProvider);
+ 
+     if (scope == null || repo == null) {
+       sub.close();
+@@ -248,6 +355,7 @@ class CustomerSupportNavigator {
+           initialTicketId: ticketId,
+           initialCallbackId: callbackId,
+           initialDeepLinkToken: deepLinkToken,
++          initialScreen: initialScreen,
+           intelligenceCoordinator: intelCoord,
+           onOpenMarketplace: ({query, brand, category}) async {
+             openCommerceShop(
+@@ -276,6 +384,7 @@ class CustomerSupportNavigator {
+     String? ticketId,
+     String? callbackId,
+     String? deepLinkToken,
++    CareScreen? initialScreen,
+     CareIntelligenceCoordinator? intelligenceCoordinator,
+   }) async {
+     final scope = readScope();
+@@ -304,6 +413,7 @@ class CustomerSupportNavigator {
+           initialTicketId: ticketId,
+           initialCallbackId: callbackId,
+           initialDeepLinkToken: deepLinkToken,
++          initialScreen: initialScreen,
+           intelligenceCoordinator: intelligenceCoordinator,
+           onOpenMarketplace: ({query, brand, category}) async {
+             openCommerceShop(
+@@ -322,43 +432,128 @@ class CustomerSupportNavigator {
+ 
+   // ---- Typed helpers for each of the 17 mapped entry surfaces ----
+ 
+-  static Future<void> openFromSettings(BuildContext context, WidgetRef ref) =>
++  static Future<void> openSupportHome(BuildContext context, WidgetRef ref) =>
+       open(context, ref, surface: SupportEntrySurface.settingsSupport);
+ 
+-  static Future<void> openFromOrderHistory(
++  static Future<void> openCallbacks(
+     BuildContext context,
+     WidgetRef ref, {
+-    String? orderId,
+-    String? orderNumber,
++    CareContext? entryContext,
+   }) => open(
+     context,
+     ref,
+-    surface: SupportEntrySurface.orderHistory,
+-    entryContext: orderId == null
+-        ? null
+-        : CareContext(
+-            entityType: 'ORDER',
+-            entityId: orderId,
+-            label: orderNumber ?? 'Order $orderId',
+-          ),
++    surface: SupportEntrySurface.settingsSupport,
++    entryContext: entryContext,
++    initialScreen: CareScreen.human,
+   );
+ 
++  static Future<void> openFromSettings(BuildContext context, WidgetRef ref) =>
++      open(context, ref, surface: SupportEntrySurface.settingsSupport);
++
++  static Future<void> openFromOrderHistory(
++    BuildContext context,
++    WidgetRef ref, {
++    String? orderId,
++    String? orderNumber,
++    String? partnerId,
++    String? brandId,
++    String? brandName,
++  }) {
++    final cleanOrderId = _clean(orderId);
++    return open(
++      context,
++      ref,
++      surface: SupportEntrySurface.orderHistory,
++      initialScreen: CareScreen.orderHelp,
++      entryContext: cleanOrderId == null || !isValidEntityId(cleanOrderId)
++          ? null
++          : CareContext(
++              entityType: 'ORDER',
++              entityId: cleanOrderId,
++              label: _clean(orderNumber) ?? 'Order $cleanOrderId',
++              partnerId: _clean(partnerId),
++              metadata: _buildMetadata(
++                orderId: cleanOrderId,
++                partnerId: partnerId,
++                brandId: brandId,
++                brandName: brandName,
++                surfaceName: SupportEntrySurface.orderHistory.name,
++              ),
++            ),
++    );
++  }
++
+   static Future<void> openFromOrderDetails(
+     BuildContext context,
+     WidgetRef ref, {
+     required String orderId,
+     String? orderNumber,
+     String? status,
+-  }) => open(
++    String? partnerId,
++    String? lineId,
++    String? productId,
++    String? skuId,
++    String? brandId,
++    String? brandName,
++    String? paymentId,
++    CareScreen? initialScreen,
++  }) {
++    final cleanOrderId = _clean(orderId);
++    return open(
++      context,
++      ref,
++      surface: SupportEntrySurface.orderDetails,
++      initialScreen: initialScreen ?? CareScreen.orderHelp,
++      entryContext: cleanOrderId == null || !isValidEntityId(cleanOrderId)
++          ? null
++          : CareContext(
++              entityType: 'ORDER',
++              entityId: cleanOrderId,
++              label: _clean(orderNumber) ?? 'Order $cleanOrderId',
++              status: _clean(status),
++              partnerId: _clean(partnerId),
++              lineId: _clean(lineId),
++              metadata: _buildMetadata(
++                orderId: cleanOrderId,
++                orderLineId: lineId,
++                productId: productId,
++                skuId: skuId,
++                paymentId: paymentId,
++                brandId: brandId,
++                brandName: brandName,
++                partnerId: partnerId,
++                surfaceName: SupportEntrySurface.orderDetails.name,
++              ),
++            ),
++    );
++  }
++
++  static Future<void> openOrderHelp(
++    BuildContext context,
++    WidgetRef ref, {
++    required String orderId,
++    String? orderNumber,
++    String? status,
++    String? partnerId,
++    String? lineId,
++    String? productId,
++    String? skuId,
++    String? brandId,
++    String? brandName,
++    String? paymentId,
++  }) => openFromOrderDetails(
+     context,
+     ref,
+-    surface: SupportEntrySurface.orderDetails,
+-    entryContext: CareContext(
+-      entityType: 'ORDER',
+-      entityId: orderId,
+-      label: orderNumber ?? 'Order $orderId',
+-      status: status,
+-    ),
++    orderId: orderId,
++    orderNumber: orderNumber,
++    status: status,
++    partnerId: partnerId,
++    lineId: lineId,
++    productId: productId,
++    skuId: skuId,
++    brandId: brandId,
++    brandName: brandName,
++    paymentId: paymentId,
+   );
+ 
+   static Future<void> openFromCheckout(
+@@ -366,36 +561,145 @@ class CustomerSupportNavigator {
+     WidgetRef ref, {
+     required String checkoutSessionId,
+     String? orderId,
++    String? paymentId,
+     String? status,
+-  }) => open(
+-    context,
+-    ref,
+-    surface: SupportEntrySurface.checkout,
+-    entryContext: CareContext(
+-      entityType: orderId != null && orderId.isNotEmpty ? 'ORDER' : 'PAYMENT',
+-      entityId: orderId != null && orderId.isNotEmpty
+-          ? orderId
+-          : checkoutSessionId,
+-      label: 'Checkout $checkoutSessionId',
+-      status: status,
+-    ),
+-  );
++    String? partnerId,
++  }) {
++    final cleanOrderId = _clean(orderId);
++    final cleanPaymentId = _clean(paymentId);
++    final cleanSessionId = _clean(checkoutSessionId);
++    CareContext? ctx;
++    if (cleanOrderId != null && isValidEntityId(cleanOrderId)) {
++      ctx = CareContext(
++        entityType: 'ORDER',
++        entityId: cleanOrderId,
++        label: 'Checkout · Order $cleanOrderId',
++        status: _clean(status),
++        partnerId: _clean(partnerId),
++        metadata: _buildMetadata(
++          orderId: cleanOrderId,
++          paymentId: cleanPaymentId,
++          partnerId: partnerId,
++          checkoutSessionId: cleanSessionId,
++          surfaceName: SupportEntrySurface.checkout.name,
++        ),
++      );
++    } else if (cleanPaymentId != null && isValidEntityId(cleanPaymentId)) {
++      ctx = CareContext(
++        entityType: 'PAYMENT',
++        entityId: cleanPaymentId,
++        label: 'Checkout $cleanSessionId',
++        status: _clean(status),
++        partnerId: _clean(partnerId),
++        metadata: _buildMetadata(
++          paymentId: cleanPaymentId,
++          partnerId: partnerId,
++          checkoutSessionId: cleanSessionId,
++          surfaceName: SupportEntrySurface.checkout.name,
++        ),
++      );
++    } else if (cleanSessionId != null && isValidEntityId(cleanSessionId)) {
++      ctx = CareContext(
++        entityType: 'GENERAL',
++        entityId: cleanSessionId,
++        label: 'Checkout $cleanSessionId',
++        status: _clean(status),
++        partnerId: _clean(partnerId),
++        metadata: _buildMetadata(
++          partnerId: partnerId,
++          checkoutSessionId: cleanSessionId,
++          surfaceName: SupportEntrySurface.checkout.name,
++        ),
++      );
++    }
++    return open(
++      context,
++      ref,
++      surface: SupportEntrySurface.checkout,
++      entryContext: ctx,
++    );
++  }
+ 
+   static Future<void> openFromPaymentFailure(
+     BuildContext context,
+     WidgetRef ref, {
+-    required String paymentId,
++    String? paymentId,
++    String? orderId,
++    String? checkoutSessionId,
+     String? failureReason,
+-  }) => open(
++    String? partnerId,
++  }) {
++    final cleanPaymentId = _clean(paymentId);
++    final cleanOrderId = _clean(orderId);
++    final cleanSessionId = _clean(checkoutSessionId);
++    CareContext? ctx;
++    if (cleanPaymentId != null && isValidEntityId(cleanPaymentId)) {
++      ctx = CareContext(
++        entityType: 'PAYMENT',
++        entityId: cleanPaymentId,
++        label: 'Payment $cleanPaymentId',
++        status: _clean(failureReason) ?? 'PAYMENT_FAILED',
++        partnerId: _clean(partnerId),
++        metadata: _buildMetadata(
++          orderId: cleanOrderId,
++          paymentId: cleanPaymentId,
++          partnerId: partnerId,
++          checkoutSessionId: cleanSessionId,
++          surfaceName: SupportEntrySurface.paymentFailure.name,
++        ),
++      );
++    } else if (cleanOrderId != null && isValidEntityId(cleanOrderId)) {
++      ctx = CareContext(
++        entityType: 'ORDER',
++        entityId: cleanOrderId,
++        label: 'Order $cleanOrderId',
++        status: _clean(failureReason) ?? 'PAYMENT_FAILED',
++        partnerId: _clean(partnerId),
++        metadata: _buildMetadata(
++          orderId: cleanOrderId,
++          partnerId: partnerId,
++          checkoutSessionId: cleanSessionId,
++          surfaceName: SupportEntrySurface.paymentFailure.name,
++        ),
++      );
++    } else if (cleanSessionId != null && isValidEntityId(cleanSessionId)) {
++      ctx = CareContext(
++        entityType: 'GENERAL',
++        entityId: cleanSessionId,
++        label: 'Checkout payment issue',
++        status: _clean(failureReason) ?? 'PAYMENT_FAILED',
++        partnerId: _clean(partnerId),
++        metadata: _buildMetadata(
++          partnerId: partnerId,
++          checkoutSessionId: cleanSessionId,
++          surfaceName: SupportEntrySurface.paymentFailure.name,
++        ),
++      );
++    }
++    return open(
++      context,
++      ref,
++      surface: SupportEntrySurface.paymentFailure,
++      entryContext: ctx,
++    );
++  }
++
++  static Future<void> openPaymentDisputeHelp(
++    BuildContext context,
++    WidgetRef ref, {
++    String? paymentId,
++    String? orderId,
++    String? checkoutSessionId,
++    String? reason,
++    String? partnerId,
++  }) => openFromPaymentFailure(
+     context,
+     ref,
+-    surface: SupportEntrySurface.paymentFailure,
+-    entryContext: CareContext(
+-      entityType: 'PAYMENT',
+-      entityId: paymentId,
+-      label: 'Payment $paymentId',
+-      status: failureReason ?? 'PAYMENT_FAILED',
+-    ),
++    paymentId: paymentId,
++    orderId: orderId,
++    checkoutSessionId: checkoutSessionId,
++    failureReason: reason ?? 'PAYMENT_DISPUTE',
++    partnerId: partnerId,
+   );
+ 
+   static Future<void> openFromReturn(
+@@ -404,16 +708,66 @@ class CustomerSupportNavigator {
+     required String orderId,
+     String? lineId,
+     String? returnId,
+-  }) => open(
++    String? productId,
++    String? skuId,
++    String? brandId,
++    String? brandName,
++    String? partnerId,
++  }) {
++    final cleanOrderId = _clean(orderId);
++    final cleanReturnId = _clean(returnId);
++    return open(
++      context,
++      ref,
++      surface: SupportEntrySurface.returnRequest,
++      initialScreen: CareScreen.orderHelp,
++      entryContext: cleanOrderId == null || !isValidEntityId(cleanOrderId)
++          ? null
++          : CareContext(
++              entityType: 'ORDER',
++              entityId: cleanOrderId,
++              lineId: _clean(lineId),
++              partnerId: _clean(partnerId),
++              label: cleanReturnId != null
++                  ? 'Return $cleanReturnId'
++                  : 'Order $cleanOrderId',
++              metadata: _buildMetadata(
++                orderId: cleanOrderId,
++                orderLineId: lineId,
++                productId: productId,
++                skuId: skuId,
++                brandId: brandId,
++                brandName: brandName,
++                partnerId: partnerId,
++                returnId: cleanReturnId,
++                surfaceName: SupportEntrySurface.returnRequest.name,
++              ),
++            ),
++    );
++  }
++
++  static Future<void> openReturnHelp(
++    BuildContext context,
++    WidgetRef ref, {
++    required String orderId,
++    String? lineId,
++    String? returnId,
++    String? productId,
++    String? skuId,
++    String? brandId,
++    String? brandName,
++    String? partnerId,
++  }) => openFromReturn(
+     context,
+     ref,
+-    surface: SupportEntrySurface.returnRequest,
+-    entryContext: CareContext(
+-      entityType: 'ORDER',
+-      entityId: orderId,
+-      lineId: lineId,
+-      label: returnId != null ? 'Return $returnId' : 'Order $orderId',
+-    ),
++    orderId: orderId,
++    lineId: lineId,
++    returnId: returnId,
++    productId: productId,
++    skuId: skuId,
++    brandId: brandId,
++    brandName: brandName,
++    partnerId: partnerId,
+   );
+ 
+   static Future<void> openFromProduct(
+@@ -421,15 +775,57 @@ class CustomerSupportNavigator {
+     WidgetRef ref, {
+     required String productId,
+     String? title,
+-  }) => open(
++    String? skuId,
++    String? brandId,
++    String? brandName,
++    String? partnerId,
++    CareScreen? initialScreen,
++  }) {
++    final cleanProductId = _clean(productId);
++    return open(
++      context,
++      ref,
++      surface: SupportEntrySurface.productDetails,
++      initialScreen: initialScreen,
++      entryContext: cleanProductId == null || !isValidEntityId(cleanProductId)
++          ? null
++          : CareContext(
++              entityType: 'GENERAL',
++              entityId: cleanProductId,
++              label: _clean(title) ?? 'Product $cleanProductId',
++              partnerId: _clean(partnerId),
++              metadata: _buildMetadata(
++                productId: cleanProductId,
++                skuId: skuId,
++                brandId: brandId,
++                brandName: brandName,
++                partnerId: partnerId,
++                surfaceName: SupportEntrySurface.productDetails.name,
++              ),
++            ),
++    );
++  }
++
++  static Future<void> openProductSafetyOrDamageHelp(
++    BuildContext context,
++    WidgetRef ref, {
++    required String productId,
++    String? title,
++    String? skuId,
++    String? brandId,
++    String? brandName,
++    String? partnerId,
++    bool safetyUrgent = false,
++  }) => openFromProduct(
+     context,
+     ref,
+-    surface: SupportEntrySurface.productDetails,
+-    entryContext: CareContext(
+-      entityType: 'GENERAL',
+-      entityId: productId,
+-      label: title ?? 'Product $productId',
+-    ),
++    productId: productId,
++    title: title,
++    skuId: skuId,
++    brandId: brandId,
++    brandName: brandName,
++    partnerId: partnerId,
++    initialScreen: safetyUrgent ? CareScreen.safety : CareScreen.categories,
+   );
+ 
+   static Future<void> openFromWallet(
+@@ -437,15 +833,47 @@ class CustomerSupportNavigator {
+     WidgetRef ref, {
+     required String walletAccountId,
+     String? transactionId,
+-  }) => open(
++  }) {
++    final cleanTx = _clean(transactionId);
++    final cleanAccount = _clean(walletAccountId);
++    CareContext? ctx;
++    if (cleanTx != null && isValidEntityId(cleanTx)) {
++      ctx = CareContext(
++        entityType: 'REWARD_TX',
++        entityId: cleanTx,
++        label: 'Reward $cleanTx',
++        metadata: _buildMetadata(
++          surfaceName: SupportEntrySurface.walletActivity.name,
++        ),
++      );
++    } else if (cleanAccount != null && isValidEntityId(cleanAccount)) {
++      ctx = CareContext(
++        entityType: 'WALLET',
++        entityId: cleanAccount,
++        label: 'Wallet',
++        metadata: _buildMetadata(
++          surfaceName: SupportEntrySurface.walletActivity.name,
++        ),
++      );
++    }
++    return open(
++      context,
++      ref,
++      surface: SupportEntrySurface.walletActivity,
++      entryContext: ctx,
++    );
++  }
++
++  static Future<void> openRewardsHelp(
++    BuildContext context,
++    WidgetRef ref, {
++    required String walletAccountId,
++    String? transactionId,
++  }) => openFromWallet(
+     context,
+     ref,
+-    surface: SupportEntrySurface.walletActivity,
+-    entryContext: CareContext(
+-      entityType: transactionId != null ? 'REWARD_TX' : 'WALLET',
+-      entityId: transactionId ?? walletAccountId,
+-      label: transactionId != null ? 'Reward $transactionId' : 'Wallet',
+-    ),
++    walletAccountId: walletAccountId,
++    transactionId: transactionId,
+   );
+ 
+   static Future<void> openFromChallenge(
+@@ -453,94 +881,172 @@ class CustomerSupportNavigator {
+     WidgetRef ref, {
+     required String challengeId,
+     String? status,
+-  }) => open(
+-    context,
+-    ref,
+-    surface: SupportEntrySurface.challengeDetails,
+-    entryContext: CareContext(
+-      entityType: 'CHALLENGE',
+-      entityId: challengeId,
+-      label: 'Challenge $challengeId',
+-      status: status,
+-    ),
+-  );
++    String? title,
++  }) {
++    final cleanId = _clean(challengeId);
++    return open(
++      context,
++      ref,
++      surface: SupportEntrySurface.challengeDetails,
++      entryContext: cleanId == null || !isValidEntityId(cleanId)
++          ? null
++          : CareContext(
++              entityType: 'CHALLENGE',
++              entityId: cleanId,
++              label: _clean(title) ?? 'Challenge $cleanId',
++              status: _clean(status),
++              metadata: _buildMetadata(
++                challengeId: cleanId,
++                surfaceName: SupportEntrySurface.challengeDetails.name,
++              ),
++            ),
++    );
++  }
+ 
+   static Future<void> openFromStepTracking(
+     BuildContext context,
+     WidgetRef ref, {
+     required String challengeId,
+-  }) => open(
+-    context,
+-    ref,
+-    surface: SupportEntrySurface.stepTracking,
+-    entryContext: CareContext(
+-      entityType: 'CHALLENGE',
+-      entityId: challengeId,
+-      label: 'Step tracking · $challengeId',
+-    ),
+-  );
++    String? title,
++  }) {
++    final cleanId = _clean(challengeId);
++    return open(
++      context,
++      ref,
++      surface: SupportEntrySurface.stepTracking,
++      entryContext: cleanId == null || !isValidEntityId(cleanId)
++          ? null
++          : CareContext(
++              entityType: 'CHALLENGE',
++              entityId: cleanId,
++              label: _clean(title) ?? 'Step tracking · $cleanId',
++              metadata: _buildMetadata(
++                challengeId: cleanId,
++                surfaceName: SupportEntrySurface.stepTracking.name,
++              ),
++            ),
++    );
++  }
+ 
+   static Future<void> openFromRunningChallenge(
+     BuildContext context,
+     WidgetRef ref, {
+     required String sessionId,
++    String? challengeId,
+     String? status,
+-  }) => open(
+-    context,
+-    ref,
+-    surface: SupportEntrySurface.runningChallenge,
+-    entryContext: CareContext(
+-      entityType: 'CHALLENGE',
+-      entityId: sessionId,
+-      label: 'Run session $sessionId',
+-      status: status,
+-    ),
+-  );
++  }) {
++    final cleanChallengeId = _clean(challengeId);
++    final validChallengeId =
++        cleanChallengeId != null && isValidEntityId(cleanChallengeId)
++            ? cleanChallengeId
++            : null;
++    final cleanSessionId = _clean(sessionId);
++    final validSessionId =
++        cleanSessionId != null && isValidEntityId(cleanSessionId)
++            ? cleanSessionId
++            : null;
++
++    // Never fabricate challenge_id for a general (non-challenge) run session.
++    CareContext? resolvedContext;
++    if (validChallengeId != null) {
++      resolvedContext = CareContext(
++        entityType: 'CHALLENGE',
++        entityId: validChallengeId,
++        label: 'Running challenge $validChallengeId',
++        status: _clean(status),
++        metadata: _buildMetadata(
++          challengeId: validChallengeId,
++          runSessionId: validSessionId,
++          surfaceName: SupportEntrySurface.runningChallenge.name,
++        ),
++      );
++    } else if (validSessionId != null) {
++      resolvedContext = CareContext(
++        entityType: 'GENERAL',
++        entityId: validSessionId,
++        label: 'Run session $validSessionId',
++        status: _clean(status),
++        metadata: _buildMetadata(
++          runSessionId: validSessionId,
++          surfaceName: SupportEntrySurface.runningChallenge.name,
++        ),
++      );
++    }
++
++    return open(
++      context,
++      ref,
++      surface: SupportEntrySurface.runningChallenge,
++      entryContext: resolvedContext,
++    );
++  }
+ 
+   static Future<void> openFromMealTracking(
+     BuildContext context,
+     WidgetRef ref, {
+     String? entryId,
+-  }) => open(
+-    context,
+-    ref,
+-    surface: SupportEntrySurface.mealTracking,
+-    entryContext: entryId == null
+-        ? null
+-        : CareContext(
+-            entityType: 'GENERAL',
+-            entityId: entryId,
+-            label: 'Meal entry $entryId',
+-          ),
+-  );
++  }) {
++    final cleanEntryId = _clean(entryId);
++    return open(
++      context,
++      ref,
++      surface: SupportEntrySurface.mealTracking,
++      entryContext: cleanEntryId == null || !isValidEntityId(cleanEntryId)
++          ? null
++          : CareContext(
++              entityType: 'GENERAL',
++              entityId: cleanEntryId,
++              label: 'Meal entry $cleanEntryId',
++              metadata: _buildMetadata(
++                surfaceName: SupportEntrySurface.mealTracking.name,
++              ),
++            ),
++    );
++  }
+ 
+   static Future<void> openFromHealthSync(
+     BuildContext context,
+     WidgetRef ref, {
+     String? accountId,
+-  }) => open(
+-    context,
+-    ref,
+-    surface: SupportEntrySurface.healthSync,
+-    entryContext: CareContext(
+-      entityType: 'ACCOUNT',
+-      entityId: accountId ?? 'health-sync',
+-      label: 'Health Sync',
+-    ),
+-  );
++  }) {
++    final cleanAccount = _clean(accountId);
++    return open(
++      context,
++      ref,
++      surface: SupportEntrySurface.healthSync,
++      entryContext: cleanAccount == null || !isValidEntityId(cleanAccount)
++          ? null
++          : CareContext(
++              entityType: 'ACCOUNT',
++              entityId: cleanAccount,
++              label: 'Health Sync',
++              metadata: _buildMetadata(
++                surfaceName: SupportEntrySurface.healthSync.name,
++              ),
++            ),
++    );
++  }
+ 
+   static Future<void> openFromProfile(
+     BuildContext context,
+     WidgetRef ref, {
+     required String accountId,
+-  }) => open(
+-    context,
+-    ref,
+-    surface: SupportEntrySurface.profileAccount,
+-    entryContext: CareContext(
+-      entityType: 'ACCOUNT',
+-      entityId: accountId,
+-      label: 'Account Support',
+-    ),
+-  );
++  }) {
++    final cleanAccount = _clean(accountId);
++    return open(
++      context,
++      ref,
++      surface: SupportEntrySurface.profileAccount,
++      entryContext: cleanAccount == null || !isValidEntityId(cleanAccount)
++          ? null
++          : CareContext(
++              entityType: 'ACCOUNT',
++              entityId: cleanAccount,
++              label: 'Account Support',
++              metadata: _buildMetadata(
++                surfaceName: SupportEntrySurface.profileAccount.name,
++              ),
++            ),
++    );
++  }
+ }
+diff --git a/Health-Tribe-App-integration/lib/features/customer_support/providers/customer_support_providers.dart b/Health-Tribe-App-integration/lib/features/customer_support/providers/customer_support_providers.dart
+index aec624a..1dfd148 100644
+--- a/Health-Tribe-App-integration/lib/features/customer_support/providers/customer_support_providers.dart
++++ b/Health-Tribe-App-integration/lib/features/customer_support/providers/customer_support_providers.dart
+@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ import 'package:google_fonts/google_fonts.dart';
+ import 'package:healthtribe_care_intelligence/healthtribe_care_intelligence.dart';
++import 'package:health_tribe_app/core/config/env.dart';
+ import 'package:health_tribe_app/core/network/api_client.dart';
+ import 'package:health_tribe_app/core/network/dio_client.dart';
+ import 'package:health_tribe_app/core/providers/app_providers.dart';
+@@ -83,7 +84,16 @@ final customerCareRepositoryProvider = Provider<CareRepository?>((ref) {
+     scope,
+     () => ref.read(customerCareScopeProvider),
+   );
+-  final baseUploader = HostCareSignedUploader();
++  final parsedBase = Uri.tryParse(dio.options.baseUrl);
++  final baseUploader = HostCareSignedUploader(
++    approvedLocalOrigins: [
++      if (Env.isDev &&
++          parsedBase != null &&
++          parsedBase.scheme == 'http' &&
++          Env.isLocalOrPrivateHost(parsedBase.host))
++        parsedBase,
++    ],
++  );
+   final scopedUploader = ScopedCareUploader(
+     baseUploader,
+     scope,
+diff --git a/Health-Tribe-App-integration/lib/features/health_vitals/presentation/screens/health_dashboard_screen.dart b/Health-Tribe-App-integration/lib/features/health_vitals/presentation/screens/health_dashboard_screen.dart
+index 78d8c69..900219c 100644
+--- a/Health-Tribe-App-integration/lib/features/health_vitals/presentation/screens/health_dashboard_screen.dart
++++ b/Health-Tribe-App-integration/lib/features/health_vitals/presentation/screens/health_dashboard_screen.dart
+@@ -13,6 +13,7 @@ import 'package:health_tribe_app/shared/widgets/hub_gif_loader.dart';
+ 
+ import 'package:health_tribe_app/features/health_vitals/presentation/widgets/document_list_widget.dart';
+ import 'package:health_tribe_app/features/health_vitals/presentation/widgets/vital_log_sheet.dart';
++import 'package:health_tribe_app/features/customer_support/presentation/support_navigation.dart';
+ import 'cody_screen.dart';
+ import 'lens_screen.dart';
+ import 'package:health_tribe_app/app/scaffold/bottomnavigation.dart';
+@@ -108,6 +109,21 @@ class _HealthDashboardScreenState extends ConsumerState<HealthDashboardScreen>
+         backgroundColor: Colors.transparent,
+         surfaceTintColor: Colors.transparent,
+         actions: [
++          IconButton(
++            tooltip: 'Health sync support',
++            onPressed: () {
++              final auth = ref.read(authProvider);
++              final accountId =
++                  auth.user?['id']?.toString() ??
++                  auth.profile?['id']?.toString();
++              CustomerSupportNavigator.openFromHealthSync(
++                context,
++                ref,
++                accountId: accountId,
++              );
++            },
++            icon: const Icon(Icons.help_outline_rounded),
++          ),
+           IconButton(
+             onPressed: () {},
+             icon: const Icon(Icons.notifications_none_rounded),
+diff --git a/Health-Tribe-App-integration/lib/features/nutrition/presentation/screens/nutritionpage.dart b/Health-Tribe-App-integration/lib/features/nutrition/presentation/screens/nutritionpage.dart
+index ea64929..bf8fe1c 100644
+--- a/Health-Tribe-App-integration/lib/features/nutrition/presentation/screens/nutritionpage.dart
++++ b/Health-Tribe-App-integration/lib/features/nutrition/presentation/screens/nutritionpage.dart
+@@ -28,6 +28,7 @@ import 'package:health_tribe_app/core/services/onboarding_service.dart';
+ import 'package:health_tribe_app/core/services/user_alias_service.dart';
+ import 'package:health_tribe_app/core/utils/calorie_plan_calculator.dart';
+ import 'package:health_tribe_app/app/scaffold/bottomnavigation.dart';
++import 'package:health_tribe_app/features/customer_support/presentation/support_navigation.dart';
+ 
+ void main() {
+   SystemChrome.setSystemUIOverlayStyle(
+@@ -3517,8 +3518,24 @@ class _NutritionScannerScreenState extends State<NutritionScannerScreen>
+                         color: Colors.black87,
+                       ),
+                     ),
+-                    InkWell(
+-                      onTap: () async {
++                    Row(
++                      mainAxisSize: MainAxisSize.min,
++                      children: [
++                        IconButton(
++                          tooltip: 'Nutrition support',
++                          onPressed: () =>
++                              CustomerSupportNavigator.openWithContext(
++                                context,
++                                surface: SupportEntrySurface.mealTracking,
++                              ),
++                          icon: const Icon(
++                            Icons.help_outline_rounded,
++                            color: Colors.black87,
++                            size: 21,
++                          ),
++                        ),
++                        InkWell(
++                          onTap: () async {
+                         final controller = _cameraController;
+                         _cameraController = null;
+                         _isCameraReady = false;
+@@ -3541,13 +3558,15 @@ class _NutritionScannerScreenState extends State<NutritionScannerScreen>
+                       borderRadius: BorderRadius.circular(20),
+                       child: Padding(
+                         padding: const EdgeInsets.all(8.0),
+-                        child: Image.asset(
+-                          'assets/images/Camera_Shutter.png',
+-                          width: 32,
+-                          height: 32,
+-                          fit: BoxFit.contain,
++                            child: Image.asset(
++                              'assets/images/Camera_Shutter.png',
++                              width: 32,
++                              height: 32,
++                              fit: BoxFit.contain,
++                            ),
++                          ),
+                         ),
+-                      ),
++                      ],
+                     ),
+                   ],
+                 ),
+diff --git a/Health-Tribe-App-integration/lib/features/rewards/screens/tribe_rewards_screen.dart b/Health-Tribe-App-integration/lib/features/rewards/screens/tribe_rewards_screen.dart
+index 7c1f1f8..58dde14 100644
+--- a/Health-Tribe-App-integration/lib/features/rewards/screens/tribe_rewards_screen.dart
++++ b/Health-Tribe-App-integration/lib/features/rewards/screens/tribe_rewards_screen.dart
+@@ -6,6 +6,8 @@ import 'package:google_fonts/google_fonts.dart';
+ import 'package:intl/intl.dart';
+ import 'package:health_tribe_app/features/rewards/models/tribe_rewards_model.dart';
+ import 'package:health_tribe_app/features/rewards/providers/tribe_rewards_provider.dart';
++import 'package:health_tribe_app/features/rewards/providers/wallet_provider.dart';
++import 'package:health_tribe_app/features/customer_support/presentation/support_navigation.dart';
+ import 'package:health_tribe_app/features/rewards/widgets/reward_coin_image.dart';
+ import 'package:health_tribe_app/features/nutrition/presentation/screens/full_camera_screen.dart';
+ import 'package:health_tribe_app/features/challenges/presentation/screens/challenge_experience.dart';
+@@ -518,6 +520,19 @@ class _TribeRewardsScreenState extends ConsumerState<TribeRewardsScreen> {
+           ),
+         ),
+         actions: [
++          IconButton(
++            tooltip: 'Rewards support',
++            onPressed: () => CustomerSupportNavigator.openFromWallet(
++              context,
++              ref,
++              walletAccountId: ref.read(walletAccountProvider) ?? '',
++            ),
++            icon: const Icon(
++              Icons.help_outline_rounded,
++              color: Color(0xFF242424),
++              size: 20,
++            ),
++          ),
+           Padding(
+             padding: const EdgeInsets.only(right: 14),
+             child: Center(
+diff --git a/Health-Tribe-App-integration/lib/features/rewards/screens/wallet_activity_screen.dart b/Health-Tribe-App-integration/lib/features/rewards/screens/wallet_activity_screen.dart
+index 9b9205c..6b6aac2 100644
+--- a/Health-Tribe-App-integration/lib/features/rewards/screens/wallet_activity_screen.dart
++++ b/Health-Tribe-App-integration/lib/features/rewards/screens/wallet_activity_screen.dart
+@@ -1,5 +1,6 @@
+ import 'package:flutter/material.dart';
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
++import 'package:health_tribe_app/features/customer_support/presentation/support_navigation.dart';
+ import 'package:health_tribe_app/features/rewards/models/wallet_balance.dart';
+ import 'package:health_tribe_app/features/rewards/models/wallet_conversion.dart';
+ import 'package:health_tribe_app/features/rewards/models/wallet_transaction.dart';
+@@ -39,6 +40,17 @@ class WalletActivityScreen extends ConsumerWidget {
+     final profile = onBackToProfile;
+     return ClubWalletFrame(
+       title: title,
++      actions: [
++        IconButton(
++          tooltip: 'Wallet & rewards support',
++          onPressed: () => CustomerSupportNavigator.openFromWallet(
++            context,
++            ref,
++            walletAccountId: account ?? '',
++          ),
++          icon: const Icon(Icons.help_outline_rounded, size: 20),
++        ),
++      ],
+       bottom: coin != WalletCoin.gold
+           ? null
+           : ClubMetalButton(
+diff --git a/Health-Tribe-App-integration/lib/features/rewards/widgets/club_wallet_ui.dart b/Health-Tribe-App-integration/lib/features/rewards/widgets/club_wallet_ui.dart
+index 816e986..78f97c4 100644
+--- a/Health-Tribe-App-integration/lib/features/rewards/widgets/club_wallet_ui.dart
++++ b/Health-Tribe-App-integration/lib/features/rewards/widgets/club_wallet_ui.dart
+@@ -46,10 +46,12 @@ class ClubWalletFrame extends StatelessWidget {
+     required this.title,
+     required this.body,
+     this.bottom,
++    this.actions,
+   });
+   final String title;
+   final Widget body;
+   final Widget? bottom;
++  final List<Widget>? actions;
+ 
+   @override
+   Widget build(BuildContext context) => Theme(
+@@ -84,6 +86,7 @@ class ClubWalletFrame extends StatelessWidget {
+           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
+         ),
+         title: Text(title, style: clubWalletTitle),
++        actions: actions,
+       ),
+       body: SafeArea(top: false, child: body),
+       bottomNavigationBar: bottom == null
+diff --git a/Health-Tribe-App-integration/lib/features/settings/account/account_management_page.dart b/Health-Tribe-App-integration/lib/features/settings/account/account_management_page.dart
+index 75c532a..22bd5c0 100644
+--- a/Health-Tribe-App-integration/lib/features/settings/account/account_management_page.dart
++++ b/Health-Tribe-App-integration/lib/features/settings/account/account_management_page.dart
+@@ -6,6 +6,7 @@ import 'package:health_tribe_app/features/account_lifecycle/services/account_lif
+ import 'package:health_tribe_app/core/providers/app_providers.dart';
+ import 'package:health_tribe_app/core/services/api_service.dart';
+ import 'package:health_tribe_app/features/auth/screens/phone_login_page.dart';
++import 'package:health_tribe_app/features/customer_support/presentation/support_navigation.dart';
+ import 'privacy_settings_page.dart';
+ import 'delete_account_page.dart';
+ import 'blocked_accounts_page.dart';
+@@ -306,6 +307,27 @@ class _AccountManagementPageState extends ConsumerState<AccountManagementPage> {
+             fontSize: 20,
+           ),
+         ),
++        actions: [
++          IconButton(
++            tooltip: 'Account support',
++            onPressed: () {
++              final auth = ref.read(authProvider);
++              final accountId =
++                  auth.user?['id']?.toString() ??
++                  auth.profile?['id']?.toString() ??
++                  '';
++              CustomerSupportNavigator.openFromProfile(
++                context,
++                ref,
++                accountId: accountId,
++              );
++            },
++            icon: const Icon(
++              Icons.help_outline_rounded,
++              color: Color(0xFF242424),
++            ),
++          ),
++        ],
+       ),
+       body: _loading
+           ? const Center(child: CircularProgressIndicator())
+diff --git a/Health-Tribe-App-integration/lib/shared/widgets/api_error_state.dart b/Health-Tribe-App-integration/lib/shared/widgets/api_error_state.dart
+index a8e861a..52c48f2 100644
+--- a/Health-Tribe-App-integration/lib/shared/widgets/api_error_state.dart
++++ b/Health-Tribe-App-integration/lib/shared/widgets/api_error_state.dart
+@@ -7,6 +7,8 @@ import 'package:health_tribe_app/core/models/bug_report_model.dart';
+ import 'package:health_tribe_app/core/models/error_page_content.dart';
+ import 'package:health_tribe_app/core/services/error_page_service.dart';
+ import 'package:health_tribe_app/core/theme/app_theme.dart';
++import 'package:health_tribe_app/features/customer_support/domain/models/care_models.dart';
++import 'package:health_tribe_app/features/customer_support/presentation/support_navigation.dart';
+ import 'package:health_tribe_app/features/settings/presentation/screens/issue_reporting_page.dart';
+ 
+ class ApiErrorState extends StatefulWidget {
+@@ -109,22 +111,37 @@ class _ApiErrorLayout extends StatelessWidget {
+                 color: isDark ? Colors.white : AppColors.textPrimary,
+               ),
+             ),
+-            if (_canReportBug) ...[
+-              const SizedBox(height: 18),
+-              Wrap(
+-                alignment: WrapAlignment.center,
+-                spacing: 12,
+-                runSpacing: 12,
+-                children: [
+-                  if (_canReportBug)
+-                    OutlinedButton.icon(
+-                      onPressed: () => _openBugReport(context),
+-                      icon: const Icon(Icons.bug_report_outlined),
+-                      label: const Text('Report'),
+-                    ),
+-                ],
+-              ),
+-            ],
++            const SizedBox(height: 18),
++            Wrap(
++              alignment: WrapAlignment.center,
++              spacing: 12,
++              runSpacing: 12,
++              children: [
++                if (_canReportBug)
++                  OutlinedButton.icon(
++                    onPressed: () => _openBugReport(context),
++                    icon: const Icon(Icons.bug_report_outlined),
++                    label: const Text('Report'),
++                  ),
++                OutlinedButton.icon(
++                  onPressed: () => CustomerSupportNavigator.openWithContext(
++                    context,
++                    surface: SupportEntrySurface.apiErrorFallback,
++                    entryContext: (apiEndpoint?.trim().isNotEmpty ?? false)
++                        ? CareContext(
++                            entityType: 'GENERAL',
++                            entityId: 'api-error',
++                            label: 'App support',
++                            status: statusCode?.toString(),
++                            metadata: {'api_endpoint': apiEndpoint!.trim()},
++                          )
++                        : null,
++                  ),
++                  icon: const Icon(Icons.support_agent_rounded),
++                  label: const Text('Get Support'),
++                ),
++              ],
++            ),
+           ],
+         ),
+       ),
+diff --git a/Health-Tribe-App-integration/packages/healthtribe_care_intelligence/memory.md b/Health-Tribe-App-integration/packages/healthtribe_care_intelligence/memory.md
+index 87670d2..57411de 100644
+--- a/Health-Tribe-App-integration/packages/healthtribe_care_intelligence/memory.md
++++ b/Health-Tribe-App-integration/packages/healthtribe_care_intelligence/memory.md
+@@ -11,3 +11,4 @@
+   - Pure-Dart intelligence logic, deterministic adapters, security isolation, synthetic multilingual dataset evaluation (780+ fixtures), and widget tests run via `flutter test`.
+   - iOS CocoaPods + Xcode `--no-codesign` compilation verified on local macOS (`Xcode 26.6`, `CocoaPods 1.17.0`).
+   - Android SDK is not installed on this workstation; Android APK/Gradle build and physical Android/iOS live ML Kit OCR/Barcode runtime benchmarks remain pending device/CI runner execution.
++  - 2026-12-17 Host Continuation: Wired into all 17 connected Flutter Customer Care entry surfaces inside `Health-Tribe-App-integration/`; `62/62` package tests green.
+diff --git a/Health-Tribe-App-integration/test/customer_support_host_integration_test.dart b/Health-Tribe-App-integration/test/customer_support_host_integration_test.dart
+index 7fcf00a..b105cff 100644
+--- a/Health-Tribe-App-integration/test/customer_support_host_integration_test.dart
++++ b/Health-Tribe-App-integration/test/customer_support_host_integration_test.dart
+@@ -10,12 +10,28 @@ import 'package:health_tribe_app/core/services/auth_provider.dart';
+ import 'package:health_tribe_app/core/services/notification_action_coordinator.dart';
+ import 'package:health_tribe_app/features/auth/domain/auth_controller.dart';
+ import 'package:health_tribe_app/features/auth/domain/auth_state.dart';
++import 'package:health_tribe_app/features/commerce/data/models/cart_quote.dart';
++import 'package:health_tribe_app/features/commerce/data/models/commerce_models.dart';
++import 'package:health_tribe_app/features/commerce/data/models/delivery_address.dart';
++import 'package:health_tribe_app/features/commerce/data/repositories/commerce_repository.dart';
++import 'package:health_tribe_app/features/commerce/data/repositories/delivery_address_repository.dart';
++import 'package:health_tribe_app/features/commerce/presentation/screens/order_screens.dart';
++import 'package:health_tribe_app/features/commerce/presentation/screens/product_screen.dart';
++import 'package:health_tribe_app/features/commerce/presentation/screens/return_screen.dart';
++import 'package:health_tribe_app/features/commerce/providers/commerce_provider.dart';
++import 'package:health_tribe_app/features/customer_support/data/api_care_repository.dart';
++import 'package:health_tribe_app/features/customer_support/data/care_repository.dart';
+ import 'package:health_tribe_app/features/customer_support/data/host_care_adapters.dart';
+ import 'package:health_tribe_app/features/customer_support/domain/models/care_models.dart';
+ import 'package:health_tribe_app/features/customer_support/presentation/care_theme.dart';
++import 'package:health_tribe_app/features/customer_support/presentation/customer_care_page.dart';
+ import 'package:health_tribe_app/features/customer_support/presentation/support_navigation.dart';
+ import 'package:health_tribe_app/features/customer_support/providers/customer_support_providers.dart';
++import 'package:health_tribe_app/features/rewards/models/wallet_balance.dart';
++import 'package:health_tribe_app/features/rewards/screens/wallet_activity_screen.dart';
++import 'package:health_tribe_app/features/settings/account/account_management_page.dart';
+ import 'package:health_tribe_app/features/settings/presentation/screens/settings_page.dart';
++import 'package:health_tribe_app/shared/widgets/api_error_state.dart';
+ import 'package:shared_preferences/shared_preferences.dart';
+ 
+ class _FakeAuthNotifier extends AuthController {
+@@ -220,7 +236,7 @@ void main() {
+   );
+ 
+   test(
+-    'All 17 contextual entry surfaces distinguish connected vs provisioned contracts (CARE-04)',
++    'All 17 contextual entry surfaces are connected and wired to host screens (CARE-04)',
+     () {
+       expect(SupportEntrySurface.values.length, 17);
+       expect(CustomerSupportNavigator.entryContracts.length, 17);
+@@ -228,11 +244,7 @@ void main() {
+           .where((c) => c.wiringState == SupportEntryWiringState.connected)
+           .map((c) => c.surface)
+           .toSet();
+-      expect(connected, {
+-        SupportEntrySurface.settingsSupport,
+-        SupportEntrySurface.notificationAction,
+-        SupportEntrySurface.deepLinkToken,
+-      });
++      expect(connected, SupportEntrySurface.values.toSet());
+       expect(CustomerSupportNavigator.isValidEntityId('ord-123_a'), isTrue);
+       expect(CustomerSupportNavigator.isValidEntityId('../admin'), isFalse);
+     },
+@@ -344,4 +356,596 @@ void main() {
+       expect(prefs.getString('ht_notification_pending_action_v2'), isNull);
+     },
+   );
++
++  test('ApiCareRepository.createTicket forwards authoritative attribution without fabricating missing IDs', () async {
++    final fake = _RecordingCareTransport();
++    final repo = ApiCareRepository(transport: fake);
++    const cat = CareCategory(
++      id: 'cat-dmg',
++      code: 'DAMAGED',
++      label: 'Damaged product',
++      domain: 'PRODUCT',
++    );
++    await repo.createTicket(
++      CareTicketDraft(
++        category: cat,
++        description: 'Seal broken on delivery',
++        idempotencyKey: 'idem-attr-1',
++        context: const CareContext(
++          entityType: 'ORDER',
++          entityId: 'ord-forme-1',
++          partnerId: 'partner-forme',
++          lineId: 'oi-1',
++          metadata: {
++            'order_id': 'ord-forme-1',
++            'order_line_id': 'oi-1',
++            'product_id': 'prod-forme-bcaa',
++            'sku_id': 'DEMO_FORME_BCAA_CL_300G',
++            'brand_id': 'DEMO_FORME',
++            'brand_name': 'FORME Nutrition',
++            'partner_id': 'partner-forme',
++          },
++        ),
++      ),
++    );
++    final body = fake.lastBody!;
++    expect(body['entity_links'], [
++      {
++        'entity_type': 'ORDER',
++        'entity_id': 'ord-forme-1',
++        'partner_id': 'partner-forme',
++        'line_id': 'oi-1',
++      },
++    ]);
++    final meta = body['metadata'] as Map<String, dynamic>;
++    final attr = meta['context_attribution'] as Map<String, dynamic>;
++    expect(attr['order_id'], 'ord-forme-1');
++    expect(attr['order_line_id'], 'oi-1');
++    expect(attr['product_id'], 'prod-forme-bcaa');
++    expect(attr['sku_id'], 'DEMO_FORME_BCAA_CL_300G');
++    expect(attr['brand_id'], 'DEMO_FORME');
++    expect(attr['partner_id'], 'partner-forme');
++    expect(attr.containsKey('payment_id'), isFalse);
++    expect(attr.containsKey('challenge_id'), isFalse);
++  });
++
++  testWidgets(
++    'Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug',
++    (tester) async {
++      final fakeCare = _RecordingCareRepository();
++      final authState = Authenticated(
++        userId: 'cust-demo-1',
++        expiresAt: DateTime.now().toUtc().add(const Duration(hours: 1)),
++      );
++      final order = OrderSummary(
++        id: 'ord-forme-99',
++        number: 'HT-QA-1099',
++        status: 'CONFIRMED',
++        label: 'Confirmed',
++        paid: 129900,
++        savings: 20000,
++        placedAt: DateTime(2026, 12, 17),
++        partnerId: 'partner-forme',
++        paymentId: 'pay_qa_99',
++        items: const [
++          OrderLine(
++            id: 'oi-1',
++            title: 'FORME BCAA',
++            variant: 'Citrus Lime · 300g',
++            quantity: 1,
++            unitPrice: 129900,
++            productId: 'prod-forme-bcaa',
++            skuId: 'DEMO_FORME_BCAA_CL_300G',
++            brandId: 'DEMO_FORME',
++            brandName: 'FORME Nutrition',
++            partnerId: 'partner-forme',
++          ),
++        ],
++      );
++      const prod = Product(
++        id: 'prod-forme-bcaa',
++        title: 'FORME BCAA',
++        brand: 'FORME Nutrition',
++        brandId: 'DEMO_FORME',
++        partnerId: 'partner-forme',
++        images: [],
++        sections: {},
++        listings: [
++          Listing(
++            'lst-bcaa-1',
++            'Citrus Lime · 300g',
++            129900,
++            149900,
++            5,
++            0,
++            skuId: 'DEMO_FORME_BCAA_CL_300G',
++          ),
++        ],
++      );
++      final stubCommerce = _StubCommerceRepository(order, product: prod);
++      final overrides = [
++        authControllerProvider.overrideWith(() => _FakeAuthNotifier(authState)),
++        customerCareRepositoryProvider.overrideWithValue(fakeCare),
++        customerCareScopeProvider.overrideWithValue(const CareScope('cust-demo-1', 1)),
++        customerCareVerifiedContactProvider.overrideWithValue(
++          const CareContact(reference: 'cref-demo-1', maskedNumber: '•••• 4821'),
++        ),
++        commerceRepositoryProvider.overrideWithValue(stubCommerce),
++        deliveryAddressRepositoryProvider.overrideWith(
++          (ref) => HiveDeliveryAddressRepository(
++            ref.read(deliveryAddressProvider.notifier),
++            null,
++          ),
++        ),
++        deliveryAddressProvider.overrideWith((_) => DeliveryAddressNotifier()),
++      ];
++
++      // 1. Settings preserves Report a Bug alongside Support
++      await tester.pumpWidget(
++        ProviderScope(
++          key: const ValueKey('scope-settings'),
++          overrides: overrides,
++          child: const MaterialApp(home: SettingsPage()),
++        ),
++      );
++      await tester.pumpAndSettle();
++      expect(find.text('Support'), findsOneWidget);
++      expect(find.text('Report a Bug'), findsOneWidget);
++
++      // 2. ApiErrorState preserves Report button & adds Get Support -> opens CustomerCarePage
++      await tester.pumpWidget(
++        ProviderScope(
++          key: const ValueKey('scope-api-error'),
++          overrides: overrides,
++          child: const MaterialApp(
++            home: Scaffold(
++              body: ApiErrorState(
++                apiEndpoint: '/api/commerce/orders',
++                errorMessage: 'Timeout',
++              ),
++            ),
++          ),
++        ),
++      );
++      await tester.pumpAndSettle();
++      expect(find.text('Report'), findsOneWidget);
++      expect(find.text('Get Support'), findsOneWidget);
++      await tester.tap(find.text('Get Support'));
++      await tester.pumpAndSettle();
++      expect(find.byType(CustomerCarePage), findsOneWidget);
++
++      // 3. CheckoutScreen (failed payment) passes payment_id & opens CustomerCarePage
++      await tester.pumpWidget(
++        ProviderScope(
++          key: const ValueKey('scope-checkout-fail'),
++          overrides: overrides,
++          child: MaterialApp(
++            home: CheckoutScreen(
++              initial: const CheckoutSession(
++                'chk-fail-1',
++                CheckoutStatus.failed,
++                paymentOrderId: 'order_QA_fail1',
++                paymentStatus: 'FAILED',
++                paymentFailureReason: 'UPI declined',
++              ),
++              openHistory: () {},
++              openOrder: (_) {},
++              shop: () {},
++            ),
++          ),
++        ),
++      );
++      await tester.pumpAndSettle();
++      expect(find.text('Payment help & dispute'), findsOneWidget);
++      await tester.ensureVisible(find.text('Payment help & dispute'));
++      await tester.tap(find.text('Payment help & dispute'));
++      await tester.pumpAndSettle();
++      expect(find.byType(CustomerCarePage), findsOneWidget);
++      final page = tester.widget<CustomerCarePage>(find.byType(CustomerCarePage));
++      expect(page.entryContext?.entityType, 'PAYMENT');
++      expect(page.entryContext?.entityId, 'order_QA_fail1');
++      expect(page.entryContext?.metadata['checkout_session_id'], 'chk-fail-1');
++
++      // 4. OrderDetailScreen passes authoritative order_id, order_line_id, sku_id, partner_id
++      await tester.pumpWidget(
++        ProviderScope(
++          key: const ValueKey('scope-order-detail'),
++          overrides: overrides,
++          child: MaterialApp(
++            home: OrderDetailScreen(
++              repository: stubCommerce,
++              id: order.id,
++              seed: order,
++            ),
++          ),
++        ),
++      );
++      await tester.pumpAndSettle();
++      await tester.tap(find.byTooltip('Order support'));
++      await tester.pumpAndSettle();
++      expect(find.byType(CustomerCarePage), findsOneWidget);
++      final orderPage = tester.widget<CustomerCarePage>(find.byType(CustomerCarePage));
++      expect(orderPage.entryContext?.entityType, 'ORDER');
++      expect(orderPage.entryContext?.entityId, 'ord-forme-99');
++      expect(orderPage.entryContext?.partnerId, 'partner-forme');
++      expect(orderPage.entryContext?.lineId, 'oi-1');
++      expect(orderPage.entryContext?.metadata['sku_id'], 'DEMO_FORME_BCAA_CL_300G');
++      expect(orderPage.entryContext?.metadata['payment_id'], 'pay_qa_99');
++
++      // 5. ProductScreen passes SKU, brand, partner & urgent safety route
++      await tester.pumpWidget(
++        ProviderScope(
++          key: const ValueKey('scope-product'),
++          overrides: overrides,
++          child: MaterialApp(
++            home: ProductScreen(
++              id: prod.id,
++              openCart: () {},
++              openShop: () {},
++              openChallenge: (_) {},
++            ),
++          ),
++        ),
++      );
++      await tester.pumpAndSettle();
++      final safetyBtn = find.byTooltip('Report safety or damaged product');
++      expect(safetyBtn, findsOneWidget);
++      await tester.drag(find.byType(ListView).first, const Offset(0, -350));
++      await tester.pumpAndSettle();
++      await tester.tap(safetyBtn);
++      await tester.pumpAndSettle();
++      expect(find.byType(CustomerCarePage), findsOneWidget);
++      final prodPage = tester.widget<CustomerCarePage>(find.byType(CustomerCarePage));
++      expect(prodPage.entryContext?.entityType, 'GENERAL');
++      expect(prodPage.entryContext?.entityId, 'prod-forme-bcaa');
++      expect(prodPage.entryContext?.partnerId, 'partner-forme');
++      expect(prodPage.entryContext?.metadata['sku_id'], 'DEMO_FORME_BCAA_CL_300G');
++      expect(prodPage.entryContext?.metadata['brand_id'], 'DEMO_FORME');
++
++      // 6. WalletActivityScreen & AccountManagementPage expose support icon
++      await tester.pumpWidget(
++        ProviderScope(
++          key: const ValueKey('scope-wallet'),
++          overrides: overrides,
++          child: const MaterialApp(
++            home: WalletActivityScreen(coin: WalletCoin.silver),
++          ),
++        ),
++      );
++      await tester.pump(const Duration(milliseconds: 200));
++      expect(find.byTooltip('Wallet & rewards support'), findsOneWidget);
++
++      await tester.pumpWidget(
++        ProviderScope(
++          key: const ValueKey('scope-account'),
++          overrides: overrides,
++          child: const MaterialApp(home: AccountManagementPage()),
++        ),
++      );
++      await tester.pump(const Duration(milliseconds: 200));
++      expect(find.byTooltip('Account support'), findsOneWidget);
++    },
++  );
++
++  testWidgets(
++    'OrderHistoryScreen explicit multi-order/line selection avoids silent latest binding & general vs challenge run attribution',
++    (tester) async {
++      final order1 = OrderSummary(
++        id: 'ord-hist-1',
++        number: 'HT-1001',
++        status: 'DELIVERED',
++        label: 'Delivered',
++        items: const [
++          OrderLine(
++            id: 'ln-h1',
++            title: 'Cocoa Protein',
++            variant: '500g',
++            quantity: 1,
++            unitPrice: 129900,
++            productId: 'prod-cocoa',
++            skuId: 'sku-cocoa',
++            brandId: 'BRAND_HT',
++            brandName: 'HealthTribe',
++            partnerId: 'partner-1',
++          ),
++        ],
++        paid: 129900,
++        savings: 0,
++        placedAt: DateTime(2026, 12, 16, 10),
++        partnerId: 'partner-1',
++      );
++      final order2 = OrderSummary(
++        id: 'ord-hist-2',
++        number: 'HT-2002',
++        status: 'SHIPPED',
++        label: 'Shipped',
++        items: const [
++          OrderLine(
++            id: 'ln-h2-a',
++            title: 'Glass Sipper',
++            variant: '500ml',
++            quantity: 1,
++            unitPrice: 30000,
++            productId: 'prod-sipper',
++            skuId: 'sku-sipper',
++            brandId: 'BRAND_HT',
++            brandName: 'HealthTribe',
++            partnerId: 'partner-1',
++          ),
++          OrderLine(
++            id: 'ln-h2-b',
++            title: 'FORME BCAA',
++            variant: '300g',
++            quantity: 1,
++            unitPrice: 119900,
++            productId: 'DEMO_FORME_BCAA',
++            skuId: 'DEMO_FORME_BCAA_CL_300G',
++            brandId: 'DEMO_FORME',
++            brandName: 'FORME Nutrition',
++            partnerId: 'partner-forme',
++          ),
++        ],
++        paid: 149900,
++        savings: 0,
++        placedAt: DateTime(2026, 12, 17, 9),
++        partnerIds: const ['partner-1', 'partner-forme'],
++        isMultiPartner: true,
++      );
++
++      final repo = _RecordingCareRepository();
++      final emptyOrderRepo = _StubCommerceRepository(order1, ordersList: const []);
++      final singleOrderRepo = _StubCommerceRepository(order1, ordersList: [order1]);
++      final multiOrderRepo = _StubCommerceRepository(order1, ordersList: [order1, order2]);
++
++      List<Override> makeOverrides(CommerceRepository cr) => [
++        customerCareScopeProvider.overrideWithValue(const CareScope('cust-demo-1', 1)),
++        customerCareRepositoryProvider.overrideWithValue(repo),
++        customerCareVerifiedContactProvider.overrideWithValue(null),
++        commerceRepositoryProvider.overrideWithValue(cr),
++      ];
++
++      // 0 orders -> opens CustomerCarePage with null entryContext (no fabricated order_id)
++      await tester.pumpWidget(
++        ProviderScope(
++          key: const ValueKey('scope-hist-empty'),
++          overrides: makeOverrides(emptyOrderRepo),
++          child: MaterialApp(home: OrderHistoryScreen(repository: emptyOrderRepo, shop: () {})),
++        ),
++      );
++      await tester.pumpAndSettle();
++      await tester.tap(find.byTooltip('Order support'));
++      await tester.pumpAndSettle();
++      expect(find.byType(CustomerCarePage), findsOneWidget);
++      expect(tester.widget<CustomerCarePage>(find.byType(CustomerCarePage)).entryContext, isNull);
++
++      // 1 order -> directly attaches that single authoritative order without sheet
++      await tester.pumpWidget(
++        ProviderScope(
++          key: const ValueKey('scope-hist-one'),
++          overrides: makeOverrides(singleOrderRepo),
++          child: MaterialApp(home: OrderHistoryScreen(repository: singleOrderRepo, shop: () {})),
++        ),
++      );
++      await tester.pumpAndSettle();
++      await tester.tap(find.byTooltip('Order support'));
++      await tester.pumpAndSettle();
++      expect(find.byType(CustomerCarePage), findsOneWidget);
++      expect(tester.widget<CustomerCarePage>(find.byType(CustomerCarePage)).entryContext?.entityId, 'ord-hist-1');
++
++      final overrides = makeOverrides(multiOrderRepo);
++
++      // 1. Multiple orders: tapping Order support must open explicit picker sheet instead of silently attaching order1
++      await tester.pumpWidget(
++        ProviderScope(
++          key: const ValueKey('scope-hist-multi'),
++          overrides: overrides,
++          child: MaterialApp(home: OrderHistoryScreen(repository: multiOrderRepo, shop: () {})),
++        ),
++      );
++      await tester.pumpAndSettle();
++      await tester.tap(find.byTooltip('Order support'));
++      await tester.pumpAndSettle();
++      expect(find.text('Select an order for support'), findsOneWidget);
++      expect(find.byType(CustomerCarePage), findsNothing);
++
++      // Pick the 2nd order (multi-partner), then pick the 2nd line item (FORME BCAA)
++      await tester.tap(find.byKey(const ValueKey('order-support-pick-ord-hist-2')));
++      await tester.pumpAndSettle();
++      expect(find.text('Select item in #HT-2002'), findsOneWidget);
++      await tester.tap(find.byKey(const ValueKey('order-line-pick-ln-h2-b')));
++      await tester.pumpAndSettle();
++
++      expect(find.byType(CustomerCarePage), findsOneWidget);
++      final carePage = tester.widget<CustomerCarePage>(find.byType(CustomerCarePage));
++      expect(carePage.entryContext?.entityType, 'ORDER');
++      expect(carePage.entryContext?.entityId, 'ord-hist-2');
++      expect(carePage.entryContext?.lineId, 'ln-h2-b');
++      expect(carePage.entryContext?.partnerId, 'partner-forme');
++      expect(carePage.entryContext?.metadata['sku_id'], 'DEMO_FORME_BCAA_CL_300G');
++      expect(carePage.entryContext?.metadata['brand_id'], 'DEMO_FORME');
++
++      // 2. General run vs challenge-qualified run attribution
++      await tester.pumpWidget(
++        ProviderScope(
++          key: const ValueKey('scope-run-ctx'),
++          overrides: overrides,
++          child: MaterialApp(
++            home: Consumer(
++              builder: (context, ref, _) => Scaffold(
++                body: Column(
++                  children: [
++                    ElevatedButton(
++                      key: const ValueKey('btn-general-run'),
++                      onPressed: () => CustomerSupportNavigator.openFromRunningChallenge(
++                        context,
++                        ref,
++                        sessionId: 'run-sess-42',
++                        challengeId: null,
++                        status: 'GENERAL_RUN',
++                      ),
++                      child: const Text('General Run'),
++                    ),
++                    ElevatedButton(
++                      key: const ValueKey('btn-qualified-run'),
++                      onPressed: () => CustomerSupportNavigator.openFromRunningChallenge(
++                        context,
++                        ref,
++                        sessionId: 'run-sess-42',
++                        challengeId: 'local_run_your_way',
++                        status: 'ACTIVE',
++                      ),
++                      child: const Text('Qualified Run'),
++                    ),
++                  ],
++                ),
++              ),
++            ),
++          ),
++        ),
++      );
++      await tester.tap(find.byKey(const ValueKey('btn-general-run')));
++      await tester.pumpAndSettle();
++      final genCare = tester.widget<CustomerCarePage>(find.byType(CustomerCarePage));
++      expect(genCare.entryContext?.entityType, 'GENERAL');
++      expect(genCare.entryContext?.entityId, 'run-sess-42');
++      expect(genCare.entryContext?.metadata.containsKey('challenge_id'), isFalse);
++      expect(genCare.entryContext?.metadata['run_session_id'], 'run-sess-42');
++
++      Navigator.of(tester.element(find.byType(CustomerCarePage))).pop();
++      await tester.pumpAndSettle();
++      await tester.tap(find.byKey(const ValueKey('btn-qualified-run')));
++      await tester.pumpAndSettle();
++      final chgCare = tester.widget<CustomerCarePage>(find.byType(CustomerCarePage));
++      expect(chgCare.entryContext?.entityType, 'CHALLENGE');
++      expect(chgCare.entryContext?.entityId, 'local_run_your_way');
++      expect(chgCare.entryContext?.metadata['challenge_id'], 'local_run_your_way');
++      expect(chgCare.entryContext?.metadata['run_session_id'], 'run-sess-42');
++    },
++  );
++}
++
++class _RecordingCareTransport implements CareTransport {
++  Map<String, dynamic>? lastBody;
++
++  @override
++  Future<Object?> get(String path, {Json? query}) async => const <String, dynamic>{};
++
++  @override
++  Future<Object?> post(String path, {Json? body}) async {
++    lastBody = body;
++    return {
++      'id': 't-rec-1',
++      'ticket_number': 'HT-REC-1',
++      'domain_category': 'PRODUCT',
++      'subject': 'Damaged product',
++      'status_label': 'Received',
++      'status': 'NEW',
++      'updated_at': '2026-12-17T00:00:00Z',
++      'row_version': 1,
++      'entity_links': [],
++    };
++  }
++}
++
++class _RecordingCareRepository implements CareRepository {
++  @override
++  bool get isDemo => false;
++
++  @override
++  Future<CareBootstrap> bootstrap({bool requireLiveOrders = false}) async =>
++      const CareBootstrap(
++        orderContextAvailable: true,
++        orderlessIntakeSupported: true,
++        activeTicketCount: 0,
++        recentOrders: [],
++      );
++
++  @override
++  Future<CareCapabilities> capabilities({bool isSafetyUrgent = false}) async =>
++      const CareCapabilities(callbackEnabled: true);
++
++  @override
++  Future<List<CareCategory>> categories() async => const [
++        CareCategory(
++          id: 'cat-safety',
++          code: 'FOOD_SAFETY',
++          label: 'Food safety',
++          domain: 'FOOD_SAFETY',
++          isSafetyCritical: true,
++        ),
++      ];
++
++  @override
++  Future<List<CareContext>> contexts({String? domain, String? entityType}) async =>
++      const [];
++
++  @override
++  Future<List<CareContext>> recentOrders() async => const [];
++
++  @override
++  Future<CareSelfServiceResult> selfServiceCheck(
++    String categoryCode,
++    List<CareContext> entityLinks,
++  ) async =>
++      const CareSelfServiceResult(
++        categoryCode: 'COMMERCE',
++        safetyBypassed: false,
++        selfServiceEligible: false,
++        advisoryMessage: '',
++        activeMatchingTickets: [],
++      );
++
++  @override
++  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
++}
++
++class _StubCommerceRepository implements CommerceRepository {
++  _StubCommerceRepository(
++    this._order, {
++    Product? product,
++    List<OrderSummary>? ordersList,
++  })  : _product = product,
++        _ordersList = ordersList ?? [_order];
++
++  final OrderSummary _order;
++  final Product? _product;
++  final List<OrderSummary> _ordersList;
++
++  @override
++  Future<OrderPage> orders(OrderFilter filter, {String? cursor}) async =>
++      OrderPage(_ordersList, null);
++
++  @override
++  Future<OrderDetails> order(String id) async =>
++      OrderDetails(_order, const [], const [], DateTime(2026, 12, 17));
++
++  @override
++  Future<Product> product(String id) async => _product!;
++
++  @override
++  Future<List<Product>> catalog({
++    String? query,
++    String? brandId,
++    String? categoryId,
++  }) async =>
++      _product == null ? const [] : [_product];
++
++  @override
++  Future<CartQuote> cart() async => CartQuote.fromJson(const {
++        'items': <Object>[],
++        'subtotal_paise': 0,
++        'payable_paise': 0,
++        'mrp_savings_paise': 0,
++        'gross_savings_paise': 0,
++        'bill': <Object>[],
++        'savings': <Object>[],
++        'available_coupons': <Object>[],
++        'notices': <Object>[],
++        'can_enter_coupon': false,
++        'can_checkout': false,
++        'all_eligible': true,
++      });
++
++  @override
++  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+ }

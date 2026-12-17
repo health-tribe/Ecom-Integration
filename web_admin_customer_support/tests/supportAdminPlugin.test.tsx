@@ -669,4 +669,73 @@ describe('CustomerSupportAdminPlugin', () => {
     );
     await waitFor(() => expect(screen.getAllByText('Inspect (Read-Only)').length).toBeGreaterThanOrEqual(1));
   });
+
+  it('deduplicates concurrent 401 refresh calls, aborts on identity switch, and syncs section navigation', async () => {
+    const originalFetch = globalThis.fetch;
+    let refreshCalls = 0;
+    let currentToken = 'expired-tok';
+    globalThis.fetch = (async (_url: RequestInfo | URL, init?: RequestInit) => {
+      const authHeader = (init?.headers as Record<string, string> | undefined)?.Authorization;
+      if (authHeader === 'Bearer expired-tok') {
+        return new Response(JSON.stringify({ detail: 'Expired' }), { status: 401 });
+      }
+      return new Response(JSON.stringify({ ok: authHeader === 'Bearer renewed-tok' }), { status: 200 });
+    }) as typeof fetch;
+
+    try {
+      const client = new SupportAdminClient({
+        apiBaseUrl: 'http://127.0.0.1:8765',
+        actor: { id: 'ops-1', role: 'OPERATIONS_ADMIN', principalType: 'ADMIN' },
+        getAccessToken: () => currentToken,
+        refreshAccessToken: async () => {
+          refreshCalls += 1;
+          await new Promise((r) => setTimeout(r, 15));
+          currentToken = 'renewed-tok';
+          return currentToken;
+        },
+      });
+
+      const [r1, r2, r3] = await Promise.all([
+        client.request<{ ok: boolean }>('GET', '/api/v1/support/admin/tickets'),
+        client.request<{ ok: boolean }>('GET', '/api/v1/support/admin/tickets'),
+        client.request<{ ok: boolean }>('GET', '/api/v1/support/admin/callbacks'),
+      ]);
+      expect([r1.ok, r2.ok, r3.ok]).toEqual([true, true, true]);
+      expect(refreshCalls).toBe(1);
+
+      // Account switch mid-refresh must abort retry cleanly (never replay under another identity)
+      currentToken = 'expired-tok';
+      const mutableAdapter: SupportAdminHostAdapter = {
+        apiBaseUrl: 'http://127.0.0.1:8765',
+        actor: { id: 'ops-1', role: 'OPERATIONS_ADMIN', principalType: 'ADMIN' },
+        getAccessToken: () => currentToken,
+        refreshAccessToken: async () => {
+          mutableAdapter.actor = { id: 'ops-2', role: 'FINANCE_ADMIN', principalType: 'ADMIN' };
+          return 'ops2-token';
+        },
+      };
+      const switchClient = new SupportAdminClient(mutableAdapter);
+      await expect(switchClient.listTickets()).rejects.toThrow(/Session invalidated before retry/i);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+
+    // URL section sync callback
+    const { transport } = createMockTransport();
+    const seenSections: string[] = [];
+    render(
+      <CustomerSupportAdminPlugin
+        adapter={{
+          apiBaseUrl: 'http://127.0.0.1:8765',
+          actor: { id: 'ops-1', role: 'OPERATIONS_ADMIN', principalType: 'ADMIN' },
+          getAccessToken: () => 'ops-tok',
+          transport,
+        }}
+        initialSection="tickets"
+        onSectionChange={(sec) => seenSections.push(sec)}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Callbacks & Channels' }));
+    expect(seenSections).toContain('callbacks');
+  });
 });

@@ -23,7 +23,7 @@ const DATASETS: Array<{ code: string; label: string; cols: string[] }> = [
 export function DownloadsConsoleScreen({
   client,
   actor,
-  getAccessToken,
+  getAccessToken: _getAccessToken,
   activeFilters,
   activeSelectedIds,
 }: {
@@ -58,15 +58,7 @@ export function DownloadsConsoleScreen({
   const handleDownload = async (job: DataExportJobDto) => {
     setError(null);
     try {
-      const tok = await getAccessToken();
-      const res = await fetch(client.getExportDownloadUrl(job.id), {
-        headers: { Authorization: tok?.startsWith('Bearer ') ? tok : `Bearer ${tok ?? ''}` },
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body?.detail?.message ?? `Download failed HTTP ${res.status}`);
-      }
-      const blob = await res.blob();
+      const blob = await client.downloadExportBlob(job.id);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;

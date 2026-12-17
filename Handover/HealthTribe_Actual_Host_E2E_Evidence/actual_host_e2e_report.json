@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "admin_host_url": "http://127.0.0.1:4175",
+  "isolated_api_url": "http://127.0.0.1:8791",
+  "scenarios": {
+    "A_customer_support_lifecycle": "PASS (ticket=HT-8E47B796 resolved via actual learn-hub host)",
+    "B_commerce_order_attribution": "PASS (order=ord_0ecf0ee646, ticket=HT-32BF715C, FORME attribution verified)",
+    "C_callback_operations": "PASS (callback=CB-20261217-28DB06 viewed & assigned on actual learn-hub host)",
+    "D_financial_maker_checker": "PASS (action=act_fc82f035cb9f43 self-approve 403 -> fin-1 approve+execute)",
+    "E_safety_and_suppression": "PASS (safety=HT-F577161C, suppress_engagement verified)",
+    "F_security_refresh_isolation": "PASS (unauth redirect, user 403, live 401 single-flight refresh, partner-forme isolation, cross-customer 403/404, Flutter live HTTP 10/10)"
+  },
+  "interactive_qa_sha256_preserved": true
+}

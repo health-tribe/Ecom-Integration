@@ -969,13 +969,11 @@ class _RunChallengePageState extends ConsumerState<RunChallengePage> {
           onPressed: () => CustomerSupportNavigator.openFromRunningChallenge(
             context,
             ref,
-            sessionId: _runs.isNotEmpty
-                ? _runs.last.id
-                : localRunChallengeCard.id,
-            challengeId: localRunChallengeCard.id,
+            sessionId: _runs.isNotEmpty ? _runs.last.id : '',
+            challengeId: _joined != null ? localRunChallengeCard.id : null,
             status: completed
                 ? 'COMPLETED'
-                : (expired ? 'EXPIRED' : (_joined != null ? 'ACTIVE' : 'NOT_JOINED')),
+                : (expired ? 'EXPIRED' : (_joined != null ? 'ACTIVE' : 'GENERAL_RUN')),
           ),
           icon: const Icon(Icons.help_outline_rounded, size: 21),
         ),

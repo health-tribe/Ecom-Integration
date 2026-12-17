@@ -162,6 +162,7 @@ class ApiCareRepository implements CareRepository {
       'sku_id',
       'payment_id',
       'challenge_id',
+      'run_session_id',
       'ticket_id',
       'brand_id',
       'brand_name',

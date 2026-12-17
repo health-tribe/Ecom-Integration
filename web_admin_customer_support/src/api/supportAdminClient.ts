@@ -41,7 +41,22 @@ export class SupportApiError extends Error {
   }
 }
 
+import type { SupportActor } from '../contracts/types';
+
+function actorFingerprint(actor: SupportActor | null): string {
+  if (!actor) return 'ANON';
+  const partners = [...(actor.partnerIds ?? [])].sort().join(',');
+  const teams = [...(actor.teamScopes ?? [])].sort().join(',');
+  return `${actor.id}|${actor.role}|${actor.principalType}|${partners}|${teams}`;
+}
+
 export class SupportAdminClient {
+  private inFlightRefresh: {
+    actorKey: string;
+    token: string;
+    promise: Promise<string | null>;
+  } | null = null;
+
   constructor(private readonly adapter: SupportAdminHostAdapter) {}
 
   private buildUrl(
@@ -64,6 +79,112 @@ export class SupportAdminClient {
     return url.toString();
   }
 
+  private async singleFlightRefresh(
+    requestActorKey: string,
+    failedToken: string,
+  ): Promise<string | null> {
+    if (!this.adapter.refreshAccessToken) return null;
+    if (actorFingerprint(this.adapter.actor) !== requestActorKey) {
+      this.inFlightRefresh = null;
+      return null;
+    }
+    if (
+      this.inFlightRefresh &&
+      this.inFlightRefresh.actorKey === requestActorKey &&
+      this.inFlightRefresh.token === failedToken
+    ) {
+      return this.inFlightRefresh.promise;
+    }
+
+    const refreshFn = this.adapter.refreshAccessToken;
+    const entry: { actorKey: string; token: string; promise: Promise<string | null> } = {
+      actorKey: requestActorKey,
+      token: failedToken,
+      promise: Promise.resolve(null),
+    };
+    entry.promise = (async () => {
+      try {
+        const nextToken = await refreshFn();
+        // Do not reuse a refreshed token if logout or account/role/partner switch occurred mid-refresh.
+        if (
+          !nextToken ||
+          actorFingerprint(this.adapter.actor) !== requestActorKey ||
+          !this.adapter.actor
+        ) {
+          return null;
+        }
+        return nextToken;
+      } catch {
+        return null;
+      } finally {
+        if (this.inFlightRefresh === entry) {
+          this.inFlightRefresh = null;
+        }
+      }
+    })();
+
+    this.inFlightRefresh = entry;
+    return entry.promise;
+  }
+
+  private async fetchWithSingleFlightAuth(
+    url: string,
+    init: { method: string; body?: string },
+  ): Promise<Response> {
+    const initialActorKey = actorFingerprint(this.adapter.actor);
+    if (!this.adapter.actor) {
+      this.inFlightRefresh = null;
+      throw new SupportApiError('Authenticated actor required', 401, 'UNAUTHENTICATED');
+    }
+
+    const token = await this.adapter.getAccessToken();
+    if (!token || actorFingerprint(this.adapter.actor) !== initialActorKey) {
+      this.adapter.onUnauthorized?.();
+      throw new SupportApiError('Authentication token missing', 401, 'UNAUTHENTICATED');
+    }
+
+    const performFetch = (rawToken: string) => {
+      const headers: Record<string, string> = {
+        Authorization: rawToken.startsWith('Bearer ') ? rawToken : `Bearer ${rawToken}`,
+        'Cache-Control': 'no-store',
+      };
+      if (init.body !== undefined) {
+        headers['Content-Type'] = 'application/json';
+      }
+      return fetch(url, {
+        method: init.method,
+        headers,
+        body: init.body,
+      });
+    };
+
+    let res = await performFetch(token);
+
+    if (actorFingerprint(this.adapter.actor) !== initialActorKey || !this.adapter.actor) {
+      throw new SupportApiError('Session identity changed while request was in flight', 401, 'IDENTITY_CHANGED');
+    }
+
+    if (res.status === 401 && this.adapter.refreshAccessToken) {
+      const refreshed = await this.singleFlightRefresh(initialActorKey, token);
+      if (actorFingerprint(this.adapter.actor) !== initialActorKey || !this.adapter.actor) {
+        throw new SupportApiError('Session invalidated before retry', 401, 'IDENTITY_CHANGED');
+      }
+      if (refreshed && refreshed !== token) {
+        // Maximum 1 retry per request after single-flight refresh; never replay if identity changed.
+        res = await performFetch(refreshed);
+        if (actorFingerprint(this.adapter.actor) !== initialActorKey || !this.adapter.actor) {
+          throw new SupportApiError('Session identity changed after retry', 401, 'IDENTITY_CHANGED');
+        }
+      }
+    }
+
+    if (res.status === 401) {
+      this.adapter.onUnauthorized?.();
+    }
+
+    return res;
+  }
+
   async request<T>(
     method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
     path: string,
@@ -82,38 +203,8 @@ export class SupportAdminClient {
     }
 
     const url = this.buildUrl(path, opts?.query);
-    const performFetch = async (rawToken: string) => {
-      const headers: Record<string, string> = {
-        Authorization: rawToken.startsWith('Bearer ') ? rawToken : `Bearer ${rawToken}`,
-        'Cache-Control': 'no-store',
-      };
-      if (opts?.body !== undefined) {
-        headers['Content-Type'] = 'application/json';
-      }
-      return fetch(url, {
-        method,
-        headers,
-        body: opts?.body === undefined ? undefined : JSON.stringify(opts.body),
-      });
-    };
-
-    const token = await this.adapter.getAccessToken();
-    if (!token) {
-      this.adapter.onUnauthorized?.();
-      throw new SupportApiError('Authentication token missing', 401, 'UNAUTHENTICATED');
-    }
-
-    let res = await performFetch(token);
-    if (res.status === 401 && this.adapter.refreshAccessToken) {
-      const refreshed = await this.adapter.refreshAccessToken();
-      if (refreshed && refreshed !== token) {
-        res = await performFetch(refreshed);
-      }
-    }
-
-    if (res.status === 401) {
-      this.adapter.onUnauthorized?.();
-    }
+    const bodyStr = opts?.body === undefined ? undefined : JSON.stringify(opts.body);
+    const res = await this.fetchWithSingleFlightAuth(url, { method, body: bodyStr });
 
     const rawText = await res.text();
     let parsed: unknown = null;
@@ -144,6 +235,17 @@ export class SupportAdminClient {
     }
 
     return parsed as T;
+  }
+
+  async downloadExportBlob(exportId: string): Promise<Blob> {
+    const url = this.buildUrl(`/api/v1/support/admin/exports/${encodeURIComponent(exportId)}/download`);
+    const res = await this.fetchWithSingleFlightAuth(url, { method: 'GET' });
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      const msg = errBody?.detail?.message ?? `Download failed HTTP ${res.status}`;
+      throw new SupportApiError(msg, res.status, errBody?.detail?.code ?? `HTTP_${res.status}`, errBody);
+    }
+    return res.blob();
   }
 
   // --- Operations Dashboard, Intelligence, Buckets, Search, Bulk Ops, Views, Downloads & SLA ---

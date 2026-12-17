@@ -201,6 +201,7 @@ class CustomerSupportNavigator {
     String? skuId,
     String? paymentId,
     String? challengeId,
+    String? runSessionId,
     String? ticketId,
     String? brandId,
     String? brandName,
@@ -216,6 +217,7 @@ class CustomerSupportNavigator {
       if (_clean(skuId) != null) 'sku_id': _clean(skuId),
       if (_clean(paymentId) != null) 'payment_id': _clean(paymentId),
       if (_clean(challengeId) != null) 'challenge_id': _clean(challengeId),
+      if (_clean(runSessionId) != null) 'run_session_id': _clean(runSessionId),
       if (_clean(ticketId) != null) 'ticket_id': _clean(ticketId),
       if (_clean(brandId) != null) 'brand_id': _clean(brandId),
       if (_clean(brandName) != null) 'brand_name': _clean(brandName),
@@ -933,23 +935,49 @@ class CustomerSupportNavigator {
     String? challengeId,
     String? status,
   }) {
-    final targetId = _clean(challengeId) ?? _clean(sessionId);
+    final cleanChallengeId = _clean(challengeId);
+    final validChallengeId =
+        cleanChallengeId != null && isValidEntityId(cleanChallengeId)
+            ? cleanChallengeId
+            : null;
+    final cleanSessionId = _clean(sessionId);
+    final validSessionId =
+        cleanSessionId != null && isValidEntityId(cleanSessionId)
+            ? cleanSessionId
+            : null;
+
+    // Never fabricate challenge_id for a general (non-challenge) run session.
+    CareContext? resolvedContext;
+    if (validChallengeId != null) {
+      resolvedContext = CareContext(
+        entityType: 'CHALLENGE',
+        entityId: validChallengeId,
+        label: 'Running challenge $validChallengeId',
+        status: _clean(status),
+        metadata: _buildMetadata(
+          challengeId: validChallengeId,
+          runSessionId: validSessionId,
+          surfaceName: SupportEntrySurface.runningChallenge.name,
+        ),
+      );
+    } else if (validSessionId != null) {
+      resolvedContext = CareContext(
+        entityType: 'GENERAL',
+        entityId: validSessionId,
+        label: 'Run session $validSessionId',
+        status: _clean(status),
+        metadata: _buildMetadata(
+          runSessionId: validSessionId,
+          surfaceName: SupportEntrySurface.runningChallenge.name,
+        ),
+      );
+    }
+
     return open(
       context,
       ref,
       surface: SupportEntrySurface.runningChallenge,
-      entryContext: targetId == null || !isValidEntityId(targetId)
-          ? null
-          : CareContext(
-              entityType: 'CHALLENGE',
-              entityId: targetId,
-              label: 'Run session $targetId',
-              status: _clean(status),
-              metadata: _buildMetadata(
-                challengeId: targetId,
-                surfaceName: SupportEntrySurface.runningChallenge.name,
-              ),
-            ),
+      entryContext: resolvedContext,
     );
   }
 

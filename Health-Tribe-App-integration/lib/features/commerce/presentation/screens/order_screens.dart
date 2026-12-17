@@ -770,6 +770,170 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     if (mounted) await _load();
   }
 
+  CareContext _buildOrderSupportContext(
+    OrderSummary order, {
+    OrderLine? selectedLine,
+  }) {
+    final singleLine =
+        selectedLine ?? (order.items.length == 1 ? order.items.first : null);
+    final safePartner = selectedLine != null
+        ? (selectedLine.partnerId ??
+            (order.isMultiPartner ? null : order.partnerId))
+        : (order.isMultiPartner
+            ? null
+            : (order.partnerId ?? singleLine?.partnerId));
+    return CareContext(
+      entityType: 'ORDER',
+      entityId: order.id,
+      label: selectedLine != null
+          ? 'Order #${order.number} · ${selectedLine.title}'
+          : 'Order #${order.number}',
+      status: order.status,
+      partnerId: safePartner,
+      lineId: singleLine?.id,
+      metadata: {
+        'order_id': order.id,
+        if (singleLine != null) 'order_line_id': singleLine.id,
+        if (singleLine?.productId != null) 'product_id': singleLine!.productId,
+        if (singleLine?.skuId != null) 'sku_id': singleLine!.skuId,
+        if (singleLine?.brandId != null) 'brand_id': singleLine!.brandId,
+        if (singleLine?.brandName != null) 'brand_name': singleLine!.brandName,
+        if (safePartner != null) 'partner_id': safePartner,
+        if (order.paymentId != null) 'payment_id': order.paymentId,
+      },
+    );
+  }
+
+  Future<void> _openOrderHistorySupport(BuildContext context) async {
+    if (_items.isEmpty) {
+      await CustomerSupportNavigator.openWithContext(
+        context,
+        surface: SupportEntrySurface.orderHistory,
+        initialScreen: CareScreen.orderHelp,
+        entryContext: null,
+      );
+      return;
+    }
+
+    OrderSummary? chosen;
+    if (_items.length == 1) {
+      chosen = _items.single;
+    } else {
+      final selection = await showModalBottomSheet<({bool confirmed, OrderSummary? order})>(
+        context: context,
+        builder: (sheetCtx) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Label('Select an order for support', size: 17, weight: FontWeight.w800),
+                const SizedBox(height: 6),
+                const Label(
+                  'Choose the order you need help with, or continue without selecting one.',
+                  color: muted,
+                  size: 12,
+                ),
+                const SizedBox(height: 12),
+                Flexible(
+                  child: ListView(
+                    shrinkWrap: true,
+                    children: [
+                      for (final order in _items)
+                        ListTile(
+                          key: ValueKey('order-support-pick-${order.id}'),
+                          contentPadding: EdgeInsets.zero,
+                          title: Text('#${order.number} · ${order.status}'),
+                          subtitle: Text(
+                            order.isMultiPartner
+                                ? '${order.quantity} ${order.quantity == 1 ? 'item' : 'items'} · Multiple partners · ${money(order.paid)}'
+                                : '${order.quantity} ${order.quantity == 1 ? 'item' : 'items'} · ${money(order.paid)}',
+                          ),
+                          trailing: const Icon(Icons.chevron_right_rounded),
+                          onTap: () => Navigator.of(sheetCtx).pop((confirmed: true, order: order)),
+                        ),
+                      ListTile(
+                        key: const ValueKey('order-support-pick-general'),
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('General or unlisted order help'),
+                        trailing: const Icon(Icons.help_outline_rounded),
+                        onTap: () => Navigator.of(sheetCtx).pop((confirmed: true, order: null)),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      if (!context.mounted || selection == null || !selection.confirmed) return;
+      chosen = selection.order;
+      if (chosen == null) {
+        await CustomerSupportNavigator.openWithContext(
+          context,
+          surface: SupportEntrySurface.orderHistory,
+          initialScreen: CareScreen.orderHelp,
+          entryContext: null,
+        );
+        return;
+      }
+    }
+
+    OrderLine? chosenLine;
+    if (chosen.items.length > 1) {
+      final lineSel = await showModalBottomSheet<({bool confirmed, OrderLine? line})>(
+        context: context,
+        builder: (sheetCtx) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Label('Select item in #${chosen!.number}', size: 17, weight: FontWeight.w800),
+                const SizedBox(height: 8),
+                Flexible(
+                  child: ListView(
+                    shrinkWrap: true,
+                    children: [
+                      for (final line in chosen.items)
+                        ListTile(
+                          key: ValueKey('order-line-pick-${line.id}'),
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(line.title),
+                          subtitle: Text(
+                            line.brandName ?? (line.partnerId ?? 'Order item'),
+                          ),
+                          onTap: () => Navigator.of(sheetCtx).pop((confirmed: true, line: line)),
+                        ),
+                      ListTile(
+                        key: const ValueKey('order-line-pick-entire-order'),
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Entire order'),
+                        onTap: () => Navigator.of(sheetCtx).pop((confirmed: true, line: null)),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      if (!context.mounted || lineSel == null || !lineSel.confirmed) return;
+      chosenLine = lineSel.line;
+    }
+
+    await CustomerSupportNavigator.openWithContext(
+      context,
+      surface: SupportEntrySurface.orderHistory,
+      initialScreen: CareScreen.orderHelp,
+      entryContext: _buildOrderSupportContext(chosen, selectedLine: chosenLine),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final active = _items.where((order) => order.active);
@@ -780,30 +944,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       actions: [
         IconButton(
           tooltip: 'Order support',
-          onPressed: () {
-            final latest = _items.firstOrNull;
-            CustomerSupportNavigator.openWithContext(
-              context,
-              surface: SupportEntrySurface.orderHistory,
-              initialScreen: CareScreen.orderHelp,
-              entryContext: latest == null
-                  ? null
-                  : CareContext(
-                      entityType: 'ORDER',
-                      entityId: latest.id,
-                      label: 'Order #${latest.number}',
-                      status: latest.status,
-                      partnerId: latest.isMultiPartner ? null : latest.partnerId,
-                      metadata: {
-                        'order_id': latest.id,
-                        if (!latest.isMultiPartner && latest.partnerId != null)
-                          'partner_id': latest.partnerId,
-                        if (latest.paymentId != null)
-                          'payment_id': latest.paymentId,
-                      },
-                    ),
-            );
-          },
+          onPressed: () => _openOrderHistorySupport(context),
           icon: const Icon(Icons.help_outline_rounded, color: green),
         ),
       ],

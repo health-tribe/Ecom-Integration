@@ -626,6 +626,202 @@ void main() {
       expect(find.byTooltip('Account support'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'OrderHistoryScreen explicit multi-order/line selection avoids silent latest binding & general vs challenge run attribution',
+    (tester) async {
+      final order1 = OrderSummary(
+        id: 'ord-hist-1',
+        number: 'HT-1001',
+        status: 'DELIVERED',
+        label: 'Delivered',
+        items: const [
+          OrderLine(
+            id: 'ln-h1',
+            title: 'Cocoa Protein',
+            variant: '500g',
+            quantity: 1,
+            unitPrice: 129900,
+            productId: 'prod-cocoa',
+            skuId: 'sku-cocoa',
+            brandId: 'BRAND_HT',
+            brandName: 'HealthTribe',
+            partnerId: 'partner-1',
+          ),
+        ],
+        paid: 129900,
+        savings: 0,
+        placedAt: DateTime(2026, 12, 16, 10),
+        partnerId: 'partner-1',
+      );
+      final order2 = OrderSummary(
+        id: 'ord-hist-2',
+        number: 'HT-2002',
+        status: 'SHIPPED',
+        label: 'Shipped',
+        items: const [
+          OrderLine(
+            id: 'ln-h2-a',
+            title: 'Glass Sipper',
+            variant: '500ml',
+            quantity: 1,
+            unitPrice: 30000,
+            productId: 'prod-sipper',
+            skuId: 'sku-sipper',
+            brandId: 'BRAND_HT',
+            brandName: 'HealthTribe',
+            partnerId: 'partner-1',
+          ),
+          OrderLine(
+            id: 'ln-h2-b',
+            title: 'FORME BCAA',
+            variant: '300g',
+            quantity: 1,
+            unitPrice: 119900,
+            productId: 'DEMO_FORME_BCAA',
+            skuId: 'DEMO_FORME_BCAA_CL_300G',
+            brandId: 'DEMO_FORME',
+            brandName: 'FORME Nutrition',
+            partnerId: 'partner-forme',
+          ),
+        ],
+        paid: 149900,
+        savings: 0,
+        placedAt: DateTime(2026, 12, 17, 9),
+        partnerIds: const ['partner-1', 'partner-forme'],
+        isMultiPartner: true,
+      );
+
+      final repo = _RecordingCareRepository();
+      final emptyOrderRepo = _StubCommerceRepository(order1, ordersList: const []);
+      final singleOrderRepo = _StubCommerceRepository(order1, ordersList: [order1]);
+      final multiOrderRepo = _StubCommerceRepository(order1, ordersList: [order1, order2]);
+
+      List<Override> makeOverrides(CommerceRepository cr) => [
+        customerCareScopeProvider.overrideWithValue(const CareScope('cust-demo-1', 1)),
+        customerCareRepositoryProvider.overrideWithValue(repo),
+        customerCareVerifiedContactProvider.overrideWithValue(null),
+        commerceRepositoryProvider.overrideWithValue(cr),
+      ];
+
+      // 0 orders -> opens CustomerCarePage with null entryContext (no fabricated order_id)
+      await tester.pumpWidget(
+        ProviderScope(
+          key: const ValueKey('scope-hist-empty'),
+          overrides: makeOverrides(emptyOrderRepo),
+          child: MaterialApp(home: OrderHistoryScreen(repository: emptyOrderRepo, shop: () {})),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Order support'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CustomerCarePage), findsOneWidget);
+      expect(tester.widget<CustomerCarePage>(find.byType(CustomerCarePage)).entryContext, isNull);
+
+      // 1 order -> directly attaches that single authoritative order without sheet
+      await tester.pumpWidget(
+        ProviderScope(
+          key: const ValueKey('scope-hist-one'),
+          overrides: makeOverrides(singleOrderRepo),
+          child: MaterialApp(home: OrderHistoryScreen(repository: singleOrderRepo, shop: () {})),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Order support'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CustomerCarePage), findsOneWidget);
+      expect(tester.widget<CustomerCarePage>(find.byType(CustomerCarePage)).entryContext?.entityId, 'ord-hist-1');
+
+      final overrides = makeOverrides(multiOrderRepo);
+
+      // 1. Multiple orders: tapping Order support must open explicit picker sheet instead of silently attaching order1
+      await tester.pumpWidget(
+        ProviderScope(
+          key: const ValueKey('scope-hist-multi'),
+          overrides: overrides,
+          child: MaterialApp(home: OrderHistoryScreen(repository: multiOrderRepo, shop: () {})),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Order support'));
+      await tester.pumpAndSettle();
+      expect(find.text('Select an order for support'), findsOneWidget);
+      expect(find.byType(CustomerCarePage), findsNothing);
+
+      // Pick the 2nd order (multi-partner), then pick the 2nd line item (FORME BCAA)
+      await tester.tap(find.byKey(const ValueKey('order-support-pick-ord-hist-2')));
+      await tester.pumpAndSettle();
+      expect(find.text('Select item in #HT-2002'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('order-line-pick-ln-h2-b')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CustomerCarePage), findsOneWidget);
+      final carePage = tester.widget<CustomerCarePage>(find.byType(CustomerCarePage));
+      expect(carePage.entryContext?.entityType, 'ORDER');
+      expect(carePage.entryContext?.entityId, 'ord-hist-2');
+      expect(carePage.entryContext?.lineId, 'ln-h2-b');
+      expect(carePage.entryContext?.partnerId, 'partner-forme');
+      expect(carePage.entryContext?.metadata['sku_id'], 'DEMO_FORME_BCAA_CL_300G');
+      expect(carePage.entryContext?.metadata['brand_id'], 'DEMO_FORME');
+
+      // 2. General run vs challenge-qualified run attribution
+      await tester.pumpWidget(
+        ProviderScope(
+          key: const ValueKey('scope-run-ctx'),
+          overrides: overrides,
+          child: MaterialApp(
+            home: Consumer(
+              builder: (context, ref, _) => Scaffold(
+                body: Column(
+                  children: [
+                    ElevatedButton(
+                      key: const ValueKey('btn-general-run'),
+                      onPressed: () => CustomerSupportNavigator.openFromRunningChallenge(
+                        context,
+                        ref,
+                        sessionId: 'run-sess-42',
+                        challengeId: null,
+                        status: 'GENERAL_RUN',
+                      ),
+                      child: const Text('General Run'),
+                    ),
+                    ElevatedButton(
+                      key: const ValueKey('btn-qualified-run'),
+                      onPressed: () => CustomerSupportNavigator.openFromRunningChallenge(
+                        context,
+                        ref,
+                        sessionId: 'run-sess-42',
+                        challengeId: 'local_run_your_way',
+                        status: 'ACTIVE',
+                      ),
+                      child: const Text('Qualified Run'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(const ValueKey('btn-general-run')));
+      await tester.pumpAndSettle();
+      final genCare = tester.widget<CustomerCarePage>(find.byType(CustomerCarePage));
+      expect(genCare.entryContext?.entityType, 'GENERAL');
+      expect(genCare.entryContext?.entityId, 'run-sess-42');
+      expect(genCare.entryContext?.metadata.containsKey('challenge_id'), isFalse);
+      expect(genCare.entryContext?.metadata['run_session_id'], 'run-sess-42');
+
+      Navigator.of(tester.element(find.byType(CustomerCarePage))).pop();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('btn-qualified-run')));
+      await tester.pumpAndSettle();
+      final chgCare = tester.widget<CustomerCarePage>(find.byType(CustomerCarePage));
+      expect(chgCare.entryContext?.entityType, 'CHALLENGE');
+      expect(chgCare.entryContext?.entityId, 'local_run_your_way');
+      expect(chgCare.entryContext?.metadata['challenge_id'], 'local_run_your_way');
+      expect(chgCare.entryContext?.metadata['run_session_id'], 'run-sess-42');
+    },
+  );
 }
 
 class _RecordingCareTransport implements CareTransport {
@@ -704,10 +900,20 @@ class _RecordingCareRepository implements CareRepository {
 }
 
 class _StubCommerceRepository implements CommerceRepository {
-  _StubCommerceRepository(this._order, {Product? product}) : _product = product;
+  _StubCommerceRepository(
+    this._order, {
+    Product? product,
+    List<OrderSummary>? ordersList,
+  })  : _product = product,
+        _ordersList = ordersList ?? [_order];
 
   final OrderSummary _order;
   final Product? _product;
+  final List<OrderSummary> _ordersList;
+
+  @override
+  Future<OrderPage> orders(OrderFilter filter, {String? cursor}) async =>
+      OrderPage(_ordersList, null);
 
   @override
   Future<OrderDetails> order(String id) async =>

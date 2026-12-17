@@ -1,0 +1,435 @@
+diff --git a/web_admin_customer_support/src/api/supportAdminClient.ts b/web_admin_customer_support/src/api/supportAdminClient.ts
+index 24fd087..a9f681a 100644
+--- a/web_admin_customer_support/src/api/supportAdminClient.ts
++++ b/web_admin_customer_support/src/api/supportAdminClient.ts
+@@ -41,7 +41,22 @@ export class SupportApiError extends Error {
+   }
+ }
+ 
++import type { SupportActor } from '../contracts/types';
++
++function actorFingerprint(actor: SupportActor | null): string {
++  if (!actor) return 'ANON';
++  const partners = [...(actor.partnerIds ?? [])].sort().join(',');
++  const teams = [...(actor.teamScopes ?? [])].sort().join(',');
++  return `${actor.id}|${actor.role}|${actor.principalType}|${partners}|${teams}`;
++}
++
+ export class SupportAdminClient {
++  private inFlightRefresh: {
++    actorKey: string;
++    token: string;
++    promise: Promise<string | null>;
++  } | null = null;
++
+   constructor(private readonly adapter: SupportAdminHostAdapter) {}
+ 
+   private buildUrl(
+@@ -64,6 +79,112 @@ export class SupportAdminClient {
+     return url.toString();
+   }
+ 
++  private async singleFlightRefresh(
++    requestActorKey: string,
++    failedToken: string,
++  ): Promise<string | null> {
++    if (!this.adapter.refreshAccessToken) return null;
++    if (actorFingerprint(this.adapter.actor) !== requestActorKey) {
++      this.inFlightRefresh = null;
++      return null;
++    }
++    if (
++      this.inFlightRefresh &&
++      this.inFlightRefresh.actorKey === requestActorKey &&
++      this.inFlightRefresh.token === failedToken
++    ) {
++      return this.inFlightRefresh.promise;
++    }
++
++    const refreshFn = this.adapter.refreshAccessToken;
++    const entry: { actorKey: string; token: string; promise: Promise<string | null> } = {
++      actorKey: requestActorKey,
++      token: failedToken,
++      promise: Promise.resolve(null),
++    };
++    entry.promise = (async () => {
++      try {
++        const nextToken = await refreshFn();
++        // Do not reuse a refreshed token if logout or account/role/partner switch occurred mid-refresh.
++        if (
++          !nextToken ||
++          actorFingerprint(this.adapter.actor) !== requestActorKey ||
++          !this.adapter.actor
++        ) {
++          return null;
++        }
++        return nextToken;
++      } catch {
++        return null;
++      } finally {
++        if (this.inFlightRefresh === entry) {
++          this.inFlightRefresh = null;
++        }
++      }
++    })();
++
++    this.inFlightRefresh = entry;
++    return entry.promise;
++  }
++
++  private async fetchWithSingleFlightAuth(
++    url: string,
++    init: { method: string; body?: string },
++  ): Promise<Response> {
++    const initialActorKey = actorFingerprint(this.adapter.actor);
++    if (!this.adapter.actor) {
++      this.inFlightRefresh = null;
++      throw new SupportApiError('Authenticated actor required', 401, 'UNAUTHENTICATED');
++    }
++
++    const token = await this.adapter.getAccessToken();
++    if (!token || actorFingerprint(this.adapter.actor) !== initialActorKey) {
++      this.adapter.onUnauthorized?.();
++      throw new SupportApiError('Authentication token missing', 401, 'UNAUTHENTICATED');
++    }
++
++    const performFetch = (rawToken: string) => {
++      const headers: Record<string, string> = {
++        Authorization: rawToken.startsWith('Bearer ') ? rawToken : `Bearer ${rawToken}`,
++        'Cache-Control': 'no-store',
++      };
++      if (init.body !== undefined) {
++        headers['Content-Type'] = 'application/json';
++      }
++      return fetch(url, {
++        method: init.method,
++        headers,
++        body: init.body,
++      });
++    };
++
++    let res = await performFetch(token);
++
++    if (actorFingerprint(this.adapter.actor) !== initialActorKey || !this.adapter.actor) {
++      throw new SupportApiError('Session identity changed while request was in flight', 401, 'IDENTITY_CHANGED');
++    }
++
++    if (res.status === 401 && this.adapter.refreshAccessToken) {
++      const refreshed = await this.singleFlightRefresh(initialActorKey, token);
++      if (actorFingerprint(this.adapter.actor) !== initialActorKey || !this.adapter.actor) {
++        throw new SupportApiError('Session invalidated before retry', 401, 'IDENTITY_CHANGED');
++      }
++      if (refreshed && refreshed !== token) {
++        // Maximum 1 retry per request after single-flight refresh; never replay if identity changed.
++        res = await performFetch(refreshed);
++        if (actorFingerprint(this.adapter.actor) !== initialActorKey || !this.adapter.actor) {
++          throw new SupportApiError('Session identity changed after retry', 401, 'IDENTITY_CHANGED');
++        }
++      }
++    }
++
++    if (res.status === 401) {
++      this.adapter.onUnauthorized?.();
++    }
++
++    return res;
++  }
++
+   async request<T>(
+     method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+     path: string,
+@@ -82,29 +203,8 @@ export class SupportAdminClient {
+     }
+ 
+     const url = this.buildUrl(path, opts?.query);
+-    const token = await this.adapter.getAccessToken();
+-    if (!token) {
+-      this.adapter.onUnauthorized?.();
+-      throw new SupportApiError('Authentication token missing', 401, 'UNAUTHENTICATED');
+-    }
+-
+-    const headers: Record<string, string> = {
+-      Authorization: token.startsWith('Bearer ') ? token : `Bearer ${token}`,
+-      'Cache-Control': 'no-store',
+-    };
+-    if (opts?.body !== undefined) {
+-      headers['Content-Type'] = 'application/json';
+-    }
+-
+-    const res = await fetch(url, {
+-      method,
+-      headers,
+-      body: opts?.body === undefined ? undefined : JSON.stringify(opts.body),
+-    });
+-
+-    if (res.status === 401) {
+-      this.adapter.onUnauthorized?.();
+-    }
++    const bodyStr = opts?.body === undefined ? undefined : JSON.stringify(opts.body);
++    const res = await this.fetchWithSingleFlightAuth(url, { method, body: bodyStr });
+ 
+     const rawText = await res.text();
+     let parsed: unknown = null;
+@@ -137,6 +237,17 @@ export class SupportAdminClient {
+     return parsed as T;
+   }
+ 
++  async downloadExportBlob(exportId: string): Promise<Blob> {
++    const url = this.buildUrl(`/api/v1/support/admin/exports/${encodeURIComponent(exportId)}/download`);
++    const res = await this.fetchWithSingleFlightAuth(url, { method: 'GET' });
++    if (!res.ok) {
++      const errBody = await res.json().catch(() => ({}));
++      const msg = errBody?.detail?.message ?? `Download failed HTTP ${res.status}`;
++      throw new SupportApiError(msg, res.status, errBody?.detail?.code ?? `HTTP_${res.status}`, errBody);
++    }
++    return res.blob();
++  }
++
+   // --- Operations Dashboard, Intelligence, Buckets, Search, Bulk Ops, Views, Downloads & SLA ---
+   getDashboardSummary() {
+     return this.request<Record<string, unknown>>('GET', '/api/v1/support/admin/dashboard/summary');
+diff --git a/web_admin_customer_support/src/contracts/hostAdapter.ts b/web_admin_customer_support/src/contracts/hostAdapter.ts
+index e8180d3..747c1c5 100644
+--- a/web_admin_customer_support/src/contracts/hostAdapter.ts
++++ b/web_admin_customer_support/src/contracts/hostAdapter.ts
+@@ -47,6 +47,8 @@ export interface SupportAdminHostAdapter {
+   actor: SupportActor | null;
+   /** Returns current bearer token without embedding login UI or secret keys in the plugin. */
+   getAccessToken: () => Promise<string | null> | string | null;
++  /** Optional single-flight refresh callback invoked on HTTP 401 before falling back to [onUnauthorized]. */
++  refreshAccessToken?: () => Promise<string | null>;
+   /** Called immediately when backend returns HTTP 401 so host clears/refreshes session. */
+   onUnauthorized?: () => void;
+   /** Optional host-managed fetch/axios transport override. */
+diff --git a/web_admin_customer_support/src/plugin/CustomerSupportAdminPlugin.tsx b/web_admin_customer_support/src/plugin/CustomerSupportAdminPlugin.tsx
+index 6c4fc5d..629d89a 100644
+--- a/web_admin_customer_support/src/plugin/CustomerSupportAdminPlugin.tsx
++++ b/web_admin_customer_support/src/plugin/CustomerSupportAdminPlugin.tsx
+@@ -1,4 +1,4 @@
+-import React, { useMemo, useState } from 'react';
++import React, { useEffect, useMemo, useState } from 'react';
+ import {
+   LayoutDashboard,
+   Ticket,
+@@ -83,10 +83,12 @@ class SupportSectionErrorBoundary extends React.Component<
+ export function CustomerSupportAdminPlugin({
+   adapter,
+   initialSection,
++  onSectionChange,
+   headerSlot,
+ }: {
+   adapter: SupportAdminHostAdapter;
+   initialSection?: SupportAdminSectionKey;
++  onSectionChange?: (section: SupportAdminSectionKey) => void;
+   headerSlot?: React.ReactNode;
+ }) {
+   const client = useMemo(() => new SupportAdminClient(adapter), [adapter]);
+@@ -107,6 +109,17 @@ export function CustomerSupportAdminPlugin({
+   const [callbackView, setCallbackView] = useState<string>('ALL_OPEN');
+   const [exportSelectedIds, setExportSelectedIds] = useState<string[]>([]);
+ 
++  useEffect(() => {
++    if (initialSection && initialSection !== section) {
++      setSection(initialSection);
++    }
++  }, [initialSection]);
++
++  const navigateSection = (next: SupportAdminSectionKey) => {
++    setSection(next);
++    onSectionChange?.(next);
++  };
++
+   const activeItem = SUPPORT_ADMIN_SIDEBAR_ITEMS.find((i) => i.key === section);
+   const isAuthorizedForSection = activeItem
+     ? hasCapability(adapter.actor, activeItem.requiredCapability)
+@@ -135,7 +148,7 @@ export function CustomerSupportAdminPlugin({
+             key={item.key}
+             type="button"
+             className={`ht-sa-nav-btn ${section === item.key ? 'active' : ''}`}
+-            onClick={() => setSection(item.key)}
++            onClick={() => navigateSection(item.key)}
+           >
+             {ICONS[item.key]}
+             <span>{item.label}</span>
+@@ -170,16 +183,16 @@ export function CustomerSupportAdminPlugin({
+                   actor={adapter.actor}
+                   onSelectTicket={(tid) => {
+                     setSelectedTicketId(tid);
+-                    setSection('tickets');
++                    navigateSection('tickets');
+                   }}
+                   onDrillDownFilters={(f, label) => {
+                     setDrillFilters(f);
+                     setDrillLabel(label ?? null);
+-                    setSection('tickets');
++                    navigateSection('tickets');
+                   }}
+                   onOpenCallbackQueue={(view) => {
+                     setCallbackView(view ?? 'ALL_OPEN');
+-                    setSection('callbacks');
++                    navigateSection('callbacks');
+                   }}
+                 />
+               )}
+@@ -193,7 +206,7 @@ export function CustomerSupportAdminPlugin({
+                   onSendFiltersToExports={(f, selIds) => {
+                     setDrillFilters(f);
+                     setExportSelectedIds(selIds);
+-                    setSection('downloads');
++                    navigateSection('downloads');
+                   }}
+                 />
+               )}
+@@ -210,7 +223,7 @@ export function CustomerSupportAdminPlugin({
+                   initialView={callbackView}
+                   onSelectTicket={(tid) => {
+                     setSelectedTicketId(tid);
+-                    setSection('tickets');
++                    navigateSection('tickets');
+                   }}
+                 />
+               )}
+diff --git a/web_admin_customer_support/src/screens/DownloadsConsoleScreen.tsx b/web_admin_customer_support/src/screens/DownloadsConsoleScreen.tsx
+index e02b0b4..f06901d 100644
+--- a/web_admin_customer_support/src/screens/DownloadsConsoleScreen.tsx
++++ b/web_admin_customer_support/src/screens/DownloadsConsoleScreen.tsx
+@@ -23,7 +23,7 @@ const DATASETS: Array<{ code: string; label: string; cols: string[] }> = [
+ export function DownloadsConsoleScreen({
+   client,
+   actor,
+-  getAccessToken,
++  getAccessToken: _getAccessToken,
+   activeFilters,
+   activeSelectedIds,
+ }: {
+@@ -58,15 +58,7 @@ export function DownloadsConsoleScreen({
+   const handleDownload = async (job: DataExportJobDto) => {
+     setError(null);
+     try {
+-      const tok = await getAccessToken();
+-      const res = await fetch(client.getExportDownloadUrl(job.id), {
+-        headers: { Authorization: tok?.startsWith('Bearer ') ? tok : `Bearer ${tok ?? ''}` },
+-      });
+-      if (!res.ok) {
+-        const body = await res.json().catch(() => ({}));
+-        throw new Error(body?.detail?.message ?? `Download failed HTTP ${res.status}`);
+-      }
+-      const blob = await res.blob();
++      const blob = await client.downloadExportBlob(job.id);
+       const url = URL.createObjectURL(blob);
+       const a = document.createElement('a');
+       a.href = url;
+diff --git a/web_admin_customer_support/tests/supportAdminPlugin.test.tsx b/web_admin_customer_support/tests/supportAdminPlugin.test.tsx
+index f8d92a7..c8711c7 100644
+--- a/web_admin_customer_support/tests/supportAdminPlugin.test.tsx
++++ b/web_admin_customer_support/tests/supportAdminPlugin.test.tsx
+@@ -517,6 +517,35 @@ describe('CustomerSupportAdminPlugin', () => {
+     );
+     await expect(client.listTickets()).rejects.toThrow(/Authentication token missing/i);
+     expect(unauthorizedCount).toBe(1);
++
++    // Token refresh on mid-flight 401 retries once before failing closed
++    const originalFetch = globalThis.fetch;
++    let fetchAttempt = 0;
++    let refreshUnauthorized = 0;
++    globalThis.fetch = (async () => {
++      fetchAttempt += 1;
++      if (fetchAttempt === 1) {
++        return new Response(JSON.stringify({ detail: 'Expired token' }), { status: 401 });
++      }
++      return new Response(JSON.stringify([]), { status: 200 });
++    }) as typeof fetch;
++    try {
++      const refreshClient = new SupportAdminClient({
++        apiBaseUrl: 'http://127.0.0.1:8765',
++        actor: { id: 'ops-1', role: 'OPERATIONS_ADMIN', principalType: 'ADMIN' },
++        getAccessToken: () => 'expired-token',
++        refreshAccessToken: async () => 'fresh-token',
++        onUnauthorized: () => {
++          refreshUnauthorized += 1;
++        },
++      });
++      const tickets = await refreshClient.listTickets();
++      expect(tickets).toEqual([]);
++      expect(fetchAttempt).toBe(2);
++      expect(refreshUnauthorized).toBe(0);
++    } finally {
++      globalThis.fetch = originalFetch;
++    }
+   });
+ 
+   it('renders intelligence dashboard drill-down, hides finalized action buttons, and loads Data Downloads', async () => {
+@@ -640,4 +669,73 @@ describe('CustomerSupportAdminPlugin', () => {
+     );
+     await waitFor(() => expect(screen.getAllByText('Inspect (Read-Only)').length).toBeGreaterThanOrEqual(1));
+   });
++
++  it('deduplicates concurrent 401 refresh calls, aborts on identity switch, and syncs section navigation', async () => {
++    const originalFetch = globalThis.fetch;
++    let refreshCalls = 0;
++    let currentToken = 'expired-tok';
++    globalThis.fetch = (async (_url: RequestInfo | URL, init?: RequestInit) => {
++      const authHeader = (init?.headers as Record<string, string> | undefined)?.Authorization;
++      if (authHeader === 'Bearer expired-tok') {
++        return new Response(JSON.stringify({ detail: 'Expired' }), { status: 401 });
++      }
++      return new Response(JSON.stringify({ ok: authHeader === 'Bearer renewed-tok' }), { status: 200 });
++    }) as typeof fetch;
++
++    try {
++      const client = new SupportAdminClient({
++        apiBaseUrl: 'http://127.0.0.1:8765',
++        actor: { id: 'ops-1', role: 'OPERATIONS_ADMIN', principalType: 'ADMIN' },
++        getAccessToken: () => currentToken,
++        refreshAccessToken: async () => {
++          refreshCalls += 1;
++          await new Promise((r) => setTimeout(r, 15));
++          currentToken = 'renewed-tok';
++          return currentToken;
++        },
++      });
++
++      const [r1, r2, r3] = await Promise.all([
++        client.request<{ ok: boolean }>('GET', '/api/v1/support/admin/tickets'),
++        client.request<{ ok: boolean }>('GET', '/api/v1/support/admin/tickets'),
++        client.request<{ ok: boolean }>('GET', '/api/v1/support/admin/callbacks'),
++      ]);
++      expect([r1.ok, r2.ok, r3.ok]).toEqual([true, true, true]);
++      expect(refreshCalls).toBe(1);
++
++      // Account switch mid-refresh must abort retry cleanly (never replay under another identity)
++      currentToken = 'expired-tok';
++      const mutableAdapter: SupportAdminHostAdapter = {
++        apiBaseUrl: 'http://127.0.0.1:8765',
++        actor: { id: 'ops-1', role: 'OPERATIONS_ADMIN', principalType: 'ADMIN' },
++        getAccessToken: () => currentToken,
++        refreshAccessToken: async () => {
++          mutableAdapter.actor = { id: 'ops-2', role: 'FINANCE_ADMIN', principalType: 'ADMIN' };
++          return 'ops2-token';
++        },
++      };
++      const switchClient = new SupportAdminClient(mutableAdapter);
++      await expect(switchClient.listTickets()).rejects.toThrow(/Session invalidated before retry/i);
++    } finally {
++      globalThis.fetch = originalFetch;
++    }
++
++    // URL section sync callback
++    const { transport } = createMockTransport();
++    const seenSections: string[] = [];
++    render(
++      <CustomerSupportAdminPlugin
++        adapter={{
++          apiBaseUrl: 'http://127.0.0.1:8765',
++          actor: { id: 'ops-1', role: 'OPERATIONS_ADMIN', principalType: 'ADMIN' },
++          getAccessToken: () => 'ops-tok',
++          transport,
++        }}
++        initialSection="tickets"
++        onSectionChange={(sec) => seenSections.push(sec)}
++      />,
++    );
++    fireEvent.click(screen.getByRole('button', { name: 'Callbacks & Channels' }));
++    expect(seenSections).toContain('callbacks');
++  });
+ });

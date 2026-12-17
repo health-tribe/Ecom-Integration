@@ -140,8 +140,8 @@ class Product {
     lowStockThreshold: (row['low_stock_threshold'] as num?)?.toInt() ?? 5,
     productCode: row['product_code'] as String?,
     subtitle: row['subtitle'] as String?,
-    brandId: row['brand_id'] as String?,
-    partnerId: row['partner_id'] as String?,
+    brandId: row['brand_id']?.toString(),
+    partnerId: (row['partner_id'] ?? row['seller_id'])?.toString(),
     categoryCode: row['category_code'] as String?,
     categoryName: row['category_name'] as String?,
     subcategory: row['subcategory'] as String?,
@@ -231,7 +231,7 @@ class Product {
       productCode: m['product_code']?.toString(),
       subtitle: subtitle.isNotEmpty ? subtitle : null,
       brandId: m['brand_id']?.toString(),
-      partnerId: m['partner_id']?.toString(),
+      partnerId: (m['partner_id'] ?? m['seller_id'])?.toString(),
       categoryCode: m['category_code']?.toString(),
       categoryName: m['category_name']?.toString(),
       subcategory: m['subcategory']?.toString(),
@@ -539,7 +539,7 @@ class OrderSummary {
     savings: row['gross_savings_paise'] as int,
     placedAt: DateTime.parse(row['placed_at'] as String),
     returns: readList(row, 'return_requests', ReturnReceipt.fromJson),
-    partnerId: row['partner_id']?.toString(),
+    partnerId: (row['partner_id'] ?? row['seller_id'])?.toString(),
     partnerIds: (row['partner_ids'] as List? ?? const [])
         .map((e) => e.toString())
         .where((e) => e.isNotEmpty)
@@ -600,7 +600,7 @@ class OrderLine {
     skuCode: row['sku_code']?.toString(),
     brandId: row['brand_id']?.toString(),
     brandName: row['brand_name']?.toString(),
-    partnerId: row['partner_id']?.toString(),
+    partnerId: (row['partner_id'] ?? row['seller_id'])?.toString(),
   );
   final String id, title, variant;
   final int quantity, unitPrice;
