@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:developer' as dev;
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -8,7 +7,6 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 import 'package:path/path.dart' as path;
-import 'package:google_mlkit_image_labeling/google_mlkit_image_labeling.dart';
 
 import 'package:health_tribe_app/core/database/sync_queue_store.dart';
 import 'package:health_tribe_app/core/models/nutrition_model.dart';
@@ -21,6 +19,8 @@ import 'package:health_tribe_app/core/services/nutrition_widget_service.dart';
 import 'package:health_tribe_app/core/services/onboarding_service.dart';
 import 'package:health_tribe_app/core/services/perf_logger.dart';
 import 'package:health_tribe_app/core/services/image_compression_service.dart';
+import 'package:health_tribe_app/core/services/klik/klik_prompt_optimizer.dart';
+import 'package:health_tribe_app/core/services/ml/shared_ml_hub.dart';
 import 'package:health_tribe_app/core/services/user_alias_service.dart';
 import 'package:health_tribe_app/core/utils/calorie_plan_calculator.dart';
 import 'package:health_tribe_app/features/challenges/services/official_challenges_service.dart';
@@ -190,10 +190,12 @@ class NutritionService {
   /// Clears in-memory goal caches & one-shot flags on logout/account switch.
   static void resetSessionState() {
     _backfillAttemptedInSession = false;
+    lastInferenceMetadata = null;
     goalsNotifier.value = null;
     goalsRevision.value++;
     diaryRevision.value++;
     pendingMealsRevision.value++;
+    unawaited(SharedMlHub.disposeFoodDetectors());
   }
 
   static Future<Map<NutritionMealType, List<NutritionDiaryEntry>>> getDiary(
@@ -1603,9 +1605,13 @@ class NutritionService {
   }
 
   static Future<NutritionScanResult> parseVoiceText(String text) async {
+    final sanitized = KlikPromptOptimizer.sanitizeUserInput(text);
+    if (sanitized.sanitized.isEmpty) {
+      throw ArgumentError('Voice text cannot be empty');
+    }
     final response = await ApiService.authPost(
       '$_basePath/parse-voice',
-      body: <String, dynamic>{'text': text.trim()},
+      body: <String, dynamic>{'text': sanitized.sanitized},
     );
 
     if (!response.success) {
@@ -1613,7 +1619,20 @@ class NutritionService {
     }
 
     final payload = _extractMap(response.data) ?? const <String, dynamic>{};
-    return NutritionScanResult.fromJson(payload);
+    final parsed = NutritionScanResult.fromJson(payload);
+    // Recompute totals deterministically locally when items are present to
+    // guard against arithmetic drift in model JSON output.
+    if (parsed.items.isNotEmpty && parsed.total == null) {
+      return NutritionScanResult(
+        items: parsed.items,
+        total: NutritionTotalCalculator.sumItems(parsed.items),
+        errorCode: parsed.errorCode,
+        message: parsed.message,
+        imageUrl: parsed.imageUrl,
+        timings: parsed.timings,
+      );
+    }
+    return parsed;
   }
 
   static Future<Map<String, dynamic>> sendChatImage({
@@ -1643,10 +1662,24 @@ class NutritionService {
     required String message,
     String? conversationId,
   }) async {
-    final response = await ApiService.authPost(
+    final sanitized = KlikPromptOptimizer.sanitizeUserInput(message);
+    if (sanitized.sanitized.isEmpty) {
+      throw ArgumentError('Message cannot be empty');
+    }
+    if (!KlikPromptOptimizer.isWithinKlikScope(sanitized.sanitized)) {
+      return <String, dynamic>{
+        if (conversationId != null) 'conversation_id': conversationId,
+        'message':
+            'I can help with tracking meals, adjusting portions, saved meals, nutrition trends, meal planning, and grocery lists. What would you like to do with your nutrition today?',
+        'role': 'assistant',
+        'scope_guarded': true,
+      };
+    }
+
+    final response = await _authPost(
       '$_basePath/chat',
       body: <String, dynamic>{
-        'content': message.trim(),
+        'content': sanitized.sanitized,
         if (conversationId?.trim().isNotEmpty == true)
           'conversation_id': conversationId!.trim(),
       },
@@ -2030,77 +2063,7 @@ class NutritionService {
       bytes[10] == 0x42 &&
       bytes[11] == 0x50;
 
-  static Future<bool> _containsFoodLocally(File imageFile) async {
-    final stopwatch = Stopwatch()..start();
-    dev.log('🔍 [Local ML] Starting food verification...');
-    try {
-      final inputImage = InputImage.fromFile(imageFile);
-      final imageLabeler = ImageLabeler(
-        options: ImageLabelerOptions(confidenceThreshold: 0.5),
-      );
-      final labels = await imageLabeler.processImage(inputImage);
-      await imageLabeler.close();
-
-      dev.log(
-        '🔍 [Local ML] Found ${labels.length} labels in ${stopwatch.elapsedMilliseconds}ms',
-      );
-
-      final foodKeywords = {
-        'food',
-        'cuisine',
-        'dish',
-        'ingredient',
-        'meal',
-        'produce',
-        'fruit',
-        'vegetable',
-        'meat',
-        'bakery',
-        'dessert',
-        'beverage',
-        'drink',
-        'dairy',
-        'pastry',
-        'snack',
-        'seafood',
-        'breakfast',
-        'lunch',
-        'dinner',
-        'cooking',
-        'fast food',
-        'confectionery',
-        'soup',
-        'salad',
-        'bread',
-        'cake',
-        'cheese',
-        'sweet',
-        'baked goods',
-        'recipe',
-        'culinary',
-      };
-
-      for (final label in labels) {
-        final text = label.label.toLowerCase();
-        dev.log(
-          '   - Label: $text (confidence: ${(label.confidence * 100).toStringAsFixed(1)}%)',
-        );
-
-        for (final keyword in foodKeywords) {
-          if (text.contains(keyword)) {
-            dev.log(
-              '✅ [Local ML] Food detected: "$text" matches keyword "$keyword"',
-            );
-            return true;
-          }
-        }
-      }
-
-      dev.log('❌ [Local ML] No food detected in labels.');
-      return false;
-    } catch (e) {
-      dev.log('⚠️ [Local ML] Error during labeling: $e. Bypassing check.');
-      return true;
-    }
+  static Future<bool> containsFoodLocally(File imageFile) {
+    return SharedMlHub.containsFoodLocally(imageFile);
   }
 }

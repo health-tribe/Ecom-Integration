@@ -9,6 +9,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:uuid/uuid.dart';
 
 import 'package:health_tribe_app/core/models/nutrition_model.dart';
+import 'package:health_tribe_app/core/services/klik/klik_session_guard.dart';
 import 'package:health_tribe_app/core/services/nutrition_service.dart';
 import 'package:health_tribe_app/core/services/story_media_pipeline.dart';
 import 'package:health_tribe_app/features/challenges/domain/models/challenge_task_config.dart';
@@ -18,6 +19,7 @@ import 'package:health_tribe_app/features/challenges/services/official_challenge
 import 'package:health_tribe_app/features/nutrition/presentation/screens/voice_logging_sheet.dart';
 import 'package:health_tribe_app/features/nutrition/presentation/utils/meal_mutation_refresh.dart';
 import 'package:health_tribe_app/features/nutrition/presentation/widgets/meal_share_sheet.dart';
+import 'package:health_tribe_app/features/nutrition/presentation/widgets/saved_meal_dialogs.dart';
 
 class ScannedFoodDisplay {
   final String name;
@@ -75,6 +77,8 @@ class NutritionCaptureResultScreen extends ConsumerStatefulWidget {
 class _NutritionCaptureResultScreenState
     extends ConsumerState<NutritionCaptureResultScreen> {
   bool _isLogged = false;
+  bool _savedAsRegularMeal = false;
+  bool _dismissedSaveMealPrompt = false;
   NutritionMealReceipt? _savedMealReceipt;
   bool _isSubmittingDiary = false;
   bool _isCorrecting = false;
@@ -777,6 +781,7 @@ class _NutritionCaptureResultScreenState
                 return;
               }
 
+              final correctionSession = KlikSessionGuard.capture();
               setSheetState(() => _isCorrecting = true);
               if (mounted) setState(() => _isCorrecting = true);
 
@@ -786,7 +791,10 @@ class _NutritionCaptureResultScreenState
                   correctionText: correction,
                 );
 
-                if (!mounted) return;
+                if (!mounted ||
+                    !KlikSessionGuard.isStillValid(correctionSession)) {
+                  return;
+                }
 
                 if (!corrected.result.isFood) {
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -1195,6 +1203,7 @@ class _NutritionCaptureResultScreenState
       _frozenSaveDate ??= DateTime.now();
       _clientKey ??= const Uuid().v4();
 
+      final sessionSnapshot = KlikSessionGuard.capture();
       final coordinator = ref.read(challengesCoordinatorProvider);
       final capturedAccountId = coordinator.currentAccountId;
 
@@ -1209,7 +1218,7 @@ class _NutritionCaptureResultScreenState
           accountId: capturedAccountId,
           localImagePath: widget.imageFile.path,
         );
-        if (!mounted) return;
+        if (!mounted || !KlikSessionGuard.isStillValid(sessionSnapshot)) return;
         if (!receipt.isPendingSync) {
           await refreshAfterConfirmedMealMutation(
             ref,
@@ -2339,7 +2348,77 @@ class _NutritionCaptureResultScreenState
                       ),
                     ],
                   ],
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 16),
+                  if (!_savedAsRegularMeal && !_dismissedSaveMealPrompt)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () async {
+                                final saved =
+                                    await SavedMealDialogs.showSaveAsMealDialog(
+                                      context,
+                                      items: _items,
+                                      defaultMealType: _selectedMeal,
+                                      suggestedName: _combinedFoodName,
+                                      imageRef:
+                                          _currentImageUrl ??
+                                          _savedMealReceipt?.imageUrl,
+                                    );
+                                if (saved != null && mounted) {
+                                  setState(() => _savedAsRegularMeal = true);
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        'Saved "${saved.name}" to My Meals',
+                                      ),
+                                    ),
+                                  );
+                                }
+                              },
+                              icon: const Icon(
+                                Icons.bookmark_add_outlined,
+                                size: 18,
+                              ),
+                              label: const Text('Save as meal'),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: const Color(0xFF0D6636),
+                                side: const BorderSide(
+                                  color: Color(0xFF14AE5C),
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(22),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          TextButton(
+                            onPressed: () => setState(
+                              () => _dismissedSaveMealPrompt = true,
+                            ),
+                            child: const Text(
+                              'Not now',
+                              style: TextStyle(color: Color(0xFF475569)),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else if (_savedAsRegularMeal)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 10),
+                      child: Text(
+                        'Saved to My Meals',
+                        style: TextStyle(
+                          color: Color(0xFF0D6636),
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
 
                   // Primary CTA: "Back to Challenge" when launched from challenge, else "Continue"
                   SizedBox(

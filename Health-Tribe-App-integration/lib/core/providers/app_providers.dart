@@ -6,6 +6,7 @@ import 'package:health_tribe_app/core/orchestration/home_orchestrator.dart';
 import 'package:health_tribe_app/core/services/auth_provider.dart';
 import 'package:health_tribe_app/core/services/health_provider.dart';
 import 'package:health_tribe_app/core/services/health_sync_service.dart';
+import 'package:health_tribe_app/core/services/ml/host_speech_to_text_adapter.dart';
 import 'package:health_tribe_app/core/providers/follow_provider.dart';
 import 'package:health_tribe_app/core/services/compliance/compliance_providers.dart';
 import 'package:health_tribe_app/features/stories/providers/story_provider.dart';
@@ -75,6 +76,7 @@ final sharedMlServiceProvider = Provider<SharedMlService>((ref) {
     languageAdapter: MlKitLanguageIdAdapter(),
     ocrAdapter: MlKitTextRecognitionAdapter(),
     barcodeAdapter: MlKitBarcodeScannerAdapter(),
+    speechToTextAdapter: HostSpeechToTextAdapter(),
   );
   ref.onDispose(() {
     service.dispose();

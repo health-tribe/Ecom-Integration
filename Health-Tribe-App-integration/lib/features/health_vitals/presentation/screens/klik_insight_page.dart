@@ -5,10 +5,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:health_tribe_app/core/models/nutrition_model.dart';
+import 'package:health_tribe_app/core/models/saved_meal_model.dart';
 import 'package:health_tribe_app/core/providers/app_providers.dart';
 import 'package:health_tribe_app/core/services/health_provider.dart';
+import 'package:health_tribe_app/core/services/klik/klik_ai_contracts.dart';
+import 'package:health_tribe_app/core/services/klik/klik_session_guard.dart';
+import 'package:health_tribe_app/core/services/klik/meal_pattern_engine.dart';
+import 'package:health_tribe_app/core/services/klik/nutrition_trend_engine.dart';
 import 'package:health_tribe_app/core/services/nutrition_service.dart';
 import 'package:health_tribe_app/features/nutrition/presentation/screens/full_camera_screen.dart';
+import 'package:health_tribe_app/features/nutrition/presentation/screens/voice_logging_sheet.dart';
+import 'package:health_tribe_app/features/nutrition/presentation/widgets/saved_meal_dialogs.dart';
 import 'package:health_tribe_app/features/health_vitals/domain/insight_card_resolver.dart';
 import 'package:health_tribe_app/features/health_vitals/presentation/screens/klik_vitals_page.dart';
 import 'package:health_tribe_app/features/health_vitals/presentation/screens/klik_health_page.dart';
@@ -41,6 +48,8 @@ class _KlikInsightPageState extends ConsumerState<KlikInsightPage>
   String _nutritionKcalValue = '2,100';
   bool _hasNutritionKcalData = false;
   _CalorieMeterData? _weeklyCaloriesData;
+  NutritionTrendReport? _trendReport;
+  MealPatternSuggestion? _patternSuggestion;
   int _lastObservedGoalsRevision = NutritionService.goalsRevision.value;
 
   @override
@@ -163,11 +172,25 @@ class _KlikInsightPageState extends ConsumerState<KlikInsightPage>
       }
 
       if (!mounted) return;
+      final session = KlikSessionGuard.capture();
+      final trendReport = await NutritionTrendEngine.analyzeWindow(
+        windowDays: 14,
+        goals: goals,
+      );
+      final suggestions = (session.accountId != null && session.accountId!.isNotEmpty)
+          ? await MealPatternEngine.detectSuggestions(
+              accountId: session.accountId!,
+            )
+          : const <MealPatternSuggestion>[];
+
+      if (!mounted) return;
       setState(() {
         _nutritionKcalValue = NumberFormat.decimalPattern().format(
           weeklyTotal.round(),
         );
         _hasNutritionKcalData = hasAnyWeeklyNutritionData;
+        _trendReport = trendReport;
+        _patternSuggestion = suggestions.isNotEmpty ? suggestions.first : null;
         _weeklyCaloriesData =
             (dailyCaloriesGoal != null &&
                 dailyCaloriesGoal > 0 &&
@@ -458,7 +481,62 @@ class _KlikInsightPageState extends ConsumerState<KlikInsightPage>
                             const SizedBox(height: 14),
                             _CalorieWeeklyChartCard(data: _weeklyCaloriesData),
                             const SizedBox(height: 14),
-                            // const _SmartInsightsCard(),
+                            KlikNutritionInsightsCard(
+                              report: _trendReport,
+                              patternSuggestion: _patternSuggestion,
+                              onOpenChatPrompt: (prompt) {
+                                showModalBottomSheet<void>(
+                                  context: context,
+                                  isScrollControlled: true,
+                                  backgroundColor: Colors.transparent,
+                                  builder: (_) => VoiceLoggingSheet(
+                                    captureMode: CaptureMode.nutrition,
+                                    initialPrompt: prompt,
+                                  ),
+                                );
+                              },
+                              onTrackPattern: (suggestion) async {
+                                final savedMeal = SavedMeal(
+                                  id: suggestion.savedMealId ??
+                                      suggestion.suggestionId,
+                                  accountId: suggestion.accountId,
+                                  name: suggestion.foodName,
+                                  items: suggestion.items,
+                                  defaultMealType: suggestion.mealType,
+                                  valueSource:
+                                      NutritionValueSource.userConfirmed,
+                                  createdAt: DateTime.now().toUtc(),
+                                  updatedAt: DateTime.now().toUtc(),
+                                );
+                                final tracked =
+                                    await SavedMealDialogs.showTrackSavedMealSheet(
+                                      context,
+                                      meal: savedMeal,
+                                    );
+                                if (tracked && mounted) {
+                                  setState(() => _patternSuggestion = null);
+                                  unawaited(_refreshNutritionData());
+                                }
+                              },
+                              onDismissPatternToday: (suggestion) async {
+                                await MealPatternEngine.dismissForToday(
+                                  accountId: suggestion.accountId,
+                                  deduplicationKey: suggestion.deduplicationKey,
+                                );
+                                if (mounted) {
+                                  setState(() => _patternSuggestion = null);
+                                }
+                              },
+                              onSuppressPatternForever: (suggestion) async {
+                                await MealPatternEngine.suppressForever(
+                                  accountId: suggestion.accountId,
+                                  deduplicationKey: suggestion.deduplicationKey,
+                                );
+                                if (mounted) {
+                                  setState(() => _patternSuggestion = null);
+                                }
+                              },
+                            ),
                             const SizedBox(height: 10),
                           ],
                         ),
@@ -1727,6 +1805,149 @@ class _InsightTile extends StatelessWidget {
 }
 
 // _WeeklyGoalCard removed.
+
+/// KliK Nutrition Trends & Recurring Pattern Insights Card.
+class KlikNutritionInsightsCard extends StatelessWidget {
+  const KlikNutritionInsightsCard({
+    super.key,
+    required this.report,
+    required this.patternSuggestion,
+    required this.onOpenChatPrompt,
+    required this.onTrackPattern,
+    required this.onDismissPatternToday,
+    required this.onSuppressPatternForever,
+  });
+
+  final NutritionTrendReport? report;
+  final MealPatternSuggestion? patternSuggestion;
+  final ValueChanged<String> onOpenChatPrompt;
+  final ValueChanged<MealPatternSuggestion> onTrackPattern;
+  final ValueChanged<MealPatternSuggestion> onDismissPatternToday;
+  final ValueChanged<MealPatternSuggestion> onSuppressPatternForever;
+
+  @override
+  Widget build(BuildContext context) {
+    final topObservation = (report != null && report!.observations.isNotEmpty)
+        ? report!.observations.first
+        : null;
+    if (topObservation == null && patternSuggestion == null) {
+      return const SizedBox.shrink();
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFE8ECEF)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.auto_awesome,
+                size: 18,
+                color: Color(0xFF1CB162),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'KliK Nutrition Insights',
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF24262D),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (patternSuggestion != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFEDFCEF),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    patternSuggestion!.displayPrompt,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF075632),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      FilledButton.tonal(
+                        onPressed: () => onTrackPattern(patternSuggestion!),
+                        child: Text('Track ${patternSuggestion!.foodName}'),
+                      ),
+                      TextButton(
+                        onPressed: () =>
+                            onDismissPatternToday(patternSuggestion!),
+                        child: const Text('Not today'),
+                      ),
+                      TextButton(
+                        onPressed: () =>
+                            onSuppressPatternForever(patternSuggestion!),
+                        child: const Text("Don't suggest again"),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (topObservation != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              topObservation.message,
+              style: const TextStyle(
+                fontSize: 13,
+                color: Color(0xFF475569),
+                height: 1.35,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              '${topObservation.evidenceSummary} · ${topObservation.limitations}',
+              style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: topObservation.contextualCtas
+                  .map(
+                    (cta) => ActionChip(
+                      label: Text(
+                        cta,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      onPressed: () => onOpenChatPrompt(cta),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
 
 class _CalorieMeterData {
   final double dailyTarget;

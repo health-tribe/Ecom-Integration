@@ -6,20 +6,24 @@
 //   http: ^1.2.0
 // ============================================================
 
+import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'dart:math' as math;
-import 'dart:async';
-import 'dart:convert';
-import 'package:http/http.dart' as http;
+import 'package:health_tribe_app/core/services/api_service.dart';
+import 'package:health_tribe_app/core/services/klik/klik_session_guard.dart';
 
 // ============================================================
 // CONSTANTS
 // ============================================================
 
 const int kGridSize = 12;
-const String kApiKey =
-    'AIzaSyAgO3KvlkBE1fOvlaWLMGoOK3loZl9sC7A'; // inject your Gemini API key here
+
+/// Optional test hook for server-proxied Pattern Break AI requests.
+@visibleForTesting
+Future<ApiResponse> Function(String endpoint, {dynamic body})?
+    testPatternBreakAiPost;
 
 // ============================================================
 // DATA MODELS
@@ -520,7 +524,7 @@ List<GridPlot> generateBaseGrid() {
 }
 
 // ============================================================
-// GEMINI AI SERVICE
+// PATTERN BREAK SERVER-PROXIED AI SERVICE
 // ============================================================
 
 Future<Map<String, dynamic>> callAI(
@@ -529,58 +533,86 @@ Future<Map<String, dynamic>> callAI(
   List<MsgData> history,
   String userMsg,
 ) async {
-  final sys =
-      "Evaluate EQ for a corporate interaction with $npcRole about $category. "
-      'Return JSON: { "zenChange": number, "influenceChange": number, "feedback": "string", "npcReply": "string or null", "action": "none"|"resign"|"remove" }';
-  final histText = history
-      .map((m) => '${m.role == "npc" ? npcRole : "Player"}: "${m.text}"')
-      .join('\n');
-  final body = jsonEncode({
-    'contents': [
-      {
-        'parts': [
-          {'text': '$histText\nPlayer: "$userMsg"'},
-        ],
-      },
-    ],
-    'systemInstruction': {
-      'parts': [
-        {'text': sys},
-      ],
-    },
-    'generationConfig': {'responseMimeType': 'application/json'},
-  });
+  final sessionSnapshot = KlikSessionGuard.capture();
+  final payload = <String, dynamic>{
+    'npc_role': npcRole.trim().isEmpty ? 'colleague' : npcRole.trim(),
+    'category': category.trim().isEmpty ? 'general' : category.trim(),
+    'history': history
+        .take(12)
+        .map(
+          (m) => <String, String>{
+            'role': m.role == 'npc' ? 'npc' : 'user',
+            'text': m.text,
+          },
+        )
+        .toList(),
+    'user_msg': userMsg.trim(),
+  };
 
-  for (int attempt = 0; attempt < 3; attempt++) {
-    try {
-      final res = await http.post(
-        Uri.parse(
-          'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=$kApiKey',
-        ),
-        headers: {'Content-Type': 'application/json'},
-        body: body,
-      );
-      final data = jsonDecode(res.body) as Map;
-      final text =
-          data['candidates']?[0]?['content']?['parts']?[0]?['text'] as String?;
-      if (text == null) throw Exception('empty');
-      final p = jsonDecode(text) as Map;
+  try {
+    final poster = testPatternBreakAiPost ?? ApiService.authPost;
+    final res = await poster(
+      'api/pattern-break/ai/chat',
+      body: payload,
+    ).timeout(const Duration(seconds: 15));
+
+    if (!KlikSessionGuard.isStillValid(sessionSnapshot)) {
       return {
-        'zenChange': (p['zenChange'] as num?)?.toInt() ?? 0,
-        'influenceChange': (p['influenceChange'] as num?)?.toInt() ?? 0,
-        'feedback': p['feedback'] ?? 'Interaction analyzed.',
-        'npcReply': p['npcReply'],
-        'action': p['action'] ?? 'none',
+        'zenChange': 0,
+        'influenceChange': 0,
+        'feedback': 'Session changed.',
+        'npcReply': null,
+        'action': 'none',
+        'staleSessionRejected': true,
       };
-    } catch (_) {
-      await Future.delayed(Duration(seconds: attempt + 1));
     }
-  }
+
+    if (res.success && res.data is Map) {
+      final data = Map<String, dynamic>.from(res.data as Map);
+      final rawReply = data['response']?.toString().trim();
+      if (data.containsKey('zenChange') || data.containsKey('npcReply')) {
+        return {
+          'zenChange': (data['zenChange'] as num?)?.toInt() ?? 0,
+          'influenceChange': (data['influenceChange'] as num?)?.toInt() ?? 0,
+          'feedback': data['feedback']?.toString() ?? 'Interaction analyzed.',
+          'npcReply': data['npcReply']?.toString(),
+          'action': data['action']?.toString() ?? 'none',
+        };
+      }
+      if (rawReply != null && rawReply.isNotEmpty) {
+        try {
+          final decoded = jsonDecode(rawReply);
+          if (decoded is Map) {
+            return {
+              'zenChange': (decoded['zenChange'] as num?)?.toInt() ?? 0,
+              'influenceChange':
+                  (decoded['influenceChange'] as num?)?.toInt() ?? 0,
+              'feedback':
+                  decoded['feedback']?.toString() ?? 'Interaction analyzed.',
+              'npcReply': decoded['npcReply']?.toString(),
+              'action': decoded['action']?.toString() ?? 'none',
+            };
+          }
+        } catch (_) {
+          // Canonical backend `/api/pattern-break/ai/chat` currently returns
+          // plain text `{response: "..."}`; surface it cleanly without exposing keys.
+        }
+        return {
+          'zenChange': 0,
+          'influenceChange': 0,
+          'feedback': 'Response received.',
+          'npcReply': rawReply,
+          'action': 'none',
+        };
+      }
+    }
+  } catch (_) {}
+
   return {
     'zenChange': 0,
     'influenceChange': 0,
-    'feedback': '...',
-    'npcReply': '...',
+    'feedback': 'Unable to reach AI coach right now.',
+    'npcReply': 'Let us revisit this once you are connected.',
     'action': 'none',
   };
 }
@@ -1330,6 +1362,7 @@ class _CinematicPlayerState extends State<CinematicPlayer> {
 
   Future<void> _send(String msg) async {
     if (_thinking || msg.trim().isEmpty) return;
+    final sessionSnapshot = KlikSessionGuard.capture();
     setState(() => _thinking = true);
     final hist = [..._history, MsgData(role: 'player', text: msg)];
     setState(() => _history = hist);
@@ -1340,6 +1373,11 @@ class _CinematicPlayerState extends State<CinematicPlayer> {
       hist,
       msg,
     );
+    if (!mounted ||
+        res['staleSessionRejected'] == true ||
+        !KlikSessionGuard.isStillValid(sessionSnapshot)) {
+      return;
+    }
     widget.onComplete(
       (res['zenChange'] as int? ?? 0),
       (res['influenceChange'] as int? ?? 0),
@@ -2185,6 +2223,7 @@ class _AppShellState extends State<AppShell> {
     final idx = _dialogs.indexWhere((d) => d.id == did);
     if (idx < 0) return;
     final dlg = _dialogs[idx];
+    final sessionSnapshot = KlikSessionGuard.capture();
 
     setState(() {
       _dialogs = _dialogs
@@ -2209,6 +2248,11 @@ class _AppShellState extends State<AppShell> {
       dlg.messages,
       msg,
     );
+    if (!mounted ||
+        res['staleSessionRejected'] == true ||
+        !KlikSessionGuard.isStillValid(sessionSnapshot)) {
+      return;
+    }
     _rewards(
       res['zenChange'] as int? ?? 0,
       res['influenceChange'] as int? ?? 0,
