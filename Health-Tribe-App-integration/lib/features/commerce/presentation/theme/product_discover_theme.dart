@@ -17,12 +17,21 @@ abstract final class ProductDiscoverTheme {
   static const Color lineGrey100 = Color(0xFFD7D7D7);
   static const Color lineGrey200 = Color(0xFFB5B5B5);
 
-  // Header vertical gradient from Figma 12257:5433
+  // Header vertical gradient from Figma 12257:5433 (0% -> 18.75% -> 48.558%)
   static const LinearGradient hubHeaderGradient = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
     colors: [primary400, headerMintMid, neutral100, neutral100],
     stops: [0.0, 0.28, 0.72, 1.0],
+  );
+
+  /// Full-top continuous backdrop gradient matching Figma 12257:5433
+  /// (`0% -> 18.75% -> 48.558%` mapped smoothly across the top ~420px).
+  static const LinearGradient hubBackdropGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [primary400, headerMintMid, neutral100],
+    stops: [0.0, 0.386, 1.0],
   );
 
   // Spacing & Radii
@@ -176,7 +185,9 @@ abstract final class ProductDiscoverTheme {
     final key = nameOrCode.toLowerCase();
     if (key.contains('top')) return imgTopPicks;
     if (key.contains('snack') || key.contains('bar')) return imgProteinSnacksThumb;
-    if (key.contains('protein')) return smallThumb ? imgProteinThumb : imgProtein;
+    if (key.contains('protein') || key.contains('sports')) {
+      return smallThumb ? imgProteinThumb : imgProtein;
+    }
     if (key.contains('supplement') || key.contains('vitamin') || key.contains('bcaa') || key.contains('amino')) {
       return smallThumb ? imgSupplementsThumb : imgSupplements;
     }

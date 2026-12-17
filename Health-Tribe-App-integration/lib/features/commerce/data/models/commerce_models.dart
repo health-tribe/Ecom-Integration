@@ -364,17 +364,21 @@ class CatalogFacetHelper {
           ? p.categoryName!.trim()
           : ((p.subcategory ?? '').trim().isNotEmpty ? p.subcategory!.trim() : '');
       if (rawName.isEmpty) continue;
-      final id = (p.categoryCode ?? rawName).trim();
+      final canonicalCode = (p.categoryCode ?? '').trim();
+      final id = canonicalCode.isNotEmpty ? canonicalCode : rawName;
       final key = id.toLowerCase();
       final acc = grouped.putIfAbsent(
         key,
         () => _CatAcc(
           id: id,
-          code: p.categoryCode,
+          code: canonicalCode.isNotEmpty ? canonicalCode : null,
           name: rawName,
           imageUrl: p.images.isNotEmpty ? p.images.first : null,
         ),
       );
+      if (acc.code == null && canonicalCode.isNotEmpty) {
+        acc.code = canonicalCode;
+      }
       acc.count++;
     }
     return grouped.values
@@ -395,7 +399,8 @@ class CatalogFacetHelper {
     for (final p in products) {
       final name = p.brand.trim();
       if (name.isEmpty) continue;
-      final id = (p.brandId ?? name).trim();
+      final rawBrandId = (p.brandId ?? '').trim();
+      final id = rawBrandId.isNotEmpty ? rawBrandId : name;
       final key = name.toLowerCase();
       final acc = grouped.putIfAbsent(
         key,
@@ -405,6 +410,9 @@ class CatalogFacetHelper {
           previewImageUrl: p.images.isNotEmpty ? p.images.first : null,
         ),
       );
+      if (acc.id == acc.name && rawBrandId.isNotEmpty) {
+        acc.id = rawBrandId;
+      }
       acc.count++;
     }
     final brands = grouped.values
@@ -420,20 +428,60 @@ class CatalogFacetHelper {
     brands.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     return List<CatalogBrand>.unmodifiable(brands);
   }
+
+  /// Resolves a category display name or code to its canonical backend identifier.
+  static String? resolveCategoryId(
+    List<CatalogCategory> categories,
+    String? nameOrId,
+  ) {
+    final target = (nameOrId ?? '').trim();
+    if (target.isEmpty) return null;
+    final lower = target.toLowerCase();
+    if (lower == 'all' || lower == 'top picks' || lower == 'all categories') {
+      return null;
+    }
+    for (final cat in categories) {
+      if ((cat.code ?? '').trim().toLowerCase() == lower ||
+          cat.id.trim().toLowerCase() == lower ||
+          cat.name.trim().toLowerCase() == lower) {
+        final code = (cat.code ?? '').trim();
+        return code.isNotEmpty ? code : cat.id.trim();
+      }
+    }
+    return target;
+  }
+
+  /// Resolves a brand display name or ID to its canonical backend identifier.
+  static String? resolveBrandId(
+    List<CatalogBrand> brands,
+    String? nameOrId,
+  ) {
+    final target = (nameOrId ?? '').trim();
+    if (target.isEmpty) return null;
+    final lower = target.toLowerCase();
+    if (lower == 'all' || lower == 'all brands') return null;
+    for (final brand in brands) {
+      if (brand.id.trim().toLowerCase() == lower ||
+          brand.name.trim().toLowerCase() == lower) {
+        return brand.id.trim();
+      }
+    }
+    return target;
+  }
 }
 
 class _CatAcc {
   _CatAcc({required this.id, required this.name, this.code, this.imageUrl});
   final String id;
   final String name;
-  final String? code;
+  String? code;
   final String? imageUrl;
   int count = 0;
 }
 
 class _BrandAcc {
   _BrandAcc({required this.id, required this.name, this.previewImageUrl});
-  final String id;
+  String id;
   final String name;
   final String? previewImageUrl;
   int count = 0;

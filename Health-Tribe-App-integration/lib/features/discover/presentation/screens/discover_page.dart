@@ -1158,13 +1158,12 @@ class _DiscoverFilterBar extends ConsumerWidget {
         ref.watch(discoveryProvider.select((s) => s.isLoadingFilters));
     final filtersError =
         ref.watch(discoveryProvider.select((s) => s.filtersError));
+    final isProductsFeatureEnabled = ref.watch(discoverProductsEnabledProvider);
 
     if (filters.isNotEmpty) {
       final activeId = selectedFilterId ?? filters.first.id;
       final hasBackendProductTab = filters.any(
-        (f) =>
-            f.contentType == DiscoveryContentType.product ||
-            f.name.trim().toLowerCase() == 'products',
+        (f) => f.contentType == DiscoveryContentType.product,
       );
       return _SlideFadeTransition(
         animation: headerAnimation,
@@ -1222,7 +1221,7 @@ class _DiscoverFilterBar extends ConsumerWidget {
                   ),
                 );
               }),
-              if (!hasBackendProductTab)
+              if (!hasBackendProductTab && isProductsFeatureEnabled)
                 _buildProductsEntryChip(context, isDark),
             ],
           ),
@@ -1277,6 +1276,9 @@ class _DiscoverFilterBar extends ConsumerWidget {
       );
     }
 
+    if (!isProductsFeatureEnabled) {
+      return const SizedBox.shrink();
+    }
     return Row(
       children: [_buildProductsEntryChip(context, isDark)],
     );

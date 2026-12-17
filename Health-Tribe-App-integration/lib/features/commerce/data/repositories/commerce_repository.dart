@@ -34,6 +34,29 @@ String _resolveApiMediaUrl(String raw, {String? baseUrl}) {
   return '$base$path';
 }
 
+/// Explicit QA catalogue mode distinguishing live local backend UAT from
+/// isolated offline widget/golden fixtures. Production builds always use
+/// authoritative backend calls via [ApiCommerceRepository].
+enum QaCatalogMode {
+  liveLocalBackend,
+  offlineFixtures,
+}
+
+abstract final class QaCatalogConfig {
+  static const String _rawMode = String.fromEnvironment(
+    'QA_CATALOG_MODE',
+    defaultValue: 'live_local_backend',
+  );
+
+  static QaCatalogMode resolve() {
+    if (Env.isProd) return QaCatalogMode.liveLocalBackend;
+    if (_rawMode.trim().toLowerCase() == 'offline_fixtures') {
+      return QaCatalogMode.offlineFixtures;
+    }
+    return QaCatalogMode.liveLocalBackend;
+  }
+}
+
 abstract interface class CommerceRepository {
   Future<List<Product>> catalog({
     String? query,

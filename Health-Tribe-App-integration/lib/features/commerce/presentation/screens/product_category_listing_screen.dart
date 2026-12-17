@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -48,6 +50,7 @@ class _ProductCategoryListingScreenState
   late String _searchQuery;
   bool _showSearch = false;
   late final TextEditingController _searchCtrl;
+  Timer? _searchDebounce;
 
   @override
   void initState() {
@@ -65,7 +68,21 @@ class _ProductCategoryListingScreenState
       if (!mounted) return;
       final ctrl = ref.read(commerceControllerProvider);
       if (ctrl.products == null && !ctrl.catalogBusy) {
-        ctrl.loadCatalog();
+        ctrl.loadCatalog(
+          query: _searchQuery,
+          brandId: CatalogFacetHelper.resolveBrandId(
+            ctrl.facetBrands,
+            _selectedBrand,
+          ),
+          categoryId: _selectedCategory == _allKey
+              ? null
+              : CatalogFacetHelper.resolveCategoryId(
+                  ctrl.facetCategories,
+                  _selectedCategory,
+                ),
+        );
+      } else if (_hasRemoteFilterScope) {
+        _syncBackendCatalog(immediate: true);
       }
       if (ctrl.quote == null && !ctrl.busy) {
         ctrl.refreshCart();
@@ -75,11 +92,48 @@ class _ProductCategoryListingScreenState
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchCtrl.dispose();
     super.dispose();
   }
 
+  bool get _hasRemoteFilterScope =>
+      _searchQuery.isNotEmpty ||
+      _selectedBrand != null ||
+      _selectedCategory != _allKey;
+
+  void _syncBackendCatalog({bool immediate = false, bool forceRefresh = false}) {
+    _searchDebounce?.cancel();
+    Future<void> dispatch() async {
+      if (!mounted) return;
+      final ctrl = ref.read(commerceControllerProvider);
+      final canonicalCat = _selectedCategory == _allKey
+          ? null
+          : CatalogFacetHelper.resolveCategoryId(
+              ctrl.facetCategories,
+              _selectedCategory,
+            );
+      final canonicalBrand = CatalogFacetHelper.resolveBrandId(
+        ctrl.facetBrands,
+        _selectedBrand,
+      );
+      await ctrl.loadCatalog(
+        query: _searchQuery,
+        brandId: canonicalBrand,
+        categoryId: canonicalCat,
+        forceRefresh: forceRefresh,
+      );
+    }
+
+    if (immediate) {
+      unawaited(dispatch());
+    } else {
+      _searchDebounce = Timer(const Duration(milliseconds: 300), dispatch);
+    }
+  }
+
   void _clearFilters() {
+    _searchDebounce?.cancel();
     setState(() {
       _selectedType = null;
       _selectedBrand = null;
@@ -88,6 +142,7 @@ class _ProductCategoryListingScreenState
       _searchQuery = '';
       _searchCtrl.clear();
     });
+    _syncBackendCatalog(immediate: true, forceRefresh: true);
   }
 
   @override
@@ -115,7 +170,8 @@ class _ProductCategoryListingScreenState
       return true;
     }).toList(growable: false);
 
-    final categories = CatalogFacetHelper.deriveCategories(rawProducts);
+    final facetPool = controller.unfilteredProducts;
+    final categories = controller.facetCategories;
     // Ensure explicitly requested category appears in the rail even if empty (0 products -> approved empty state)
     final railCategories = <CatalogCategory>[
       const CatalogCategory(id: _allKey, name: _allKey),
@@ -129,9 +185,13 @@ class _ProductCategoryListingScreenState
         CatalogCategory(id: _selectedCategory, name: _selectedCategory),
     ];
 
-    final availableTypes = ProductDiscoverHelpers.distinctTypes(scopedProducts);
-    final availableBrands = CatalogFacetHelper.deriveBrands(scopedProducts);
-    final availableTags = ProductDiscoverHelpers.distinctTags(scopedProducts);
+    final availableTypes = ProductDiscoverHelpers.distinctTypes(
+      facetPool.isNotEmpty ? facetPool : scopedProducts,
+    );
+    final availableBrands = controller.facetBrands;
+    final availableTags = ProductDiscoverHelpers.distinctTags(
+      facetPool.isNotEmpty ? facetPool : scopedProducts,
+    );
 
     final filtered = ProductDiscoverHelpers.filterAndSortProducts(
       scopedProducts,
@@ -162,16 +222,28 @@ class _ProductCategoryListingScreenState
     final cartCount = controller.quote?.itemCount ?? 0;
     final cartPayable = controller.quote?.payablePaise ?? 0;
 
-    return Scaffold(
-      backgroundColor: ProductDiscoverTheme.neutral100,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            _buildHeader(context, headerTitle),
-            if (widget.onReturnToSupport != null)
-              ReturnToCareBanner(onReturn: widget.onReturnToSupport!),
-            if (_showSearch) _buildSearchField(),
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop && controller.hasPartialCatalogScope) {
+          unawaited(controller.loadCatalog());
+        }
+      },
+      child: Scaffold(
+        backgroundColor: ProductDiscoverTheme.neutral100,
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              _buildHeader(context, headerTitle),
+              if (widget.onReturnToSupport != null)
+                ReturnToCareBanner(onReturn: widget.onReturnToSupport!),
+              if (_showSearch) _buildSearchField(),
+              if (controller.catalogBusy && rawProducts.isNotEmpty)
+                const LinearProgressIndicator(
+                  minHeight: 2,
+                  color: ProductDiscoverTheme.primary400,
+                  backgroundColor: ProductDiscoverTheme.primaryAlpha10,
+                ),
             Expanded(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -222,6 +294,7 @@ class _ProductCategoryListingScreenState
           ],
         ),
       ),
+    ),
     );
   }
 
@@ -275,7 +348,11 @@ class _ProductCategoryListingScreenState
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       child: TextField(
         controller: _searchCtrl,
-        onChanged: (v) => setState(() => _searchQuery = v.trim()),
+        onChanged: (v) {
+          setState(() => _searchQuery = v.trim());
+          _syncBackendCatalog();
+        },
+        onSubmitted: (_) => _syncBackendCatalog(immediate: true),
         style: ProductDiscoverTheme.body1(color: ProductDiscoverTheme.inkBlack),
         decoration: InputDecoration(
           hintText: 'Search products in catalogue',
@@ -284,10 +361,13 @@ class _ProductCategoryListingScreenState
           suffixIcon: _searchQuery.isEmpty
               ? null
               : IconButton(
-                  onPressed: () => setState(() {
-                    _searchQuery = '';
-                    _searchCtrl.clear();
-                  }),
+                  onPressed: () {
+                    setState(() {
+                      _searchQuery = '';
+                      _searchCtrl.clear();
+                    });
+                    _syncBackendCatalog(immediate: true);
+                  },
                   icon: const Icon(Icons.close_rounded, size: 18),
                 ),
           isDense: true,
@@ -323,10 +403,13 @@ class _ProductCategoryListingScreenState
               (cat.code != null &&
                   _selectedCategory.toLowerCase() == cat.code!.toLowerCase());
           return InkWell(
-            onTap: () => setState(() {
-              _selectedCategory = cat.name;
-              _selectedType = null;
-            }),
+            onTap: () {
+              setState(() {
+                _selectedCategory = cat.name;
+                _selectedType = null;
+              });
+              _syncBackendCatalog(immediate: true);
+            },
             borderRadius: BorderRadius.circular(12),
             child: Container(
               height: 86,
@@ -521,7 +604,10 @@ class _ProductCategoryListingScreenState
         child: Center(
           child: ProductDiscoveryErrorState(
             message: controller.catalogError!,
-            onRetry: controller.loadCatalog,
+            onRetry: () => _syncBackendCatalog(
+              immediate: true,
+              forceRefresh: true,
+            ),
           ),
         ),
       );
@@ -538,7 +624,10 @@ class _ProductCategoryListingScreenState
             onReset: hasFilters
                 ? _clearFilters
                 : (_selectedCategory != _allKey
-                      ? () => setState(() => _selectedCategory = _allKey)
+                      ? () {
+                          setState(() => _selectedCategory = _allKey);
+                          _syncBackendCatalog(immediate: true, forceRefresh: true);
+                        }
                       : null),
             resetLabel:
                 hasFilters ? 'Clear filters' : 'Browse all categories',
@@ -553,7 +642,10 @@ class _ProductCategoryListingScreenState
         final extent = cardWidth + 146;
         return RefreshIndicator(
           color: ProductDiscoverTheme.primary400,
-          onRefresh: controller.loadCatalog,
+          onRefresh: () async => _syncBackendCatalog(
+            immediate: true,
+            forceRefresh: true,
+          ),
           child: GridView.builder(
             padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -628,6 +720,7 @@ class _ProductCategoryListingScreenState
     );
     if (picked == null) return;
     setState(() => _selectedBrand = picked == 'All brands' ? null : picked);
+    _syncBackendCatalog(immediate: true);
   }
 
   Future<void> _pickTag(List<String> tags) async {

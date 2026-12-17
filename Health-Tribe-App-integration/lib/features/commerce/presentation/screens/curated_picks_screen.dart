@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -33,6 +35,7 @@ class _CuratedPicksScreenState extends ConsumerState<CuratedPicksScreen> {
   ProductSortOption _sortOption = ProductSortOption.recommended;
   bool _favoritesOnly = false;
   bool _showSearch = false;
+  Timer? _searchDebounce;
 
   @override
   void initState() {
@@ -43,7 +46,14 @@ class _CuratedPicksScreenState extends ConsumerState<CuratedPicksScreen> {
       if (!mounted) return;
       final ctrl = ref.read(commerceControllerProvider);
       if (ctrl.products == null && !ctrl.catalogBusy) {
-        ctrl.loadCatalog();
+        ctrl.loadCatalog(
+          categoryId: CatalogFacetHelper.resolveCategoryId(
+            ctrl.facetCategories,
+            _selectedCategory,
+          ),
+        );
+      } else if (_selectedCategory != 'Top picks') {
+        _syncBackendCatalog(immediate: true);
       }
       if (ctrl.quote == null && !ctrl.busy) {
         ctrl.refreshCart();
@@ -53,11 +63,36 @@ class _CuratedPicksScreenState extends ConsumerState<CuratedPicksScreen> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchCtrl.dispose();
     super.dispose();
   }
 
+  void _syncBackendCatalog({bool immediate = false, bool forceRefresh = false}) {
+    _searchDebounce?.cancel();
+    Future<void> dispatch() async {
+      if (!mounted) return;
+      final ctrl = ref.read(commerceControllerProvider);
+      final canonicalCategory = CatalogFacetHelper.resolveCategoryId(
+        ctrl.facetCategories,
+        _selectedCategory,
+      );
+      await ctrl.loadCatalog(
+        query: _searchCtrl.text.trim(),
+        categoryId: canonicalCategory,
+        forceRefresh: forceRefresh,
+      );
+    }
+
+    if (immediate) {
+      unawaited(dispatch());
+    } else {
+      _searchDebounce = Timer(const Duration(milliseconds: 300), dispatch);
+    }
+  }
+
   void _clearFilters() {
+    _searchDebounce?.cancel();
     setState(() {
       _selectedCategory = 'Top picks';
       _selectedType = null;
@@ -66,15 +101,21 @@ class _CuratedPicksScreenState extends ConsumerState<CuratedPicksScreen> {
       _sortOption = ProductSortOption.recommended;
       _searchCtrl.clear();
     });
+    _syncBackendCatalog(immediate: true, forceRefresh: true);
   }
 
   @override
   Widget build(BuildContext context) {
     final controller = ref.watch(commerceControllerProvider);
     final allProducts = controller.products ?? const <Product>[];
-    final categories = CatalogFacetHelper.deriveCategories(allProducts);
-    final availableTypes = ProductDiscoverHelpers.distinctTypes(allProducts);
-    final availableFormats = ProductDiscoverHelpers.distinctTags(allProducts);
+    final facetPool = controller.unfilteredProducts;
+    final categories = controller.facetCategories;
+    final availableTypes = ProductDiscoverHelpers.distinctTypes(
+      facetPool.isNotEmpty ? facetPool : allProducts,
+    );
+    final availableFormats = ProductDiscoverHelpers.distinctTags(
+      facetPool.isNotEmpty ? facetPool : allProducts,
+    );
 
     final filtered = ProductDiscoverHelpers.filterAndSortProducts(
       allProducts,
@@ -97,60 +138,90 @@ class _CuratedPicksScreenState extends ConsumerState<CuratedPicksScreen> {
     final cartCount = controller.quote?.itemCount ?? 0;
     final cartPayable = controller.quote?.payablePaise ?? 0;
 
-    return Scaffold(
-      backgroundColor: ProductDiscoverTheme.neutral100,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            _buildHeader(context),
-            if (widget.onReturnToSupport != null)
-              ReturnToCareBanner(onReturn: widget.onReturnToSupport!),
-            if (_showSearch) _buildInlineSearch(),
-            _buildCategoryTabStrip(categories),
-            _buildFilterControlsBar(
-              availableTypes: availableTypes,
-              availableFormats: availableFormats,
-              categories: categories,
-              hasActiveFilters: hasActiveFilters,
-            ),
-            _buildResultsSummaryRow(filtered.length, hasActiveFilters),
-            Expanded(
-              child: controller.catalogBusy && allProducts.isEmpty
-                  ? const Center(
-                      child: CircularProgressIndicator(
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop && controller.hasPartialCatalogScope) {
+          unawaited(controller.loadCatalog());
+        }
+      },
+      child: Scaffold(
+        backgroundColor: ProductDiscoverTheme.neutral100,
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              _buildHeader(context),
+              if (widget.onReturnToSupport != null)
+                ReturnToCareBanner(onReturn: widget.onReturnToSupport!),
+              if (_showSearch) _buildInlineSearch(),
+              CuratedCategoryTabStrip(
+                categories: categories,
+                selectedCategory: _selectedCategory,
+                useLavenderSurface: false,
+                onSelect: (cat) {
+                  setState(() => _selectedCategory = cat.name);
+                  _syncBackendCatalog(immediate: true);
+                },
+              ),
+              _buildFilterControlsBar(
+                availableTypes: availableTypes,
+                availableFormats: availableFormats,
+                categories: categories,
+                hasActiveFilters: hasActiveFilters,
+              ),
+              if (controller.catalogBusy && allProducts.isNotEmpty)
+                const LinearProgressIndicator(
+                  minHeight: 2,
+                  color: ProductDiscoverTheme.primary400,
+                  backgroundColor: ProductDiscoverTheme.primaryAlpha10,
+                ),
+              _buildResultsSummaryRow(filtered.length, hasActiveFilters),
+              Expanded(
+                child: controller.catalogBusy && allProducts.isEmpty
+                    ? const Center(
+                        child: CircularProgressIndicator(
+                          color: ProductDiscoverTheme.primary400,
+                        ),
+                      )
+                    : controller.catalogError != null && allProducts.isEmpty
+                    ? Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Center(
+                          child: ProductDiscoveryErrorState(
+                            message: controller.catalogError!,
+                            onRetry: () => _syncBackendCatalog(
+                              immediate: true,
+                              forceRefresh: true,
+                            ),
+                          ),
+                        ),
+                      )
+                    : filtered.isEmpty
+                    ? Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                        child: SingleChildScrollView(
+                          child: ProductDiscoveryEmptyState(
+                            title: _favoritesOnly
+                                ? 'No session favorites yet'
+                                : 'No products listed yet',
+                            subtitle: _favoritesOnly
+                                ? 'Tap the heart on any product card to filter favorites in this session.'
+                                : 'Try clearing a filter or exploring another category.',
+                            onReset: hasActiveFilters ? _clearFilters : null,
+                            resetLabel: 'Clear filters',
+                          ),
+                        ),
+                      )
+                    : RefreshIndicator(
                         color: ProductDiscoverTheme.primary400,
-                      ),
-                    )
-                  : controller.catalogError != null && allProducts.isEmpty
-                  ? Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Center(
-                        child: ProductDiscoveryErrorState(
-                          message: controller.catalogError!,
-                          onRetry: controller.loadCatalog,
+                        onRefresh: () => controller.loadCatalog(
+                          query: _searchCtrl.text.trim(),
+                          categoryId: CatalogFacetHelper.resolveCategoryId(
+                            controller.facetCategories,
+                            _selectedCategory,
+                          ),
+                          forceRefresh: true,
                         ),
-                      ),
-                    )
-                  : filtered.isEmpty
-                  ? Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                      child: SingleChildScrollView(
-                        child: ProductDiscoveryEmptyState(
-                          title: _favoritesOnly
-                              ? 'No saved products yet'
-                              : 'No products listed yet',
-                          subtitle: _favoritesOnly
-                              ? 'Tap the heart on any product card to save it here.'
-                              : 'Try clearing a filter or exploring another category.',
-                          onReset: hasActiveFilters ? _clearFilters : null,
-                          resetLabel: 'Clear filters',
-                        ),
-                      ),
-                    )
-                  : RefreshIndicator(
-                      color: ProductDiscoverTheme.primary400,
-                      onRefresh: controller.loadCatalog,
                       child: LayoutBuilder(
                         builder: (context, constraints) {
                           final cardWidth = (constraints.maxWidth - 44) / 2;
@@ -214,6 +285,7 @@ class _CuratedPicksScreenState extends ConsumerState<CuratedPicksScreen> {
           ],
         ),
       ),
+    ),
     );
   }
 
@@ -247,7 +319,9 @@ class _CuratedPicksScreenState extends ConsumerState<CuratedPicksScreen> {
             ),
           ),
           IconButton(
-            tooltip: _favoritesOnly ? 'Show all products' : 'Saved products',
+            tooltip: _favoritesOnly
+                ? 'Show all products'
+                : 'Session favorites (not synced)',
             onPressed: () => setState(() => _favoritesOnly = !_favoritesOnly),
             icon: _favoritesOnly
                 ? const Icon(Icons.favorite_rounded, color: Colors.red, size: 23)
@@ -259,10 +333,15 @@ class _CuratedPicksScreenState extends ConsumerState<CuratedPicksScreen> {
           ),
           IconButton(
             tooltip: _showSearch ? 'Close search' : 'Search',
-            onPressed: () => setState(() {
-              _showSearch = !_showSearch;
-              if (!_showSearch) _searchCtrl.clear();
-            }),
+            onPressed: () {
+              setState(() {
+                _showSearch = !_showSearch;
+                if (!_showSearch) {
+                  _searchCtrl.clear();
+                  _syncBackendCatalog(immediate: true);
+                }
+              });
+            },
             icon: const DiscoverProductSvg(
               ProductDiscoverTheme.svgSearch,
               size: 20,
@@ -281,7 +360,11 @@ class _CuratedPicksScreenState extends ConsumerState<CuratedPicksScreen> {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: TextField(
         controller: _searchCtrl,
-        onChanged: (_) => setState(() {}),
+        onChanged: (_) {
+          setState(() {});
+          _syncBackendCatalog();
+        },
+        onSubmitted: (_) => _syncBackendCatalog(immediate: true),
         autofocus: true,
         style: ProductDiscoverTheme.body1(color: ProductDiscoverTheme.inkBlack),
         decoration: InputDecoration(
@@ -295,7 +378,10 @@ class _CuratedPicksScreenState extends ConsumerState<CuratedPicksScreen> {
           suffixIcon: _searchCtrl.text.isEmpty
               ? null
               : IconButton(
-                  onPressed: () => setState(() => _searchCtrl.clear()),
+                  onPressed: () {
+                    setState(() => _searchCtrl.clear());
+                    _syncBackendCatalog(immediate: true);
+                  },
                   icon: const Icon(Icons.close_rounded, size: 18),
                 ),
           isDense: true,
@@ -322,95 +408,6 @@ class _CuratedPicksScreenState extends ConsumerState<CuratedPicksScreen> {
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildCategoryTabStrip(List<CatalogCategory> categories) {
-    final tabs = [
-      const CatalogCategory(id: 'Top picks', name: 'Top picks'),
-      ...categories,
-    ];
-    return Container(
-      height: 106,
-      decoration: const BoxDecoration(
-        color: ProductDiscoverTheme.neutral100,
-        border: Border(
-          bottom: BorderSide(color: ProductDiscoverTheme.neutral200),
-        ),
-      ),
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        itemCount: tabs.length,
-        itemBuilder: (_, index) {
-          final cat = tabs[index];
-          final isActive =
-              _selectedCategory.toLowerCase() == cat.name.toLowerCase() ||
-              _selectedCategory.toLowerCase() == cat.id.toLowerCase();
-          return InkWell(
-            onTap: () => setState(() => _selectedCategory = cat.name),
-            child: SizedBox(
-              width: 82,
-              child: Column(
-                children: [
-                  const SizedBox(height: 12),
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: ProductDiscoverImage(
-                      imageUrl: cat.imageUrl,
-                      fallbackAsset: ProductDiscoverTheme.categoryFallbackAsset(
-                        cat.code ?? cat.name,
-                        smallThumb: true,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 3),
-                      child: Text(
-                        cat.name,
-                        maxLines: 2,
-                        textAlign: TextAlign.center,
-                        overflow: TextOverflow.ellipsis,
-                        style: isActive
-                            ? ProductDiscoverTheme.body2(
-                                color: ProductDiscoverTheme.inkBlack,
-                              ).copyWith(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                                height: 15 / 11.5,
-                              )
-                            : ProductDiscoverTheme.body2().copyWith(
-                                fontSize: 11.5,
-                                height: 15 / 11.5,
-                              ),
-                      ),
-                    ),
-                  ),
-                  Container(
-                    height: 4,
-                    width: 68,
-                    decoration: BoxDecoration(
-                      color: isActive
-                          ? ProductDiscoverTheme.primary500
-                          : Colors.transparent,
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(4),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
       ),
     );
   }
@@ -459,12 +456,15 @@ class _CuratedPicksScreenState extends ConsumerState<CuratedPicksScreen> {
               cat,
               active:
                   _selectedCategory.toLowerCase() == cat.name.toLowerCase(),
-              onTap: () => setState(() {
-                _selectedCategory =
-                    _selectedCategory.toLowerCase() == cat.name.toLowerCase()
-                    ? 'Top picks'
-                    : cat.name;
-              }),
+              onTap: () {
+                setState(() {
+                  _selectedCategory =
+                      _selectedCategory.toLowerCase() == cat.name.toLowerCase()
+                      ? 'Top picks'
+                      : cat.name;
+                });
+                _syncBackendCatalog(immediate: true);
+              },
             ),
           ],
           if (hasActiveFilters) ...[

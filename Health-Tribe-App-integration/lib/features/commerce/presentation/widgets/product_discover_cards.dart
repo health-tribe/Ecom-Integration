@@ -1110,3 +1110,148 @@ class CatalogueGroupShowcaseCard extends StatelessWidget {
     );
   }
 }
+
+/// Approved Figma horizontal category tab strip (`12257:5619` in Hub and
+/// `12180:4324` in Curated Picks) with a continuous smooth bottom hairline and
+/// animated `#0B6234` active indicator bar.
+class CuratedCategoryTabStrip extends StatelessWidget {
+  const CuratedCategoryTabStrip({
+    super.key,
+    required this.categories,
+    required this.selectedCategory,
+    required this.onSelect,
+    this.useLavenderSurface = true,
+  });
+
+  final List<CatalogCategory> categories;
+  final String selectedCategory;
+  final ValueChanged<CatalogCategory> onSelect;
+  final bool useLavenderSurface;
+
+  @override
+  Widget build(BuildContext context) {
+    final tabs = <CatalogCategory>[
+      const CatalogCategory(id: 'Top picks', name: 'Top picks'),
+      ...categories,
+    ];
+
+    final stripContent = Container(
+      height: 106,
+      color: useLavenderSurface
+          ? ProductDiscoverTheme.curatedStripBg
+          : ProductDiscoverTheme.neutral100,
+      child: Stack(
+        children: [
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 1,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: useLavenderSurface
+                    ? ProductDiscoverTheme.neutral200.withValues(alpha: 0.9)
+                    : ProductDiscoverTheme.neutral200,
+              ),
+            ),
+          ),
+          ListView.builder(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            itemCount: tabs.length,
+            itemBuilder: (_, index) {
+              final cat = tabs[index];
+              final selectedLower = selectedCategory.trim().toLowerCase();
+              final active = selectedLower == cat.name.trim().toLowerCase() ||
+                  selectedLower == cat.id.trim().toLowerCase() ||
+                  (cat.code != null &&
+                      selectedLower == cat.code!.trim().toLowerCase());
+              final isTopPicks = cat.id.toLowerCase() == 'top picks';
+
+              return InkWell(
+                onTap: () => onSelect(cat),
+                child: SizedBox(
+                  width: 78,
+                  height: 106,
+                  child: Column(
+                    children: [
+                      const SizedBox(height: 13),
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: isTopPicks
+                              ? const Color(0xFFEEF0FA)
+                              : const Color(0xFFF3FBF6),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: ProductDiscoverImage(
+                          imageUrl: cat.imageUrl,
+                          fallbackAsset: ProductDiscoverTheme.categoryFallbackAsset(
+                            cat.code ?? cat.name,
+                            smallThumb: true,
+                          ),
+                          fit: isTopPicks ? BoxFit.contain : BoxFit.cover,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      const SizedBox(height: 7),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 1),
+                          child: Text(
+                            cat.name,
+                            maxLines: 2,
+                            textAlign: TextAlign.center,
+                            overflow: TextOverflow.ellipsis,
+                            style: active
+                                ? ProductDiscoverTheme.body2(
+                                    color: ProductDiscoverTheme.inkBlack,
+                                  ).copyWith(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    height: 15.5 / 11.5,
+                                  )
+                                : ProductDiscoverTheme.body2(
+                                    color: ProductDiscoverTheme.neutral800,
+                                  ).copyWith(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w400,
+                                    height: 15.5 / 11.5,
+                                  ),
+                          ),
+                        ),
+                      ),
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOutCubic,
+                        height: 4,
+                        width: active ? 65 : 0,
+                        decoration: BoxDecoration(
+                          color: active
+                              ? ProductDiscoverTheme.primary500
+                              : Colors.transparent,
+                          borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(4),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+
+    if (!useLavenderSurface) return stripContent;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: stripContent,
+    );
+  }
+}

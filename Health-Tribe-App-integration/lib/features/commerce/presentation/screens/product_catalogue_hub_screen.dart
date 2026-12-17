@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:health_tribe_app/features/offers/presentation/widgets/discover_offer_card.dart';
@@ -47,6 +49,7 @@ class _ProductCatalogueHubScreenState
   String? _activeBrandFilter;
   String? _activeCategoryFilter;
   ProductSortOption _sortOption = ProductSortOption.recommended;
+  Timer? _searchDebounce;
 
   @override
   void initState() {
@@ -66,7 +69,13 @@ class _ProductCatalogueHubScreenState
       if (!mounted) return;
       final ctrl = ref.read(commerceControllerProvider);
       if (ctrl.products == null && !ctrl.catalogBusy) {
-        ctrl.loadCatalog();
+        ctrl.loadCatalog(
+          query: _searchCtrl.text.trim(),
+          brandId: _activeBrandFilter,
+          categoryId: _activeCategoryFilter,
+        );
+      } else if (_hasRemoteSearchScope) {
+        _syncBackendCatalog(immediate: true);
       }
       if (ctrl.quote == null && !ctrl.busy) {
         ctrl.refreshCart();
@@ -77,12 +86,47 @@ class _ProductCatalogueHubScreenState
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchCtrl.dispose();
     _searchFocus.dispose();
     super.dispose();
   }
 
+  bool get _hasRemoteSearchScope =>
+      _searchCtrl.text.trim().isNotEmpty ||
+      _activeBrandFilter != null ||
+      _activeCategoryFilter != null;
+
+  void _syncBackendCatalog({bool immediate = false, bool forceRefresh = false}) {
+    _searchDebounce?.cancel();
+    Future<void> dispatch() async {
+      if (!mounted) return;
+      final ctrl = ref.read(commerceControllerProvider);
+      final canonicalCat = CatalogFacetHelper.resolveCategoryId(
+        ctrl.facetCategories,
+        _activeCategoryFilter,
+      );
+      final canonicalBrand = CatalogFacetHelper.resolveBrandId(
+        ctrl.facetBrands,
+        _activeBrandFilter,
+      );
+      await ctrl.loadCatalog(
+        query: _searchCtrl.text.trim(),
+        brandId: canonicalBrand,
+        categoryId: canonicalCat,
+        forceRefresh: forceRefresh,
+      );
+    }
+
+    if (immediate) {
+      unawaited(dispatch());
+    } else {
+      _searchDebounce = Timer(const Duration(milliseconds: 300), dispatch);
+    }
+  }
+
   void _clearAllFilters() {
+    _searchDebounce?.cancel();
     setState(() {
       _searchCtrl.clear();
       _activeBrandFilter = null;
@@ -90,6 +134,7 @@ class _ProductCatalogueHubScreenState
       _sortOption = ProductSortOption.recommended;
       _segment = _HubFilterSegment.allItems;
     });
+    _syncBackendCatalog(immediate: true, forceRefresh: true);
   }
 
   List<String> _buildSearchSuggestions(
@@ -118,23 +163,32 @@ class _ProductCatalogueHubScreenState
   @override
   Widget build(BuildContext context) {
     final controller = ref.watch(commerceControllerProvider);
-    final allRawProducts = controller.products ?? const <Product>[];
-    final scopedProducts = widget.productIds != null &&
-            widget.productIds!.isNotEmpty
-        ? allRawProducts
-            .where((p) => widget.productIds!.contains(p.id))
-            .toList(growable: false)
-        : allRawProducts;
-
-    final categories = CatalogFacetHelper.deriveCategories(scopedProducts);
-    final brands = CatalogFacetHelper.deriveBrands(scopedProducts);
-    final offerState = ref.watch(offerProvider);
+    final activeProducts = controller.products ?? const <Product>[];
+    final fullPool = controller.unfilteredProducts;
     final hasSearchQuery = _searchCtrl.text.trim().isNotEmpty;
     final hasSubFilter =
         _activeBrandFilter != null || _activeCategoryFilter != null;
+    final isFilteredView =
+        hasSearchQuery || hasSubFilter || _segment == _HubFilterSegment.products;
+
+    final baseList = isFilteredView ? activeProducts : fullPool;
+    final scopedProducts = widget.productIds != null &&
+            widget.productIds!.isNotEmpty
+        ? baseList
+            .where((p) => widget.productIds!.contains(p.id))
+            .toList(growable: false)
+        : baseList;
+
+    final categories = widget.productIds != null && widget.productIds!.isNotEmpty
+        ? CatalogFacetHelper.deriveCategories(scopedProducts)
+        : controller.facetCategories;
+    final brands = widget.productIds != null && widget.productIds!.isNotEmpty
+        ? CatalogFacetHelper.deriveBrands(scopedProducts)
+        : controller.facetBrands;
+    final offerState = ref.watch(offerProvider);
 
     final suggestions = _buildSearchSuggestions(
-      scopedProducts,
+      fullPool.isNotEmpty ? fullPool : scopedProducts,
       brands,
       categories,
     );
@@ -154,7 +208,7 @@ class _ProductCatalogueHubScreenState
       body: RefreshIndicator(
         color: ProductDiscoverTheme.primary400,
         onRefresh: () async {
-          await controller.loadCatalog();
+          _syncBackendCatalog(immediate: true, forceRefresh: true);
           await ref.read(offerProvider.notifier).loadOffer(
                 forceRefresh: true,
               );
@@ -162,108 +216,133 @@ class _ProductCatalogueHubScreenState
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
-            SliverToBoxAdapter(
-              child: _buildTopGradientHeader(
-                context,
-                cartCount: cartCount,
-                suggestions: suggestions,
-              ),
-            ),
-            if (widget.onReturnToSupport != null)
+            if (!isFilteredView &&
+                _segment != _HubFilterSegment.brands &&
+                !controller.catalogBusy &&
+                scopedProducts.isNotEmpty)
               SliverToBoxAdapter(
-                child: ReturnToCareBanner(onReturn: widget.onReturnToSupport!),
-              ),
-            if (hasSubFilter)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 6, 24, 6),
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    children: [
-                      if (_activeBrandFilter != null)
-                        InputChip(
-                          label: Text('Brand: $_activeBrandFilter'),
-                          onDeleted: () =>
-                              setState(() => _activeBrandFilter = null),
-                          backgroundColor: ProductDiscoverTheme.primaryAlpha10,
-                          side: const BorderSide(
-                            color: ProductDiscoverTheme.primary400,
-                          ),
-                        ),
-                      if (_activeCategoryFilter != null)
-                        InputChip(
-                          label: Text('Category: $_activeCategoryFilter'),
-                          onDeleted: () =>
-                              setState(() => _activeCategoryFilter = null),
-                          backgroundColor: ProductDiscoverTheme.primaryAlpha10,
-                          side: const BorderSide(
-                            color: ProductDiscoverTheme.primary400,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            if (controller.catalogBusy && scopedProducts.isEmpty)
-              const SliverFillRemaining(
-                hasScrollBody: false,
-                child: Center(
-                  child: CircularProgressIndicator(
-                    color: ProductDiscoverTheme.primary400,
-                  ),
-                ),
-              )
-            else if (controller.catalogError != null && scopedProducts.isEmpty)
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Center(
-                    child: ProductDiscoveryErrorState(
-                      message: controller.catalogError!,
-                      onRetry: controller.loadCatalog,
-                    ),
-                  ),
-                ),
-              )
-            else if (scopedProducts.isEmpty)
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Center(
-                    child: ProductDiscoveryEmptyState(
-                      onReset: controller.loadCatalog,
-                      resetLabel: 'Reload catalogue',
-                    ),
-                  ),
-                ),
-              )
-            else if (_segment == _HubFilterSegment.brands && !hasSearchQuery)
-              SliverToBoxAdapter(
-                child: _buildBrandsDiscoverySection(brands),
-              )
-            else if (hasSearchQuery ||
-                hasSubFilter ||
-                _segment == _HubFilterSegment.products)
-              SliverToBoxAdapter(
-                child: _buildFilteredProductsGrid(
-                  controller: controller,
-                  products: filteredProducts,
-                  hasActiveReset: hasSearchQuery || hasSubFilter,
-                ),
-              )
-            else
-              SliverToBoxAdapter(
-                child: _buildFullCatalogueSections(
+                child: _buildSmoothTopWithFullSections(
                   context,
                   controller: controller,
                   products: scopedProducts,
                   categories: categories,
+                  brands: brands,
                   offerState: offerState,
+                  cartCount: cartCount,
+                  suggestions: suggestions,
+                ),
+              )
+            else ...[
+              SliverToBoxAdapter(
+                child: _buildTopGradientHeader(
+                  context,
+                  cartCount: cartCount,
+                  suggestions: suggestions,
                 ),
               ),
+              if (widget.onReturnToSupport != null)
+                SliverToBoxAdapter(
+                  child: ReturnToCareBanner(onReturn: widget.onReturnToSupport!),
+                ),
+              if (controller.catalogBusy && scopedProducts.isNotEmpty)
+                const SliverToBoxAdapter(
+                  child: LinearProgressIndicator(
+                    minHeight: 2,
+                    color: ProductDiscoverTheme.primary400,
+                    backgroundColor: ProductDiscoverTheme.primaryAlpha10,
+                  ),
+                ),
+              if (hasSubFilter)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 6, 24, 6),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        if (_activeBrandFilter != null)
+                          InputChip(
+                            label: Text('Brand: $_activeBrandFilter'),
+                            onDeleted: () {
+                              setState(() => _activeBrandFilter = null);
+                              _syncBackendCatalog(immediate: true);
+                            },
+                            backgroundColor: ProductDiscoverTheme.primaryAlpha10,
+                            side: const BorderSide(
+                              color: ProductDiscoverTheme.primary400,
+                            ),
+                          ),
+                        if (_activeCategoryFilter != null)
+                          InputChip(
+                            label: Text('Category: $_activeCategoryFilter'),
+                            onDeleted: () {
+                              setState(() => _activeCategoryFilter = null);
+                              _syncBackendCatalog(immediate: true);
+                            },
+                            backgroundColor: ProductDiscoverTheme.primaryAlpha10,
+                            side: const BorderSide(
+                              color: ProductDiscoverTheme.primary400,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              if (controller.catalogBusy && scopedProducts.isEmpty)
+                const SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      color: ProductDiscoverTheme.primary400,
+                    ),
+                  ),
+                )
+              else if (controller.catalogError != null &&
+                  scopedProducts.isEmpty)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Center(
+                      child: ProductDiscoveryErrorState(
+                        message: controller.catalogError!,
+                        onRetry: () => _syncBackendCatalog(
+                          immediate: true,
+                          forceRefresh: true,
+                        ),
+                      ),
+                    ),
+                  ),
+                )
+              else if (scopedProducts.isEmpty && !isFilteredView)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Center(
+                      child: ProductDiscoveryEmptyState(
+                        onReset: () => _syncBackendCatalog(
+                          immediate: true,
+                          forceRefresh: true,
+                        ),
+                        resetLabel: 'Reload catalogue',
+                      ),
+                    ),
+                  ),
+                )
+              else if (_segment == _HubFilterSegment.brands && !hasSearchQuery)
+                SliverToBoxAdapter(
+                  child: _buildBrandsDiscoverySection(brands),
+                )
+              else
+                SliverToBoxAdapter(
+                  child: _buildFilteredProductsGrid(
+                    controller: controller,
+                    products: filteredProducts,
+                    hasActiveReset: hasSearchQuery || hasSubFilter,
+                  ),
+                ),
+            ],
             SliverToBoxAdapter(
               child: SizedBox(
                 height: 24 + MediaQuery.paddingOf(context).bottom,
@@ -275,17 +354,71 @@ class _ProductCatalogueHubScreenState
     );
   }
 
-  Widget _buildTopGradientHeader(
+  /// Combines the top header + Curated Picks inside one continuous green-to-white
+  /// gradient backdrop matching Figma `12257:5433` (`0% -> 18.75% -> 48.558%`).
+  Widget _buildSmoothTopWithFullSections(
     BuildContext context, {
+    required CommerceController controller,
+    required List<Product> products,
+    required List<CatalogCategory> categories,
+    required List<CatalogBrand> brands,
+    required OfferState offerState,
     required int cartCount,
     required List<String> suggestions,
   }) {
     final topPad = MediaQuery.paddingOf(context).top;
+    return Stack(
+      children: [
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          height: 414 + topPad,
+          child: const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: ProductDiscoverTheme.hubBackdropGradient,
+            ),
+          ),
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildTopGradientHeader(
+              context,
+              cartCount: cartCount,
+              suggestions: suggestions,
+              useOwnGradient: false,
+            ),
+            if (widget.onReturnToSupport != null)
+              ReturnToCareBanner(onReturn: widget.onReturnToSupport!),
+            const SizedBox(height: 12),
+            _buildFullCatalogueSections(
+              context,
+              controller: controller,
+              products: products,
+              categories: categories,
+              offerState: offerState,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTopGradientHeader(
+    BuildContext context, {
+    required int cartCount,
+    required List<String> suggestions,
+    bool useOwnGradient = true,
+  }) {
+    final topPad = MediaQuery.paddingOf(context).top;
     final hPad = MediaQuery.sizeOf(context).width < 360 ? 16.0 : 24.0;
     return Container(
-      decoration: const BoxDecoration(
-        gradient: ProductDiscoverTheme.hubHeaderGradient,
-      ),
+      decoration: useOwnGradient
+          ? const BoxDecoration(
+              gradient: ProductDiscoverTheme.hubHeaderGradient,
+            )
+          : null,
       padding: EdgeInsets.fromLTRB(hPad, topPad + 12, hPad, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -365,7 +498,11 @@ class _ProductCatalogueHubScreenState
             child: TextField(
               controller: _searchCtrl,
               focusNode: _searchFocus,
-              onChanged: (_) => setState(() {}),
+              onChanged: (_) {
+                setState(() {});
+                _syncBackendCatalog();
+              },
+              onSubmitted: (_) => _syncBackendCatalog(immediate: true),
               textInputAction: TextInputAction.search,
               style: ProductDiscoverTheme.body1(
                 color: ProductDiscoverTheme.inkBlack,
@@ -385,7 +522,10 @@ class _ProductCatalogueHubScreenState
                     ? null
                     : IconButton(
                         tooltip: 'Clear search',
-                        onPressed: () => setState(() => _searchCtrl.clear()),
+                        onPressed: () {
+                          setState(() => _searchCtrl.clear());
+                          _syncBackendCatalog(immediate: true);
+                        },
                         icon: const Icon(
                           Icons.close_rounded,
                           size: 18,
@@ -416,6 +556,7 @@ class _ProductCatalogueHubScreenState
                           offset: text.length,
                         );
                       });
+                      _syncBackendCatalog(immediate: true);
                     },
                     backgroundColor: ProductDiscoverTheme.neutral100,
                     side: const BorderSide(
@@ -764,88 +905,11 @@ class _ProductCatalogueHubScreenState
   }
 
   Widget _buildCuratedCategoryStrip(List<CatalogCategory> categories) {
-    final tabs = [
-      const CatalogCategory(id: 'Top picks', name: 'Top picks'),
-      ...categories,
-    ];
-    return Container(
-      height: 106,
-      decoration: BoxDecoration(
-        color: ProductDiscoverTheme.curatedStripBg,
-        borderRadius: BorderRadius.circular(8),
-        border: const Border(
-          bottom: BorderSide(color: ProductDiscoverTheme.neutral200),
-        ),
-      ),
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        itemCount: tabs.length,
-        itemBuilder: (_, index) {
-          final cat = tabs[index];
-          final active =
-              _selectedCuratedTab.toLowerCase() == cat.name.toLowerCase();
-          return InkWell(
-            onTap: () => setState(() => _selectedCuratedTab = cat.name),
-            child: SizedBox(
-              width: 82,
-              child: Column(
-                children: [
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: 40,
-                    height: 40,
-                    child: ProductDiscoverImage(
-                      imageUrl: cat.imageUrl,
-                      fallbackAsset: ProductDiscoverTheme.categoryFallbackAsset(
-                        cat.code ?? cat.name,
-                        smallThumb: true,
-                      ),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 3),
-                      child: Text(
-                        cat.name,
-                        maxLines: 2,
-                        textAlign: TextAlign.center,
-                        overflow: TextOverflow.ellipsis,
-                        style: active
-                            ? ProductDiscoverTheme.body2(
-                                color: ProductDiscoverTheme.inkBlack,
-                              ).copyWith(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                                height: 15 / 11.5,
-                              )
-                            : ProductDiscoverTheme.body2().copyWith(
-                                fontSize: 11.5,
-                                height: 15 / 11.5,
-                              ),
-                      ),
-                    ),
-                  ),
-                  Container(
-                    height: 4,
-                    width: 68,
-                    decoration: BoxDecoration(
-                      color: active
-                          ? ProductDiscoverTheme.primary500
-                          : Colors.transparent,
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(4),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
+    return CuratedCategoryTabStrip(
+      categories: categories,
+      selectedCategory: _selectedCuratedTab,
+      onSelect: (cat) => setState(() => _selectedCuratedTab = cat.name),
+      useLavenderSurface: true,
     );
   }
 

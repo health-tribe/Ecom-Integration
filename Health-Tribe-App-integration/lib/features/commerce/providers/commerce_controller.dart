@@ -10,6 +10,32 @@ import '../data/models/commerce_models.dart';
 import '../data/models/delivery_address.dart';
 import '../data/repositories/commerce_repository.dart';
 
+class _CatalogRequestSignature {
+  const _CatalogRequestSignature({
+    this.query,
+    this.brandId,
+    this.categoryId,
+  });
+
+  final String? query;
+  final String? brandId;
+  final String? categoryId;
+
+  bool get isUnfiltered =>
+      query == null && brandId == null && categoryId == null;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is _CatalogRequestSignature &&
+          query == other.query &&
+          brandId == other.brandId &&
+          categoryId == other.categoryId;
+
+  @override
+  int get hashCode => Object.hash(query, brandId, categoryId);
+}
+
 /// One controller per signed-in commerce session.
 class CommerceController extends ChangeNotifier {
   CommerceController(this.repository, this.launchPayment);
@@ -20,6 +46,9 @@ class CommerceController extends ChangeNotifier {
   CartQuote? _quote;
   CheckoutSession? _session;
   List<Product>? _products;
+  List<Product>? _unfilteredProducts;
+  List<CatalogCategory> _facetCategories = const [];
+  List<CatalogBrand> _facetBrands = const [];
   DeliveryAddress? _deliveryAddress;
   BuildContext? _paymentContext;
   bool _busy = false;
@@ -32,10 +61,36 @@ class CommerceController extends ChangeNotifier {
   String? _error;
   String? _catalogError;
   OrderDetails? _verifiedOrder;
+  int _sessionEpoch = 0;
+  int _catalogRequestRevision = 0;
+  Future<void>? _facetLoadFuture;
+  _CatalogRequestSignature? _inFlightCatalogRequest;
+  _CatalogRequestSignature? _completedCatalogRequest;
+  String? _activeCatalogQuery;
+  String? _activeCatalogBrandId;
+  String? _activeCatalogCategoryId;
 
   CartQuote? get quote => _quote;
   CheckoutSession? get session => _session;
   List<Product>? get products => _products;
+  List<Product> get unfilteredProducts =>
+      _unfilteredProducts ?? _products ?? const <Product>[];
+  List<CatalogCategory> get facetCategories => _facetCategories.isNotEmpty
+      ? _facetCategories
+      : CatalogFacetHelper.deriveCategories(_products ?? const <Product>[]);
+  List<CatalogBrand> get facetBrands => _facetBrands.isNotEmpty
+      ? _facetBrands
+      : CatalogFacetHelper.deriveBrands(_products ?? const <Product>[]);
+  bool get hasPartialCatalogScope =>
+      _activeCatalogQuery != null ||
+      _activeCatalogBrandId != null ||
+      _activeCatalogCategoryId != null;
+  String? get activeCatalogQuery => _activeCatalogQuery;
+  String? get activeCatalogBrandId => _activeCatalogBrandId;
+  String? get activeCatalogCategoryId => _activeCatalogCategoryId;
+  String? get catalogQuery => _activeCatalogQuery;
+  String? get catalogBrandId => _activeCatalogBrandId;
+  String? get catalogCategoryId => _activeCatalogCategoryId;
   DeliveryAddress? get deliveryAddress => _deliveryAddress;
   BuildContext? get paymentContext => _paymentContext;
   bool get busy => _busy || _paymentInFlight;
@@ -53,6 +108,7 @@ class CommerceController extends ChangeNotifier {
     _notify();
   }
 
+  /// Session-only heart toggle; no persistent wishlist service exists yet.
   bool isFavorite(String productId) => _favorites.contains(productId);
 
   void toggleFavorite(String productId) {
@@ -67,32 +123,142 @@ class CommerceController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Clears all user-specific state and invalidates in-flight catalogue calls
+  /// when switching or signing out accounts.
+  void resetForAccountSwitch({bool notify = true}) {
+    _sessionEpoch++;
+    _catalogRequestRevision++;
+    _facetLoadFuture = null;
+    _inFlightCatalogRequest = null;
+    _completedCatalogRequest = null;
+    _activeCatalogQuery = null;
+    _activeCatalogBrandId = null;
+    _activeCatalogCategoryId = null;
+    _products = null;
+    _unfilteredProducts = null;
+    _facetCategories = const [];
+    _facetBrands = const [];
+    _favorites.clear();
+    _quote = null;
+    _session = null;
+    _deliveryAddress = null;
+    _verifiedOrder = null;
+    _catalogError = null;
+    _error = null;
+    _catalogBusy = false;
+    if (notify) {
+      _notify();
+    }
+  }
+
   Future<void> initialize() async =>
       Future.wait([loadCatalog(), refreshCart()]);
+
+  static String? _normalizeFilterParam(String? value, {bool isCategory = false}) {
+    final trimmed = value?.trim();
+    if (trimmed == null || trimmed.isEmpty) return null;
+    final lower = trimmed.toLowerCase();
+    if (lower == 'all' || lower == 'all brands') return null;
+    if (isCategory && (lower == 'top picks' || lower == 'all categories')) {
+      return null;
+    }
+    return trimmed;
+  }
 
   Future<void> loadCatalog({
     String? query,
     String? brandId,
     String? categoryId,
+    bool forceRefresh = false,
   }) async {
-    if (_disposed || _catalogBusy) return;
+    if (_disposed) return;
+    final normQuery = _normalizeFilterParam(query);
+    final normBrandId = _normalizeFilterParam(brandId);
+    final normCategoryId = _normalizeFilterParam(categoryId, isCategory: true);
+    final sig = _CatalogRequestSignature(
+      query: normQuery,
+      brandId: normBrandId,
+      categoryId: normCategoryId,
+    );
+
+    if (!forceRefresh) {
+      if (_catalogBusy && _inFlightCatalogRequest == sig) return;
+      if (!_catalogBusy &&
+          _catalogError == null &&
+          _products != null &&
+          _completedCatalogRequest == sig) {
+        return;
+      }
+    }
+
+    final revision = ++_catalogRequestRevision;
+    _inFlightCatalogRequest = sig;
     _catalogBusy = true;
     _catalogError = null;
     notifyListeners();
     try {
-      _products = List.unmodifiable(
+      final fetched = List<Product>.unmodifiable(
         await repository.catalog(
-          query: query,
-          brandId: brandId,
-          categoryId: categoryId,
+          query: normQuery,
+          brandId: normBrandId,
+          categoryId: normCategoryId,
         ),
       );
+      if (_disposed || revision != _catalogRequestRevision) return;
+      _products = fetched;
+      _activeCatalogQuery = normQuery;
+      _activeCatalogBrandId = normBrandId;
+      _activeCatalogCategoryId = normCategoryId;
+      _completedCatalogRequest = sig;
+      if (sig.isUnfiltered) {
+        _unfilteredProducts = fetched;
+        _facetCategories = CatalogFacetHelper.deriveCategories(fetched);
+        _facetBrands = CatalogFacetHelper.deriveBrands(fetched);
+      } else {
+        if (_facetCategories.isEmpty) {
+          _facetCategories = CatalogFacetHelper.deriveCategories(fetched);
+        }
+        if (_facetBrands.isEmpty) {
+          _facetBrands = CatalogFacetHelper.deriveBrands(fetched);
+        }
+        if (_unfilteredProducts == null) {
+          unawaited(ensureFacetsLoaded());
+        }
+      }
     } catch (error) {
+      if (_disposed || revision != _catalogRequestRevision) return;
       _catalogError = messageFor(error, 'Couldn’t load the shop.');
     } finally {
-      _catalogBusy = false;
-      _notify();
+      if (!_disposed && revision == _catalogRequestRevision) {
+        _catalogBusy = false;
+        _inFlightCatalogRequest = null;
+        _notify();
+      }
     }
+  }
+
+  /// Hydrates stable category & brand facets from the full catalogue when a
+  /// filtered deep link opens before an unfiltered load has completed.
+  Future<void> ensureFacetsLoaded() {
+    if (_disposed || _unfilteredProducts != null) return Future.value();
+    if (_facetLoadFuture != null) return _facetLoadFuture!;
+    final epoch = _sessionEpoch;
+    final future = () async {
+      try {
+        final full = List<Product>.unmodifiable(await repository.catalog());
+        if (_disposed || epoch != _sessionEpoch) return;
+        _unfilteredProducts = full;
+        _facetCategories = CatalogFacetHelper.deriveCategories(full);
+        _facetBrands = CatalogFacetHelper.deriveBrands(full);
+        _notify();
+      } catch (_) {
+        // Non-fatal: partial facets remain available when backend search runs.
+      } finally {
+        _facetLoadFuture = null;
+      }
+    }();
+    _facetLoadFuture = future;
+    return future;
   }
 
   Future<void> refreshCart() => _run(() async {

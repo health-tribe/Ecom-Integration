@@ -8,9 +8,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:health_tribe_app/core/config/env.dart';
+import 'package:health_tribe_app/core/config/feature_flags.dart';
 import 'package:health_tribe_app/core/network/dio_client.dart';
 import 'package:health_tribe_app/core/providers/app_providers.dart';
 import 'package:health_tribe_app/features/challenges/providers/discover_challenges_provider.dart';
+import 'package:health_tribe_app/features/commerce/data/models/cart_quote.dart';
 import 'package:health_tribe_app/features/commerce/data/models/commerce_models.dart';
 import 'package:health_tribe_app/features/commerce/data/repositories/commerce_repository.dart';
 import 'package:health_tribe_app/features/commerce/data/repositories/demo_commerce_repository.dart';
@@ -70,6 +72,7 @@ class _FakeBackendCommerceMock {
   bool authErrorOnCart;
   final Map<String, int> stockBySku;
   final Map<String, int> cartQty = {};
+  final List<Uri> catalogRequests = [];
   int cartMutations = 0;
 
   List<Map<String, dynamic>> get catalogItems => [
@@ -208,6 +211,7 @@ class _FakeBackendCommerceMock {
     return ApiCommerceRepository((method, path, {body, headers}) async {
       final uri = Uri.parse(path);
       if (method == 'GET' && uri.path == '/api/commerce/products') {
+        catalogRequests.add(uri);
         if (failCatalog) {
           return const CommerceResponse(500, {
             'error': {'message': 'Backend catalogue offline'},
@@ -611,17 +615,25 @@ void main() {
       expect(find.text('Popular picks'), findsOneWidget);
       expect(find.text('Featured'), findsOneWidget);
 
-      // Search & suggestions
+      // Search & suggestions (wait for 300ms debounce to forward ?q=forme)
       await tester.enterText(find.byType(TextField), 'forme');
-      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 380));
+      expect(
+        backend.catalogRequests.any((u) => u.queryParameters['q'] == 'forme'),
+        isTrue,
+      );
       expect(find.text('FORME Nutrition'), findsWidgets);
       expect(find.text('2 products found'), findsOneWidget);
 
-      // Clear search & switch to Brands tab
+      // Clear search resets authoritative unfiltered catalogue & switches to Brands tab
+      // (use bounded pump because DiscoverOfferCarousel has a periodic ticker)
       await tester.tap(find.byTooltip('Clear search'));
-      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.text('Brands'));
-      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
 
       expect(find.text('FORME Nutrition'), findsOneWidget);
       expect(find.text('2 products'), findsWidgets);
@@ -689,14 +701,18 @@ void main() {
 
       expect(find.text('6 products found'), findsOneWidget);
 
-      // Filter Favorites empty initially
-      await tester.tap(find.byTooltip('Saved products'));
+      // Filter Favorites empty initially (explicitly documented session-only state)
+      await tester.tap(find.byTooltip('Session favorites (not synced)'));
       await tester.pumpAndSettle();
-      expect(find.text('No saved products yet'), findsOneWidget);
+      expect(find.text('No session favorites yet'), findsOneWidget);
 
       // Clear filters brings all 6 back
-      await tester.tap(find.text('Clear filters').last);
+      final clearBtn = find.text('Clear filters').last;
+      await tester.ensureVisible(clearBtn);
       await tester.pumpAndSettle();
+      await tester.tap(clearBtn);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
       expect(find.text('6 products found'), findsOneWidget);
     });
 
@@ -802,5 +818,330 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });
+  });
+
+  group('Discover Product Journey — Hardening Guarantees', () {
+    testWidgets('DiscoverPage hides unpublished Products tab when backend omits PRODUCT & flag is false, shows when feature flag is enabled', (tester) async {
+      final backend = _FakeBackendCommerceMock();
+      final repo = backend.buildRepository();
+      final dio = Dio();
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            if (options.path == '/api/discovery/filters') {
+              handler.resolve(
+                Response(
+                  requestOptions: options,
+                  statusCode: 200,
+                  data: {
+                    'filters': [
+                      {
+                        'id': 'f-chal',
+                        'name': 'Challenges',
+                        'content_type': 'CHALLENGE',
+                        'display_order': 0,
+                      },
+                    ],
+                  },
+                ),
+              );
+              return;
+            }
+            if (options.path.contains('/content')) {
+              handler.resolve(
+                Response(
+                  requestOptions: options,
+                  statusCode: 200,
+                  data: {
+                    'filter_id': 'f-chal',
+                    'filter_name': 'Challenges',
+                    'content_type': 'CHALLENGE',
+                    'items': [],
+                    'page': 1,
+                    'limit': 20,
+                    'has_more': false,
+                  },
+                ),
+              );
+              return;
+            }
+            handler.next(options);
+          },
+        ),
+      );
+
+      // Case 1: Unpublished (`discoverProductsEnabledProvider: false`) -> hidden
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            discoveryApiServiceProvider.overrideWithValue(
+              DiscoveryApiService(dio: dio),
+            ),
+            discoverChallengesProvider.overrideWith(
+              (_) => _IdleDiscoverChallengesNotifier(),
+            ),
+            discoverProductsEnabledProvider.overrideWithValue(false),
+            commerceRepositoryProvider.overrideWithValue(repo),
+            offerRepositoryProvider.overrideWithValue(_TestOfferRepo(const [])),
+          ],
+          child: const MaterialApp(home: DiscoverPage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('filter_chip_products_entry')), findsNothing);
+      expect(find.text('Products'), findsNothing);
+
+      // Case 2: Backend/feature flag publishes Products tab -> visible
+      await tester.pumpWidget(
+        ProviderScope(
+          key: UniqueKey(),
+          overrides: [
+            discoveryApiServiceProvider.overrideWithValue(
+              DiscoveryApiService(dio: dio),
+            ),
+            discoverChallengesProvider.overrideWith(
+              (_) => _IdleDiscoverChallengesNotifier(),
+            ),
+            discoverProductsEnabledProvider.overrideWithValue(true),
+            commerceRepositoryProvider.overrideWithValue(repo),
+            offerRepositoryProvider.overrideWithValue(_TestOfferRepo(const [])),
+          ],
+          child: const MaterialApp(home: DiscoverPage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('filter_chip_products_entry')), findsOneWidget);
+      expect(find.text('Products'), findsOneWidget);
+    });
+
+    test('CommerceController: stale response rejection, duplicate suppression, facet preservation & cart preservation', () async {
+      final calls = <String>[];
+      final completers = <String, Completer<List<Product>>>{};
+
+      final repo = _CallbackCatalogRepo((query, brandId, categoryId) {
+        final key = '${query ?? ""}|${brandId ?? ""}|${categoryId ?? ""}';
+        calls.add(key);
+        final c = Completer<List<Product>>();
+        completers[key] = c;
+        return c.future;
+      });
+
+      final controller = CommerceController(
+        repo,
+        (_, __) async => const RazorpayCheckoutOutcome.cancelled(),
+      );
+      addTearDown(controller.dispose);
+
+      // 1. Seed initial unfiltered load with two categories & two brands
+      final fInit = controller.loadCatalog();
+      final p1 = const Product(
+        id: 'p1',
+        brand: 'FORME Nutrition',
+        brandId: 'DEMO_FORME',
+        title: 'BCAA',
+        images: [],
+        listings: [Listing('l1', '300g', 129900, 159900, 5, 10)],
+        sections: {},
+        categoryCode: 'SPORTS_NUTRITION',
+        categoryName: 'Sports Nutrition',
+      );
+      final p2 = const Product(
+        id: 'p2',
+        brand: 'GenomeCare',
+        brandId: 'BRAND_GENOME',
+        title: 'DNA Kit',
+        images: [],
+        listings: [Listing('l2', 'Kit', 399900, 499900, 3, 20)],
+        sections: {},
+        categoryCode: 'DNA_KITS',
+        categoryName: 'DNA Kits',
+      );
+      completers['||']!.complete([p1, p2]);
+      await fInit;
+      expect(controller.facetCategories.length, 2);
+      expect(controller.facetBrands.length, 2);
+
+      // Duplicate identical unfiltered load is suppressed unless forceRefresh=true
+      await controller.loadCatalog();
+      expect(calls.length, 1);
+
+      // 2. Stale response rejection: trigger 'slow', then 'fast'; complete 'fast' first!
+      final fSlow = controller.loadCatalog(query: 'slow');
+      // Duplicate in-flight identical request is coalesced
+      unawaited(controller.loadCatalog(query: 'slow'));
+      expect(calls.where((c) => c == 'slow||').length, 1);
+
+      final fFast = controller.loadCatalog(query: 'fast');
+      completers['fast||']!.complete([p1]);
+      await fFast;
+      completers['slow||']!.complete([p2]); // arrives late -> must be ignored!
+      await fSlow;
+
+      expect(controller.products!.length, 1);
+      expect(controller.products!.first.id, 'p1');
+      // Facets remain preserved from unfiltered catalogue despite narrowed search!
+      expect(controller.facetCategories.length, 2);
+      expect(controller.facetBrands.length, 2);
+
+      // 3. Account switch isolation clears all cached state
+      controller.toggleFavorite('p1');
+      expect(controller.isFavorite('p1'), isTrue);
+      controller.resetForAccountSwitch();
+      expect(controller.isFavorite('p1'), isFalse);
+      expect(controller.products, isNull);
+      expect(controller.unfilteredProducts, isEmpty);
+    });
+
+    testWidgets('Debounced search forwards single q parameter & preserves cart state cleanly', (tester) async {
+      final backend = _FakeBackendCommerceMock();
+      final repo = backend.buildRepository();
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            commerceRepositoryProvider.overrideWithValue(repo),
+            offerRepositoryProvider.overrideWithValue(_TestOfferRepo(const [])),
+          ],
+          child: const MaterialApp(home: ProductCatalogueHubScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Add an item to cart before searching
+      final plusButtons = find.byWidgetPredicate(
+        (w) => w is DiscoverProductSvg && w.assetPath == ProductDiscoverTheme.svgPlusGreen,
+      );
+      await tester.tap(plusButtons.first);
+      await tester.pumpAndSettle();
+      expect(find.text('Cart 1'), findsOneWidget);
+
+      backend.catalogRequests.clear();
+      // Rapid consecutive typing must debounce into 1 backend request
+      await tester.enterText(find.byType(TextField), 'b');
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.enterText(find.byType(TextField), 'bc');
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.enterText(find.byType(TextField), 'bcaa');
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(backend.catalogRequests, isEmpty);
+
+      await tester.pump(const Duration(milliseconds: 280));
+      expect(backend.catalogRequests.length, 1);
+      expect(backend.catalogRequests.single.queryParameters['q'], 'bcaa');
+      // Cart count preserved!
+      expect(find.text('Cart 1'), findsOneWidget);
+    });
+
+    testWidgets('Canonical category & brand IDs are forwarded and filter reset restores full catalogue', (tester) async {
+      final backend = _FakeBackendCommerceMock();
+      final repo = backend.buildRepository();
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            commerceRepositoryProvider.overrideWithValue(repo),
+          ],
+          child: const MaterialApp(
+            home: ProductCategoryListingScreen(initialCategory: 'PROTEIN'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Verify canonical category_id PROTEIN forwarded and switching to Supplements rail
+      // resolves category display name -> canonical SUPPLEMENTS category_id
+      expect(
+        backend.catalogRequests.any(
+          (u) => u.queryParameters['category_id'] == 'PROTEIN',
+        ),
+        isTrue,
+      );
+      await tester.tap(find.text('Supplements').first);
+      await tester.pumpAndSettle();
+      expect(
+        backend.catalogRequests.any(
+          (u) => u.queryParameters['category_id'] == 'SUPPLEMENTS',
+        ),
+        isTrue,
+      );
+
+      // Search & clear filters restores unfiltered category view
+      await tester.tap(find.byTooltip('Search category'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'nonexistent-xyz');
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('0 products found'), findsOneWidget);
+
+      final clearCatBtn = find.text('Clear filters').last;
+      await tester.ensureVisible(clearCatBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(clearCatBtn);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('1 product found'), findsOneWidget);
+    });
+
+    test('DemoCommerceRepository respects explicit QaCatalogMode without silent fixture substitution', () async {
+      final fixture = [DemoCommerceRepository.sipper];
+
+      // 1. Live local backend mode MUST throw on failure (never substitute fixture)
+      final liveFailRepo = DemoCommerceRepository(
+        qaCatalogMode: QaCatalogMode.liveLocalBackend,
+        qaCatalogFixtures: fixture,
+        liveRequest: (_, __, {body, headers}) async =>
+            const CommerceResponse(503, {'detail': 'Backend down'}),
+      );
+      await expectLater(
+        () => liveFailRepo.catalog(),
+        throwsA(
+          isA<CommerceError>().having(
+            (e) => e.code,
+            'code',
+            'LIVE_QA_BACKEND_ERROR',
+          ),
+        ),
+      );
+
+      // 2. Explicit offline fixture mode returns bounded test fixtures cleanly
+      final offlineRepo = DemoCommerceRepository(
+        qaCatalogMode: QaCatalogMode.offlineFixtures,
+        qaCatalogFixtures: fixture,
+      );
+      final items = await offlineRepo.catalog();
+      expect(items.length, 1);
+      expect(items.first.id, DemoCommerceRepository.sipper.id);
+    });
+  });
+}
+
+class _CallbackCatalogRepo extends ApiCommerceRepository {
+  _CallbackCatalogRepo(this.onCatalog)
+      : super((_, __, {body, headers}) async => const CommerceResponse(200, {}));
+
+  final Future<List<Product>> Function(
+    String? query,
+    String? brandId,
+    String? categoryId,
+  ) onCatalog;
+
+  @override
+  Future<List<Product>> catalog({
+    String? query,
+    String? brandId,
+    String? categoryId,
+  }) => onCatalog(query, brandId, categoryId);
+
+  @override
+  Future<CheckoutSession?> activeCheckout() async => null;
+
+  @override
+  Future<CartQuote> cart() async => CartQuote.fromJson(const {
+    'id': 'c-test',
+    'member_label': 'Test',
+    'available_gc': 0,
+    'gc_in_cart': 0,
+    'payable_paise': 0,
+    'gross_savings_paise': 0,
+    'lines': <Map<String, dynamic>>[],
   });
 }
