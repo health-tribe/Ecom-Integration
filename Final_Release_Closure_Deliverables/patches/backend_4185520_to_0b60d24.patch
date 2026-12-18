@@ -132,10 +132,10 @@ index 4601dcf..6860c03 100644
  
 diff --git a/migrations/sql/20261217_05_canonical_nutrition_health_closure.sql b/migrations/sql/20261217_05_canonical_nutrition_health_closure.sql
 new file mode 100644
-index 0000000..6c82707
+index 0000000..22e35c2
 --- /dev/null
 +++ b/migrations/sql/20261217_05_canonical_nutrition_health_closure.sql
-@@ -0,0 +1,153 @@
+@@ -0,0 +1,167 @@
 +-- Canonical Backend Final Closure: Additive Nutrition, Meal Plans, Grocery Lists,
 +-- Health Sync Hub Provenance, and Running Metadata Migration.
 +-- Safe, additive, idempotent, and reversible via 20261217_05_canonical_nutrition_health_closure_down.sql.
@@ -289,6 +289,20 @@ index 0000000..6c82707
 +-- 6. Ensure running_sessions metadata column exists for invalidation audit compatibility
 +ALTER TABLE public.running_sessions
 +    ADD COLUMN IF NOT EXISTS metadata jsonb NOT NULL DEFAULT '{}'::jsonb;
++
++-- 7. Ensure auth.users columns required by local_auth & mobile OTP verification exist idempotently
++DO $$
++BEGIN
++    IF to_regclass('auth.users') IS NOT NULL THEN
++        ALTER TABLE auth.users
++            ADD COLUMN IF NOT EXISTS aud text,
++            ADD COLUMN IF NOT EXISTS role text,
++            ADD COLUMN IF NOT EXISTS encrypted_password text,
++            ADD COLUMN IF NOT EXISTS email_confirmed_at timestamptz,
++            ADD COLUMN IF NOT EXISTS raw_app_meta_data jsonb DEFAULT '{}'::jsonb,
++            ADD COLUMN IF NOT EXISTS updated_at timestamptz DEFAULT now();
++    END IF;
++END $$;
 diff --git a/migrations/sql/20261217_05_canonical_nutrition_health_closure_down.sql b/migrations/sql/20261217_05_canonical_nutrition_health_closure_down.sql
 new file mode 100644
 index 0000000..4ec32a3

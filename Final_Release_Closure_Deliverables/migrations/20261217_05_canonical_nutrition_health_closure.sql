@@ -151,3 +151,17 @@ END $$;
 -- 6. Ensure running_sessions metadata column exists for invalidation audit compatibility
 ALTER TABLE public.running_sessions
     ADD COLUMN IF NOT EXISTS metadata jsonb NOT NULL DEFAULT '{}'::jsonb;
+
+-- 7. Ensure auth.users columns required by local_auth & mobile OTP verification exist idempotently
+DO $$
+BEGIN
+    IF to_regclass('auth.users') IS NOT NULL THEN
+        ALTER TABLE auth.users
+            ADD COLUMN IF NOT EXISTS aud text,
+            ADD COLUMN IF NOT EXISTS role text,
+            ADD COLUMN IF NOT EXISTS encrypted_password text,
+            ADD COLUMN IF NOT EXISTS email_confirmed_at timestamptz,
+            ADD COLUMN IF NOT EXISTS raw_app_meta_data jsonb DEFAULT '{}'::jsonb,
+            ADD COLUMN IF NOT EXISTS updated_at timestamptz DEFAULT now();
+    END IF;
+END $$;
