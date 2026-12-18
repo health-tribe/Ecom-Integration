@@ -9,7 +9,6 @@ import 'package:health_tribe_app/features/rewards/providers/tribe_rewards_provid
 import 'package:health_tribe_app/features/rewards/widgets/reward_coin_image.dart';
 import 'package:health_tribe_app/features/nutrition/presentation/screens/full_camera_screen.dart';
 import 'package:health_tribe_app/features/challenges/presentation/screens/challenge_experience.dart';
-import 'package:health_tribe_app/features/challenges/domain/models/discover_challenge_model.dart';
 import 'package:health_tribe_app/features/challenges/providers/discover_challenges_provider.dart';
 import 'package:health_tribe_app/features/challenges/presentation/widgets/discover_challenge_card.dart';
 import 'package:health_tribe_app/features/challenges/models/challenge_model.dart';
