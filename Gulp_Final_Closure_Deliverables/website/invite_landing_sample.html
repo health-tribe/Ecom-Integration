@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Connect with Health Tribe Member on Health Tribe</title>
+  <meta property="og:title" content="Join Health Tribe Member as a Buddy on Health Tribe">
+  <meta property="og:description" content="Join me on Health Tribe! Let&#x27;s build healthier habits together. Connect with me as a Buddy.">
+</head>
+<body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#F5FAF6;color:#111827;margin:0;padding:24px;display:flex;justify-content:center;align-items:center;min-height:100vh">
+  <main style="max-width:440px;width:100%;background:#ffffff;border-radius:24px;padding:28px;border:1px solid #DCEFE0;box-shadow:0 12px 30px rgba(27,94,58,0.08);text-align:center">
+    <div style="display:inline-block;padding:6px 12px;background:#EAF4EC;color:#1B5E3A;border-radius:999px;font-size:12px;font-weight:700;margin-bottom:14px">Health Tribe Buddy Invite</div>
+    <h1 style="margin:0 0 6px;font-size:22px;color:#111827">Health Tribe Member</h1>
+    <div style="color:#1B5E3A;font-weight:600;font-size:14px;margin-bottom:14px">@qa_inviter_31</div>
+    <p style="color:#4B5563;font-size:15px;line-height:1.45;margin:0 0 22px">Join me on Health Tribe! Let&#x27;s build healthier habits together. Connect with me as a Buddy.</p>
+    
+        <a href="healthtribe://invite/buddy/ApFNioGhqKG_mipo2vbpsPGC0Zdabdb8" style="display:block;padding:14px 20px;background:#1B5E3A;color:#fff;text-decoration:none;border-radius:14px;font-weight:700;margin-bottom:12px">Open in Health Tribe App</a>
+        <div style="display:flex;gap:10px;margin-bottom:16px">
+          <a href="https://apps.apple.com/in/app/health-tribe" onclick="trackClick('ios','ios_store')" style="flex:1;padding:12px 10px;background:#EAF4EC;color:#1B5E3A;text-decoration:none;border-radius:12px;font-weight:600;font-size:14px">App Store (iOS)</a>
+          <a href="https://play.google.com/store/apps/details?id=com.healthtribe.app" onclick="trackClick('android','android_store')" style="flex:1;padding:12px 10px;background:#EAF4EC;color:#1B5E3A;text-decoration:none;border-radius:12px;font-weight:600;font-size:14px">Google Play</a>
+        </div>
+        <div style="background:#F7FAF7;border:1px dashed #9CA3AF;border-radius:12px;padding:12px;font-size:13px;color:#374151">
+          <strong>New install fallback:</strong> After installing &amp; signing in, paste invite code below in <em>My Buddies &rarr; Redeem Invite</em>:<br>
+          <code id="invCode" style="display:inline-block;margin-top:8px;padding:6px 10px;background:#fff;border-radius:8px;font-size:13px;border:1px solid #E5E7EB;user-select:all">ApFNioGhqKG_mipo2vbpsPGC0Zdabdb8</code>
+        </div>
+  </main>
+  <script>
+    function trackClick(platform, target) {
+      try {
+        fetch('/api/buddy/invites/public/ApFNioGhqKG_mipo2vbpsPGC0Zdabdb8/download-click', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({platform: platform, target: target})
+        });
+      } catch (_) {}
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,2689 @@
+diff --git a/src/components/admin/PlatformSettings.tsx b/src/components/admin/PlatformSettings.tsx
+index bf5aef0..1163258 100644
+--- a/src/components/admin/PlatformSettings.tsx
++++ b/src/components/admin/PlatformSettings.tsx
+@@ -21,6 +21,7 @@ import { Stage3DynamicConfigPanel } from "./stage3/Stage3DynamicConfigPanel";
+ import { Stage3WidgetConfigPanel } from "./stage3/Stage3WidgetConfigPanel";
+ import { Stage3KlikYapAiPanel } from "./stage3/Stage3KlikYapAiPanel";
+ import { Stage3GulpRewardsPanel } from "./stage3/Stage3GulpRewardsPanel";
++import { Stage3BuddyPingPokePanel } from "./stage3/Stage3BuddyPingPokePanel";
+ 
+ export const PlatformSettings = () => {
+   const { toast } = useToast();
+@@ -113,6 +114,7 @@ export const PlatformSettings = () => {
+         <TabsTrigger value="widgets">Widget Configuration</TabsTrigger>
+         <TabsTrigger value="klik-ai">KliK & YAP AI Studio</TabsTrigger>
+         <TabsTrigger value="gulp-rewards">Gulp Rewards</TabsTrigger>
++        <TabsTrigger value="buddy-ping-poke">Buddy, Ping & Poke</TabsTrigger>
+         <TabsTrigger value="platform">Platform & Branding</TabsTrigger>
+       </TabsList>
+ 
+@@ -132,6 +134,10 @@ export const PlatformSettings = () => {
+         <Stage3GulpRewardsPanel />
+       </TabsContent>
+ 
++      <TabsContent value="buddy-ping-poke">
++        <Stage3BuddyPingPokePanel />
++      </TabsContent>
++
+       <TabsContent value="platform">
+     <div className="space-y-6">
+       <Card className="glass-card">
+diff --git a/src/components/admin/stage3/Stage3BuddyPingPokePanel.tsx b/src/components/admin/stage3/Stage3BuddyPingPokePanel.tsx
+new file mode 100644
+index 0000000..8988031
+--- /dev/null
++++ b/src/components/admin/stage3/Stage3BuddyPingPokePanel.tsx
+@@ -0,0 +1,794 @@
++import { useCallback, useEffect, useState } from "react";
++import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
++import { Button } from "@/components/ui/button";
++import { Badge } from "@/components/ui/badge";
++import { Input } from "@/components/ui/input";
++import { Label } from "@/components/ui/label";
++import { Switch } from "@/components/ui/switch";
++import { useToast } from "@/hooks/use-toast";
++import { extractErrorMessage, stage3ConfigService } from "@/services/stage3-config";
++import {
++  buddyPingPokeAdminService,
++  type BuddyPingPokeOperationalReports,
++  type BuddyPingPokePolicy,
++} from "@/services/buddy-ping-poke-admin";
++import {
++  Activity,
++  Bell,
++  CheckCircle2,
++  History,
++  RefreshCw,
++  RotateCcw,
++  ShieldCheck,
++  Users,
++} from "lucide-react";
++
++export function Stage3BuddyPingPokePanel() {
++  const { toast } = useToast();
++  const [loading, setLoading] = useState(true);
++  const [saving, setSaving] = useState(false);
++  const [permissions, setPermissions] = useState<string[]>([]);
++  const [livePolicy, setLivePolicy] = useState<BuddyPingPokePolicy | null>(null);
++  const [versions, setVersions] = useState<BuddyPingPokePolicy[]>([]);
++  const [draft, setDraft] = useState<BuddyPingPokePolicy | null>(null);
++  const [reports, setReports] = useState<BuddyPingPokeOperationalReports | null>(null);
++  const [auditLog, setAuditLog] = useState<Array<Record<string, unknown>>>([]);
++  const [changeReason, setChangeReason] = useState("");
++  const [showAudit, setShowAudit] = useState(false);
++
++  const canDraft = permissions.includes("stage3.engagement.draft");
++  const canApprove = permissions.includes("stage3.engagement.approve");
++  const canPublish = permissions.includes("stage3.engagement.publish");
++  const canRollback = permissions.includes("stage3.engagement.rollback");
++
++  const loadAll = useCallback(async () => {
++    setLoading(true);
++    try {
++      const [permRes, overviewRes, reportRes] = await Promise.all([
++        stage3ConfigService.getPermissions(),
++        buddyPingPokeAdminService.getOverview(),
++        buddyPingPokeAdminService.getReports(),
++      ]);
++      setPermissions(permRes.permissions || []);
++      setLivePolicy(overviewRes.live_policy);
++      setVersions(overviewRes.versions || []);
++      setAuditLog(overviewRes.audit_log || []);
++      setReports(reportRes);
++      const editable =
++        overviewRes.versions.find(
++          (v) => v.status === "DRAFT" || v.status === "IN_REVIEW" || v.status === "APPROVED",
++        ) ||
++        overviewRes.live_policy ||
++        overviewRes.versions[0] ||
++        null;
++      setDraft(editable ? structuredClone(editable) : null);
++    } catch (err) {
++      toast({
++        title: "Failed to load Buddy, Ping & Poke config",
++        description: extractErrorMessage(err),
++        variant: "destructive",
++      });
++    } finally {
++      setLoading(false);
++    }
++  }, [toast]);
++
++  useEffect(() => {
++    void loadAll();
++  }, [loadAll]);
++
++  const handleSaveDraft = async () => {
++    if (!draft) return;
++    setSaving(true);
++    try {
++      await buddyPingPokeAdminService.createDraft({
++        buddy_config: draft.buddy_config,
++        ping_config: draft.ping_config,
++        poke_config: draft.poke_config,
++        notification_config: draft.notification_config,
++        feature_flags: { ...draft.feature_flags, rewards_enabled: false },
++        change_reason: changeReason.trim() || "Stage 3 Buddy/Ping/Poke policy update",
++      });
++      toast({ title: "Draft policy created" });
++      setChangeReason("");
++      await loadAll();
++    } catch (err) {
++      toast({
++        title: "Save draft failed",
++        description: extractErrorMessage(err),
++        variant: "destructive",
++      });
++    } finally {
++      setSaving(false);
++    }
++  };
++
++  const handleTransition = async (
++    policy: BuddyPingPokePolicy,
++    action: "submit" | "approve" | "publish" | "rollback",
++  ) => {
++    setSaving(true);
++    try {
++      await buddyPingPokeAdminService.transition(policy.id, {
++        action,
++        reason: changeReason.trim() || `Admin ${action} transition`,
++        expected_version_lock: policy.version_lock,
++      });
++      toast({ title: `Policy ${action} completed` });
++      await loadAll();
++    } catch (err) {
++      toast({
++        title: `Policy ${action} failed`,
++        description: extractErrorMessage(err),
++        variant: "destructive",
++      });
++    } finally {
++      setSaving(false);
++    }
++  };
++
++  if (loading || !draft) {
++    return (
++      <Card>
++        <CardContent className="py-10 text-center text-sm text-muted-foreground">
++          {loading ? "Loading Buddy, Ping & Poke configuration..." : "No Buddy, Ping & Poke policy seeded yet."}
++        </CardContent>
++      </Card>
++    );
++  }
++
++  return (
++    <div className="space-y-6">
++      {/* Header & Governance Summary */}
++      <Card className="glass-card">
++        <CardHeader className="flex flex-row items-center justify-between gap-4">
++          <div className="space-y-1">
++            <CardTitle className="flex items-center gap-2 text-lg">
++              <Users className="h-5 w-5 text-emerald-600" />
++              Buddy, Ping &amp; Poke Controls (Stage 3 Maker-Checker)
++            </CardTitle>
++            <p className="text-xs text-muted-foreground">
++              Consent-based social plans and gentle habit accountability. No social XP, Silver, or Gold awards are enabled.
++            </p>
++          </div>
++          <div className="flex items-center gap-2">
++            {livePolicy && (
++              <Badge variant="outline" className="border-emerald-500 text-emerald-700">
++                Live v{livePolicy.version_number} ({livePolicy.status})
++              </Badge>
++            )}
++            <Badge variant="secondary">Rewards Locked OFF</Badge>
++            <Button size="sm" variant="outline" onClick={() => setShowAudit((v) => !v)}>
++              <History className="mr-1 h-4 w-4" /> Audit ({auditLog.length})
++            </Button>
++            <Button size="sm" variant="outline" onClick={() => void loadAll()}>
++              <RefreshCw className="mr-1 h-4 w-4" /> Refresh
++            </Button>
++          </div>
++        </CardHeader>
++      </Card>
++
++      {/* Aggregate Operational Reporting */}
++      {reports && (
++        <div className="space-y-4">
++          <div className="grid gap-4 md:grid-cols-4">
++            <Card>
++              <CardHeader className="pb-2">
++                <CardTitle className="text-xs uppercase text-muted-foreground">Buddy Adoption</CardTitle>
++              </CardHeader>
++              <CardContent className="space-y-1 text-sm">
++                <div className="text-2xl font-bold">{reports.buddy_metrics.accepted_buddies}</div>
++                <div className="text-xs text-muted-foreground">
++                  Requests: {reports.buddy_metrics.total_requests} · Pending: {reports.buddy_metrics.pending_requests} · Blocked:{" "}
++                  {reports.buddy_metrics.blocked_relationships}
++                </div>
++              </CardContent>
++            </Card>
++            <Card>
++              <CardHeader className="pb-2">
++                <CardTitle className="text-xs uppercase text-muted-foreground">Ping Activity Plans</CardTitle>
++              </CardHeader>
++              <CardContent className="space-y-1 text-sm">
++                <div className="text-2xl font-bold">{reports.ping_metrics.pings_sent}</div>
++                <div className="text-xs text-muted-foreground">
++                  Accepted: {reports.ping_metrics.pings_accepted} · Completed: {reports.ping_metrics.pings_completed} · Rescheduled:{" "}
++                  {reports.ping_metrics.pings_rescheduled}
++                </div>
++              </CardContent>
++            </Card>
++            <Card>
++              <CardHeader className="pb-2">
++                <CardTitle className="text-xs uppercase text-muted-foreground">Poke Consistency</CardTitle>
++              </CardHeader>
++              <CardContent className="space-y-1 text-sm">
++                <div className="text-2xl font-bold">{reports.poke_metrics.pokes_sent}</div>
++                <div className="text-xs text-muted-foreground">
++                  Ack: {reports.poke_metrics.pokes_acknowledged} · Snoozed: {reports.poke_metrics.pokes_snoozed} · Muted:{" "}
++                  {reports.poke_metrics.pokes_muted}
++                </div>
++              </CardContent>
++            </Card>
++            <Card>
++              <CardHeader className="pb-2">
++                <CardTitle className="text-xs uppercase text-muted-foreground">Safety &amp; Notifications</CardTitle>
++              </CardHeader>
++              <CardContent className="space-y-1 text-sm">
++                <div className="text-2xl font-bold">{reports.safety_and_notification_metrics.notifications_logged}</div>
++                <div className="text-xs text-muted-foreground">
++                  OS Pushes: {reports.safety_and_notification_metrics.os_pushes_dispatched} · Opt-outs:{" "}
++                  {reports.safety_and_notification_metrics.sharing_opt_outs} · Rate-limits:{" "}
++                  {reports.safety_and_notification_metrics.rate_limit_violations} · Reports:{" "}
++                  {reports.recent_moderation_reports.length}
++                </div>
++              </CardContent>
++            </Card>
++          </div>
++          {reports.invite_funnel_metrics && (
++            <Card>
++              <CardHeader className="pb-2">
++                <CardTitle className="text-xs uppercase text-muted-foreground">
++                  Buddy Invitation Funnel &amp; Link Acquisition (Zero Referral Coins)
++                </CardTitle>
++              </CardHeader>
++              <CardContent className="space-y-3 text-xs">
++                <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
++                  <div>
++                    <div className="text-lg font-bold">{reports.invite_funnel_metrics.links_generated}</div>
++                    <div className="text-muted-foreground">Links Generated</div>
++                  </div>
++                  <div>
++                    <div className="text-lg font-bold">{reports.invite_funnel_metrics.links_opened}</div>
++                    <div className="text-muted-foreground">Links Opened</div>
++                  </div>
++                  <div>
++                    <div className="text-lg font-bold">{reports.invite_funnel_metrics.download_cta_clicks}</div>
++                    <div className="text-muted-foreground">Download Clicks</div>
++                  </div>
++                  <div>
++                    <div className="text-lg font-bold">{reports.invite_funnel_metrics.signups_attributed}</div>
++                    <div className="text-muted-foreground">Verified Signups</div>
++                  </div>
++                  <div>
++                    <div className="text-lg font-bold">{reports.invite_funnel_metrics.requests_created}</div>
++                    <div className="text-muted-foreground">Requests Created</div>
++                  </div>
++                  <div>
++                    <div className="text-lg font-bold">{reports.invite_funnel_metrics.requests_accepted}</div>
++                    <div className="text-muted-foreground">Requests Accepted</div>
++                  </div>
++                </div>
++                {reports.recent_invite_links && reports.recent_invite_links.length > 0 && (
++                  <div className="space-y-1 border-t pt-2">
++                    <div className="font-semibold">Recent Invite Links ({reports.invite_funnel_metrics.active_links} active)</div>
++                    {reports.recent_invite_links.slice(0, 6).map((lnk) => (
++                      <div key={lnk.id} className="flex items-center justify-between gap-2 py-1">
++                        <span>
++                          @{lnk.inviter_public_id} · {lnk.status} · Uses: {lnk.use_count}
++                          {lnk.max_uses != null ? `/${lnk.max_uses}` : ""}
++                        </span>
++                        {lnk.status === "ACTIVE" && canPublish && (
++                          <Button
++                            size="sm"
++                            variant="outline"
++                            disabled={saving}
++                            onClick={async () => {
++                              setSaving(true);
++                              try {
++                                await buddyPingPokeAdminService.revokeInviteLink(lnk.id);
++                                toast({ title: "Invite link revoked" });
++                                await loadAll();
++                              } catch (err) {
++                                toast({
++                                  title: "Failed to revoke invite link",
++                                  description: extractErrorMessage(err),
++                                  variant: "destructive",
++                                });
++                              } finally {
++                                setSaving(false);
++                              }
++                            }}
++                          >
++                            Revoke
++                          </Button>
++                        )}
++                      </div>
++                    ))}
++                  </div>
++                )}
++              </CardContent>
++            </Card>
++          )}
++        </div>
++      )}
++
++      {/* Configuration Grid */}
++      <div className="grid gap-6 md:grid-cols-2">
++        {/* Buddy Controls */}
++        <Card>
++          <CardHeader>
++            <CardTitle className="text-base">Buddy Policy &amp; Rate Limits</CardTitle>
++          </CardHeader>
++          <CardContent className="space-y-4">
++            <div className="flex items-center justify-between">
++              <Label>Buddy Feature Enabled</Label>
++              <Switch
++                checked={draft.buddy_config.buddy_enabled}
++                onCheckedChange={(v) =>
++                  setDraft({ ...draft, buddy_config: { ...draft.buddy_config, buddy_enabled: v } })
++                }
++              />
++            </div>
++            <div className="flex items-center justify-between">
++              <Label>Directory Search Available</Label>
++              <Switch
++                checked={draft.buddy_config.search_enabled}
++                onCheckedChange={(v) =>
++                  setDraft({ ...draft, buddy_config: { ...draft.buddy_config, search_enabled: v } })
++                }
++              />
++            </div>
++            <div className="grid grid-cols-2 gap-3">
++              <div>
++                <Label className="text-xs">Max Pending Outgoing</Label>
++                <Input
++                  type="number"
++                  value={draft.buddy_config.max_pending_outgoing}
++                  onChange={(e) =>
++                    setDraft({
++                      ...draft,
++                      buddy_config: { ...draft.buddy_config, max_pending_outgoing: Number(e.target.value) || 0 },
++                    })
++                  }
++                />
++              </div>
++              <div>
++                <Label className="text-xs">Max Requests / Day</Label>
++                <Input
++                  type="number"
++                  value={draft.buddy_config.max_requests_per_day}
++                  onChange={(e) =>
++                    setDraft({
++                      ...draft,
++                      buddy_config: { ...draft.buddy_config, max_requests_per_day: Number(e.target.value) || 0 },
++                    })
++                  }
++                />
++              </div>
++              <div>
++                <Label className="text-xs">Request Expiry (Hours)</Label>
++                <Input
++                  type="number"
++                  value={draft.buddy_config.request_expiry_hours}
++                  onChange={(e) =>
++                    setDraft({
++                      ...draft,
++                      buddy_config: { ...draft.buddy_config, request_expiry_hours: Number(e.target.value) || 0 },
++                    })
++                  }
++                />
++              </div>
++              <div>
++                <Label className="text-xs">Search Rate Limit / Min</Label>
++                <Input
++                  type="number"
++                  value={draft.buddy_config.search_rate_limit_per_minute}
++                  onChange={(e) =>
++                    setDraft({
++                      ...draft,
++                      buddy_config: {
++                        ...draft.buddy_config,
++                        search_rate_limit_per_minute: Number(e.target.value) || 0,
++                      },
++                    })
++                  }
++                />
++              </div>
++            </div>
++            <div className="flex items-center justify-between border-t pt-3">
++              <Label>Shareable Invite Links Available</Label>
++              <Switch
++                checked={draft.buddy_config.invite_links_enabled ?? true}
++                onCheckedChange={(v) =>
++                  setDraft({
++                    ...draft,
++                    buddy_config: { ...draft.buddy_config, invite_links_enabled: v },
++                    feature_flags: { ...draft.feature_flags, invite_links_enabled: v },
++                  })
++                }
++              />
++            </div>
++            <div className="grid grid-cols-3 gap-3">
++              <div>
++                <Label className="text-xs">Link Expiry (Hours)</Label>
++                <Input
++                  type="number"
++                  value={draft.buddy_config.invite_link_expiry_hours ?? 168}
++                  onChange={(e) =>
++                    setDraft({
++                      ...draft,
++                      buddy_config: { ...draft.buddy_config, invite_link_expiry_hours: Number(e.target.value) || 24 },
++                    })
++                  }
++                />
++              </div>
++              <div>
++                <Label className="text-xs">Max Uses / Link</Label>
++                <Input
++                  type="number"
++                  value={draft.buddy_config.invite_link_max_uses ?? 50}
++                  onChange={(e) =>
++                    setDraft({
++                      ...draft,
++                      buddy_config: { ...draft.buddy_config, invite_link_max_uses: Number(e.target.value) || 1 },
++                    })
++                  }
++                />
++              </div>
++              <div>
++                <Label className="text-xs">Daily Link Gen Limit</Label>
++                <Input
++                  type="number"
++                  value={draft.buddy_config.daily_invite_link_limit ?? 20}
++                  onChange={(e) =>
++                    setDraft({
++                      ...draft,
++                      buddy_config: { ...draft.buddy_config, daily_invite_link_limit: Number(e.target.value) || 1 },
++                    })
++                  }
++                />
++              </div>
++            </div>
++            <div className="space-y-2">
++              <Label className="text-xs">Invitation Message Template</Label>
++              <Input
++                value={
++                  draft.buddy_config.invitation_message_template ??
++                  "Join me on Health Tribe! Let's build healthier habits together. Connect with me as a Buddy."
++                }
++                onChange={(e) =>
++                  setDraft({
++                    ...draft,
++                    buddy_config: { ...draft.buddy_config, invitation_message_template: e.target.value },
++                  })
++                }
++              />
++              <div className="grid grid-cols-2 gap-2">
++                <div>
++                  <Label className="text-xs">iOS Download Destination</Label>
++                  <Input
++                    value={draft.buddy_config.ios_download_url ?? "https://apps.apple.com/in/app/health-tribe"}
++                    onChange={(e) =>
++                      setDraft({
++                        ...draft,
++                        buddy_config: { ...draft.buddy_config, ios_download_url: e.target.value },
++                      })
++                    }
++                  />
++                </div>
++                <div>
++                  <Label className="text-xs">Android Download Destination</Label>
++                  <Input
++                    value={
++                      draft.buddy_config.android_download_url ??
++                      "https://play.google.com/store/apps/details?id=com.healthtribe.app"
++                    }
++                    onChange={(e) =>
++                      setDraft({
++                        ...draft,
++                        buddy_config: { ...draft.buddy_config, android_download_url: e.target.value },
++                      })
++                    }
++                  />
++                </div>
++              </div>
++            </div>
++          </CardContent>
++        </Card>
++
++        {/* Ping Controls */}
++        <Card>
++          <CardHeader>
++            <CardTitle className="text-base">Ping — Activity Invitations</CardTitle>
++          </CardHeader>
++          <CardContent className="space-y-4">
++            <div className="flex items-center justify-between">
++              <Label>Ping Invitations Enabled</Label>
++              <Switch
++                checked={draft.ping_config.ping_enabled}
++                onCheckedChange={(v) =>
++                  setDraft({ ...draft, ping_config: { ...draft.ping_config, ping_enabled: v } })
++                }
++              />
++            </div>
++            <div className="flex items-center justify-between">
++              <Label>Trek Contextual Invitations Enabled</Label>
++              <Switch
++                checked={draft.feature_flags.trek_ping_contract_enabled}
++                onCheckedChange={(v) =>
++                  setDraft({
++                    ...draft,
++                    feature_flags: { ...draft.feature_flags, trek_ping_contract_enabled: v },
++                  })
++                }
++              />
++            </div>
++            <div className="grid grid-cols-3 gap-3">
++              <div>
++                <Label className="text-xs">Expiry (Hours)</Label>
++                <Input
++                  type="number"
++                  value={draft.ping_config.invitation_expiry_hours}
++                  onChange={(e) =>
++                    setDraft({
++                      ...draft,
++                      ping_config: { ...draft.ping_config, invitation_expiry_hours: Number(e.target.value) || 1 },
++                    })
++                  }
++                />
++              </div>
++              <div>
++                <Label className="text-xs">Daily Send Cap</Label>
++                <Input
++                  type="number"
++                  value={draft.ping_config.max_pings_sent_per_day}
++                  onChange={(e) =>
++                    setDraft({
++                      ...draft,
++                      ping_config: { ...draft.ping_config, max_pings_sent_per_day: Number(e.target.value) || 1 },
++                    })
++                  }
++                />
++              </div>
++              <div>
++                <Label className="text-xs">Per-Buddy / Day</Label>
++                <Input
++                  type="number"
++                  value={draft.ping_config.max_pings_to_same_buddy_per_day}
++                  onChange={(e) =>
++                    setDraft({
++                      ...draft,
++                      ping_config: {
++                        ...draft.ping_config,
++                        max_pings_to_same_buddy_per_day: Number(e.target.value) || 1,
++                      },
++                    })
++                  }
++                />
++              </div>
++            </div>
++            <div className="rounded-md border p-2 text-xs text-muted-foreground">
++              Categories ({draft.ping_config.categories.length}):{" "}
++              {draft.ping_config.categories.map((c) => c.title).join(" · ")}
++            </div>
++          </CardContent>
++        </Card>
++
++        {/* Poke Controls */}
++        <Card>
++          <CardHeader>
++            <CardTitle className="text-base">Poke — Accountability &amp; Thresholds</CardTitle>
++          </CardHeader>
++          <CardContent className="space-y-4">
++            <div className="flex items-center justify-between">
++              <Label>Poke Nudges Enabled</Label>
++              <Switch
++                checked={draft.poke_config.poke_enabled}
++                onCheckedChange={(v) =>
++                  setDraft({ ...draft, poke_config: { ...draft.poke_config, poke_enabled: v } })
++                }
++              />
++            </div>
++            <div className="grid grid-cols-2 gap-3">
++              <div>
++                <Label className="text-xs">Max Sent / Day</Label>
++                <Input
++                  type="number"
++                  value={draft.poke_config.max_pokes_sent_per_day}
++                  onChange={(e) =>
++                    setDraft({
++                      ...draft,
++                      poke_config: { ...draft.poke_config, max_pokes_sent_per_day: Number(e.target.value) || 1 },
++                    })
++                  }
++                />
++              </div>
++              <div>
++                <Label className="text-xs">Max Received / Day</Label>
++                <Input
++                  type="number"
++                  value={draft.poke_config.max_pokes_received_per_day}
++                  onChange={(e) =>
++                    setDraft({
++                      ...draft,
++                      poke_config: { ...draft.poke_config, max_pokes_received_per_day: Number(e.target.value) || 1 },
++                    })
++                  }
++                />
++              </div>
++              <div>
++                <Label className="text-xs">Cooldown / Buddy (Min)</Label>
++                <Input
++                  type="number"
++                  value={draft.poke_config.per_buddy_cooldown_minutes}
++                  onChange={(e) =>
++                    setDraft({
++                      ...draft,
++                      poke_config: { ...draft.poke_config, per_buddy_cooldown_minutes: Number(e.target.value) || 15 },
++                    })
++                  }
++                />
++              </div>
++              <div>
++                <Label className="text-xs">Data Freshness Max (Hrs)</Label>
++                <Input
++                  type="number"
++                  value={draft.poke_config.data_freshness_max_hours}
++                  onChange={(e) =>
++                    setDraft({
++                      ...draft,
++                      poke_config: { ...draft.poke_config, data_freshness_max_hours: Number(e.target.value) || 1 },
++                    })
++                  }
++                />
++              </div>
++            </div>
++            <div className="rounded-md border p-2 text-xs text-muted-foreground">
++              Templates ({draft.poke_config.templates.length}):{" "}
++              {draft.poke_config.templates.map((t) => t.label).join(" · ")}
++            </div>
++          </CardContent>
++        </Card>
++
++        {/* Notifications & Privacy Controls */}
++        <Card>
++          <CardHeader>
++            <CardTitle className="flex items-center gap-2 text-base">
++              <Bell className="h-4 w-4 text-amber-600" />
++              Notifications &amp; Privacy Guardrails
++            </CardTitle>
++          </CardHeader>
++          <CardContent className="space-y-4">
++            <div className="flex items-center justify-between">
++              <Label>OS Push Dispatch Enabled</Label>
++              <Switch
++                checked={draft.notification_config.os_notifications_enabled}
++                onCheckedChange={(v) =>
++                  setDraft({
++                    ...draft,
++                    notification_config: { ...draft.notification_config, os_notifications_enabled: v },
++                  })
++                }
++              />
++            </div>
++            <div className="flex items-center justify-between">
++              <Label>Privacy-Preserving Lockscreen Copy</Label>
++              <Switch
++                checked={draft.notification_config.privacy_preserving_lockscreen}
++                onCheckedChange={(v) =>
++                  setDraft({
++                    ...draft,
++                    notification_config: { ...draft.notification_config, privacy_preserving_lockscreen: v },
++                  })
++                }
++              />
++            </div>
++            <div className="grid grid-cols-3 gap-3">
++              <div>
++                <Label className="text-xs">Quiet Start (HH:MM)</Label>
++                <Input
++                  value={draft.notification_config.quiet_hours_start}
++                  onChange={(e) =>
++                    setDraft({
++                      ...draft,
++                      notification_config: { ...draft.notification_config, quiet_hours_start: e.target.value },
++                    })
++                  }
++                />
++              </div>
++              <div>
++                <Label className="text-xs">Quiet End (HH:MM)</Label>
++                <Input
++                  value={draft.notification_config.quiet_hours_end}
++                  onChange={(e) =>
++                    setDraft({
++                      ...draft,
++                      notification_config: { ...draft.notification_config, quiet_hours_end: e.target.value },
++                    })
++                  }
++                />
++              </div>
++              <div>
++                <Label className="text-xs">Daily Push Cap</Label>
++                <Input
++                  type="number"
++                  value={draft.notification_config.global_daily_social_push_cap}
++                  onChange={(e) =>
++                    setDraft({
++                      ...draft,
++                      notification_config: {
++                        ...draft.notification_config,
++                        global_daily_social_push_cap: Number(e.target.value) || 0,
++                      },
++                    })
++                  }
++                />
++              </div>
++            </div>
++          </CardContent>
++        </Card>
++      </div>
++
++      {/* Maker-Checker Governance Bar */}
++      <Card>
++        <CardContent className="flex flex-wrap items-center gap-3 pt-6">
++          <Input
++            className="max-w-md"
++            placeholder="Reason for configuration draft / transition..."
++            value={changeReason}
++            onChange={(e) => setChangeReason(e.target.value)}
++          />
++          {canDraft && (
++            <Button disabled={saving} onClick={() => void handleSaveDraft()}>
++              Save New Draft
++            </Button>
++          )}
++          {versions
++            .filter((v) => v.status !== "ARCHIVED")
++            .slice(0, 3)
++            .map((v) => (
++              <div key={v.id} className="flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs">
++                <span className="font-semibold">
++                  v{v.version_number} ({v.status})
++                </span>
++                {v.status === "DRAFT" && canDraft && (
++                  <Button size="sm" variant="outline" onClick={() => void handleTransition(v, "submit")}>
++                    Submit
++                  </Button>
++                )}
++                {v.status === "IN_REVIEW" && canApprove && (
++                  <Button size="sm" variant="outline" onClick={() => void handleTransition(v, "approve")}>
++                    <ShieldCheck className="mr-1 h-3 w-3" /> Approve
++                  </Button>
++                )}
++                {v.status === "APPROVED" && canPublish && (
++                  <Button size="sm" onClick={() => void handleTransition(v, "publish")}>
++                    <CheckCircle2 className="mr-1 h-3 w-3" /> Publish
++                  </Button>
++                )}
++                {v.status === "SUPERSEDED" && canRollback && (
++                  <Button size="sm" variant="outline" onClick={() => void handleTransition(v, "rollback")}>
++                    <RotateCcw className="mr-1 h-3 w-3" /> Rollback
++                  </Button>
++                )}
++              </div>
++            ))}
++        </CardContent>
++      </Card>
++
++      {showAudit && (
++        <Card>
++          <CardHeader>
++            <CardTitle className="flex items-center gap-2 text-base">
++              <Activity className="h-4 w-4" /> Immutable Configuration Audit Log
++            </CardTitle>
++          </CardHeader>
++          <CardContent className="space-y-2 text-xs">
++            {auditLog.length === 0 ? (
++              <p className="text-muted-foreground">No transitions recorded yet.</p>
++            ) : (
++              auditLog.map((item, idx) => (
++                <div key={String(item.id || idx)} className="flex items-center justify-between border-b py-1.5">
++                  <span>
++                    <strong>{String(item.action)}</strong> v{String(item.previous_version ?? "-")} → v
++                    {String(item.new_version ?? "-")} · {String(item.reason || "")}
++                  </span>
++                  <span className="text-muted-foreground">{String(item.created_at || "")}</span>
++                </div>
++              ))
++            )}
++          </CardContent>
++        </Card>
++      )}
++    </div>
++  );
++}
+diff --git a/src/components/admin/stage3/Stage3GulpRewardsPanel.tsx b/src/components/admin/stage3/Stage3GulpRewardsPanel.tsx
+index 7a1b43a..2feadb2 100644
+--- a/src/components/admin/stage3/Stage3GulpRewardsPanel.tsx
++++ b/src/components/admin/stage3/Stage3GulpRewardsPanel.tsx
+@@ -164,6 +164,26 @@ export function Stage3GulpRewardsPanel() {
+     if (!draft) return null;
+     setSaving(true);
+     try {
++      const sanitizedTasks = Object.fromEntries(
++        TASK_ORDER.map((code) => {
++          const t = draft.tasks_config[code];
++          return [
++            code,
++            {
++              title: t.title,
++              enabled: t.enabled,
++              denomination: t.denomination,
++              display_amount: t.display_amount,
++              active_hours: t.active_hours,
++              max_awards_per_user: 1,
++              platforms: t.platforms,
++              membership_tiers: t.membership_tiers,
++              requires_permission_compliance_review: Boolean(t.requires_permission_compliance_review),
++              compliance_note: t.compliance_note ?? null,
++            },
++          ];
++        }),
++      );
+       const payload = {
+         feature_enabled: draft.feature_enabled,
+         rewards_payout_enabled: draft.rewards_payout_enabled,
+@@ -172,7 +192,7 @@ export function Stage3GulpRewardsPanel() {
+         engagement_enabled: draft.engagement_enabled,
+         rollout_percent: draft.rollout_percent,
+         campaign_cap_silver: draft.campaign_cap_silver,
+-        tasks_config: draft.tasks_config,
++        tasks_config: sanitizedTasks,
+         notification_config: draft.notification_config,
+         eligibility_rules: draft.eligibility_rules || {},
+         change_reason: changeReason.trim() || "Admin Gulp reward & notification policy update",
+@@ -338,10 +358,54 @@ export function Stage3GulpRewardsPanel() {
+                   key={code}
+                   className="grid grid-cols-12 gap-2 items-center rounded-xl border border-slate-200 bg-white px-3 py-3"
+                 >
+-                  <div className="col-span-4 space-y-1">
++                  <div className="col-span-4 space-y-1.5">
+                     <div className="font-semibold text-sm text-slate-900">{t.title}</div>
+                     <div className="text-[11px] text-slate-500">
+-                      Canonical: {t.silver_amount.toLocaleString()} Silver (₹{(t.silver_amount / 1000).toFixed(2)})
++                      Canonical: {t.silver_amount.toLocaleString()} Silver (₹{(t.silver_amount / 1000).toFixed(2)}) · Max 1 lifetime award/user
++                    </div>
++                    <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
++                      {(["ios", "android", "web"] as const).map((plat) => {
++                        const checked = (t.platforms || []).includes(plat);
++                        return (
++                          <button
++                            key={plat}
++                            type="button"
++                            disabled={!canDraft}
++                            onClick={() => {
++                              const nextPlats = checked
++                                ? t.platforms.filter((p) => p !== plat)
++                                : [...(t.platforms || []), plat];
++                              if (nextPlats.length > 0) updateTask(code, { platforms: nextPlats });
++                            }}
++                            className={`rounded px-1.5 py-0.5 border font-medium ${
++                              checked
++                                ? "bg-sky-50 border-sky-300 text-sky-800"
++                                : "bg-slate-50 border-slate-200 text-slate-400"
++                            }`}
++                          >
++                            {plat.toUpperCase()}
++                          </button>
++                        );
++                      })}
++                      <button
++                        type="button"
++                        disabled={!canDraft}
++                        onClick={() => {
++                          const hasClub = (t.membership_tiers || []).includes("silver_club");
++                          updateTask(code, {
++                            membership_tiers: hasClub ? [] : ["silver_club"],
++                          });
++                        }}
++                        className={`rounded px-1.5 py-0.5 border font-medium ${
++                          (t.membership_tiers || []).includes("silver_club")
++                            ? "bg-amber-50 border-amber-300 text-amber-800"
++                            : "bg-slate-50 border-slate-200 text-slate-600"
++                        }`}
++                      >
++                        {(t.membership_tiers || []).includes("silver_club")
++                          ? "Silver Club Only"
++                          : "All Tiers"}
++                      </button>
+                     </div>
+                     {code === "alerts" && (
+                       <div className="flex items-center gap-1 text-[11px] text-amber-700">
+@@ -457,7 +521,7 @@ export function Stage3GulpRewardsPanel() {
+           </CardHeader>
+           {showSettings && (
+             <CardContent className="space-y-5 border-t pt-4">
+-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
++              <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+                 <div className="flex items-center justify-between rounded-lg border p-3">
+                   <Label className="text-xs">Gulp Enabled</Label>
+                   <Switch
+@@ -490,6 +554,83 @@ export function Stage3GulpRewardsPanel() {
+                     onCheckedChange={(v) => setDraft({ ...draft, widget_enabled: v })}
+                   />
+                 </div>
++                <div className="flex items-center justify-between rounded-lg border p-3">
++                  <Label className="text-xs">Engagement Engine</Label>
++                  <Switch
++                    checked={draft.engagement_enabled}
++                    disabled={!canDraft}
++                    onCheckedChange={(v) => setDraft({ ...draft, engagement_enabled: v })}
++                  />
++                </div>
++              </div>
++
++              <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
++                <div>
++                  <Label className="text-xs">Campaign Start (ISO UTC)</Label>
++                  <Input
++                    placeholder="e.g. 2026-12-18T00:00:00Z"
++                    disabled={!canDraft}
++                    value={String(draft.eligibility_rules?.valid_from ?? "")}
++                    onChange={(e) =>
++                      setDraft({
++                        ...draft,
++                        eligibility_rules: {
++                          ...(draft.eligibility_rules || {}),
++                          valid_from: e.target.value.trim() || null,
++                        },
++                      })
++                    }
++                  />
++                </div>
++                <div>
++                  <Label className="text-xs">Campaign End (ISO UTC)</Label>
++                  <Input
++                    placeholder="e.g. 2027-01-31T23:59:59Z"
++                    disabled={!canDraft}
++                    value={String(draft.eligibility_rules?.valid_until ?? "")}
++                    onChange={(e) =>
++                      setDraft({
++                        ...draft,
++                        eligibility_rules: {
++                          ...(draft.eligibility_rules || {}),
++                          valid_until: e.target.value.trim() || null,
++                        },
++                      })
++                    }
++                  />
++                </div>
++                <div>
++                  <Label className="text-xs">Rollout % (0-100)</Label>
++                  <Input
++                    type="number"
++                    min={0}
++                    max={100}
++                    disabled={!canDraft}
++                    value={draft.rollout_percent}
++                    onChange={(e) =>
++                      setDraft({
++                        ...draft,
++                        rollout_percent: Math.min(100, Math.max(0, Number(e.target.value) || 0)),
++                      })
++                    }
++                  />
++                </div>
++                <div className="flex items-center justify-between rounded-lg border p-3">
++                  <Label className="text-xs">Silver Club Required</Label>
++                  <Switch
++                    checked={Boolean(draft.eligibility_rules?.membership_required)}
++                    disabled={!canDraft}
++                    onCheckedChange={(v) =>
++                      setDraft({
++                        ...draft,
++                        eligibility_rules: {
++                          ...(draft.eligibility_rules || {}),
++                          membership_required: v,
++                        },
++                      })
++                    }
++                  />
++                </div>
+               </div>
+ 
+               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+@@ -516,7 +657,42 @@ export function Stage3GulpRewardsPanel() {
+                   />
+                 </div>
+                 <div>
+-                  <Label className="text-xs">Window Start (HH:MM)</Label>
++                  <Label className="text-xs">Min Gap (minutes, 15-240)</Label>
++                  <Input
++                    type="number"
++                    min={15}
++                    max={240}
++                    disabled={!canDraft}
++                    value={draft.notification_config.min_gap_minutes}
++                    onChange={(e) =>
++                      updateNotif({
++                        min_gap_minutes: Math.min(240, Math.max(15, Number(e.target.value) || 30)),
++                      })
++                    }
++                  />
++                </div>
++                <div>
++                  <Label className="text-xs">Notification Priority</Label>
++                  <div className="flex gap-1 mt-1">
++                    {(["LOW", "NORMAL", "HIGH"] as const).map((pri) => (
++                      <Button
++                        key={pri}
++                        type="button"
++                        size="sm"
++                        disabled={!canDraft}
++                        variant={draft.notification_config.priority === pri ? "default" : "outline"}
++                        onClick={() => updateNotif({ priority: pri })}
++                      >
++                        {pri}
++                      </Button>
++                    ))}
++                  </div>
++                </div>
++              </div>
++
++              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
++                <div>
++                  <Label className="text-xs">Default Window Start (HH:MM)</Label>
+                   <Input
+                     disabled={!canDraft}
+                     value={draft.notification_config.default_window_start}
+@@ -524,16 +700,32 @@ export function Stage3GulpRewardsPanel() {
+                   />
+                 </div>
+                 <div>
+-                  <Label className="text-xs">Window End (HH:MM)</Label>
++                  <Label className="text-xs">Default Window End (HH:MM)</Label>
+                   <Input
+                     disabled={!canDraft}
+                     value={draft.notification_config.default_window_end}
+                     onChange={(e) => updateNotif({ default_window_end: e.target.value })}
+                   />
+                 </div>
++                <div>
++                  <Label className="text-xs">Allowed Bounds Start</Label>
++                  <Input
++                    disabled={!canDraft}
++                    value={draft.notification_config.allowed_window_start}
++                    onChange={(e) => updateNotif({ allowed_window_start: e.target.value })}
++                  />
++                </div>
++                <div>
++                  <Label className="text-xs">Allowed Bounds End</Label>
++                  <Input
++                    disabled={!canDraft}
++                    value={draft.notification_config.allowed_window_end}
++                    onChange={(e) => updateNotif({ allowed_window_end: e.target.value })}
++                  />
++                </div>
+               </div>
+ 
+-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
++              <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                 <div>
+                   <Label className="text-xs">Notification Title</Label>
+                   <Input
+@@ -551,12 +743,26 @@ export function Stage3GulpRewardsPanel() {
+                   />
+                 </div>
+                 <div>
+-                  <Label className="text-xs">CTA Destination (Allowlisted)</Label>
++                  <Label className="text-xs">CTA Label</Label>
+                   <Input
++                    disabled={!canDraft}
++                    value={draft.notification_config.cta_label}
++                    onChange={(e) => updateNotif({ cta_label: e.target.value })}
++                  />
++                </div>
++                <div>
++                  <Label className="text-xs">CTA Destination (Allowlisted)</Label>
++                  <select
++                    aria-label="CTA Destination"
+                     disabled={!canDraft}
+                     value={draft.notification_config.cta_destination}
+                     onChange={(e) => updateNotif({ cta_destination: e.target.value })}
+-                  />
++                    className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-xs"
++                  >
++                    <option value="healthtribe://hydration">healthtribe://hydration</option>
++                    <option value="healthtribe://gulp">healthtribe://gulp</option>
++                    <option value="healthtribe://gulp/setup">healthtribe://gulp/setup</option>
++                  </select>
+                 </div>
+               </div>
+               <p className="text-[11px] text-muted-foreground">
+@@ -699,8 +905,10 @@ export function Stage3GulpRewardsPanel() {
+                 {dashboard.liability.pending_silver}S (₹{dashboard.liability.pending_inr_equivalent}) /{" "}
+                 {dashboard.liability.credited_silver}S
+               </div>
+-              <div className="text-[11px] text-muted-foreground">
+-                Failed settlements: {dashboard.qualifications.failed_settlements_count}
++              <div className="text-xs text-slate-600">
++                Earned: {dashboard.qualifications.earned_tasks_count} · QA Sim:{" "}
++                {dashboard.qualifications.simulated_tasks_count ?? 0} · Failed:{" "}
++                {dashboard.qualifications.failed_settlements_count}
+               </div>
+             </div>
+           </CardContent>
+diff --git a/src/components/admin/trek/TrekAdminPanel.tsx b/src/components/admin/trek/TrekAdminPanel.tsx
+new file mode 100644
+index 0000000..eb3af16
+--- /dev/null
++++ b/src/components/admin/trek/TrekAdminPanel.tsx
+@@ -0,0 +1,642 @@
++import { useCallback, useEffect, useState } from "react";
++import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
++import { Button } from "@/components/ui/button";
++import { Badge } from "@/components/ui/badge";
++import { Input } from "@/components/ui/input";
++import { Label } from "@/components/ui/label";
++import { Switch } from "@/components/ui/switch";
++import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
++import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
++import { useToast } from "@/hooks/use-toast";
++import {
++  trekAdminService,
++  type AvailabilityStatus,
++  type CoordinateAccuracy,
++  type CuratedTrekRecord,
++  type PublicationStatus,
++  type TrekAdminDashboard,
++  type TrekContentReportItem,
++  type TrekSubmissionItem,
++  type TrekUpsertPayload,
++} from "@/services/trek-admin";
++import {
++  AlertTriangle,
++  CheckCircle2,
++  Compass,
++  Flag,
++  History,
++  MapPin,
++  Mountain,
++  Plus,
++  RefreshCw,
++  ShieldAlert,
++} from "lucide-react";
++
++const EMPTY_FORM: TrekUpsertPayload = {
++  slug: "",
++  name: "",
++  aliases: [],
++  state: "Maharashtra",
++  district: "",
++  nearest_town: "",
++  discovery_latitude: 18.7126,
++  discovery_longitude: 73.4839,
++  trailhead_latitude: null,
++  trailhead_longitude: null,
++  coordinate_accuracy: "APPROXIMATE_DISCOVERY",
++  distance_km_min: null,
++  distance_km_max: null,
++  elevation_m: null,
++  difficulty: "MODERATE",
++  typical_duration_hours_min: null,
++  typical_duration_hours_max: null,
++  seasonality: "",
++  permit_required: false,
++  permit_summary: "",
++  access_restrictions: "",
++  availability_status: "OPEN",
++  publication_status: "DRAFT",
++  source_references: [],
++  search_tags: [],
++  reason: "Admin curated trek update",
++};
++
++export function TrekAdminPanel() {
++  const { toast } = useToast();
++  const [loading, setLoading] = useState(true);
++  const [errorMsg, setErrorMsg] = useState<string | null>(null);
++  const [dashboard, setDashboard] = useState<TrekAdminDashboard | null>(null);
++  const [catalogue, setCatalogue] = useState<CuratedTrekRecord[]>([]);
++  const [submissions, setSubmissions] = useState<TrekSubmissionItem[]>([]);
++  const [reports, setReports] = useState<TrekContentReportItem[]>([]);
++  const [stateFilter, setStateFilter] = useState<string>("ALL");
++  const [searchTerm, setSearchTerm] = useState("");
++  const [showEditor, setShowEditor] = useState(false);
++  const [form, setForm] = useState<TrekUpsertPayload>(EMPTY_FORM);
++  const [reviewNotes, setReviewNotes] = useState("Verified trail accuracy and privacy boundaries.");
++
++  const loadAll = useCallback(async () => {
++    setLoading(true);
++    setErrorMsg(null);
++    try {
++      const [dash, cat, subs, reps] = await Promise.all([
++        trekAdminService.getDashboard(),
++        trekAdminService.listCatalogue(),
++        trekAdminService.listSubmissions(),
++        trekAdminService.listReports(),
++      ]);
++      setDashboard(dash);
++      setCatalogue(cat);
++      setSubmissions(subs);
++      setReports(reps);
++    } catch (err: unknown) {
++      const msg = err instanceof Error ? err.message : "Failed to load Trek Admin dashboard";
++      setErrorMsg(msg);
++    } finally {
++      setLoading(false);
++    }
++  }, []);
++
++  useEffect(() => {
++    void loadAll();
++  }, [loadAll]);
++
++  const filteredCatalogue = catalogue.filter((item) => {
++    if (stateFilter !== "ALL" && item.state !== stateFilter) return false;
++    if (searchTerm.trim()) {
++      const q = searchTerm.trim().toLowerCase();
++      return (
++        item.name.toLowerCase().includes(q) ||
++        item.district.toLowerCase().includes(q) ||
++        item.nearest_town.toLowerCase().includes(q)
++      );
++    }
++    return true;
++  });
++
++  const handleSaveTrek = async () => {
++    try {
++      await trekAdminService.upsertTrek(form);
++      toast({ title: "Trek record saved", description: `${form.name} updated in curated catalogue.` });
++      setShowEditor(false);
++      await loadAll();
++    } catch (err: unknown) {
++      toast({
++        title: "Save failed",
++        description: err instanceof Error ? err.message : "Unable to save trek",
++        variant: "destructive",
++      });
++    }
++  };
++
++  const handlePublicationToggle = async (trek: CuratedTrekRecord) => {
++    const nextPub: PublicationStatus = trek.publication_status === "PUBLISHED" ? "UNPUBLISHED" : "PUBLISHED";
++    try {
++      await trekAdminService.transitionPublication(trek.id, {
++        publication_status: nextPub,
++        availability_status: trek.availability_status,
++        reason: `Admin toggled publication to ${nextPub}`,
++      });
++      toast({ title: `Trek ${nextPub.toLowerCase()}`, description: trek.name });
++      await loadAll();
++    } catch (err: unknown) {
++      toast({
++        title: "Action blocked",
++        description: err instanceof Error ? err.message : "Cannot change publication status",
++        variant: "destructive",
++      });
++    }
++  };
++
++  const handleReviewSubmission = async (
++    sub: TrekSubmissionItem,
++    decision: "APPROVED" | "REJECTED" | "CHANGES_REQUESTED",
++    mergeDuplicate = false
++  ) => {
++    try {
++      await trekAdminService.reviewSubmission(sub.id, {
++        decision,
++        reviewer_notes: reviewNotes,
++        coordinate_accuracy: "APPROXIMATE_DISCOVERY",
++        availability_status: "OPEN",
++        publish_immediately: decision === "APPROVED",
++        merge_into_trek_id: mergeDuplicate ? sub.duplicate_candidate_trek_id : null,
++      });
++      toast({ title: `Submission ${decision.toLowerCase()}`, description: sub.proposed_name });
++      await loadAll();
++    } catch (err: unknown) {
++      toast({
++        title: "Review failed",
++        description: err instanceof Error ? err.message : "Failed to review submission",
++        variant: "destructive",
++      });
++    }
++  };
++
++  const handleToggleFlag = async (flagKey: string, enabled: boolean) => {
++    try {
++      await trekAdminService.updateFlag(flagKey, {
++        enabled,
++        reason: `Admin updated ${flagKey} to ${enabled}`,
++      });
++      toast({ title: "Feature flag updated", description: `${flagKey} = ${String(enabled)}` });
++      await loadAll();
++    } catch (err: unknown) {
++      toast({
++        title: "Flag update failed",
++        description: err instanceof Error ? err.message : "Unable to update feature flag",
++        variant: "destructive",
++      });
++    }
++  };
++
++  return (
++    <div className="space-y-6">
++      <div className="flex flex-wrap items-center justify-between gap-3">
++        <div>
++          <h2 className="text-xl font-bold flex items-center gap-2">
++            <Mountain className="h-5 w-5 text-emerald-600" />
++            Trek Operations &amp; Regional Catalogue
++          </h2>
++          <p className="text-sm text-muted-foreground">
++            Manage Maharashtra, Karnataka &amp; Kerala treks, coordinate confidence, community route moderation, and feature gates.
++          </p>
++        </div>
++        <div className="flex gap-2">
++          <Button variant="outline" size="sm" onClick={() => void loadAll()} disabled={loading}>
++            <RefreshCw className={`h-4 w-4 mr-1 ${loading ? "animate-spin" : ""}`} />
++            Refresh
++          </Button>
++          <Button
++            size="sm"
++            onClick={() => {
++              setForm(EMPTY_FORM);
++              setShowEditor(true);
++            }}
++          >
++            <Plus className="h-4 w-4 mr-1" /> New Curated Trek
++          </Button>
++        </div>
++      </div>
++
++      {errorMsg && (
++        <Card className="border-destructive/40 bg-destructive/5">
++          <CardContent className="pt-4 text-sm text-destructive flex items-center gap-2">
++            <AlertTriangle className="h-4 w-4" />
++            {errorMsg}
++          </CardContent>
++        </Card>
++      )}
++
++      {dashboard && (
++        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
++          <Card>
++            <CardHeader className="pb-2">
++              <CardTitle className="text-xs font-medium text-muted-foreground">Published Treks</CardTitle>
++            </CardHeader>
++            <CardContent>
++              <div className="text-2xl font-bold">
++                {dashboard.catalogue.published_treks} / {dashboard.catalogue.total_treks}
++              </div>
++              <p className="text-xs text-muted-foreground mt-1">
++                {dashboard.catalogue.restricted_treks} restricted / unpublished
++              </p>
++            </CardContent>
++          </Card>
++
++          <Card>
++            <CardHeader className="pb-2">
++              <CardTitle className="text-xs font-medium text-muted-foreground">Recorded Trek Sessions</CardTitle>
++            </CardHeader>
++            <CardContent>
++              <div className="text-2xl font-bold">{dashboard.sessions.accepted_sessions}</div>
++              <p className="text-xs text-muted-foreground mt-1">
++                {dashboard.sessions.total_distance_km} km verified ({dashboard.sessions.rejected_sessions} rejected)
++              </p>
++            </CardContent>
++          </Card>
++
++          <Card>
++            <CardHeader className="pb-2">
++              <CardTitle className="text-xs font-medium text-muted-foreground">Moderation Queue</CardTitle>
++            </CardHeader>
++            <CardContent>
++              <div className="text-2xl font-bold">{dashboard.moderation.pending_submissions}</div>
++              <p className="text-xs text-muted-foreground mt-1">Pending community routes</p>
++            </CardContent>
++          </Card>
++
++          <Card>
++            <CardHeader className="pb-2">
++              <CardTitle className="text-xs font-medium text-muted-foreground">Open Trail Reports</CardTitle>
++            </CardHeader>
++            <CardContent>
++              <div className="text-2xl font-bold">{dashboard.moderation.open_reports}</div>
++              <p className="text-xs text-muted-foreground mt-1">Closure &amp; inaccuracy flags</p>
++            </CardContent>
++          </Card>
++        </div>
++      )}
++
++      <Tabs defaultValue="catalogue">
++        <TabsList className="flex flex-wrap">
++          <TabsTrigger value="catalogue">
++            <Compass className="h-4 w-4 mr-1" /> Catalogue ({catalogue.length})
++          </TabsTrigger>
++          <TabsTrigger value="submissions">
++            <CheckCircle2 className="h-4 w-4 mr-1" /> Route Moderation ({submissions.length})
++          </TabsTrigger>
++          <TabsTrigger value="reports">
++            <ShieldAlert className="h-4 w-4 mr-1" /> Reports ({reports.length})
++          </TabsTrigger>
++          <TabsTrigger value="flags">
++            <Flag className="h-4 w-4 mr-1" /> Feature Flags
++          </TabsTrigger>
++          <TabsTrigger value="audit">
++            <History className="h-4 w-4 mr-1" /> Audit History
++          </TabsTrigger>
++        </TabsList>
++
++        <TabsContent value="catalogue" className="space-y-4 mt-4">
++          <div className="flex flex-wrap gap-2 items-center">
++            {["ALL", "Maharashtra", "Karnataka", "Kerala"].map((st) => (
++              <Button
++                key={st}
++                size="sm"
++                variant={stateFilter === st ? "default" : "outline"}
++                onClick={() => setStateFilter(st)}
++              >
++                {st}
++              </Button>
++            ))}
++            <Input
++              className="max-w-xs"
++              placeholder="Search trek, district or town..."
++              value={searchTerm}
++              onChange={(e) => setSearchTerm(e.target.value)}
++            />
++          </div>
++
++          <div className="grid grid-cols-1 gap-3">
++            {filteredCatalogue.map((trek) => (
++              <Card key={trek.id}>
++                <CardContent className="pt-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
++                  <div className="space-y-1">
++                    <div className="flex flex-wrap items-center gap-2">
++                      <span className="font-semibold text-base">{trek.name}</span>
++                      <Badge variant={trek.publication_status === "PUBLISHED" ? "default" : "secondary"}>
++                        {trek.publication_status}
++                      </Badge>
++                      <Badge variant={trek.availability_status === "RESTRICTED" ? "destructive" : "outline"}>
++                        {trek.availability_status}
++                      </Badge>
++                      <Badge variant="outline">
++                        <MapPin className="h-3 w-3 mr-1" />
++                        {trek.coordinate_accuracy}
++                      </Badge>
++                      <Badge variant="outline">v{trek.version}</Badge>
++                    </div>
++                    <p className="text-sm text-muted-foreground">
++                      {trek.state} · {trek.district} · Nearest town: {trek.nearest_town} · Difficulty: {trek.difficulty}
++                      {trek.elevation_m ? ` · ${trek.elevation_m}m` : ""}
++                    </p>
++                    {trek.permit_required && (
++                      <p className="text-xs text-amber-700 dark:text-amber-400">
++                        Permit: {trek.permit_summary || "Forest permit required"}
++                      </p>
++                    )}
++                    {trek.access_restrictions && (
++                      <p className="text-xs text-muted-foreground">Restrictions: {trek.access_restrictions}</p>
++                    )}
++                  </div>
++                  <div className="flex gap-2 shrink-0">
++                    <Button
++                      size="sm"
++                      variant="outline"
++                      onClick={() => {
++                        setForm({
++                          slug: trek.slug,
++                          name: trek.name,
++                          aliases: trek.aliases,
++                          state: trek.state,
++                          district: trek.district,
++                          nearest_town: trek.nearest_town,
++                          discovery_latitude: trek.discovery_latitude,
++                          discovery_longitude: trek.discovery_longitude,
++                          trailhead_latitude: trek.trailhead_latitude,
++                          trailhead_longitude: trek.trailhead_longitude,
++                          coordinate_accuracy: trek.coordinate_accuracy,
++                          distance_km_min: trek.distance_km_min,
++                          distance_km_max: trek.distance_km_max,
++                          elevation_m: trek.elevation_m,
++                          difficulty: trek.difficulty,
++                          typical_duration_hours_min: trek.typical_duration_hours_min,
++                          typical_duration_hours_max: trek.typical_duration_hours_max,
++                          seasonality: trek.seasonality,
++                          permit_required: trek.permit_required,
++                          permit_summary: trek.permit_summary,
++                          access_restrictions: trek.access_restrictions,
++                          availability_status: trek.availability_status,
++                          publication_status: trek.publication_status,
++                          source_references: trek.source_references,
++                          search_tags: trek.search_tags,
++                          reason: "Admin catalogue edit",
++                        });
++                        setShowEditor(true);
++                      }}
++                    >
++                      Edit
++                    </Button>
++                    <Button
++                      size="sm"
++                      variant={trek.publication_status === "PUBLISHED" ? "outline" : "default"}
++                      disabled={trek.availability_status === "RESTRICTED" && trek.publication_status !== "PUBLISHED"}
++                      onClick={() => void handlePublicationToggle(trek)}
++                    >
++                      {trek.publication_status === "PUBLISHED" ? "Unpublish" : "Publish"}
++                    </Button>
++                  </div>
++                </CardContent>
++              </Card>
++            ))}
++          </div>
++        </TabsContent>
++
++        <TabsContent value="submissions" className="space-y-4 mt-4">
++          <div className="max-w-md space-y-1">
++            <Label htmlFor="trek-reviewer-notes">Reviewer Notes (included in audit log)</Label>
++            <Input
++              id="trek-reviewer-notes"
++              value={reviewNotes}
++              onChange={(e) => setReviewNotes(e.target.value)}
++            />
++          </div>
++          {submissions.length === 0 ? (
++            <Card>
++              <CardContent className="pt-6 text-sm text-muted-foreground">No user-submitted treks awaiting moderation.</CardContent>
++            </Card>
++          ) : (
++            submissions.map((sub) => (
++              <Card key={sub.id}>
++                <CardContent className="pt-4 flex flex-col md:flex-row justify-between gap-4">
++                  <div className="space-y-1">
++                    <div className="flex flex-wrap items-center gap-2">
++                      <span className="font-semibold">{sub.proposed_name}</span>
++                      <Badge>{sub.status}</Badge>
++                      {sub.duplicate_candidate_trek_id && (
++                        <Badge variant="destructive">
++                          Possible duplicate: {sub.duplicate_candidate_name} ({Math.round(sub.duplicate_score * 100)}%)
++                        </Badge>
++                      )}
++                      {sub.privacy_hide_start_end && <Badge variant="outline">Start/End Redacted</Badge>}
++                    </div>
++                    <p className="text-sm text-muted-foreground">
++                      {sub.state} · {sub.district} · {sub.nearest_town} · Difficulty: {sub.difficulty}
++                    </p>
++                  </div>
++                  {sub.status === "PENDING_REVIEW" && (
++                    <div className="flex flex-wrap gap-2 shrink-0">
++                      <Button size="sm" onClick={() => void handleReviewSubmission(sub, "APPROVED", false)}>
++                        Approve &amp; Publish
++                      </Button>
++                      {sub.duplicate_candidate_trek_id && (
++                        <Button size="sm" variant="secondary" onClick={() => void handleReviewSubmission(sub, "APPROVED", true)}>
++                          Merge Duplicate
++                        </Button>
++                      )}
++                      <Button size="sm" variant="outline" onClick={() => void handleReviewSubmission(sub, "REJECTED", false)}>
++                        Reject
++                      </Button>
++                    </div>
++                  )}
++                </CardContent>
++              </Card>
++            ))
++          )}
++        </TabsContent>
++
++        <TabsContent value="reports" className="space-y-3 mt-4">
++          {reports.length === 0 ? (
++            <Card>
++              <CardContent className="pt-6 text-sm text-muted-foreground">No content or closure reports submitted.</CardContent>
++            </Card>
++          ) : (
++            reports.map((rep) => (
++              <Card key={rep.id}>
++                <CardContent className="pt-4 flex items-center justify-between gap-4">
++                  <div>
++                    <div className="flex items-center gap-2">
++                      <span className="font-semibold">{rep.trek_name || rep.trek_id}</span>
++                      <Badge variant={rep.status === "OPEN" ? "destructive" : "secondary"}>{rep.status}</Badge>
++                    </div>
++                    <p className="text-sm">{rep.reason}</p>
++                    {rep.details && <p className="text-xs text-muted-foreground">{rep.details}</p>}
++                  </div>
++                  {rep.status === "OPEN" && (
++                    <div className="flex gap-2">
++                      <Button
++                        size="sm"
++                        onClick={() =>
++                          void trekAdminService
++                            .resolveReport(rep.id, { status: "RESOLVED", reason: "Verified and updated catalogue" })
++                            .then(loadAll)
++                        }
++                      >
++                        Resolve
++                      </Button>
++                      <Button
++                        size="sm"
++                        variant="outline"
++                        onClick={() =>
++                          void trekAdminService
++                            .resolveReport(rep.id, { status: "DISMISSED", reason: "Reviewed and dismissed" })
++                            .then(loadAll)
++                        }
++                      >
++                        Dismiss
++                      </Button>
++                    </div>
++                  )}
++                </CardContent>
++              </Card>
++            ))
++          )}
++        </TabsContent>
++
++        <TabsContent value="flags" className="space-y-3 mt-4">
++          {(dashboard?.feature_flags || []).map((flag) => (
++            <Card key={flag.flag_key}>
++              <CardContent className="pt-4 flex items-center justify-between gap-4">
++                <div>
++                  <div className="font-mono text-sm font-semibold">{flag.flag_key}</div>
++                  <p className="text-xs text-muted-foreground">{flag.description}</p>
++                </div>
++                <Switch
++                  checked={flag.enabled}
++                  onCheckedChange={(checked) => void handleToggleFlag(flag.flag_key, checked)}
++                />
++              </CardContent>
++            </Card>
++          ))}
++        </TabsContent>
++
++        <TabsContent value="audit" className="space-y-2 mt-4">
++          {(dashboard?.audit_logs || []).map((item) => (
++            <Card key={item.id}>
++              <CardContent className="pt-3 pb-3 flex items-center justify-between text-sm">
++                <div>
++                  <span className="font-semibold">{item.action}</span> ·{" "}
++                  <span className="text-muted-foreground">
++                    {item.entity_type} ({item.entity_id})
++                  </span>
++                  {item.reason && <div className="text-xs text-muted-foreground">Reason: {item.reason}</div>}
++                </div>
++                <span className="text-xs text-muted-foreground">{item.created_at}</span>
++              </CardContent>
++            </Card>
++          ))}
++        </TabsContent>
++      </Tabs>
++
++      <Dialog open={showEditor} onOpenChange={setShowEditor}>
++        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
++          <DialogHeader>
++            <DialogTitle>{form.slug ? `Edit Curated Trek: ${form.name || form.slug}` : "Add Curated Trek"}</DialogTitle>
++          </DialogHeader>
++          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
++            <div>
++              <Label>Slug</Label>
++              <Input value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} placeholder="mh-kalsubai-peak" />
++            </div>
++            <div>
++              <Label>Name</Label>
++              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
++            </div>
++            <div>
++              <Label>State</Label>
++              <Input value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} />
++            </div>
++            <div>
++              <Label>District</Label>
++              <Input value={form.district} onChange={(e) => setForm({ ...form, district: e.target.value })} />
++            </div>
++            <div>
++              <Label>Nearest Town</Label>
++              <Input value={form.nearest_town} onChange={(e) => setForm({ ...form, nearest_town: e.target.value })} />
++            </div>
++            <div>
++              <Label>Coordinate Accuracy</Label>
++              <select
++                className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
++                value={form.coordinate_accuracy}
++                onChange={(e) => setForm({ ...form, coordinate_accuracy: e.target.value as CoordinateAccuracy })}
++              >
++                <option value="APPROXIMATE_DISCOVERY">APPROXIMATE_DISCOVERY</option>
++                <option value="VERIFIED_TRAILHEAD">VERIFIED_TRAILHEAD</option>
++              </select>
++            </div>
++            <div>
++              <Label>Discovery Latitude</Label>
++              <Input
++                type="number"
++                step="0.0001"
++                value={form.discovery_latitude}
++                onChange={(e) => setForm({ ...form, discovery_latitude: Number(e.target.value) })}
++              />
++            </div>
++            <div>
++              <Label>Discovery Longitude</Label>
++              <Input
++                type="number"
++                step="0.0001"
++                value={form.discovery_longitude}
++                onChange={(e) => setForm({ ...form, discovery_longitude: Number(e.target.value) })}
++              />
++            </div>
++            <div>
++              <Label>Availability</Label>
++              <select
++                className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
++                value={form.availability_status}
++                onChange={(e) => setForm({ ...form, availability_status: e.target.value as AvailabilityStatus })}
++              >
++                <option value="OPEN">OPEN</option>
++                <option value="PERMIT_REQUIRED">PERMIT_REQUIRED</option>
++                <option value="SEASONAL_RESTRICTED">SEASONAL_RESTRICTED</option>
++                <option value="CLOSED">CLOSED</option>
++                <option value="RESTRICTED">RESTRICTED</option>
++                <option value="UNAVAILABLE">UNAVAILABLE</option>
++              </select>
++            </div>
++            <div>
++              <Label>Publication Status</Label>
++              <select
++                className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
++                value={form.publication_status}
++                onChange={(e) => setForm({ ...form, publication_status: e.target.value as PublicationStatus })}
++              >
++                <option value="DRAFT">DRAFT</option>
++                <option value="PUBLISHED">PUBLISHED</option>
++                <option value="UNPUBLISHED">UNPUBLISHED</option>
++              </select>
++            </div>
++            <div className="md:col-span-2">
++              <Label>Permit Summary</Label>
++              <Input value={form.permit_summary} onChange={(e) => setForm({ ...form, permit_summary: e.target.value })} />
++            </div>
++            <div className="md:col-span-2">
++              <Label>Access Restrictions &amp; Closures</Label>
++              <Input value={form.access_restrictions} onChange={(e) => setForm({ ...form, access_restrictions: e.target.value })} />
++            </div>
++          </div>
++          <div className="flex justify-end gap-2 mt-4">
++            <Button variant="outline" onClick={() => setShowEditor(false)}>
++              Cancel
++            </Button>
++            <Button onClick={() => void handleSaveTrek()}>Save Curated Trek</Button>
++          </div>
++        </DialogContent>
++      </Dialog>
++    </div>
++  );
++}
+diff --git a/src/pages/Admin.tsx b/src/pages/Admin.tsx
+index 718b341..67a759f 100644
+--- a/src/pages/Admin.tsx
++++ b/src/pages/Admin.tsx
+@@ -33,6 +33,7 @@ import { XpRanksManager } from "@/components/admin/ucge/XpRanksManager";
+ import { AchievementsManager } from "@/components/admin/ucge/AchievementsManager";
+ import { LeaderboardsManager } from "@/components/admin/ucge/LeaderboardsManager";
+ import { DiscoveryManager } from "@/components/admin/DiscoveryManager";
++import { TrekAdminPanel } from "@/components/admin/trek/TrekAdminPanel";
+ import { SellerFormBuilder } from "@/components/admin/seller/SellerFormBuilder";
+ import { SellerApplicationsManager } from "@/components/admin/seller/SellerApplicationsManager";
+ import { RegisteredCompaniesManager } from "@/components/admin/seller/RegisteredCompaniesManager";
+@@ -43,7 +44,7 @@ import { CategoryAttributesManager } from "@/components/admin/seller/CategoryAtt
+ import { OfferCardsManager } from "@/components/admin/seller/OfferCardsManager";
+ 
+ 
+-type Tab = "content" | "users" | "experts" | "programs" | "enrollments" | "appointments" | "discounts" | "reviews" | "queries" | "leads" | "careers" | "campaigns" | "analytics" | "footer" | "architecture" | "settings" | "mindmirror" | "transformation" | "thoughts" | "tribes" | "notifications" | "bugs" | "challenges" | "discovery" | "wallet" | "xp" | "achievements" | "leaderboards" | "events" | "wellness" | "seller-forms" | "seller-applications" | "registered-companies" | "brand-approvals" | "product-approvals" | "category-requests" | "category-attributes" | "offer-cards";
++type Tab = "content" | "users" | "experts" | "programs" | "enrollments" | "appointments" | "discounts" | "reviews" | "queries" | "leads" | "careers" | "campaigns" | "analytics" | "footer" | "architecture" | "settings" | "mindmirror" | "transformation" | "thoughts" | "tribes" | "notifications" | "bugs" | "challenges" | "discovery" | "trek" | "wallet" | "xp" | "achievements" | "leaderboards" | "events" | "wellness" | "seller-forms" | "seller-applications" | "registered-companies" | "brand-approvals" | "product-approvals" | "category-requests" | "category-attributes" | "offer-cards";
+ 
+ const Admin = () => {
+   const [searchParams, setSearchParams] = useSearchParams();
+@@ -134,6 +135,9 @@ const Admin = () => {
+           <Button variant={tab === "discovery" ? "default" : "ghost"} size="sm" onClick={() => changeTab("discovery")}>
+             <Compass className="h-4 w-4 mr-1" /> Discovery
+           </Button>
++          <Button variant={tab === "trek" ? "default" : "ghost"} size="sm" onClick={() => changeTab("trek")}>
++            <Compass className="h-4 w-4 mr-1" /> Trek Ops
++          </Button>
+           <Button variant={tab === "seller-forms" ? "default" : "ghost"} size="sm" onClick={() => changeTab("seller-forms")}>
+             <FileSpreadsheet className="h-4 w-4 mr-1" /> Registration Forms
+           </Button>
+@@ -213,6 +217,7 @@ const Admin = () => {
+           {tab === "thoughts" && <ThoughtsManager />}
+           {tab === "challenges" && <ChallengesManager />}
+           {tab === "discovery" && <DiscoveryManager />}
++          {tab === "trek" && <TrekAdminPanel />}
+           {tab === "seller-forms" && <SellerFormBuilder />}
+           {tab === "seller-applications" && <SellerApplicationsManager />}
+           {tab === "registered-companies" && <RegisteredCompaniesManager />}
+diff --git a/src/services/buddy-ping-poke-admin.ts b/src/services/buddy-ping-poke-admin.ts
+new file mode 100644
+index 0000000..c18fe24
+--- /dev/null
++++ b/src/services/buddy-ping-poke-admin.ts
+@@ -0,0 +1,206 @@
++import { api } from "@/lib/api-client";
++
++export interface BuddyAdminConfig {
++  buddy_enabled: boolean;
++  search_enabled: boolean;
++  invite_links_enabled?: boolean;
++  invite_link_expiry_hours?: number;
++  invite_link_max_uses?: number;
++  daily_invite_link_limit?: number;
++  invitation_message_template?: string;
++  primary_invite_domain?: string;
++  ios_download_url?: string;
++  android_download_url?: string;
++  fallback_download_url?: string;
++  deferred_deep_link_supported?: boolean;
++  max_pending_outgoing: number;
++  max_requests_per_day: number;
++  request_expiry_hours: number;
++  search_rate_limit_per_minute: number;
++  abuse_auto_flag_reports: number;
++}
++
++export interface PingCategoryAdminItem {
++  code: string;
++  title: string;
++  description: string;
++  character_asset: string;
++  deep_link: string;
++}
++
++export interface PingAdminConfig {
++  ping_enabled: boolean;
++  invitation_expiry_hours: number;
++  max_pings_sent_per_day: number;
++  max_pings_to_same_buddy_per_day: number;
++  schedule_options: string[];
++  response_options: string[];
++  categories: PingCategoryAdminItem[];
++}
++
++export interface PokeHabitAdminItem {
++  code: string;
++  label: string;
++  deep_link: string;
++  character_asset: string;
++  min_daily_steps_threshold?: number;
++  min_daily_ml_ratio?: number;
++  min_daily_meals?: number;
++  max_inactive_days?: number;
++}
++
++export interface PokeTemplateAdminItem {
++  code: string;
++  label: string;
++  message: string;
++  character_asset: string;
++}
++
++export interface PokeAdminConfig {
++  poke_enabled: boolean;
++  require_mutual_habit_consent: boolean;
++  max_pokes_sent_per_day: number;
++  max_pokes_received_per_day: number;
++  per_buddy_cooldown_minutes: number;
++  data_freshness_max_hours: number;
++  default_snooze_hours: number;
++  habits: PokeHabitAdminItem[];
++  templates: PokeTemplateAdminItem[];
++}
++
++export interface BuddySocialNotificationConfig {
++  os_notifications_enabled: boolean;
++  privacy_preserving_lockscreen: boolean;
++  quiet_hours_start: string;
++  quiet_hours_end: string;
++  ping_priority: string;
++  poke_priority: string;
++  dedupe_window_seconds: number;
++  global_daily_social_push_cap: number;
++}
++
++export interface BuddyPingPokePolicy {
++  id: string;
++  policy_code: string;
++  version_number: number;
++  status: string;
++  buddy_config: BuddyAdminConfig;
++  ping_config: PingAdminConfig;
++  poke_config: PokeAdminConfig;
++  notification_config: BuddySocialNotificationConfig;
++  feature_flags: {
++    buddy_enabled: boolean;
++    ping_enabled: boolean;
++    poke_enabled: boolean;
++    invite_links_enabled?: boolean;
++    discovery_enabled?: boolean;
++    trek_ping_contract_enabled: boolean;
++    rewards_enabled: boolean;
++  };
++  version_lock: number;
++  change_reason: string | null;
++  created_by: string | null;
++  reviewed_by: string | null;
++  published_by: string | null;
++  published_at: string | null;
++  created_at: string;
++}
++
++export interface BuddyPingPokeOperationalReports {
++  buddy_metrics: {
++    total_requests: number;
++    accepted_buddies: number;
++    pending_requests: number;
++    blocked_relationships: number;
++  };
++  ping_metrics: {
++    pings_sent: number;
++    pings_accepted: number;
++    pings_completed: number;
++    pings_declined: number;
++    pings_rescheduled: number;
++    pings_cancelled: number;
++  };
++  poke_metrics: {
++    pokes_sent: number;
++    pokes_acknowledged: number;
++    pokes_snoozed: number;
++    pokes_muted: number;
++  };
++  safety_and_notification_metrics: {
++    notifications_logged: number;
++    os_pushes_dispatched: number;
++    sharing_opt_outs: number;
++    rate_limit_violations: number;
++  };
++  invite_funnel_metrics?: {
++    links_generated: number;
++    links_opened: number;
++    download_cta_clicks: number;
++    signups_attributed: number;
++    requests_created: number;
++    requests_accepted: number;
++    active_links: number;
++    revoked_links: number;
++    expired_links: number;
++    total_link_uses: number;
++  };
++  recent_invite_links?: Array<{
++    id: string;
++    status: string;
++    use_count: number;
++    max_uses: number | null;
++    expires_at: string | null;
++    created_at: string;
++    inviter_public_id: string;
++    inviter_name: string;
++  }>;
++  recent_moderation_reports: Array<{
++    id: string;
++    context_type: string;
++    status: string;
++    reason: string;
++    created_at: string;
++  }>;
++  privacy_guarantee: string;
++}
++
++export const buddyPingPokeAdminService = {
++  getOverview: () =>
++    api.get<{
++      live_policy: BuddyPingPokePolicy | null;
++      versions: BuddyPingPokePolicy[];
++      audit_log: Array<Record<string, unknown>>;
++    }>("/api/admin/stage3/buddy-ping-poke"),
++
++  createDraft: (payload: {
++    buddy_config?: BuddyAdminConfig;
++    ping_config?: PingAdminConfig;
++    poke_config?: PokeAdminConfig;
++    notification_config?: BuddySocialNotificationConfig;
++    feature_flags?: BuddyPingPokePolicy["feature_flags"];
++    change_reason: string;
++  }) => api.post<BuddyPingPokePolicy>("/api/admin/stage3/buddy-ping-poke/draft", payload),
++
++  transition: (
++    policyId: string,
++    payload: {
++      action: "submit" | "approve" | "publish" | "rollback";
++      reason: string;
++      expected_version_lock?: number;
++    },
++  ) =>
++    api.post<BuddyPingPokePolicy>(
++      `/api/admin/stage3/buddy-ping-poke/${policyId}/transition`,
++      payload,
++    ),
++
++  getReports: () =>
++    api.get<BuddyPingPokeOperationalReports>("/api/admin/stage3/buddy-ping-poke/reports"),
++
++  revokeInviteLink: (linkId: string) =>
++    api.post<{ id: string; status: string }>(
++      `/api/admin/stage3/buddy-ping-poke/invite-links/${linkId}/revoke`,
++      {},
++    ),
++};
+diff --git a/src/services/gulp-admin.ts b/src/services/gulp-admin.ts
+index e27f1b5..8e02cc6 100644
+--- a/src/services/gulp-admin.ts
++++ b/src/services/gulp-admin.ts
+@@ -10,8 +10,8 @@ export interface GulpTaskPolicy {
+   display_amount: number;
+   silver_amount: number;
+   active_hours: number;
+-  max_awards_per_user: number;
+-  platforms: Array<"ios" | "android">;
++  max_awards_per_user: 1;
++  platforms: Array<"ios" | "android" | "web">;
+   membership_tiers: string[];
+   requires_permission_compliance_review?: boolean;
+   compliance_note?: string | null;
+@@ -72,6 +72,7 @@ export interface GulpOperationalDashboard {
+     interrupted_count: number;
+     pending_verification_count: number;
+     earned_tasks_count: number;
++    simulated_tasks_count?: number;
+     failed_settlements_count: number;
+   };
+   liability: {
+@@ -138,4 +139,16 @@ export const gulpAdminService = {
+ 
+   getAudit: () =>
+     api.get<{ items: GulpAuditItem[] }>("/api/admin/stage3/gulp/audit"),
++
++  setClinicianLimit: (
++    userId: string,
++    payload: { clinician_restricted: boolean; clinician_max_ml?: number | null; reason: string },
++  ) =>
++    api.put<{
++      user_id: string;
++      clinician_restricted: boolean;
++      clinician_max_ml: number | null;
++      clinician_limit_authoritative: boolean;
++      daily_goal_ml: number | null;
++    }>(`/api/admin/stage3/gulp/users/${userId}/clinician-limit`, payload),
+ };
+diff --git a/src/services/trek-admin.ts b/src/services/trek-admin.ts
+new file mode 100644
+index 0000000..91cb6c7
+--- /dev/null
++++ b/src/services/trek-admin.ts
+@@ -0,0 +1,221 @@
++import { api } from "@/lib/api-client";
++
++export type TrekDifficulty = "EASY" | "MODERATE" | "HARD" | "EXPERT";
++export type CoordinateAccuracy = "VERIFIED_TRAILHEAD" | "APPROXIMATE_DISCOVERY";
++export type AvailabilityStatus =
++  | "OPEN"
++  | "PERMIT_REQUIRED"
++  | "SEASONAL_RESTRICTED"
++  | "CLOSED"
++  | "RESTRICTED"
++  | "UNAVAILABLE";
++export type PublicationStatus =
++  | "DRAFT"
++  | "IN_REVIEW"
++  | "APPROVED"
++  | "PUBLISHED"
++  | "UNPUBLISHED"
++  | "ARCHIVED";
++
++export interface CuratedTrekRecord {
++  id: string;
++  slug: string;
++  name: string;
++  aliases: string[];
++  state: string;
++  district: string;
++  nearest_town: string;
++  discovery_latitude: number;
++  discovery_longitude: number;
++  trailhead_latitude: number | null;
++  trailhead_longitude: number | null;
++  coordinate_accuracy: CoordinateAccuracy;
++  distance_km_min: number | null;
++  distance_km_max: number | null;
++  elevation_m: number | null;
++  difficulty: TrekDifficulty;
++  typical_duration_hours_min: number | null;
++  typical_duration_hours_max: number | null;
++  seasonality: string;
++  permit_required: boolean;
++  permit_summary: string;
++  access_restrictions: string;
++  availability_status: AvailabilityStatus;
++  publication_status: PublicationStatus;
++  source_type: "CURATED" | "COMMUNITY_APPROVED";
++  source_references: string[];
++  image_urls: string[];
++  search_tags: string[];
++  gpx_available: boolean;
++  gpx_reference: string | null;
++  version: number;
++  verified_at: string | null;
++}
++
++export interface TrekSubmissionItem {
++  id: string;
++  session_id: string;
++  submitter_user_id: string;
++  proposed_name: string;
++  state: string;
++  district: string;
++  nearest_town: string;
++  difficulty: TrekDifficulty;
++  seasonality: string;
++  permit_summary: string;
++  privacy_hide_start_end: boolean;
++  attribution_consented: boolean;
++  duplicate_candidate_trek_id: string | null;
++  duplicate_candidate_name?: string | null;
++  duplicate_score: number;
++  status: "PENDING_REVIEW" | "CHANGES_REQUESTED" | "APPROVED" | "REJECTED";
++  reviewer_notes: string | null;
++  published_trek_id: string | null;
++  distance_metres?: number;
++  elevation_gain_metres?: number;
++  duration_seconds?: number;
++  created_at: string;
++}
++
++export interface TrekContentReportItem {
++  id: string;
++  trek_id: string;
++  trek_name?: string;
++  trek_slug?: string;
++  reporter_user_id: string;
++  reason: string;
++  details: string | null;
++  status: "OPEN" | "RESOLVED" | "DISMISSED";
++  created_at: string;
++}
++
++export interface TrekFeatureFlagItem {
++  flag_key: string;
++  enabled: boolean;
++  description: string;
++  updated_at: string;
++}
++
++export interface TrekAuditLogItem {
++  id: string;
++  actor_user_id: string;
++  action: string;
++  entity_type: string;
++  entity_id: string;
++  reason: string | null;
++  created_at: string;
++}
++
++export interface TrekAdminDashboard {
++  catalogue: {
++    total_treks: number;
++    published_treks: number;
++    restricted_treks: number;
++  };
++  sessions: {
++    total_sessions: number;
++    accepted_sessions: number;
++    rejected_sessions: number;
++    total_distance_km: number;
++  };
++  moderation: {
++    pending_submissions: number;
++    open_reports: number;
++  };
++  feature_flags: TrekFeatureFlagItem[];
++  audit_logs: TrekAuditLogItem[];
++}
++
++export interface TrekUpsertPayload {
++  slug: string;
++  name: string;
++  aliases?: string[];
++  state: string;
++  district: string;
++  nearest_town: string;
++  discovery_latitude: number;
++  discovery_longitude: number;
++  trailhead_latitude?: number | null;
++  trailhead_longitude?: number | null;
++  coordinate_accuracy: CoordinateAccuracy;
++  distance_km_min?: number | null;
++  distance_km_max?: number | null;
++  elevation_m?: number | null;
++  difficulty: TrekDifficulty;
++  typical_duration_hours_min?: number | null;
++  typical_duration_hours_max?: number | null;
++  seasonality: string;
++  permit_required: boolean;
++  permit_summary: string;
++  access_restrictions: string;
++  availability_status: AvailabilityStatus;
++  publication_status: PublicationStatus;
++  source_references?: string[];
++  image_urls?: string[];
++  search_tags?: string[];
++  gpx_available?: boolean;
++  reason?: string;
++}
++
++export const trekAdminService = {
++  getDashboard: async (): Promise<TrekAdminDashboard> => {
++    const res = await api.get("/api/admin/trek/dashboard");
++    return res.data;
++  },
++
++  listCatalogue: async (params?: { state?: string; publication_status?: string }): Promise<CuratedTrekRecord[]> => {
++    const res = await api.get("/api/admin/trek/catalogue", { params });
++    return res.data.items ?? [];
++  },
++
++  upsertTrek: async (payload: TrekUpsertPayload): Promise<CuratedTrekRecord> => {
++    const res = await api.post("/api/admin/trek/catalogue", payload);
++    return res.data;
++  },
++
++  transitionPublication: async (
++    trekId: string,
++    payload: { publication_status: PublicationStatus; availability_status?: AvailabilityStatus; reason: string }
++  ): Promise<CuratedTrekRecord> => {
++    const res = await api.post(`/api/admin/trek/catalogue/${trekId}/publication`, payload);
++    return res.data;
++  },
++
++  listSubmissions: async (): Promise<TrekSubmissionItem[]> => {
++    const res = await api.get("/api/admin/trek/submissions");
++    return res.data.items ?? [];
++  },
++
++  reviewSubmission: async (
++    submissionId: string,
++    payload: {
++      decision: "APPROVED" | "REJECTED" | "CHANGES_REQUESTED";
++      reviewer_notes: string;
++      coordinate_accuracy?: CoordinateAccuracy;
++      availability_status?: AvailabilityStatus;
++      publish_immediately?: boolean;
++      merge_into_trek_id?: string | null;
++    }
++  ): Promise<TrekSubmissionItem> => {
++    const res = await api.post(`/api/admin/trek/submissions/${submissionId}/review`, payload);
++    return res.data;
++  },
++
++  listReports: async (): Promise<TrekContentReportItem[]> => {
++    const res = await api.get("/api/admin/trek/reports");
++    return res.data.items ?? [];
++  },
++
++  resolveReport: async (
++    reportId: string,
++    payload: { status: "RESOLVED" | "DISMISSED"; reason: string }
++  ): Promise<TrekContentReportItem> => {
++    const res = await api.post(`/api/admin/trek/reports/${reportId}/resolve`, payload);
++    return res.data;
++  },
++
++  updateFlag: async (flagKey: string, payload: { enabled: boolean; reason: string }): Promise<TrekFeatureFlagItem> => {
++    const res = await api.put(`/api/admin/trek/flags/${flagKey}`, payload);
++    return res.data;
++  },
++};
+diff --git a/src/test/buddy-ping-poke-admin.test.tsx b/src/test/buddy-ping-poke-admin.test.tsx
+new file mode 100644
+index 0000000..b7ab397
+--- /dev/null
++++ b/src/test/buddy-ping-poke-admin.test.tsx
+@@ -0,0 +1,174 @@
++import { describe, it, expect, vi, beforeEach } from "vitest";
++import { fireEvent, render, screen, waitFor } from "@testing-library/react";
++import { Stage3BuddyPingPokePanel } from "@/components/admin/stage3/Stage3BuddyPingPokePanel";
++import { stage3ConfigService } from "@/services/stage3-config";
++import {
++  buddyPingPokeAdminService,
++  type BuddyPingPokePolicy,
++} from "@/services/buddy-ping-poke-admin";
++
++const samplePolicy: BuddyPingPokePolicy = {
++  id: "pol-bpp-1",
++  policy_code: "buddy_ping_poke_v1",
++  version_number: 1,
++  status: "PUBLISHED",
++  buddy_config: {
++    buddy_enabled: true,
++    search_enabled: true,
++    max_pending_outgoing: 20,
++    max_requests_per_day: 15,
++    request_expiry_hours: 168,
++    search_rate_limit_per_minute: 30,
++    abuse_auto_flag_reports: 3,
++  },
++  ping_config: {
++    ping_enabled: true,
++    invitation_expiry_hours: 48,
++    max_pings_sent_per_day: 12,
++    max_pings_to_same_buddy_per_day: 4,
++    schedule_options: ["now", "scheduled", "flexible"],
++    response_options: ["accept", "decline", "reschedule"],
++    categories: [
++      {
++        code: "walk",
++        title: "Let's go for a walk",
++        description: "Easy walk together",
++        character_asset: "assets/images/Walking 10k.svg",
++        deep_link: "healthtribe://running",
++      },
++    ],
++  },
++  poke_config: {
++    poke_enabled: true,
++    require_mutual_habit_consent: true,
++    max_pokes_sent_per_day: 6,
++    max_pokes_received_per_day: 6,
++    per_buddy_cooldown_minutes: 240,
++    data_freshness_max_hours: 18,
++    default_snooze_hours: 24,
++    habits: [
++      {
++        code: "steps",
++        label: "Walking & steps",
++        deep_link: "healthtribe://challenges",
++        character_asset: "assets/images/Walking 10k.svg",
++        min_daily_steps_threshold: 4000,
++      },
++    ],
++    templates: [
++      {
++        code: "you_got_this",
++        label: "You've got this!",
++        message: "Cheering you on!",
++        character_asset: "assets/images/buddy_hero_character.png",
++      },
++    ],
++  },
++  notification_config: {
++    os_notifications_enabled: false,
++    privacy_preserving_lockscreen: true,
++    quiet_hours_start: "22:00",
++    quiet_hours_end: "07:00",
++    ping_priority: "high",
++    poke_priority: "default",
++    dedupe_window_seconds: 300,
++    global_daily_social_push_cap: 10,
++  },
++  feature_flags: {
++    buddy_enabled: true,
++    ping_enabled: true,
++    poke_enabled: true,
++    trek_ping_contract_enabled: true,
++    rewards_enabled: false,
++  },
++  version_lock: 1,
++  change_reason: "Initial v1",
++  created_by: null,
++  reviewed_by: null,
++  published_by: null,
++  published_at: "2026-12-18T00:00:00Z",
++  created_at: "2026-12-18T00:00:00Z",
++};
++
++describe("Stage3BuddyPingPokePanel", () => {
++  beforeEach(() => {
++    vi.restoreAllMocks();
++  });
++
++  it("renders Buddy, Ping & Poke controls, locked rewards invariant, and aggregate reporting", async () => {
++    vi.spyOn(stage3ConfigService, "getPermissions").mockResolvedValue({
++      user_id: "admin-1",
++      roles: ["engagement_admin"],
++      permissions: ["stage3.engagement.view", "stage3.engagement.draft"],
++      available_roles: ["super_admin", "engagement_admin"],
++    });
++    vi.spyOn(buddyPingPokeAdminService, "getOverview").mockResolvedValue({
++      live_policy: samplePolicy,
++      versions: [samplePolicy],
++      audit_log: [],
++    });
++    vi.spyOn(buddyPingPokeAdminService, "getReports").mockResolvedValue({
++      buddy_metrics: {
++        total_requests: 12,
++        accepted_buddies: 8,
++        pending_requests: 3,
++        blocked_relationships: 1,
++      },
++      ping_metrics: {
++        pings_sent: 18,
++        pings_accepted: 11,
++        pings_completed: 6,
++        pings_declined: 2,
++        pings_rescheduled: 1,
++        pings_cancelled: 0,
++      },
++      poke_metrics: {
++        pokes_sent: 9,
++        pokes_acknowledged: 7,
++        pokes_snoozed: 1,
++        pokes_muted: 0,
++      },
++      safety_and_notification_metrics: {
++        notifications_logged: 27,
++        os_pushes_dispatched: 0,
++        sharing_opt_outs: 2,
++        rate_limit_violations: 1,
++      },
++      invite_funnel_metrics: {
++        links_generated: 10,
++        links_opened: 7,
++        download_cta_clicks: 4,
++        signups_attributed: 2,
++        requests_created: 5,
++        requests_accepted: 3,
++        active_links: 6,
++        revoked_links: 1,
++        expired_links: 0,
++        total_link_uses: 5,
++      },
++      recent_invite_links: [],
++      recent_moderation_reports: [],
++      privacy_guarantee: "Aggregate counts only.",
++    });
++
++    const createDraftSpy = vi
++      .spyOn(buddyPingPokeAdminService, "createDraft")
++      .mockResolvedValue({ ...samplePolicy, id: "pol-bpp-2", version_number: 2, status: "DRAFT" });
++
++    render(<Stage3BuddyPingPokePanel />);
++
++    await waitFor(() => {
++      expect(screen.getByText(/Buddy, Ping & Poke Controls/i)).toBeTruthy();
++    });
++    expect(screen.getByText(/Rewards Locked OFF/i)).toBeTruthy();
++    expect(screen.getByText(/Live v1 \(PUBLISHED\)/i)).toBeTruthy();
++    expect(screen.getByText(/Buddy Adoption/i)).toBeTruthy();
++    expect(screen.getByText(/Ping Activity Plans/i)).toBeTruthy();
++
++    fireEvent.click(screen.getByRole("button", { name: /Save New Draft/i }));
++    await waitFor(() => {
++      expect(createDraftSpy).toHaveBeenCalledTimes(1);
++    });
++    expect(createDraftSpy.mock.calls[0][0].feature_flags?.rewards_enabled).toBe(false);
++  });
++});
+diff --git a/src/test/gulp-admin.test.tsx b/src/test/gulp-admin.test.tsx
+index 87ff413..f82822d 100644
+--- a/src/test/gulp-admin.test.tsx
++++ b/src/test/gulp-admin.test.tsx
+@@ -1,5 +1,5 @@
+ import { describe, it, expect, vi, beforeEach } from "vitest";
+-import { render, screen, waitFor } from "@testing-library/react";
++import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+ import { Stage3GulpRewardsPanel } from "@/components/admin/stage3/Stage3GulpRewardsPanel";
+ import { stage3ConfigService } from "@/services/stage3-config";
+ import { gulpAdminService } from "@/services/gulp-admin";
+@@ -103,5 +103,13 @@ describe("Stage3GulpRewardsPanel", () => {
+     expect(screen.getByText("Push notifications")).toBeInTheDocument();
+     expect(screen.getByText("Gulp Operational & Liability Dashboard")).toBeInTheDocument();
+     expect(screen.getByText(/Maximum available: 6 Gold \/ 6,000 Silver/i)).toBeInTheDocument();
++    expect(screen.getAllByText(/Max 1 lifetime award\/user/i).length).toBeGreaterThanOrEqual(4);
++
++    // Expand settings card and verify dynamic notification + campaign date/priority/CTA fields
++    fireEvent.click(screen.getByText(/Campaign, notification & rollout settings/i));
++    expect(screen.getByText("Campaign Start (ISO UTC)")).toBeInTheDocument();
++    expect(screen.getByText("Campaign End (ISO UTC)")).toBeInTheDocument();
++    expect(screen.getByText("Notification Priority")).toBeInTheDocument();
++    expect(screen.getByLabelText("CTA Destination")).toBeInTheDocument();
+   });
+ });
+diff --git a/src/test/trek-admin.test.tsx b/src/test/trek-admin.test.tsx
+new file mode 100644
+index 0000000..8460198
+--- /dev/null
++++ b/src/test/trek-admin.test.tsx
+@@ -0,0 +1,170 @@
++import { describe, it, expect, vi, beforeEach } from "vitest";
++import { fireEvent, render, screen, waitFor } from "@testing-library/react";
++import { TrekAdminPanel } from "@/components/admin/trek/TrekAdminPanel";
++import { trekAdminService } from "@/services/trek-admin";
++
++describe("TrekAdminPanel", () => {
++  beforeEach(() => {
++    vi.restoreAllMocks();
++  });
++
++  it("renders regional catalogue, coordinate confidence badges, moderation queue, and blocks open publishing of restricted trails", async () => {
++    vi.spyOn(trekAdminService, "getDashboard").mockResolvedValue({
++      catalogue: { total_treks: 22, published_treks: 21, restricted_treks: 1 },
++      sessions: { total_sessions: 3, accepted_sessions: 2, rejected_sessions: 1, total_distance_km: 18.4 },
++      moderation: { pending_submissions: 1, open_reports: 1 },
++      feature_flags: [
++        {
++          flag_key: "trek_notifications_enabled",
++          enabled: false,
++          description: "Keeps new Trek notification campaigns disabled pending founder approval",
++          updated_at: "2026-12-18T00:00:00Z",
++        },
++        {
++          flag_key: "trek_official_rewards_enabled",
++          enabled: false,
++          description: "Keeps Trek separate from official Run challenge rewards & XP minting",
++          updated_at: "2026-12-18T00:00:00Z",
++        },
++      ],
++      audit_logs: [
++        {
++          id: "aud-1",
++          actor_user_id: "admin-1",
++          action: "TREK_UPSERT",
++          entity_type: "trek",
++          entity_id: "trek-1",
++          reason: "Verified MH/KA/KL seed",
++          created_at: "2026-12-18T00:00:00Z",
++        },
++      ],
++    });
++
++    vi.spyOn(trekAdminService, "listCatalogue").mockResolvedValue([
++      {
++        id: "trek-1",
++        slug: "ka-kudremukh-peak",
++        name: "Kudremukh Peak",
++        aliases: ["Mullodi Trail"],
++        state: "Karnataka",
++        district: "Chikkamagaluru",
++        nearest_town: "Kalasa / Mullodi",
++        discovery_latitude: 13.1268,
++        discovery_longitude: 75.2732,
++        trailhead_latitude: 13.1622,
++        trailhead_longitude: 75.3068,
++        coordinate_accuracy: "VERIFIED_TRAILHEAD",
++        distance_km_min: 16,
++        distance_km_max: 20,
++        elevation_m: 1892,
++        difficulty: "HARD",
++        typical_duration_hours_min: 6.5,
++        typical_duration_hours_max: 9.0,
++        seasonality: "Oct-Feb",
++        permit_required: true,
++        permit_summary: "Aranya Vihaara mandatory advance booking",
++        access_restrictions: "Day trek only",
++        availability_status: "PERMIT_REQUIRED",
++        publication_status: "PUBLISHED",
++        source_type: "CURATED",
++        source_references: ["Karnataka Forest Dept"],
++        image_urls: [],
++        search_tags: [],
++        gpx_available: false,
++        gpx_reference: null,
++        version: 1,
++        verified_at: "2026-12-18T00:00:00Z",
++      },
++      {
++        id: "trek-2",
++        slug: "kl-anamudi-eravikulam-core",
++        name: "Anamudi Peak & Eravikulam Core",
++        aliases: [],
++        state: "Kerala",
++        district: "Idukki",
++        nearest_town: "Munnar",
++        discovery_latitude: 10.2297,
++        discovery_longitude: 77.0653,
++        trailhead_latitude: 10.175,
++        trailhead_longitude: 77.1083,
++        coordinate_accuracy: "APPROXIMATE_DISCOVERY",
++        distance_km_min: null,
++        distance_km_max: null,
++        elevation_m: 2695,
++        difficulty: "HARD",
++        typical_duration_hours_min: null,
++        typical_duration_hours_max: null,
++        seasonality: "Closed to general trekking",
++        permit_required: true,
++        permit_summary: "Strictly restricted",
++        access_restrictions: "Core habitat zone",
++        availability_status: "RESTRICTED",
++        publication_status: "UNPUBLISHED",
++        source_type: "CURATED",
++        source_references: ["Kerala Forest Dept"],
++        image_urls: [],
++        search_tags: [],
++        gpx_available: false,
++        gpx_reference: null,
++        version: 1,
++        verified_at: "2026-12-18T00:00:00Z",
++      },
++    ]);
++
++    vi.spyOn(trekAdminService, "listSubmissions").mockResolvedValue([
++      {
++        id: "sub-1",
++        session_id: "ses-1",
++        submitter_user_id: "user-1",
++        proposed_name: "Lohagad Spur",
++        state: "Maharashtra",
++        district: "Pune",
++        nearest_town: "Malavli",
++        difficulty: "MODERATE",
++        seasonality: "Oct-Feb",
++        permit_summary: "",
++        privacy_hide_start_end: true,
++        attribution_consented: true,
++        duplicate_candidate_trek_id: "trek-1",
++        duplicate_candidate_name: "Lohagad Fort",
++        duplicate_score: 0.72,
++        status: "PENDING_REVIEW",
++        reviewer_notes: null,
++        published_trek_id: null,
++        created_at: "2026-12-18T00:00:00Z",
++      },
++    ]);
++
++    vi.spyOn(trekAdminService, "listReports").mockResolvedValue([
++      {
++        id: "rep-1",
++        trek_id: "trek-1",
++        trek_name: "Kudremukh Peak",
++        reporter_user_id: "user-2",
++        reason: "Checkpost timings updated",
++        details: null,
++        status: "OPEN",
++        created_at: "2026-12-18T00:00:00Z",
++      },
++    ]);
++
++    render(<TrekAdminPanel />);
++
++    await waitFor(() => {
++      expect(screen.getByText("Kudremukh Peak")).toBeInTheDocument();
++      expect(screen.getByText("Anamudi Peak & Eravikulam Core")).toBeInTheDocument();
++    });
++
++    expect(screen.getByText("VERIFIED_TRAILHEAD")).toBeInTheDocument();
++    expect(screen.getByText("APPROXIMATE_DISCOVERY")).toBeInTheDocument();
++    expect(screen.getByText(/21 \/ 22/)).toBeInTheDocument();
++
++    // Restricted unpublished trail's Publish button must be disabled in UI
++    const publishButtons = screen.getAllByRole("button", { name: "Publish" });
++    expect(publishButtons[0]).toBeDisabled();
++
++    // Filter by Maharashtra clears KA/KL cards
++    fireEvent.click(screen.getByRole("button", { name: "Maharashtra" }));
++    expect(screen.queryByText("Kudremukh Peak")).not.toBeInTheDocument();
++  });
++});

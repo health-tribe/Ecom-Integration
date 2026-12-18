@@ -1,16 +1,175 @@
 {
-  "service": "Health Tribe Canonical FastAPI Backend",
-  "openapi_version": "4.2.3",
-  "total_mounted_routes": 985,
-  "hydration_and_gulp_routes": {
-    "/api/hydration/state": [
+  "service": "Health Tribe Canonical Consolidated FastAPI",
+  "total_mounted_routes": 1063,
+  "social_buddy_trek_gulp_routes": {
+    "/.well-known/apple-app-site-association": [
       "get"
+    ],
+    "/.well-known/assetlinks.json": [
+      "get"
+    ],
+    "/api/admin/stage3/buddy-ping-poke": [
+      "get"
+    ],
+    "/api/admin/stage3/buddy-ping-poke/draft": [
+      "post"
+    ],
+    "/api/admin/stage3/buddy-ping-poke/invite-links/{link_id}/revoke": [
+      "post"
+    ],
+    "/api/admin/stage3/buddy-ping-poke/reports": [
+      "get"
+    ],
+    "/api/admin/stage3/buddy-ping-poke/{policy_id}/transition": [
+      "post"
+    ],
+    "/api/admin/stage3/gulp/audit": [
+      "get"
+    ],
+    "/api/admin/stage3/gulp/dashboard": [
+      "get"
+    ],
+    "/api/admin/stage3/gulp/policies": [
+      "get"
+    ],
+    "/api/admin/stage3/gulp/policies/draft": [
+      "post"
+    ],
+    "/api/admin/stage3/gulp/policies/{policy_id}/preview": [
+      "get"
+    ],
+    "/api/admin/stage3/gulp/policies/{policy_id}/transition": [
+      "post"
+    ],
+    "/api/admin/stage3/gulp/users/{target_user_id}/clinician-limit": [
+      "put"
+    ],
+    "/api/admin/trek/catalogue": [
+      "get",
+      "post"
+    ],
+    "/api/admin/trek/catalogue/{trek_id}/publication": [
+      "post"
+    ],
+    "/api/admin/trek/dashboard": [
+      "get"
+    ],
+    "/api/admin/trek/flags/{flag_key}": [
+      "put"
+    ],
+    "/api/admin/trek/reports": [
+      "get"
+    ],
+    "/api/admin/trek/reports/{report_id}/resolve": [
+      "post"
+    ],
+    "/api/admin/trek/submissions": [
+      "get"
+    ],
+    "/api/admin/trek/submissions/{submission_id}/review": [
+      "post"
+    ],
+    "/api/admin/users/{user_id}/reparse-documents": [
+      "post"
+    ],
+    "/api/admin/users/{user_id}/reset-password": [
+      "post"
+    ],
+    "/api/buddy/invites/link": [
+      "post"
+    ],
+    "/api/buddy/invites/links": [
+      "get"
+    ],
+    "/api/buddy/invites/public/{opaque_token}/download-click": [
+      "post"
+    ],
+    "/api/buddy/invites/resolve/{opaque_token}": [
+      "get"
+    ],
+    "/api/buddy/invites/{link_id}/revoke": [
+      "post"
+    ],
+    "/api/buddy/invites/{opaque_token}/redeem": [
+      "post"
+    ],
+    "/api/buddy/list": [
+      "get"
+    ],
+    "/api/buddy/lookup/{public_id}": [
+      "get"
+    ],
+    "/api/buddy/public-id": [
+      "get",
+      "put"
+    ],
+    "/api/buddy/requests": [
+      "get",
+      "post"
+    ],
+    "/api/buddy/requests/{request_id}/respond": [
+      "post"
+    ],
+    "/api/buddy/search": [
+      "get"
+    ],
+    "/api/buddy/sharing-requests": [
+      "get"
+    ],
+    "/api/buddy/sharing-requests/{req_id}/respond": [
+      "post"
+    ],
+    "/api/buddy/{buddy_id}": [
+      "delete"
+    ],
+    "/api/buddy/{buddy_id}/block": [
+      "delete",
+      "post"
+    ],
+    "/api/buddy/{buddy_id}/consent": [
+      "put"
+    ],
+    "/api/buddy/{buddy_id}/report": [
+      "post"
+    ],
+    "/api/buddy/{buddy_id}/revoke-sharing": [
+      "post"
+    ],
+    "/api/buddy/{buddy_id}/sharing-request": [
+      "post"
+    ],
+    "/api/buddy/{buddy_id}/validate": [
+      "get"
+    ],
+    "/api/challenges-v2/buddy": [
+      "get"
+    ],
+    "/api/challenges-v2/buddy/friends": [
+      "get"
+    ],
+    "/api/challenges-v2/buddy/remove": [
+      "delete"
+    ],
+    "/api/challenges-v2/buddy/request": [
+      "post"
+    ],
+    "/api/challenges-v2/buddy/requests": [
+      "get"
+    ],
+    "/api/challenges-v2/buddy/requests/{request_id}/respond": [
+      "put"
+    ],
+    "/api/hydration/alerts": [
+      "put"
     ],
     "/api/hydration/curtain/seen": [
       "post"
     ],
     "/api/hydration/goal": [
       "put"
+    ],
+    "/api/hydration/history": [
+      "get"
     ],
     "/api/hydration/logs": [
       "post"
@@ -22,51 +181,388 @@
       "delete",
       "patch"
     ],
-    "/api/hydration/history": [
-      "get"
-    ],
     "/api/hydration/reminders": [
       "put"
     ],
-    "/api/hydration/alerts": [
-      "put"
-    ],
-    "/api/hydration/widget/verify": [
-      "post"
-    ],
     "/api/hydration/rewards/evaluate": [
-      "post"
-    ],
-    "/api/hydration/rewards/{task_code}/retry-settlement": [
       "post"
     ],
     "/api/hydration/rewards/history": [
       "get"
     ],
-    "/api/admin/stage3/gulp/policies": [
-      "get"
-    ],
-    "/api/admin/stage3/gulp/policies/draft": [
+    "/api/hydration/rewards/{task_code}/retry-settlement": [
       "post"
     ],
-    "/api/admin/stage3/gulp/policies/{policy_id}/transition": [
+    "/api/hydration/state": [
+      "get"
+    ],
+    "/api/hydration/widget/verify": [
       "post"
     ],
-    "/api/admin/stage3/gulp/policies/{policy_id}/preview": [
-      "get"
+    "/api/invites/{invite_id}/respond": [
+      "post"
     ],
-    "/api/admin/stage3/gulp/dashboard": [
-      "get"
+    "/api/learnhub-admin/program-expert-mappings/{mapping_id}": [
+      "delete",
+      "patch"
     ],
-    "/api/admin/stage3/gulp/audit": [
-      "get"
+    "/api/learnhub-admin/programs/{program_id}/expert-mappings": [
+      "get",
+      "post"
     ],
-    "/api/admin/stage3/gulp/users/{target_user_id}/clinician-limit": [
+    "/api/learnhub-admin/users": [
+      "get",
+      "post"
+    ],
+    "/api/learnhub-admin/users/{user_id}": [
+      "patch"
+    ],
+    "/api/learnhub-admin/users/{user_id}/masterclass-access": [
+      "get",
       "put"
+    ],
+    "/api/learnhub-admin/users/{user_id}/role": [
+      "put"
+    ],
+    "/api/ping/config": [
+      "get"
+    ],
+    "/api/ping/invitations": [
+      "get",
+      "post"
+    ],
+    "/api/ping/invitations/{ping_id}": [
+      "get"
+    ],
+    "/api/ping/invitations/{ping_id}/cancel": [
+      "post"
+    ],
+    "/api/ping/invitations/{ping_id}/complete": [
+      "post"
+    ],
+    "/api/ping/invitations/{ping_id}/respond": [
+      "post"
+    ],
+    "/api/ping/invitations/{ping_id}/send": [
+      "post"
+    ],
+    "/api/ping/validate-buddy/{buddy_id}": [
+      "get"
+    ],
+    "/api/poke/buddies/{buddy_id}/mute": [
+      "post"
+    ],
+    "/api/poke/buddies/{buddy_id}/snooze": [
+      "post"
+    ],
+    "/api/poke/config": [
+      "get"
+    ],
+    "/api/poke/eligible": [
+      "get"
+    ],
+    "/api/poke/inbox": [
+      "get"
+    ],
+    "/api/poke/send": [
+      "post"
+    ],
+    "/api/poke/sent": [
+      "get"
+    ],
+    "/api/poke/{poke_id}/acknowledge": [
+      "post"
+    ],
+    "/api/tribes/{tribe_id}/invites": [
+      "post"
+    ],
+    "/api/users-v2/activity": [
+      "get",
+      "post"
+    ],
+    "/api/users-v2/by-handle/{public_id}": [
+      "get"
+    ],
+    "/api/users-v2/certificates": [
+      "get"
+    ],
+    "/api/users-v2/dashboard-summary": [
+      "get"
+    ],
+    "/api/users-v2/documents": [
+      "get",
+      "post"
+    ],
+    "/api/users-v2/documents/{doc_id}": [
+      "delete"
+    ],
+    "/api/users-v2/followers": [
+      "get"
+    ],
+    "/api/users-v2/followers/{follower_id}": [
+      "delete"
+    ],
+    "/api/users-v2/following": [
+      "get"
+    ],
+    "/api/users-v2/notifications": [
+      "get"
+    ],
+    "/api/users-v2/notifications/read-all": [
+      "put"
+    ],
+    "/api/users-v2/notifications/{notification_id}": [
+      "patch"
+    ],
+    "/api/users-v2/notifications/{notification_id}/read": [
+      "put"
+    ],
+    "/api/users-v2/privacy": [
+      "patch"
+    ],
+    "/api/users-v2/profile": [
+      "get",
+      "patch",
+      "put"
+    ],
+    "/api/users-v2/profile/image": [
+      "delete",
+      "post"
+    ],
+    "/api/users-v2/profile/privacy": [
+      "patch"
+    ],
+    "/api/users-v2/reminder-preferences": [
+      "get",
+      "put"
+    ],
+    "/api/users-v2/requests/pending": [
+      "get"
+    ],
+    "/api/users-v2/requests/{requester_id}/accept": [
+      "post"
+    ],
+    "/api/users-v2/requests/{requester_id}/decline": [
+      "post"
+    ],
+    "/api/users-v2/roles": [
+      "get"
+    ],
+    "/api/users-v2/suggestions": [
+      "get"
+    ],
+    "/api/users-v2/vitals": [
+      "get",
+      "post"
+    ],
+    "/api/users-v2/{target_user_id}/follow": [
+      "delete",
+      "post"
+    ],
+    "/api/users-v2/{user_id}": [
+      "get"
+    ],
+    "/api/users-v2/{user_id}/follow-counts": [
+      "get"
+    ],
+    "/api/users-v2/{user_id}/followers": [
+      "get"
+    ],
+    "/api/users-v2/{user_id}/following": [
+      "get"
+    ],
+    "/api/users/activity": [
+      "get",
+      "post"
+    ],
+    "/api/users/by-handle/{public_id}": [
+      "get"
+    ],
+    "/api/users/certificates": [
+      "get"
+    ],
+    "/api/users/dashboard-summary": [
+      "get"
+    ],
+    "/api/users/documents": [
+      "get",
+      "post"
+    ],
+    "/api/users/documents/{doc_id}": [
+      "delete"
+    ],
+    "/api/users/followers": [
+      "get"
+    ],
+    "/api/users/followers/{follower_id}": [
+      "delete"
+    ],
+    "/api/users/following": [
+      "get"
+    ],
+    "/api/users/notifications": [
+      "get"
+    ],
+    "/api/users/notifications/read-all": [
+      "put"
+    ],
+    "/api/users/notifications/{notification_id}": [
+      "patch"
+    ],
+    "/api/users/notifications/{notification_id}/read": [
+      "put"
+    ],
+    "/api/users/privacy": [
+      "patch"
+    ],
+    "/api/users/profile": [
+      "get",
+      "patch",
+      "put"
+    ],
+    "/api/users/profile/image": [
+      "delete",
+      "post"
+    ],
+    "/api/users/profile/privacy": [
+      "patch"
+    ],
+    "/api/users/reminder-preferences": [
+      "get",
+      "put"
+    ],
+    "/api/users/requests/pending": [
+      "get"
+    ],
+    "/api/users/requests/{requester_id}/accept": [
+      "post"
+    ],
+    "/api/users/requests/{requester_id}/decline": [
+      "post"
+    ],
+    "/api/users/roles": [
+      "get"
+    ],
+    "/api/users/suggestions": [
+      "get"
+    ],
+    "/api/users/vitals": [
+      "get",
+      "post"
+    ],
+    "/api/users/{target_user_id}/follow": [
+      "delete",
+      "post"
+    ],
+    "/api/users/{user_id}": [
+      "get"
+    ],
+    "/api/users/{user_id}/follow-counts": [
+      "get"
+    ],
+    "/api/users/{user_id}/followers": [
+      "get"
+    ],
+    "/api/users/{user_id}/following": [
+      "get"
+    ],
+    "/api/v1/trek/buddies/accepted": [
+      "get"
+    ],
+    "/api/v1/trek/catalogue": [
+      "get"
+    ],
+    "/api/v1/trek/catalogue/{trek_id}": [
+      "get"
+    ],
+    "/api/v1/trek/catalogue/{trek_id}/report": [
+      "post"
+    ],
+    "/api/v1/trek/catalogue/{trek_id}/save": [
+      "delete",
+      "post"
+    ],
+    "/api/v1/trek/invitations": [
+      "get",
+      "post"
+    ],
+    "/api/v1/trek/invitations/{invitation_id}/respond": [
+      "post"
+    ],
+    "/api/v1/trek/pins/media/{media_id}": [
+      "delete"
+    ],
+    "/api/v1/trek/pins/{pin_id}": [
+      "patch"
+    ],
+    "/api/v1/trek/pins/{pin_id}/buddies": [
+      "post"
+    ],
+    "/api/v1/trek/pins/{pin_id}/buddies/respond": [
+      "post"
+    ],
+    "/api/v1/trek/pins/{pin_id}/media": [
+      "post"
+    ],
+    "/api/v1/trek/sessions/complete": [
+      "post"
+    ],
+    "/api/v1/trek/sessions/history": [
+      "get"
+    ],
+    "/api/v1/trek/sessions/start": [
+      "post"
+    ],
+    "/api/v1/trek/sessions/{session_id}": [
+      "get"
+    ],
+    "/api/v1/trek/sessions/{session_id}/abort": [
+      "post"
+    ],
+    "/api/v1/trek/sessions/{session_id}/metadata": [
+      "patch"
+    ],
+    "/api/v1/trek/sessions/{session_id}/pause": [
+      "post"
+    ],
+    "/api/v1/trek/sessions/{session_id}/pins": [
+      "post"
+    ],
+    "/api/v1/trek/sessions/{session_id}/points": [
+      "post"
+    ],
+    "/api/v1/trek/sessions/{session_id}/resume": [
+      "post"
+    ],
+    "/api/v1/trek/submissions": [
+      "post"
+    ],
+    "/api/wallet/admin/users/{target_user_id}": [
+      "get"
+    ],
+    "/api/wallet/admin/users/{target_user_id}/reconcile": [
+      "get"
+    ],
+    "/api/wallet/admin/users/{target_user_id}/transactions": [
+      "get"
+    ],
+    "/api/xp/admin/users/{target_user_id}/rank-history": [
+      "get"
+    ],
+    "/api/xp/admin/users/{target_user_id}/summary": [
+      "get"
+    ],
+    "/api/xp/admin/users/{target_user_id}/transactions": [
+      "get"
+    ],
+    "/invite/buddy/{opaque_token}": [
+      "get"
     ]
   },
   "all_paths": [
     "/",
+    "/.well-known/apple-app-site-association",
+    "/.well-known/assetlinks.json",
     "/API.md",
     "/admin/dashboard",
     "/admin/login",
@@ -219,6 +715,11 @@
     "/api/admin/stage3/ai/prompts/{prompt_id}/rollback",
     "/api/admin/stage3/ai/prompts/{prompt_id}/test-synthetic",
     "/api/admin/stage3/audit-log",
+    "/api/admin/stage3/buddy-ping-poke",
+    "/api/admin/stage3/buddy-ping-poke/draft",
+    "/api/admin/stage3/buddy-ping-poke/invite-links/{link_id}/revoke",
+    "/api/admin/stage3/buddy-ping-poke/reports",
+    "/api/admin/stage3/buddy-ping-poke/{policy_id}/transition",
     "/api/admin/stage3/gulp/audit",
     "/api/admin/stage3/gulp/dashboard",
     "/api/admin/stage3/gulp/policies",
@@ -259,6 +760,14 @@
     "/api/admin/tf/plans",
     "/api/admin/tf/plans/{plan_id}",
     "/api/admin/tf/plans/{plan_id}/days",
+    "/api/admin/trek/catalogue",
+    "/api/admin/trek/catalogue/{trek_id}/publication",
+    "/api/admin/trek/dashboard",
+    "/api/admin/trek/flags/{flag_key}",
+    "/api/admin/trek/reports",
+    "/api/admin/trek/reports/{report_id}/resolve",
+    "/api/admin/trek/submissions",
+    "/api/admin/trek/submissions/{submission_id}/review",
     "/api/admin/tribes",
     "/api/admin/tribes/{tribe_id}",
     "/api/admin/tribes/{tribe_id}/members",
@@ -284,6 +793,27 @@
     "/api/auth/update-password",
     "/api/auth/validate-access/{resource}/{resource_id}",
     "/api/auth/verify-otp",
+    "/api/buddy/invites/link",
+    "/api/buddy/invites/links",
+    "/api/buddy/invites/public/{opaque_token}/download-click",
+    "/api/buddy/invites/resolve/{opaque_token}",
+    "/api/buddy/invites/{link_id}/revoke",
+    "/api/buddy/invites/{opaque_token}/redeem",
+    "/api/buddy/list",
+    "/api/buddy/lookup/{public_id}",
+    "/api/buddy/public-id",
+    "/api/buddy/requests",
+    "/api/buddy/requests/{request_id}/respond",
+    "/api/buddy/search",
+    "/api/buddy/sharing-requests",
+    "/api/buddy/sharing-requests/{req_id}/respond",
+    "/api/buddy/{buddy_id}",
+    "/api/buddy/{buddy_id}/block",
+    "/api/buddy/{buddy_id}/consent",
+    "/api/buddy/{buddy_id}/report",
+    "/api/buddy/{buddy_id}/revoke-sharing",
+    "/api/buddy/{buddy_id}/sharing-request",
+    "/api/buddy/{buddy_id}/validate",
     "/api/bug-reports/",
     "/api/bug-reports/admin/all",
     "/api/bug-reports/admin/error-pages",
@@ -646,10 +1176,26 @@
     "/api/pattern-break/scenarios/{scenario_id}",
     "/api/pattern-break/state",
     "/api/pattern-break/state/rewards",
+    "/api/ping/config",
+    "/api/ping/invitations",
+    "/api/ping/invitations/{ping_id}",
+    "/api/ping/invitations/{ping_id}/cancel",
+    "/api/ping/invitations/{ping_id}/complete",
+    "/api/ping/invitations/{ping_id}/respond",
+    "/api/ping/invitations/{ping_id}/send",
+    "/api/ping/validate-buddy/{buddy_id}",
     "/api/platform/campaign/{slug}",
     "/api/platform/campaigns/active",
     "/api/platform/reviews",
     "/api/platform/settings",
+    "/api/poke/buddies/{buddy_id}/mute",
+    "/api/poke/buddies/{buddy_id}/snooze",
+    "/api/poke/config",
+    "/api/poke/eligible",
+    "/api/poke/inbox",
+    "/api/poke/send",
+    "/api/poke/sent",
+    "/api/poke/{poke_id}/acknowledge",
     "/api/programs/consultation-leads",
     "/api/programs/consultation-leads/{lead_id}",
     "/api/programs/detail/{program_id}",
@@ -738,6 +1284,7 @@
     "/api/user/profile/image",
     "/api/user/stats",
     "/api/users-v2/activity",
+    "/api/users-v2/by-handle/{public_id}",
     "/api/users-v2/certificates",
     "/api/users-v2/dashboard-summary",
     "/api/users-v2/documents",
@@ -766,6 +1313,7 @@
     "/api/users-v2/{user_id}/followers",
     "/api/users-v2/{user_id}/following",
     "/api/users/activity",
+    "/api/users/by-handle/{public_id}",
     "/api/users/certificates",
     "/api/users/dashboard-summary",
     "/api/users/documents",
@@ -995,6 +1543,29 @@
     "/api/v1/support/tickets/{ticket_id}/attachments/{attachment_id}/confirm",
     "/api/v1/support/tickets/{ticket_id}/attachments/{attachment_id}/download-url",
     "/api/v1/support/tickets/{ticket_id}/messages",
+    "/api/v1/trek/buddies/accepted",
+    "/api/v1/trek/catalogue",
+    "/api/v1/trek/catalogue/{trek_id}",
+    "/api/v1/trek/catalogue/{trek_id}/report",
+    "/api/v1/trek/catalogue/{trek_id}/save",
+    "/api/v1/trek/invitations",
+    "/api/v1/trek/invitations/{invitation_id}/respond",
+    "/api/v1/trek/pins/media/{media_id}",
+    "/api/v1/trek/pins/{pin_id}",
+    "/api/v1/trek/pins/{pin_id}/buddies",
+    "/api/v1/trek/pins/{pin_id}/buddies/respond",
+    "/api/v1/trek/pins/{pin_id}/media",
+    "/api/v1/trek/sessions/complete",
+    "/api/v1/trek/sessions/history",
+    "/api/v1/trek/sessions/start",
+    "/api/v1/trek/sessions/{session_id}",
+    "/api/v1/trek/sessions/{session_id}/abort",
+    "/api/v1/trek/sessions/{session_id}/metadata",
+    "/api/v1/trek/sessions/{session_id}/pause",
+    "/api/v1/trek/sessions/{session_id}/pins",
+    "/api/v1/trek/sessions/{session_id}/points",
+    "/api/v1/trek/sessions/{session_id}/resume",
+    "/api/v1/trek/submissions",
     "/api/v1/user/favorites/{item_id}",
     "/api/v1/workouts/browse",
     "/api/v1/workouts/categories",
@@ -1032,6 +1603,7 @@
     "/api/xp/ranks",
     "/api/xp/summary",
     "/api/xp/transactions",
+    "/invite/buddy/{opaque_token}",
     "/v1/auth/check-user",
     "/v1/auth/confirm-signup",
     "/v1/auth/forgot-password",
