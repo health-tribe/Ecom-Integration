@@ -1,27 +1,27 @@
-# PROJECT MEMORY — HEALTH TRIBE TRIBE PERSONALISATION, YAP MASCOT & FINAL HARDENING
+# PROJECT MEMORY — HEALTH TRIBE FINAL APPLICATION CONSOLIDATION
 
-**Updated:** 2026-12-18T16:56+05:30  
-**Release Candidate Tag:** `rc/tribe-yap-final-hardening-20261218`  
-**Prior Baseline:** `rc/tribe-personalisation-yap-mascot-20261218` (`975cb82` backend, `9a49760` app, `0ac146b` admin)  
+**Updated:** 2026-12-18T18:22+05:30  
+**Release Candidate Tag:** `rc/final-application-consolidation-20261218`  
+**Prior Baseline:** `4bda390` (backend), `06f0fdd` (app), `cf701a2` (admin), Agent 2 `0476fb47bcdb6152eee8f243ee5e136a069c7496`
 
 ## Canonical Repositories (Local Only — Zero Remote Pushes)
-- **Backend** (`canonical_repositories/backend`, branch `integrate/canonical-full-stack-closure`): `975cb82` -> `24c92cf` -> `f7270e3` (+ updated `memory.md`).
-- **Flutter App** (`canonical_repositories/app`, branch `fix/p0-ai-quality-regression`): `9a49760` -> `06f0fdd`; rebuilt `build/ios/iphoneos/Runner.app` (`217.7MB`, `FLAVOR=dev`, `API_BASE_URL=http://192.168.1.16:8891`) installed in-place on `Admin’s iPhone` (`43922FE0-1D3C-56AE-921E-F9B285256AD8`, `com.healthtribe.app`, preserving device data).
-- **Web Admin** (`canonical_repositories/admin`, branch `integrate/stage5-final-admin`): `0ac146b` -> `d5c3927` (+ updated `memory.md`).
-- **Agent 2 Boundary Preserved:** Zero edits to native widgets, Live Activities, or notification scheduler files.
+- **Backend** (`canonical_repositories/backend`, branch `integrate/canonical-full-stack-closure`): Base `4bda390` + currency lock fix & moderation/W1 test closures (`61/61` PG17 `pytest` passed). Live FastAPI running on `:8891` (`healthtribe_canonical_final_test`).
+- **Flutter App** (`canonical_repositories/app`, branch `fix/p0-ai-quality-regression`): Merged Agent 2 V2 Widget & Live Activities (`0476fb4` -> `8521b51`) + approved Figma Meal Planning & Grocery V2 UI + YAP Start Chat / Meal Ideas (`12729:5657`) + iOS `CFBundleVersion=23` extension sync + `onboarding_unification_test` closure.
+  - Built `build/ios/iphoneos/Runner.app` (`217.4MB`, `--release --no-codesign`, `FLAVOR=dev`, `API_BASE_URL=http://192.168.1.16:8891`) with `CFBundleVersion=23` across `Runner`, `NutritionWidgetExtension`, and `OneSignalNotificationServiceExtension`.
+  - Physical iPhone installation on `Admin’s iPhone` (`43922FE0-1D3C-56AE-921E-F9B285256AD8`) held pending founder coordination to preserve existing device data.
+- **Web Admin** (`canonical_repositories/admin`, branch `integrate/stage5-final-admin`): `cf701a2` (live Vite dev `:4176`, `npx tsc --noEmit` `0` errors, `16` files / `88/88` Vitest passed, `vite build` clean in `10.45s`).
 
-## Hardening Fixes Completed & Verified (2026-12-18)
-1. **Tribe Personalisation Separation & Switching Lock:**
-   - Removed `tribe_members` inserts and `tribes.member_count` increments from `repositories/tribe_personalisation.py::confirm_personal_tribe()` so personal archetype confirmation updates `public.profiles` only; hardened legacy `POST /api/tribes/{tribe_id}/join` (`HTTP 409`) to block personal Tribe switching. Verified PG17 `healthtribe_canonical_final_test` has `175` total profiles, `0` unconfirmed auto-assignments, and `0` synthetic archetype community memberships.
-2. **Account Isolation, Privacy & Cohort Boundaries:**
-   - Flutter `TribePersonalisationNotifier` now validates `(startUid, _requestEpoch)` across async `confirmPersonalTribe`, refresh, and cache hydration without post-`reset()` `ApiService.userId` fallbacks; removed global `user_tribe` / `user_tribe_id` keys across provider, onboarding screens, and `AuthSwitchGate` in favor of `user_tribe_<accountId>`.
-   - Backend member/story discovery reuses canonical `_ensure_public_handle`, enforces `is_private` (owner or accepted buddy only), `is_hidden_from_search`, `user_blocks`, and rejects cross-archetype cohort probing (`HTTP 403`).
-3. **Pre-Pagination SQL Challenge Filters & Fail-Closed Config:**
-   - Moved Tribe challenge matching into SQL `WHERE` before `LIMIT/OFFSET` inside `repositories/challenges.py::list_available_official_challenges` (and fixed `a.activity_code` / `a.activity_name` column references caught during testing); replaced 100-row Python loops in Stories discovery with bounded SQL `list_same_tribe_stories()`.
-   - Converted backend (`_get_tribe_runtime_mascot_config`), Flutter (`TribeMascotRuntimeConfig.fromJson` + `MyTribeScreen` hiding discovery cards when disabled), and Admin (`TribesManager.tsx`) to fail **closed** (`=== true` / `== true` / `is True`).
-   - Reconciled `API_CONTRACT_REGISTRY.json` against live `OPENAPI_IMPLEMENTED.json` (`1,070` paths): `POST /api/tribes/personal/confirm` uses `PersonalTribeConfirmReq (archetype_key, tribe_id)` and Admin Stage 3 controls live on `/api/admin/stage3/personalization`.
-4. **YAP Turn-Scoped State & Regressions:**
-   - Updated `VoiceLoggingSheet._syncYapMascotState()` to evaluate active session state + latest AI turn only (preventing historical errors or completed confirmation cards from pinning YAP).
-   - **Verified Checks:** Backend `48/48` (Tribe/Social/Buddy/Stage 3) + `29/29` (Trek/Running/KliK/Media); Flutter `flutter analyze` (`0 issues`) + `80/80` across 12 AI/YAP/Nutrition/Tribe/Social suites; Admin `tsc` (`0 errors`) + `88/88` Vitest + `vite build`.
-   - **Pre-Existing Exceptions Reproduced & Classified:** `onboarding_unification_test.dart:256` (2 `'kcal'` widgets in `KlikInsightPage`), `test_moderation_1d_stage3.py::test_story_media_guard_resolves_legacy_evidence_before_s3_signature` (`trek-pins/` guard ordering `1513 < 1093`), `test_w1_currency_valuation.py` (safety guard expects `healthtribe_test`), `running_meal_widget_w2_test.dart` (`1.10%` macOS/Linux Skia golden diff).
-   - **Pending:** Live Gemini (`gemini-flash-latest`) hit upstream `504 DEADLINE_EXCEEDED` -> honest `HTTP 503 retryable:true` (`PENDING_LIVE_PROVIDER_VERIFICATION`); physical iPhone founder UAT (`PENDING_FOUNDER_UAT`).
+## Key Closures Verified (2026-12-18)
+1. **Widgets, Notifications & Live Activities V2 Consolidation:**
+   - Integrated `0476fb47` at `8521b51` with zero Agent 1 overlap (`48/48` widget/Live Activity/notification/tribe tests passed immediately post-merge; included in `133/133` final run).
+   - Verified `WidgetMascotKettlebell` on Personal Run, `ChallengeStreakWidget`, and `HealthTribeLiveActivity`; `WidgetMascotTrekHiker` restricted to Trek; `Stage4LinearProgressBar` preserved; `live_activities_enabled: false` fail-closed on backend.
+2. **Meal Planning & Grocery List Figma V2 UI (`12719-12994..15406` & `12729-5657`):**
+   - Replaced cramped inline dark cards in `VoiceLoggingSheet` with `YAP — Start chat` (`yap_start_*`), `YAP — Meal ideas` white card, compact `MP · 00A` white entry card, Cheese+Bowl Figma SVGs (`cheese_character_12719_13073.svg`, `foodbowl_12719_13093.svg`), dedicated full-screen `SevenDayMealPlanScreen` (`DAY 1..7` tabs + `All 7 days` toggle, `Swap` on every day/slot), `MealReplacementScreen`, `MealPreferencesAndTargetSheet`, `MealPlanSaveConfirmationScreen`, `SavedMealPlansScreen`, `GroceryListScreen` (categorized persistent checklist + `Recalculated` tags + stale-version export guard), and `MealPlanShareSheet` (WhatsApp UTF-8, native Share sheet, Unicode/Devanagari PDF preview & export, zero PII).
+3. **4 Documented Regression Exceptions Closed/Classified:**
+   - `test/onboarding_unification_test.dart:256`: Scoped `'kcal'` assertion cleanly to Nutrition card (`10/10` passed).
+   - `tests/test_moderation_1d_stage3.py:40`: Split AST ordering checks cleanly across `trek-pins/` and legacy story branches + added behavioral unauth blocking test (`7/7` passed).
+   - `tests/test_w1_currency_valuation.py`: Fixed `wallet_service.py::update_currency_config()` pre-lock `now_utc` concurrency bug & isolated test setup on `healthtribe_canonical_final_test` (`61/61` passed).
+   - `test/running_meal_widget_w2_test.dart`: `8/8` functional tests passed; 9/14 `DESIGN_PREVIEW_ONLY` goldens remain `PRE_EXISTING_EXCEPTION` (`0.94%–2.43%` macOS vs Linux Skia font variance; tolerance not relaxed).
+4. **Live Gemini (`gemini-flash-latest`) & Toolchain Gates:**
+   - Live Gemini verified `200 OK` on Hinglish (`"Besan ki roti, dahi, 1 katori daal aur gavar sabji"` -> all 4 items preserved), Hindi Devanagari, English (with `503` retry recovery), multi-turn chat correction (`488 kcal`), and non-food PNG rejection.
+   - Android native build (`Gradle`/`ADB`) classified `BLOCKED_WITH_REASON` (`ANDROID_HOME=unset`, `gradle`/`adb` absent; Android XMLs pass `xmllint --noout`).
