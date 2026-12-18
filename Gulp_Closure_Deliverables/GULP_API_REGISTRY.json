@@ -1,0 +1,186 @@
+{
+  "source": "http://127.0.0.1:8891/openapi.json",
+  "total_app_paths": 984,
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/api/admin/stage3/gulp/audit",
+      "summary": "Admin Gulp Audit",
+      "operationId": "admin_gulp_audit_api_admin_stage3_gulp_audit_get",
+      "tags": [
+        "Admin Gulp Hydration"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/stage3/gulp/dashboard",
+      "summary": "Admin Gulp Dashboard",
+      "operationId": "admin_gulp_dashboard_api_admin_stage3_gulp_dashboard_get",
+      "tags": [
+        "Admin Gulp Hydration"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/stage3/gulp/policies",
+      "summary": "Admin List Gulp Policies",
+      "operationId": "admin_list_gulp_policies_api_admin_stage3_gulp_policies_get",
+      "tags": [
+        "Admin Gulp Hydration"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/stage3/gulp/policies/draft",
+      "summary": "Admin Upsert Gulp Draft",
+      "operationId": "admin_upsert_gulp_draft_api_admin_stage3_gulp_policies_draft_post",
+      "tags": [
+        "Admin Gulp Hydration"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/stage3/gulp/policies/{policy_id}/preview",
+      "summary": "Admin Preview Gulp Policy",
+      "operationId": "admin_preview_gulp_policy_api_admin_stage3_gulp_policies__policy_id__preview_get",
+      "tags": [
+        "Admin Gulp Hydration"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/stage3/gulp/policies/{policy_id}/transition",
+      "summary": "Admin Transition Gulp Policy",
+      "operationId": "admin_transition_gulp_policy_api_admin_stage3_gulp_policies__policy_id__transition_post",
+      "tags": [
+        "Admin Gulp Hydration"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/api/hydration/alerts",
+      "summary": "Put Alerts",
+      "operationId": "put_alerts_api_hydration_alerts_put",
+      "tags": [
+        "Gulp Hydration"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/hydration/curtain/seen",
+      "summary": "Record Curtain Seen",
+      "operationId": "record_curtain_seen_api_hydration_curtain_seen_post",
+      "tags": [
+        "Gulp Hydration"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/api/hydration/goal",
+      "summary": "Update Goal",
+      "operationId": "update_goal_api_hydration_goal_put",
+      "tags": [
+        "Gulp Hydration"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/hydration/history",
+      "summary": "Get History",
+      "operationId": "get_history_api_hydration_history_get",
+      "tags": [
+        "Gulp Hydration"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/hydration/logs",
+      "summary": "Create Water Log",
+      "operationId": "create_water_log_api_hydration_logs_post",
+      "tags": [
+        "Gulp Hydration"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/hydration/logs/batch",
+      "summary": "Batch Sync Logs",
+      "operationId": "batch_sync_logs_api_hydration_logs_batch_post",
+      "tags": [
+        "Gulp Hydration"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/hydration/logs/{log_id}",
+      "summary": "Patch Water Log",
+      "operationId": "patch_water_log_api_hydration_logs__log_id__patch",
+      "tags": [
+        "Gulp Hydration"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/hydration/logs/{log_id}",
+      "summary": "Remove Water Log",
+      "operationId": "remove_water_log_api_hydration_logs__log_id__delete",
+      "tags": [
+        "Gulp Hydration"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/api/hydration/reminders",
+      "summary": "Put Reminders",
+      "operationId": "put_reminders_api_hydration_reminders_put",
+      "tags": [
+        "Gulp Hydration"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/hydration/rewards/evaluate",
+      "summary": "Post Evaluate Rewards",
+      "operationId": "post_evaluate_rewards_api_hydration_rewards_evaluate_post",
+      "tags": [
+        "Gulp Hydration"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/hydration/rewards/history",
+      "summary": "Get Rewards History",
+      "operationId": "get_rewards_history_api_hydration_rewards_history_get",
+      "tags": [
+        "Gulp Hydration"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/hydration/rewards/{task_code}/retry-settlement",
+      "summary": "Post Retry Settlement",
+      "operationId": "post_retry_settlement_api_hydration_rewards__task_code__retry_settlement_post",
+      "tags": [
+        "Gulp Hydration"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/hydration/state",
+      "summary": "Get Hydration State",
+      "operationId": "get_hydration_state_api_hydration_state_get",
+      "tags": [
+        "Gulp Hydration"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/hydration/widget/verify",
+      "summary": "Post Widget Verify",
+      "operationId": "post_widget_verify_api_hydration_widget_verify_post",
+      "tags": [
+        "Gulp Hydration"
+      ]
+    }
+  ]
+}
