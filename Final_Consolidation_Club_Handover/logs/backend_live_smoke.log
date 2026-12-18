@@ -1,0 +1,16 @@
+2026-12-18 22:53:34,730 [INFO] httpx2: HTTP Request: GET http://testserver/api/club/config "HTTP/1.1 200 OK"
+2026-12-18 22:53:34,786 [INFO] httpx2: HTTP Request: GET http://testserver/api/club/me "HTTP/1.1 200 OK"
+2026-12-18 22:53:34,804 [INFO] httpx2: HTTP Request: GET http://testserver/api/admin/club/ecosystem "HTTP/1.1 200 OK"
+2026-12-18 22:53:34,821 [INFO] httpx2: HTTP Request: GET http://testserver/api/v1/trek/catalogue "HTTP/1.1 200 OK"
+2026-12-18 22:53:34,909 [INFO] httpx2: HTTP Request: GET http://testserver/api/social/people/discover "HTTP/1.1 200 OK"
+2026-12-18 22:53:34,918 [INFO] httpx2: HTTP Request: GET http://testserver/api/tribes/me "HTTP/1.1 200 OK"
+2026-12-18 22:53:34,932 [INFO] httpx2: HTTP Request: GET http://testserver/api/wallet/silver-club/progress "HTTP/1.1 200 OK"
+2026-12-18 22:53:35,011 [INFO] httpx2: HTTP Request: GET http://testserver/api/hydration/preferences "HTTP/1.1 404 Not Found"
+GET /api/club/config -> 200 | {"version_number":1,"status":"PUBLISHED","published_at":"2026-12-18T22:42:01.209345+05:30","currency_invariant":{"gold":1,"silver":1000,"inr":1,"label":"1 Gold 
+GET /api/club/me -> 200 | {"currency_invariant":{"gold":1,"silver":1000,"inr":1,"label":"1 Gold = 1,000 Silver = INR 1","locked":true},"silver_claimed":false,"credited_task_codes":[],"pr
+GET /api/admin/club/ecosystem -> 200 | {"currency_invariant":{"gold":1,"silver":1000,"inr":1,"label":"1 Gold = 1,000 Silver = INR 1","locked":true},"published_version":1,"tiers":[{"tier_code":"silver
+GET /api/v1/trek/catalogue -> 200 | {"treks":[{"id":"cc43e1c5-accf-4ecf-b05b-dba0d6d7f39e","slug":"ka-kodachadri","name":"Kodachadri Peak","aliases":["Hidlumane Trail"],"state":"Karnataka","distri
+GET /api/social/people/discover -> 200 | {"items":[{"user_id":"f676ae79-c109-5493-9183-d8cb3deb95f7","id":"f676ae79-c109-5493-9183-d8cb3deb95f7","public_user_id":"ht_f676ae79","public_id":"ht_f676ae79"
+GET /api/tribes/me -> 200 | []
+GET /api/wallet/silver-club/progress -> 200 | {"active_days_28":0,"consistency_earned":false,"longest_active_streak":0,"meal_days":0}
+GET /api/hydration/preferences -> 404 | {"detail":"Not Found"}

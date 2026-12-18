@@ -60,3 +60,25 @@
   - `canonical_repositories/admin` @ `integrate/unified-social-identity` (`7dcf0e0`): Extended `TrekAdminPanel` + `TrekMediaAndRouteSection` with multi-photo upload, cover select, captions, reorder/replace/remove, live Mobile Discovery & Detail preview, Start/Intermediate/Destination waypoints, GPX import, SVG route preview, optional-route publishing, curated-vs-user distinction, and `CHANGES_REQUESTED` review. Verified `npx tsc --noEmit` (`0` errors), **17 Vitest files / 103 passed**, `vite build` (`8.62s`).
   - `canonical_repositories/app` @ `integrate/unified-social-identity` (`0f27b5b`): Unified Flutter social identity kit (`lib/features/social/`) wired across Home/Profile/FindYourPeople/Challenges/Trek/Run/Stories/Tribe/Experts/Notifications/Ping/Community; fixed `TrekRepository._uploadPinPhoto` JSON decoding; added `CuratedTrek` photo gallery + curated/user route display; built interactive KliK circular feature discovery guide (`KlikCircularGuideCard` directly driving `_KlikFloatingActionDock` across `Run -> Trek -> Ping -> Gulp -> Poke` with `Next`/`Back`/`Skip`/`Replay`); simplified Buddy/Ping/Poke/Steps explainer copy. Verified `flutter analyze` (`0` issues), **130 passed across 20 Flutter suites (`-j 1`)**, and iOS `build/ios/iphoneos/Runner.app` (`353M`, `--debug --no-codesign`; `Admin’s iPhone` held pending founder approval; Android toolchain absent).
 - **Handover Bundle:** `HealthTribe_Unified_Social_Identity_And_People_Discovery.zip` (+ `.sha256`).
+
+## 9. Club Ecosystem Admin Configurator, Figma Wheel/Trek/Club M-Alignment & Exception Audit (2026-12-18)
+- **Active Branch (`integrate/unified-social-identity`, local only — zero remote pushes):**
+  - `canonical_repositories/backend`: `23f2134`
+  - `canonical_repositories/admin`: `89399b6`
+  - `canonical_repositories/app`: `c3721ef`
+- **Backend & PostgreSQL (`23f2134`):**
+  - Added migration `20261218_09_club_ecosystem_admin_config.sql` (`_down.sql`), verified `DOWN -> UP -> RE-UP` on `healthtribe_rc_mig09_verify` (`tiers=4`, `published_snaps=1`) and applied on `healthtribe_phase6_final_integration_test`; `20261218_07` and `20261218_08` verified `DOWN -> UP -> RE-UP` on `healthtribe_rc_migration_verify_test` (`profiles=14, treks=22, stories=0`).
+  - Implemented `services/club_config_service.py` + `routers/club_config.py` mounted in `main.py`: `GET /api/club/config`, `GET /api/club/me`, `GET /api/admin/club/ecosystem`, `PUT /api/admin/club/tiers/{tier_code}`, `PUT /api/admin/club/tasks/{task_code}`, `POST /api/admin/club/assets/upload`, `POST /api/admin/club/publish`, `POST /api/admin/club/rollback/{version_number}`. Locked `1 Gold = 1,000 Silver = INR 1`.
+  - Verified **47 passed** across 13 isolated-DB pytest suites, live OpenAPI **1,106 paths / 1,349 operations**, and authenticated FastAPI TestClient smoke `200 OK` across `/api/club/config`, `/api/club/me`, `/api/admin/club/ecosystem`, `/api/v1/trek/catalogue`, `/api/social/people/discover`, `/api/tribes/me`, and `/api/wallet/silver-club/progress`.
+- **Web Admin (`89399b6`):**
+  - Added `src/components/admin/ClubEcosystemPanel.tsx` + `src/services/club-ecosystem.ts`, wired as `Club Ecosystem` (`tab === "club"`) in `src/pages/Admin.tsx`.
+  - Verified `npx tsc --noEmit` (`0` errors), Vitest **18 files / 104 passed**, `vite build` (`dist/` clean).
+- **Flutter App (`c3721ef`):**
+  - Reordered interactive KliK wheel & guide to `Run -> Poke -> Gulp -> Ping -> Trek` with spotlight scrim & beside-wheel coachmark (`klik_circular_guide_overlay.dart`, `klik_insight_page.dart`).
+  - Integrated SVG Trek/Hike character (`12905:6029` -> `assets/images/trek_hike_character.svg`) into `KlikActivityDiscoverySheet`, `TrekDiscoveryTipSheet`, `trek_discovery_screen.dart` (updated `test/goldens/trek/01_trek_discovery.png` in `c3721ef`), and `trek_completion_screen.dart`.
+  - Aligned Club M01–M02/M05–M08/M12/W00 visual design (`assets/images/figma/club/`) and wired remote `clubEcosystemConfigProvider` + `ClubRemoteOrLocalAsset` into `health_tribe_club_page.dart` and `silver_club_profile_screen.dart`.
+  - Verified `flutter analyze --no-fatal-infos` clean (`0` issues), **139 passed, 0 failed** across 20 suites (`88` core + `51` extended), and `flutter build ios --debug --no-codesign` (`Runner.app`, `22.1s`). Documented pre-existing stale failures in `challenge_hub_dynamic_test.dart` (`4 passed, 4 failed`) and `bottomnavigation_test.dart` (`2` pending-timer assertions).
+- **Blocked Items Reported Honestly (Do Not Fabricate):**
+  - **Figma MCP Server Unavailable After Restart:** Un-inspected continuation Figma nodes (`12776:5657`, `12781:7631`, `12891:22778`, `12785:16481` M03–M04/M09–M14, `12803:10812`, `12787:6318`, `12787:6360` R00–R12, `12729:5657`) are **BLOCKED** pending `figma_figma` MCP reconnection.
+  - **Android SDK / Physical iPhone Install:** `ANDROID_HOME` unset (`gradle`/`adb` missing); `Admin’s iPhone` physical UAT install pending founder approval.
+- **Handover Archive:** `HealthTribe_Final_Consolidation_Club_And_Figma_Handover.zip` (+ `.sha256`).

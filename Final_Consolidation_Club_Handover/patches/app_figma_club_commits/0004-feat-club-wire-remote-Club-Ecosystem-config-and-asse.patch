@@ -1,0 +1,525 @@
+From 97aaff138af0bc612704de8fe8929d6c1eacdc2c Mon Sep 17 00:00:00 2001
+From: Nirmala Panchole <tech.healthtribe@gmail.com>
+Date: Fri, 18 Dec 2026 22:47:10 +0530
+Subject: [PATCH 4/5] feat(club): wire remote Club Ecosystem config and asset
+ resolution into Club screens
+
+---
+ .../screens/health_tribe_club_page.dart       |  18 +-
+ .../screens/silver_club_profile_screen.dart   |  69 ++++--
+ .../services/club_ecosystem_service.dart      | 223 ++++++++++++++++++
+ test/club_ecosystem_config_test.dart          |  67 ++++++
+ 4 files changed, 356 insertions(+), 21 deletions(-)
+ create mode 100644 lib/features/rewards/services/club_ecosystem_service.dart
+ create mode 100644 test/club_ecosystem_config_test.dart
+
+diff --git a/lib/features/profile/presentation/screens/health_tribe_club_page.dart b/lib/features/profile/presentation/screens/health_tribe_club_page.dart
+index 9a89734..0aa0620 100644
+--- a/lib/features/profile/presentation/screens/health_tribe_club_page.dart
++++ b/lib/features/profile/presentation/screens/health_tribe_club_page.dart
+@@ -22,6 +22,7 @@ import 'package:health_tribe_app/features/profile/presentation/widgets/basic_mem
+ import 'package:health_tribe_app/features/profile/providers/membership_provider.dart';
+ import 'package:health_tribe_app/features/rewards/models/wallet_balance.dart';
+ import 'package:health_tribe_app/features/rewards/providers/silver_club_rewards_provider.dart';
++import 'package:health_tribe_app/features/rewards/services/club_ecosystem_service.dart';
+ import 'package:health_tribe_app/features/rewards/providers/wallet_provider.dart';
+ import 'package:health_tribe_app/features/rewards/screens/wallet_activity_screen.dart';
+ import 'package:health_tribe_app/features/rewards/widgets/wallet/club_wallet_card.dart';
+@@ -327,6 +328,10 @@ class _HealthTribeClubPageState extends ConsumerState<HealthTribeClubPage>
+   Widget build(BuildContext context) {
+     final membership = ref.watch(profileMembershipProvider);
+     final rewards = ref.watch(silverClubRewardsProvider);
++    final clubConfig =
++        ref.watch(clubEcosystemConfigProvider).asData?.value ??
++        ClubEcosystemRemoteConfig.fallback;
++    final consistentTier = clubConfig.tierFor('consistent');
+     final reward = widget.reward;
+     _scheduleInvitation(membership);
+ 
+@@ -439,15 +444,22 @@ class _HealthTribeClubPageState extends ConsumerState<HealthTribeClubPage>
+         const SizedBox(height: 21),
+         _ClubTierCard(
+           finish: _gold,
+-          title: 'Consistent',
++          title: consistentTier?.name.isNotEmpty == true
++              ? consistentTier!.name
++              : 'Consistent',
+           badgeLabel: membership.isGoldServerConfirmed
+               ? 'Earned'
+               : (membership.tier == ProfileMembershipTier.gold
+                     ? 'Pending Server'
+                     : 'Earn'),
+-          headline: '3 months AI tracking',
++          headline: consistentTier?.subtitle.isNotEmpty == true
++              ? consistentTier!.subtitle
++              : '3 months AI tracking',
+           lines: [
+-            'Earn exclusive upgrade, by\nshowing up',
++            if (consistentTier?.description.isNotEmpty == true)
++              consistentTier!.description
++            else
++              'Earn exclusive upgrade, by\nshowing up',
+             if (membership.isGoldPendingVerification)
+               'Server Gold entitlement verification is pending backend release.',
+           ],
+diff --git a/lib/features/profile/presentation/screens/silver_club_profile_screen.dart b/lib/features/profile/presentation/screens/silver_club_profile_screen.dart
+index b91cae8..222f984 100644
+--- a/lib/features/profile/presentation/screens/silver_club_profile_screen.dart
++++ b/lib/features/profile/presentation/screens/silver_club_profile_screen.dart
+@@ -10,6 +10,7 @@ import 'package:health_tribe_app/features/profile/presentation/screens/whey_rewa
+ import 'package:health_tribe_app/features/profile/providers/membership_provider.dart';
+ import 'package:health_tribe_app/features/rewards/models/wallet_balance.dart';
+ import 'package:health_tribe_app/features/rewards/providers/silver_club_rewards_provider.dart';
++import 'package:health_tribe_app/features/rewards/services/club_ecosystem_service.dart';
+ import 'package:health_tribe_app/features/rewards/providers/wallet_provider.dart';
+ import 'package:health_tribe_app/features/rewards/utils/wallet_navigation.dart';
+ import 'package:health_tribe_app/features/rewards/widgets/silver_coins_claim_dialog.dart';
+@@ -170,6 +171,9 @@ class _SilverClubProfileScreenState
+   @override
+   Widget build(BuildContext context) {
+     final progress = ref.watch(silverClubMilestonesProvider);
++    final clubConfig =
++        ref.watch(clubEcosystemConfigProvider).asData?.value ??
++        ClubEcosystemRemoteConfig.fallback;
+     return Theme(
+       data: ThemeData(
+         brightness: Brightness.dark,
+@@ -245,7 +249,12 @@ class _SilverClubProfileScreenState
+                     child: Column(
+                       crossAxisAlignment: CrossAxisAlignment.stretch,
+                       children: [
+-                        _HeroCard(active: widget.silverActive),
++                        _HeroCard(
++                          active: widget.silverActive,
++                          tierName: clubConfig.tierFor('silver')?.name ?? 'Silver',
++                          subtitle: clubConfig.tierFor('silver')?.subtitle ??
++                              'Your healthy habits. A little more rewarding.',
++                        ),
+                         if (ref.watch(profileMembershipProvider).tier !=
+                             ProfileMembershipTier.standard) ...[
+                           const SizedBox(height: 10),
+@@ -286,6 +295,7 @@ class _SilverClubProfileScreenState
+                         ),
+                         const SizedBox(height: 22),
+                         _NextTier(
++                          config: clubConfig,
+                           onTap: () => _viewTarget(progress.isLoading ? null : progress.asData?.value),
+                         ),
+                         const SizedBox(height: 24),
+@@ -355,9 +365,15 @@ class _Panel extends StatelessWidget {
+ }
+ 
+ class _HeroCard extends StatelessWidget {
+-  const _HeroCard({required this.active});
++  const _HeroCard({
++    required this.active,
++    this.tierName = 'Silver',
++    this.subtitle = 'Your healthy habits. A little more rewarding.',
++  });
+ 
+   final bool active;
++  final String tierName;
++  final String subtitle;
+ 
+   @override
+   Widget build(BuildContext context) => Container(
+@@ -389,9 +405,9 @@ class _HeroCard extends StatelessWidget {
+           ],
+         ),
+         const SizedBox(height: 12),
+-        const Text(
+-          'Silver',
+-          style: TextStyle(
++        Text(
++          tierName,
++          style: const TextStyle(
+             color: _canvas,
+             fontSize: 42,
+             height: 1,
+@@ -400,9 +416,9 @@ class _HeroCard extends StatelessWidget {
+           ),
+         ),
+         const SizedBox(height: 12),
+-        const Text(
+-          'Your healthy habits. A little more rewarding.',
+-          style: TextStyle(
++        Text(
++          subtitle,
++          style: const TextStyle(
+             color: Color(0xFF303641),
+             fontSize: 13,
+             fontWeight: FontWeight.w600,
+@@ -1186,11 +1202,23 @@ class _Perk extends StatelessWidget {
+ }
+ 
+ class _NextTier extends StatelessWidget {
+-  const _NextTier({required this.onTap});
++  const _NextTier({
++    required this.onTap,
++    this.config = ClubEcosystemRemoteConfig.fallback,
++  });
+   final VoidCallback onTap;
++  final ClubEcosystemRemoteConfig config;
+ 
+   @override
+-  Widget build(BuildContext context) => DecoratedBox(
++  Widget build(BuildContext context) {
++    final consistent = config.tierFor('consistent');
++    final headline = consistent?.subtitle.isNotEmpty == true
++        ? consistent!.subtitle
++        : 'Keep your momentum.';
++    final desc = consistent?.description.isNotEmpty == true
++        ? consistent!.description
++        : 'Reach 8 active days in a rolling 28-day window for 3 months of free AI tracking in total.';
++    return DecoratedBox(
+     decoration: BoxDecoration(
+       gradient: const LinearGradient(
+         begin: Alignment.topLeft,
+@@ -1212,22 +1240,26 @@ class _NextTier extends StatelessWidget {
+           children: [
+             Row(
+               children: [
+-                SvgPicture.asset(
+-                  'assets/images/figma/club/trophy_gold.svg',
++                ClubRemoteOrLocalAsset(
++                  config: config,
++                  assetKey: 'consistent_trophy_gold',
++                  defaultAsset: 'assets/images/figma/club/trophy_gold.svg',
+                   width: 24,
+                   height: 24,
+                 ),
+                 const SizedBox(width: 8),
+-                const Expanded(child: _Label('NEXT TIER · CONSISTENT', color: Color(0xFFFFF6D8))),
++                Expanded(
++                  child: _Label(
++                    'NEXT TIER · ${(consistent?.name ?? 'Consistent').toUpperCase()}',
++                    color: const Color(0xFFFFF6D8),
++                  ),
++                ),
+               ],
+             ),
+             const SizedBox(height: 8),
+-            const Text('Keep your momentum.', style: _heading),
++            Text(headline, style: _heading),
+             const SizedBox(height: 7),
+-            const Text(
+-              'Reach 8 active days in a rolling 28-day window for 3 months of free AI tracking in total.',
+-              style: _body,
+-            ),
++            Text(desc, style: _body),
+             const SizedBox(height: 14),
+             _ChampagneButton('View target', onTap: onTap),
+           ],
+@@ -1235,6 +1267,7 @@ class _NextTier extends StatelessWidget {
+       ),
+     ),
+   );
++  }
+ }
+ 
+ class _ChampagneButton extends StatelessWidget {
+diff --git a/lib/features/rewards/services/club_ecosystem_service.dart b/lib/features/rewards/services/club_ecosystem_service.dart
+new file mode 100644
+index 0000000..ec70d09
+--- /dev/null
++++ b/lib/features/rewards/services/club_ecosystem_service.dart
+@@ -0,0 +1,223 @@
++import 'dart:async';
++
++import 'package:cached_network_image/cached_network_image.dart';
++import 'package:flutter/material.dart';
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++import 'package:flutter_svg/flutter_svg.dart';
++import 'package:health_tribe_app/core/constants/api_endpoints.dart';
++import 'package:health_tribe_app/core/services/api_service.dart';
++
++@immutable
++class ClubTierRemoteConfig {
++  const ClubTierRemoteConfig({
++    required this.tierCode,
++    required this.name,
++    required this.subtitle,
++    required this.description,
++    required this.tierType,
++    required this.durationDays,
++    required this.visualTheme,
++  });
++
++  final String tierCode;
++  final String name;
++  final String subtitle;
++  final String description;
++  final String tierType;
++  final int durationDays;
++  final Map<String, dynamic> visualTheme;
++
++  factory ClubTierRemoteConfig.fromJson(Map<String, dynamic> json) {
++    return ClubTierRemoteConfig(
++      tierCode: (json['tier_code'] ?? '').toString(),
++      name: (json['name'] ?? '').toString(),
++      subtitle: (json['subtitle'] ?? '').toString(),
++      description: (json['description'] ?? '').toString(),
++      tierType: (json['tier_type'] ?? 'FREE').toString().toUpperCase(),
++      durationDays: (json['duration_days'] as num?)?.toInt() ?? 30,
++      visualTheme: json['visual_theme_json'] is Map
++          ? Map<String, dynamic>.from(json['visual_theme_json'] as Map)
++          : const {},
++    );
++  }
++}
++
++@immutable
++class ClubVisualAssetConfig {
++  const ClubVisualAssetConfig({
++    required this.assetKey,
++    required this.category,
++    required this.title,
++    required this.resolvedUrl,
++    required this.fallbackAsset,
++    required this.version,
++  });
++
++  final String assetKey;
++  final String category;
++  final String title;
++  final String resolvedUrl;
++  final String fallbackAsset;
++  final int version;
++
++  factory ClubVisualAssetConfig.fromJson(Map<String, dynamic> json) {
++    final rawUrl = (json['resolved_url'] ?? json['url'] ?? '').toString().trim();
++    return ClubVisualAssetConfig(
++      assetKey: (json['asset_key'] ?? '').toString(),
++      category: (json['category'] ?? '').toString(),
++      title: (json['title'] ?? '').toString(),
++      resolvedUrl: rawUrl.isNotEmpty ? ApiConstants.normalizeMediaUrl(rawUrl) : '',
++      fallbackAsset: (json['fallback_asset'] ?? '').toString().trim(),
++      version: (json['version'] as num?)?.toInt() ?? 1,
++    );
++  }
++}
++
++@immutable
++class ClubEcosystemRemoteConfig {
++  const ClubEcosystemRemoteConfig({
++    required this.versionNumber,
++    required this.tiers,
++    required this.assetsByKey,
++    this.currencyLabel = '1 Gold = 1,000 Silver = INR 1',
++  });
++
++  final int versionNumber;
++  final List<ClubTierRemoteConfig> tiers;
++  final Map<String, ClubVisualAssetConfig> assetsByKey;
++  final String currencyLabel;
++
++  static const fallback = ClubEcosystemRemoteConfig(
++    versionNumber: 0,
++    tiers: [],
++    assetsByKey: {},
++  );
++
++  ClubTierRemoteConfig? tierFor(String code) {
++    for (final t in tiers) {
++      if (t.tierCode.toLowerCase() == code.toLowerCase()) return t;
++    }
++    return null;
++  }
++
++  factory ClubEcosystemRemoteConfig.fromJson(Map<String, dynamic> json) {
++    final tierList = (json['tiers'] is List)
++        ? (json['tiers'] as List)
++            .whereType<Map>()
++            .map((e) => ClubTierRemoteConfig.fromJson(Map<String, dynamic>.from(e)))
++            .toList()
++        : const <ClubTierRemoteConfig>[];
++    final assetMap = <String, ClubVisualAssetConfig>{};
++    final rawMap = json['assets_by_key'];
++    if (rawMap is Map) {
++      for (final entry in rawMap.entries) {
++        if (entry.value is Map) {
++          assetMap[entry.key.toString()] = ClubVisualAssetConfig.fromJson(
++            Map<String, dynamic>.from(entry.value as Map),
++          );
++        }
++      }
++    }
++    final inv = json['currency_invariant'];
++    final label = inv is Map && inv['label'] != null
++        ? inv['label'].toString()
++        : '1 Gold = 1,000 Silver = INR 1';
++    return ClubEcosystemRemoteConfig(
++      versionNumber: (json['version_number'] as num?)?.toInt() ?? 0,
++      tiers: tierList,
++      assetsByKey: assetMap,
++      currencyLabel: label,
++    );
++  }
++}
++
++class ClubEcosystemService {
++  ClubEcosystemService._();
++  static final ClubEcosystemService instance = ClubEcosystemService._();
++
++  Future<ClubEcosystemRemoteConfig> fetchPublishedConfig({
++    Future<dynamic> Function()? loaderOverride,
++  }) async {
++    try {
++      final raw = loaderOverride != null
++          ? await loaderOverride()
++          : await ApiService.get('/api/club/config');
++      if (raw is Map) {
++        return ClubEcosystemRemoteConfig.fromJson(
++          Map<String, dynamic>.from(raw),
++        );
++      }
++    } catch (_) {}
++    return ClubEcosystemRemoteConfig.fallback;
++  }
++}
++
++final clubEcosystemConfigProvider = FutureProvider<ClubEcosystemRemoteConfig>((
++  ref,
++) {
++  return ClubEcosystemService.instance.fetchPublishedConfig();
++});
++
++/// Renders an Admin-published Club visual asset from S3/CDN URL with automatic
++/// bundled Figma asset fallback when offline or unconfigured.
++class ClubRemoteOrLocalAsset extends StatelessWidget {
++  const ClubRemoteOrLocalAsset({
++    super.key,
++    required this.config,
++    required this.assetKey,
++    required this.defaultAsset,
++    this.width = 42,
++    this.height = 42,
++    this.fit = BoxFit.contain,
++  });
++
++  final ClubEcosystemRemoteConfig config;
++  final String assetKey;
++  final String defaultAsset;
++  final double width;
++  final double height;
++  final BoxFit fit;
++
++  @override
++  Widget build(BuildContext context) {
++    final remote = config.assetsByKey[assetKey];
++    final remoteUrl = remote?.resolvedUrl ?? '';
++    final fallback = (remote != null && remote.fallbackAsset.isNotEmpty)
++        ? remote.fallbackAsset
++        : defaultAsset;
++
++    Widget buildLocal() {
++      if (fallback.toLowerCase().endsWith('.svg')) {
++        return SvgPicture.asset(fallback, width: width, height: height, fit: fit);
++      }
++      return Image.asset(
++        fallback,
++        width: width,
++        height: height,
++        fit: fit,
++        excludeFromSemantics: true,
++      );
++    }
++
++    if (remoteUrl.isEmpty) {
++      return buildLocal();
++    }
++    if (remoteUrl.toLowerCase().endsWith('.svg')) {
++      return SvgPicture.network(
++        remoteUrl,
++        width: width,
++        height: height,
++        fit: fit,
++        placeholderBuilder: (_) => buildLocal(),
++      );
++    }
++    return CachedNetworkImage(
++      imageUrl: remoteUrl,
++      width: width,
++      height: height,
++      fit: fit,
++      errorWidget: (_, _, _) => buildLocal(),
++      placeholder: (_, _) => buildLocal(),
++    );
++  }
++}
+diff --git a/test/club_ecosystem_config_test.dart b/test/club_ecosystem_config_test.dart
+new file mode 100644
+index 0000000..3dcc3d4
+--- /dev/null
++++ b/test/club_ecosystem_config_test.dart
+@@ -0,0 +1,67 @@
++import 'package:flutter/material.dart';
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:health_tribe_app/features/profile/domain/membership_state.dart';
++import 'package:health_tribe_app/features/profile/presentation/screens/health_tribe_club_page.dart';
++import 'package:health_tribe_app/features/profile/providers/membership_provider.dart';
++import 'package:health_tribe_app/features/rewards/providers/wallet_provider.dart';
++import 'package:health_tribe_app/features/rewards/services/club_ecosystem_service.dart';
++import 'package:shared_preferences/shared_preferences.dart';
++
++void main() {
++  setUp(() {
++    SharedPreferences.setMockInitialValues({});
++  });
++
++  testWidgets(
++    'Admin-published Club config updates Flutter HealthTribeClubPage tiers without rebuild',
++    (tester) async {
++      final remoteConfig = ClubEcosystemRemoteConfig.fromJson({
++        'version_number': 7,
++        'currency_invariant': {'label': '1 Gold = 1,000 Silver = INR 1'},
++        'tiers': [
++          {
++            'tier_code': 'silver',
++            'name': 'Silver',
++            'subtitle': '1 month unlocked via Admin config',
++            'description': 'Dynamic subtitle from Admin.',
++            'tier_type': 'FREE',
++            'duration_days': 30,
++          },
++          {
++            'tier_code': 'consistent',
++            'name': 'Consistent Plus',
++            'subtitle': '3 months Admin-configured reward',
++            'description': 'Earn 8 active days in 28 days for Consistent Plus.',
++            'tier_type': 'EARNED',
++            'duration_days': 90,
++          },
++        ],
++        'assets_by_key': {},
++      });
++
++      final notifier = MembershipNotifier(userId: 'club-remote-u1', autoLoad: false)
++        ..setTierForTesting(ProfileMembershipTier.standard);
++
++      await tester.pumpWidget(
++        ProviderScope(
++          overrides: [
++            walletAccountProvider.overrideWith((_) => 'club-remote-u1'),
++            profileMembershipProvider.overrideWith((_) => notifier),
++            clubEcosystemConfigProvider.overrideWith((_) async => remoteConfig),
++          ],
++          child: const MaterialApp(home: HealthTribeClubPage()),
++        ),
++      );
++      await tester.pump();
++      await tester.pump(const Duration(milliseconds: 300));
++
++      expect(find.text('Consistent Plus'), findsOneWidget);
++      expect(find.text('3 months Admin-configured reward'), findsOneWidget);
++      expect(
++        find.text('Earn 8 active days in 28 days for Consistent Plus.'),
++        findsOneWidget,
++      );
++    },
++  );
++}
+-- 
+2.50.1 (Apple Git-155)
+

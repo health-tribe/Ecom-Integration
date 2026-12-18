@@ -1,0 +1,219 @@
+00:00 +0: loading /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/gulp_hydration_integration_test.dart
+00:00 +0: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/gulp_hydration_integration_test.dart: Gulp deep links & disjoint notification IDs integrate safely
+00:00 +1: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/gulp_hydration_integration_test.dart: GulpReminderScheduler honors consent, window, quiet hours & cap
+00:00 +2: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/gulp_hydration_integration_test.dart: MeetGulpCurtain & GulpSetupDashboardScreen render 4 setup cards
+00:00 +3: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/gulp_hydration_integration_test.dart: GulpReminderScheduler arbitrates cross-module spacing, OS budget & safe CTA
+00:00 +4: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/gulp_hydration_integration_test.dart: Dynamic Admin Silver config, disabled exclusion & authoritative clinician lock
+00:00 +5: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/gulp_hydration_integration_test.dart: GulpDailyGoalScreen & GulpRemindersScreen interactive controls
+00:00 +6: loading /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/native_widget_notification_polish_test.dart
+00:03 +6: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/native_widget_notification_polish_test.dart: (setUpAll)
+00:03 +6: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/native_widget_notification_polish_test.dart: Native Widget & Notification Final Polish Verification Stage3RuntimeConfigAdapter resolves water -> hydration and rewards_engagement -> rewards_membership policies
+00:03 +7: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/native_widget_notification_polish_test.dart: Native Widget & Notification Final Polish Verification Android refresh updates each distinct provider once & 60-tick run throttles orchestrator writes
+[ApiService] Authorization requested but accessToken is null or empty!
+[API REQUEST] GET https://api.healthtribe.co.in/api/v1/me/onboarding attempt=1
+[API ERROR] GET https://api.healthtribe.co.in/api/v1/me/onboarding attempt=1 status=400
+[ApiService] Authorization requested but accessToken is null or empty!
+[API REQUEST] GET https://api.healthtribe.co.in/api/user/profile attempt=1
+[API ERROR] GET https://api.healthtribe.co.in/api/user/profile attempt=1 status=400
+[ApiService] Authorization requested but accessToken is null or empty!
+[API REQUEST] GET https://api.healthtribe.co.in/api/v1/me/onboarding attempt=1
+[API ERROR] GET https://api.healthtribe.co.in/api/v1/me/onboarding attempt=1 status=400
+[ApiService] Authorization requested but accessToken is null or empty!
+[API REQUEST] GET https://api.healthtribe.co.in/api/v1/me/onboarding attempt=1
+[API ERROR] GET https://api.healthtribe.co.in/api/v1/me/onboarding attempt=1 status=400
+[ApiService] Authorization requested but accessToken is null or empty!
+[API REQUEST] GET https://api.healthtribe.co.in/api/v1/me/onboarding attempt=1
+[API ERROR] GET https://api.healthtribe.co.in/api/v1/me/onboarding attempt=1 status=400
+[ApiService] Authorization requested but accessToken is null or empty!
+[API REQUEST] GET https://api.healthtribe.co.in/api/v1/me/onboarding attempt=1
+[API ERROR] GET https://api.healthtribe.co.in/api/v1/me/onboarding attempt=1 status=400
+[ApiService] Authorization requested but accessToken is null or empty!
+[API REQUEST] GET https://api.healthtribe.co.in/api/v1/me/onboarding attempt=1
+[API ERROR] GET https://api.healthtribe.co.in/api/v1/me/onboarding attempt=1 status=400
+[PERF_BENCH] 60s run ticks: snapshotsWritten=5, maxPayloadBytes=1682, androidProviderUpdates={com.healthtribe.app.NutritionWidgetProvider: 2, com.healthtribe.app.ChallengeWidgetProvider: 2, com.healthtribe.app.RunYourWayWidgetProvider: 2, com.healthtribe.app.KlikMealWidgetProvider: 2, com.healthtribe.app.KlikYapQuickWidgetProvider: 2, com.healthtribe.app.HydrationWidgetProvider: 2, com.healthtribe.app.RewardsMembershipWidgetProvider: 2, com.healthtribe.app.PersonalizedSuggestionWidgetProvider: 2, com.healthtribe.app.TrekWidgetProvider: 2, com.healthtribe.app.WorkoutWidgetProvider: 2}
+00:03 +8: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/native_widget_notification_polish_test.dart: Native Widget & Notification Final Polish Verification WidgetNavigationCoordinator removes persisted JSON pending action after dispatch & blocks unowned replay
+00:03 +9: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/native_widget_notification_polish_test.dart: Native Widget & Notification Final Polish Verification WidgetNavigationCoordinator dispatch removes stored JSON key from SharedPreferences
+00:04 +10: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/native_widget_notification_polish_test.dart: Native Widget & Notification Final Polish Verification ChallengeReminderService enforces OS permission, Stage 3 quiet hours, accountId payloads & badge clearance
+[ChallengeReminderService] Initialization error: LateInitializationError: Field '_instance@2915271368' has not been initialized.
+[ChallengeReminderService] Initialization error: LateInitializationError: Field '_instance@2915271368' has not been initialized.
+[ApiService] Authorization requested but accessToken is null or empty!
+[API REQUEST] PUT https://api.healthtribe.co.in/api/users-v2/notifications/read-all attempt=1
+Payload: {}
+[API ERROR] PUT https://api.healthtribe.co.in/api/users-v2/notifications/read-all attempt=1 status=400
+[AuthSessionCleanupCoordinator] step=nutrition_widget_logout failed: MissingPluginException(No implementation found for method saveWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_widget_state error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_challenge_id error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_current_day error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_progress_percent error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_day_flags_json error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_headline error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_subtext error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_cta_label error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_bg_color error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_headline_color error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_subtext_color error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_progress_fill_color error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_progress_track_color error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_cta_bg_color error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_cta_text_color error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_dot_active_color error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_dot_inactive_color error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_mascot_path error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_action_icon_path error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=challenge_streak_widget_v1 error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=run_your_way_widget_v1 error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=klik_meal_widget_v1 error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget updateWidget error: MissingPluginException(No implementation found for method updateWidget on channel home_widget)
+Could not update Run Your Way widget: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+Could not refresh KliK widget: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+[MealReminderService] Error cancelling reminders: LateInitializationError: Field '_instance@2915271368' has not been initialized.
+[BuddySocialNotificationHelper] Failed to cancel social notifications: LateInitializationError: Field '_instance@2915271368' has not been initialized.
+00:04 +11: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/native_widget_notification_polish_test.dart: Native Widget & Notification Final Polish Verification Trek Live Activity lifecycle, command authorization & cold-start ghost reaper
+[ApiService] Authorization requested but accessToken is null or empty!
+[API REQUEST] GET https://api.healthtribe.co.in/api/v1/me/onboarding attempt=1
+[API ERROR] GET https://api.healthtribe.co.in/api/v1/me/onboarding attempt=1 status=400
+[ApiService] Authorization requested but accessToken is null or empty!
+[API REQUEST] GET https://api.healthtribe.co.in/api/user/profile attempt=1
+[API ERROR] GET https://api.healthtribe.co.in/api/user/profile attempt=1 status=400
+[ApiService] Authorization requested but accessToken is null or empty!
+[API REQUEST] GET https://api.healthtribe.co.in/api/nutrition/goals attempt=1
+[API ERROR] GET https://api.healthtribe.co.in/api/nutrition/goals attempt=1 status=400
+[ApiService] Authorization requested but accessToken is null or empty!
+[API REQUEST] GET https://api.healthtribe.co.in/api/v1/me/onboarding attempt=1
+[API ERROR] GET https://api.healthtribe.co.in/api/v1/me/onboarding attempt=1 status=400
+[ApiService] Authorization requested but accessToken is null or empty!
+[API REQUEST] GET https://api.healthtribe.co.in/api/v1/me/onboarding attempt=1
+[API ERROR] GET https://api.healthtribe.co.in/api/v1/me/onboarding attempt=1 status=400
+00:04 +12: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/native_widget_notification_polish_test.dart: Native Widget & Notification Final Polish Verification Capture crisp readable screenshots of all widget variants & Live Activities
+[ApiService] Authorization requested but accessToken is null or empty!
+[API REQUEST] POST https://api.healthtribe.co.in/api/hydration/logs attempt=1
+Payload: {"client_entry_id":"2e71d23e-88c6-4bdf-b4fc-8ed8303dbb10","amount_ml":750,"recorded_at":"2026-12-18T05:45:00.000Z","timezone":"Asia/Kolkata","source_type":"manual","user_confirmed":true}
+[API ERROR] POST https://api.healthtribe.co.in/api/hydration/logs attempt=1 status=400
+[ApiService] Authorization requested but accessToken is null or empty!
+[API REQUEST] GET https://api.healthtribe.co.in/api/v1/me/onboarding attempt=1
+[API ERROR] GET https://api.healthtribe.co.in/api/v1/me/onboarding attempt=1 status=400
+[ApiService] Authorization requested but accessToken is null or empty!
+[API REQUEST] GET https://api.healthtribe.co.in/api/user/profile attempt=1
+[API ERROR] GET https://api.healthtribe.co.in/api/user/profile attempt=1 status=400
+[ApiService] Authorization requested but accessToken is null or empty!
+[API REQUEST] GET https://api.healthtribe.co.in/api/nutrition/goals attempt=1
+[API ERROR] GET https://api.healthtribe.co.in/api/nutrition/goals attempt=1 status=400
+00:04 +13: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/native_widget_notification_polish_test.dart: Native Widget & Notification Final Polish Verification V2 Figma runtime contracts: weekly Run bars, Trek/Workout envelopes, fail-closed Stretch, Challenge pending/completed & Kettlebell mascot enforcement
+[ApiService] Authorization requested but accessToken is null or empty!
+[API REQUEST] GET https://api.healthtribe.co.in/api/v1/me/onboarding attempt=1
+[API ERROR] GET https://api.healthtribe.co.in/api/v1/me/onboarding attempt=1 status=400
+[ApiService] Authorization requested but accessToken is null or empty!
+[API REQUEST] GET https://api.healthtribe.co.in/api/v1/me/onboarding attempt=1
+[API ERROR] GET https://api.healthtribe.co.in/api/v1/me/onboarding attempt=1 status=400
+[ApiService] Authorization requested but accessToken is null or empty!
+[API REQUEST] GET https://api.healthtribe.co.in/api/user/profile attempt=1
+[API ERROR] GET https://api.healthtribe.co.in/api/user/profile attempt=1 status=400
+[MealReminderService] Error cancelling reminders: LateInitializationError: Field '_instance@2915271368' has not been initialized.
+[BuddySocialNotificationHelper] Failed to cancel social notifications: LateInitializationError: Field '_instance@2915271368' has not been initialized.
+[ApiService] Authorization requested but accessToken is null or empty!
+[API REQUEST] GET https://api.healthtribe.co.in/api/nutrition/goals attempt=1
+[API ERROR] GET https://api.healthtribe.co.in/api/nutrition/goals attempt=1 status=400
+[ApiService] Authorization requested but accessToken is null or empty!
+[API REQUEST] GET https://api.healthtribe.co.in/api/v1/me/onboarding attempt=1
+[API ERROR] GET https://api.healthtribe.co.in/api/v1/me/onboarding attempt=1 status=400
+[ApiService] Authorization requested but accessToken is null or empty!
+[API REQUEST] GET https://api.healthtribe.co.in/api/user/profile attempt=1
+[API ERROR] GET https://api.healthtribe.co.in/api/user/profile attempt=1 status=400
+[ApiService] Authorization requested but accessToken is null or empty!
+[API REQUEST] GET https://api.healthtribe.co.in/api/nutrition/goals attempt=1
+[API ERROR] GET https://api.healthtribe.co.in/api/nutrition/goals attempt=1 status=400
+[ApiService] Authorization requested but accessToken is null or empty!
+[API REQUEST] GET https://api.healthtribe.co.in/api/v1/me/onboarding attempt=1
+[API ERROR] GET https://api.healthtribe.co.in/api/v1/me/onboarding attempt=1 status=400
+00:04 +14: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/native_widget_notification_polish_test.dart: (tearDownAll)
+00:04 +14: loading /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/stage4a_live_activities_lifecycle_test.dart
+00:05 +14: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/stage4a_live_activities_lifecycle_test.dart: (setUpAll)
+00:06 +14: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/stage4a_live_activities_lifecycle_test.dart: Stage 4A Live Activities Lifecycle, Throttling & Security Running Live Activity throttles GPS spam, tracks transitions & validates command ownership
+[AuthSessionCleanupCoordinator] step=nutrition_widget_logout failed: MissingPluginException(No implementation found for method saveWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_widget_state error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_challenge_id error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_current_day error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_progress_percent error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_day_flags_json error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_headline error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_subtext error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_cta_label error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_bg_color error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_headline_color error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_subtext_color error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_progress_fill_color error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_progress_track_color error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_cta_bg_color error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_cta_text_color error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_dot_active_color error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_dot_inactive_color error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_mascot_path error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=step_action_icon_path error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=challenge_streak_widget_v1 error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=run_your_way_widget_v1 error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget key=klik_meal_widget_v1 error: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+ChallengeWidgetService.resetWidget updateWidget error: MissingPluginException(No implementation found for method updateWidget on channel home_widget)
+Could not update Run Your Way widget: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+Could not refresh KliK widget: MissingPluginException(No implementation found for method getWidgetData on channel home_widget)
+[MealReminderService] Error cancelling reminders: LateInitializationError: Field '_instance@2915271368' has not been initialized.
+[BuddySocialNotificationHelper] Failed to cancel social notifications: LateInitializationError: Field '_instance@2915271368' has not been initialized.
+00:06 +15: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/stage4a_live_activities_lifecycle_test.dart: Stage 4A Live Activities Lifecycle, Throttling & Security Workout, Time-Bound Challenge, Order Delivery gates & Expiry Reaper
+00:06 +16: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/stage4a_live_activities_lifecycle_test.dart: (tearDownAll)
+00:06 +16: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/stage4a_live_activities_lifecycle_test.dart: Stage 4A Live Activities Lifecycle, Throttling & Security Workout, Time-Bound Challenge, Order Delivery gates & Expiry Reaper
+[OnboardingService] getOnboarding error: MissingPluginException(No implementation found for method read on channel plugins.it_nomads.com/flutter_secure_storage)
+00:06 +16: loading /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/stage4a_shared_state_and_widgets_test.dart
+00:06 +16: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/stage4a_shared_state_and_widgets_test.dart: (setUpAll)
+00:06 +16: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/stage4a_shared_state_and_widgets_test.dart: Stage 4A Shared State, Space, Time & Stage 3 Binding Privacy scrubbing & 16 KB shared-space cap + allowlisted CTA enforcement
+00:06 +17: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/stage4a_shared_state_and_widgets_test.dart: Stage 4A Shared State, Space, Time & Stage 3 Binding Production defaults stay locked off & Stage 3 adapter enforces kill switch + floors
+00:06 +18: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/stage4a_shared_state_and_widgets_test.dart: Stage 4A Shared State, Space, Time & Stage 3 Binding All 7 widgets honor account isolation, goal-unconfigured honesty, financial redaction & zero auto-log
+[OnboardingService] getOnboarding error: MissingPluginException(No implementation found for method read on channel plugins.it_nomads.com/flutter_secure_storage)
+[MealReminderService] Error cancelling reminders: LateInitializationError: Field '_instance@2915271368' has not been initialized.
+[BuddySocialNotificationHelper] Failed to cancel social notifications: LateInitializationError: Field '_instance@2915271368' has not been initialized.
+00:06 +19: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/stage4a_shared_state_and_widgets_test.dart: Stage 4A Shared State, Space, Time & Stage 3 Binding Midnight rollover, DST shift & quiet hours suppression behave safely
+00:06 +20: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/stage4a_shared_state_and_widgets_test.dart: Stage 4A Shared State, Space, Time & Stage 3 Binding Hydration blocks unconfirmed calls and guest accounts
+00:06 +21: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/stage4a_shared_state_and_widgets_test.dart: (tearDownAll)
+00:06 +21: loading /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/health_sync_test.dart
+00:07 +21: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/health_sync_test.dart: HealthDailySummary & Step Synchronization Tests HealthDailySummary retains hasSteps distinction for 0 steps vs null
+00:07 +22: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/health_sync_test.dart: HealthDailySummary & Step Synchronization Tests Number formatting displays 0 as "0" and adds commas for >= 1000
+00:07 +23: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/health_sync_test.dart: HealthDailySummary & Step Synchronization Tests HealthProvider tracks sync status and stores steps without breaking vitals
+00:08 +24: loading /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/shared_support_engagement_reconciliation_test.dart
+00:08 +24: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/shared_support_engagement_reconciliation_test.dart: Shared Flutter Coexistence & Reconciliation Notification ID ranges are disjoint across Meal, Support, Challenges, and Engagement and Support is never suppressed by Engagement limits
+[ReminderPreferencesService] Error loading local prefs: MissingPluginException(No implementation found for method read on channel plugins.it_nomads.com/flutter_secure_storage)
+[MealReminderService] Error reading settings: MissingPluginException(No implementation found for method read on channel plugins.it_nomads.com/flutter_secure_storage)
+00:09 +25: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/shared_support_engagement_reconciliation_test.dart: Shared Flutter Coexistence & Reconciliation NotificationActionCoordinator preserves cold-start pending support taps, distinguishes distinct tickets, and clears on logout/account switch
+00:09 +26: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/shared_support_engagement_reconciliation_test.dart: Shared Flutter Coexistence & Reconciliation LocalCacheStore persistence prefixes keep Support drafts and Engagement state isolated across accounts and rollback
+00:09 +27: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/shared_support_engagement_reconciliation_test.dart: Shared Flutter Coexistence & Reconciliation Token refresh retains same clientSessionEpoch while logout and account switch bump epoch cleanly
+00:09 +28: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/shared_support_engagement_reconciliation_test.dart: Shared Flutter Coexistence & Reconciliation DeepLinkService cold-start fails closed cleanly when navigator/container unauthenticated without throwing
+[DeepLinkService] Handling link: https://healthtribe.app/support/tickets/t-unauth
+[DeepLinkService] Deferred/blocked unauthenticated protected route: support
+00:09 +29: loading /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/features/rewards/wallet_conversion_test.dart
+00:11 +29: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/features/rewards/wallet_conversion_test.dart: a timeout is retried with the same stored request
+00:11 +30: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/features/rewards/wallet_conversion_test.dart: execute 403 clears the saved request and allows a new quote
+00:11 +31: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/features/rewards/wallet_conversion_test.dart: execute 409 clears the saved request and allows a new quote
+00:11 +32: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/features/rewards/wallet_conversion_test.dart: execute 422 clears the saved request and allows a new quote
+00:11 +33: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/features/rewards/wallet_conversion_test.dart: execute 503 preserves the exact request for retry
+00:11 +34: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/features/rewards/wallet_conversion_test.dart: silver wallet confirms conversion and returns from updated Gold wallet
+00:12 +35: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/features/rewards/wallet_conversion_test.dart: conversion screen still shows zero-state dialer when conversion is unavailable
+00:12 +36: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/features/rewards/wallet_conversion_test.dart: SilverCoinsClaimDialog displays breakdown, claims coins, and triggers Gold conversion
+00:12 +37: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/features/rewards/wallet_conversion_test.dart: WalletConversionOptions.snap handles maximum < minimum safely
+00:12 +38: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/features/rewards/wallet_conversion_test.dart: ClubWalletCard routes Silver and Gold rows to matching coin
+00:12 +39: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/features/rewards/wallet_conversion_test.dart: WalletActivityScreen(coin: null) shows filter chips
+00:12 +40: loading /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/meal_logging_widget_and_reminder_test.dart
+00:13 +40: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/meal_logging_widget_and_reminder_test.dart: MealReminderSettings Model Tests Default values match required specification
+00:13 +41: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/meal_logging_widget_and_reminder_test.dart: MealReminderSettings Model Tests formatTime formats 12-hour AM/PM correctly
+00:13 +42: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/meal_logging_widget_and_reminder_test.dart: MealReminderSettings Model Tests Serialization to/from JSON preserves all properties
+00:13 +43: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/meal_logging_widget_and_reminder_test.dart: MealReminderService ID & Calculation Tests computeReminderId produces deterministic, distinct IDs per date & meal
+00:13 +44: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/meal_logging_widget_and_reminder_test.dart: Widget Navigation Coordinator Logic Tests Applies authentication gate and queues pending widget actions
+00:13 +45: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/meal_logging_widget_and_reminder_test.dart: MealReminderSettingsPage UI Tests Renders AppBar, Master switch, and info banner
+[MealReminderService] Error reading settings: MissingPluginException(No implementation found for method read on channel plugins.it_nomads.com/flutter_secure_storage)
+00:13 +46: loading /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/engagement_integration/notification_and_navigation_test.dart
+00:14 +46: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/engagement_integration/notification_and_navigation_test.dart: (setUpAll)
+00:14 +46: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/engagement_integration/notification_and_navigation_test.dart: I5 & I7 Notification Hardening, Coexistence & Revalidation Disjoint ID ranges protect meal [0..20000] + 999999 and challenge [800000..899999] reminders
+[ReminderPreferencesService] Error loading local prefs: MissingPluginException(No implementation found for method read on channel plugins.it_nomads.com/flutter_secure_storage)
+[MealReminderService] Error reading settings: MissingPluginException(No implementation found for method read on channel plugins.it_nomads.com/flutter_secure_storage)
+00:14 +47: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/engagement_integration/notification_and_navigation_test.dart: I5 & I7 Notification Hardening, Coexistence & Revalidation Mandatory commerce/reward notification revalidation fails closed on missing, stale, or mismatched snapshots
+00:14 +48: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/engagement_integration/notification_and_navigation_test.dart: I5 & I7 Notification Hardening, Coexistence & Revalidation Account logout & permission revocation cancel engagement notifications cleanly
+00:14 +49: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/engagement_integration/notification_and_navigation_test.dart: I5 & I7 Notification Hardening, Coexistence & Revalidation INT-05: Category-specific notification preferences mute disabled domains cleanly
+00:14 +50: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/engagement_integration/notification_and_navigation_test.dart: I5 & I7 Notification Hardening, Coexistence & Revalidation INT-08: Distinct challengeId and reward eligibilityId persist across scheduling, restart, dispatch and revalidation
+00:14 +51: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/engagement_integration/notification_and_navigation_test.dart: (tearDownAll)
+00:14 +51: All tests passed!

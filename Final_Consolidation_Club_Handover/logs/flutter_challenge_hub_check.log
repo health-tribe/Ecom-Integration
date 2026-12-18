@@ -1,0 +1,142 @@
+00:00 +0: loading /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/challenge_hub_dynamic_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: ChallengeHubPage Dynamic Journey & Day Tap Verification 10,000 Steps Daily Challenge renders current unified UI and opens check-in sheet on Day 1 tap
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: exactly one matching candidate
+  Actual: _TextWidgetFinder:<Found 0 widgets with text "Snap your progress": []>
+   Which: means none were found but one was expected
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure>.<anonymous closure> (file:///Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/challenge_hub_dynamic_test.dart:262:9)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1952:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/challenge_hub_dynamic_test.dart line 262
+The test description was:
+  10,000 Steps Daily Challenge renders current unified UI and opens check-in sheet on Day 1 tap
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +0 -1: ChallengeHubPage Dynamic Journey & Day Tap Verification 10,000 Steps Daily Challenge renders current unified UI and opens check-in sheet on Day 1 tap [E]
+  Test failed. See exception logs above.
+  The test description was: 10,000 Steps Daily Challenge renders current unified UI and opens check-in sheet on Day 1 tap
+  
+00:01 +0 -1: ChallengeHubPage Dynamic Journey & Day Tap Verification Tapping on day when NOT joined blocks access and prompts to Join Challenge First
+00:01 +1 -1: ChallengeHubPage Dynamic Journey & Day Tap Verification Snap your Meal challenge initializes NutritionLocalStore with SQLite FFI and renders meal hub UI
+[MealReminderService] Error cancelling reminder: LateInitializationError: Field '_instance@2917271368' has not been initialized.
+[MealReminderService] Initialization error: LateInitializationError: Field '_instance@2917271368' has not been initialized.
+[MealReminderService] Error reading settings: MissingPluginException(No implementation found for method read on channel plugins.it_nomads.com/flutter_secure_storage)
+[MealReminderService] Error cancelling reminders: LateInitializationError: Field '_instance@2917271368' has not been initialized.
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: exactly one matching candidate
+  Actual: _TextWidgetFinder:<Found 0 widgets with text "KLIK your meals": []>
+   Which: means none were found but one was expected
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure>.<anonymous closure> (file:///Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/challenge_hub_dynamic_test.dart:342:9)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1952:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/challenge_hub_dynamic_test.dart line 342
+The test description was:
+  Snap your Meal challenge initializes NutritionLocalStore with SQLite FFI and renders meal hub UI
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +1 -2: ChallengeHubPage Dynamic Journey & Day Tap Verification Snap your Meal challenge initializes NutritionLocalStore with SQLite FFI and renders meal hub UI [E]
+  Test failed. See exception logs above.
+  The test description was: Snap your Meal challenge initializes NutritionLocalStore with SQLite FFI and renders meal hub UI
+  
+00:01 +1 -2: ChallengeHubPage Dynamic Journey & Day Tap Verification Snap your Meal synchronizes Breakfast, Lunch, and Dinner from NutritionLocalStore to verify Day 1
+[TribeRewardsService] Blocking reward claim without authenticated account.
+[MealReminderService] Error cancelling reminder: LateInitializationError: Field '_instance@2917271368' has not been initialized.
+[MealReminderService] Initialization error: LateInitializationError: Field '_instance@2917271368' has not been initialized.
+[MealReminderService] Error cancelling reminders: LateInitializationError: Field '_instance@2917271368' has not been initialized.
+[MealReminderService] Error cancelling reminder: LateInitializationError: Field '_instance@2917271368' has not been initialized.
+[MealReminderService] Error cancelling reminder: LateInitializationError: Field '_instance@2917271368' has not been initialized.
+[MealReminderService] Initialization error: LateInitializationError: Field '_instance@2917271368' has not been initialized.
+[MealReminderService] Error cancelling reminders: LateInitializationError: Field '_instance@2917271368' has not been initialized.
+[MealReminderService] Error cancelling reminder: LateInitializationError: Field '_instance@2917271368' has not been initialized.
+[MealReminderService] Error cancelling reminder: LateInitializationError: Field '_instance@2917271368' has not been initialized.
+[MealReminderService] Error cancelling reminder: LateInitializationError: Field '_instance@2917271368' has not been initialized.
+[MealReminderService] Initialization error: LateInitializationError: Field '_instance@2917271368' has not been initialized.
+[MealReminderService] Error cancelling reminders: LateInitializationError: Field '_instance@2917271368' has not been initialized.
+00:01 +2 -2: ChallengeHubPage Dynamic Journey & Day Tap Verification NutritionLocalStore SQLite cleanup and account isolation work deterministically
+[MealReminderService] Error cancelling reminder: LateInitializationError: Field '_instance@2917271368' has not been initialized.
+[MealReminderService] Initialization error: LateInitializationError: Field '_instance@2917271368' has not been initialized.
+[MealReminderService] Error cancelling reminders: LateInitializationError: Field '_instance@2917271368' has not been initialized.
+[MealReminderService] Error cancelling reminder: LateInitializationError: Field '_instance@2917271368' has not been initialized.
+[MealReminderService] Error cancelling reminder: LateInitializationError: Field '_instance@2917271368' has not been initialized.
+[MealReminderService] Initialization error: LateInitializationError: Field '_instance@2917271368' has not been initialized.
+[MealReminderService] Error cancelling reminders: LateInitializationError: Field '_instance@2917271368' has not been initialized.
+00:01 +3 -2: ChallengeHubPage Dynamic Journey & Day Tap Verification 7 Days Running challenge renders unified UI, 5-day progression row, and Hold button when unjoined
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: exactly one matching candidate
+  Actual: _TextWidgetFinder:<Found 0 widgets with text "Snap your progress": []>
+   Which: means none were found but one was expected
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure>.<anonymous closure> (file:///Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/challenge_hub_dynamic_test.dart:487:9)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1952:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/challenge_hub_dynamic_test.dart line 487
+The test description was:
+  7 Days Running challenge renders unified UI, 5-day progression row, and Hold button when unjoined
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +3 -3: ChallengeHubPage Dynamic Journey & Day Tap Verification 7 Days Running challenge renders unified UI, 5-day progression row, and Hold button when unjoined [E]
+  Test failed. See exception logs above.
+  The test description was: 7 Days Running challenge renders unified UI, 5-day progression row, and Hold button when unjoined
+  
+00:01 +3 -3: ChallengeHubPage Dynamic Journey & Day Tap Verification Stair Master challenge renders unified UI and opens check-in sheet on Day 3 tap
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: exactly one matching candidate
+  Actual: _TextWidgetFinder:<Found 0 widgets with text "Snap your progress": []>
+   Which: means none were found but one was expected
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure>.<anonymous closure> (file:///Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/challenge_hub_dynamic_test.dart:532:9)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1952:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/challenge_hub_dynamic_test.dart line 532
+The test description was:
+  Stair Master challenge renders unified UI and opens check-in sheet on Day 3 tap
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +3 -4: ChallengeHubPage Dynamic Journey & Day Tap Verification Stair Master challenge renders unified UI and opens check-in sheet on Day 3 tap [E]
+  Test failed. See exception logs above.
+  The test description was: Stair Master challenge renders unified UI and opens check-in sheet on Day 3 tap
+  
+00:01 +3 -4: ChallengeHubPage Dynamic Journey & Day Tap Verification Stair Master progress popup renders user identity badge with LIVE real-time sync status
+00:01 +4 -4: (tearDownAll)
+00:01 +4 -4: Some tests failed.
+
+Failing tests:
+  /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/challenge_hub_dynamic_test.dart: ChallengeHubPage Dynamic Journey & Day Tap Verification 10,000 Steps Daily Challenge renders current unified UI and opens check-in sheet on Day 1 tap
+  /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/challenge_hub_dynamic_test.dart: ChallengeHubPage Dynamic Journey & Day Tap Verification 7 Days Running challenge renders unified UI, 5-day progression row, and Hold button when unjoined
+  /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/challenge_hub_dynamic_test.dart: ChallengeHubPage Dynamic Journey & Day Tap Verification Snap your Meal challenge initializes NutritionLocalStore with SQLite FFI and renders meal hub UI
+  /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/challenge_hub_dynamic_test.dart: ChallengeHubPage Dynamic Journey & Day Tap Verification Stair Master challenge renders unified UI and opens check-in sheet on Day 3 tap

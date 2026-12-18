@@ -1,0 +1,1397 @@
+From 23f2134694a9254e3406776a78121a3489a326a0 Mon Sep 17 00:00:00 2001
+From: Nirmala Panchole <tech.healthtribe@gmail.com>
+Date: Fri, 18 Dec 2026 22:47:10 +0530
+Subject: [PATCH] feat(club): add Admin-driven Club Ecosystem config, rules,
+ assets, and versioned snapshots
+
+---
+ main.py                                       |   6 +
+ ...0261218_09_club_ecosystem_admin_config.sql | 297 ++++++++++
+ ...18_09_club_ecosystem_admin_config_down.sql |  12 +
+ routers/club_config.py                        |  89 +++
+ services/club_config_service.py               | 523 ++++++++++++++++++
+ tests/test_club_ecosystem_admin_config.py     | 187 +++++++
+ tests/test_club_ecosystem_config.py           | 204 +++++++
+ 7 files changed, 1318 insertions(+)
+ create mode 100644 migrations/sql/20261218_09_club_ecosystem_admin_config.sql
+ create mode 100644 migrations/sql/20261218_09_club_ecosystem_admin_config_down.sql
+ create mode 100644 routers/club_config.py
+ create mode 100644 services/club_config_service.py
+ create mode 100644 tests/test_club_ecosystem_admin_config.py
+ create mode 100644 tests/test_club_ecosystem_config.py
+
+diff --git a/main.py b/main.py
+index 59cea5f..34a9966 100644
+--- a/main.py
++++ b/main.py
+@@ -142,6 +142,10 @@ from routers.trek import (
+ from routers.recommendations import router as recommendations_router
+ from routers.recommendations_admin import router as recommendations_admin_router
+ from routers.social import router as social_router
++from routers.club_config import (
++    admin_router as club_admin_router,
++    router as club_router,
++)
+ 
+ 
+ #Routers Purushothamman worked on 
+@@ -613,6 +617,8 @@ app.include_router(trek_admin_router, prefix="/api/admin/trek", tags=["Admin Tre
+ app.include_router(recommendations_router, prefix="/api/recommendations", tags=["Phase 6 Contextual Recommendations"])
+ app.include_router(recommendations_admin_router, prefix="/api/admin/stage3/recommendations", tags=["Admin Phase 6 Recommendations"])
+ app.include_router(social_router, prefix="/api/social", tags=["Unified Social Identity & Discovery"])
++app.include_router(club_router, prefix="/api/club", tags=["Club Ecosystem"])
++app.include_router(club_admin_router, prefix="/api/admin/club", tags=["Admin Club Ecosystem"])
+ 
+ from routers.challenges_v1 import router as challenges_v1_router
+ from routers.commerce_shopify import mount_shopify_integration
+diff --git a/migrations/sql/20261218_09_club_ecosystem_admin_config.sql b/migrations/sql/20261218_09_club_ecosystem_admin_config.sql
+new file mode 100644
+index 0000000..5e9cbab
+--- /dev/null
++++ b/migrations/sql/20261218_09_club_ecosystem_admin_config.sql
+@@ -0,0 +1,297 @@
++-- 20261218_09_club_ecosystem_admin_config.sql
++-- Additive, idempotent schema for Admin-driven Health Tribe Club tiers,
++-- qualification rule builder tasks, remote visual assets & themes, and versioned snapshots.
++-- Preserves all historical silver_club_memberships, wallets, and coin_transactions.
++
++BEGIN;
++
++CREATE TABLE IF NOT EXISTS public.club_membership_tiers (
++    tier_code TEXT PRIMARY KEY,
++    name TEXT NOT NULL,
++    subtitle TEXT NOT NULL DEFAULT '',
++    description TEXT NOT NULL DEFAULT '',
++    tier_type TEXT NOT NULL DEFAULT 'FREE'
++        CHECK (tier_type IN ('FREE', 'EARNED', 'PAID', 'INVITATION')),
++    display_order INTEGER NOT NULL DEFAULT 1,
++    billing_period TEXT NOT NULL DEFAULT 'monthly',
++    duration_days INTEGER NOT NULL DEFAULT 30 CHECK (duration_days >= 1),
++    price_paise BIGINT NOT NULL DEFAULT 0 CHECK (price_paise >= 0),
++    grace_period_days INTEGER NOT NULL DEFAULT 7 CHECK (grace_period_days >= 0),
++    auto_renew_allowed BOOLEAN NOT NULL DEFAULT false,
++    entitlements_json JSONB NOT NULL DEFAULT '[]'::jsonb,
++    upgrade_rules_json JSONB NOT NULL DEFAULT '{}'::jsonb,
++    visual_theme_json JSONB NOT NULL DEFAULT '{}'::jsonb,
++    effective_from TIMESTAMPTZ,
++    effective_until TIMESTAMPTZ,
++    status TEXT NOT NULL DEFAULT 'ACTIVE'
++        CHECK (status IN ('DRAFT', 'ACTIVE', 'SCHEDULED', 'RETIRED')),
++    published_version INTEGER NOT NULL DEFAULT 1,
++    updated_by UUID,
++    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
++    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
++);
++
++CREATE TABLE IF NOT EXISTS public.club_qualification_tasks (
++    task_code TEXT PRIMARY KEY,
++    tier_code TEXT NOT NULL REFERENCES public.club_membership_tiers(tier_code) ON DELETE CASCADE,
++    title TEXT NOT NULL,
++    description TEXT NOT NULL DEFAULT '',
++    rule_combinator TEXT NOT NULL DEFAULT 'ALL'
++        CHECK (rule_combinator IN ('ALL', 'ANY')),
++    rule_ast_json JSONB NOT NULL DEFAULT '{}'::jsonb,
++    is_mandatory BOOLEAN NOT NULL DEFAULT true,
++    is_recurring BOOLEAN NOT NULL DEFAULT false,
++    frequency_limit INTEGER NOT NULL DEFAULT 1 CHECK (frequency_limit >= 1),
++    reward_denomination TEXT NOT NULL DEFAULT 'SILVER'
++        CHECK (reward_denomination IN ('SILVER', 'GOLD')),
++    reward_amount INTEGER NOT NULL DEFAULT 0 CHECK (reward_amount >= 0),
++    priority INTEGER NOT NULL DEFAULT 1,
++    icon_asset_key TEXT,
++    cta_destination TEXT,
++    challenge_id UUID,
++    status TEXT NOT NULL DEFAULT 'ACTIVE'
++        CHECK (status IN ('DRAFT', 'ACTIVE', 'RETIRED')),
++    updated_by UUID,
++    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
++    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
++);
++
++CREATE TABLE IF NOT EXISTS public.club_visual_assets (
++    asset_key TEXT PRIMARY KEY,
++    category TEXT NOT NULL DEFAULT 'membership_card'
++        CHECK (category IN (
++            'membership_card', 'coin', 'badge', 'offer_banner',
++            'character', 'task_icon', 'guide'
++        )),
++    title TEXT NOT NULL,
++    storage_key TEXT NOT NULL DEFAULT '',
++    url TEXT NOT NULL DEFAULT '',
++    fallback_asset TEXT NOT NULL DEFAULT '',
++    theme_tokens_json JSONB NOT NULL DEFAULT '{}'::jsonb,
++    version INTEGER NOT NULL DEFAULT 1,
++    status TEXT NOT NULL DEFAULT 'ACTIVE'
++        CHECK (status IN ('DRAFT', 'ACTIVE', 'ARCHIVED')),
++    updated_by UUID,
++    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
++    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
++);
++
++CREATE TABLE IF NOT EXISTS public.club_ecosystem_snapshots (
++    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
++    version_number INTEGER NOT NULL UNIQUE,
++    status TEXT NOT NULL DEFAULT 'PUBLISHED'
++        CHECK (status IN ('DRAFT', 'PUBLISHED', 'ROLLED_BACK')),
++    payload_json JSONB NOT NULL,
++    change_reason TEXT NOT NULL DEFAULT 'Initial canonical seed',
++    created_by UUID,
++    published_by UUID,
++    published_at TIMESTAMPTZ DEFAULT now(),
++    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
++);
++
++INSERT INTO public.club_membership_tiers (
++    tier_code, name, subtitle, description, tier_type, display_order,
++    billing_period, duration_days, price_paise, grace_period_days,
++    auto_renew_allowed, entitlements_json, upgrade_rules_json, visual_theme_json, status
++) VALUES
++(
++    'silver',
++    'Silver',
++    '1 month of AI tracking',
++    'Complete 4 activation tasks to unlock your free Silver Club membership and Silver Coin rewards.',
++    'FREE',
++    1,
++    'one_time',
++    30,
++    0,
++    0,
++    false,
++    '["ai_meal_tracking_1m", "silver_coin_tasks"]'::jsonb,
++    '{"requires_all_mandatory_tasks": true, "upgrade_to": "consistent"}'::jsonb,
++    '{"card_theme": "brushed_silver", "cta_style": "silver_metallic", "gradient": ["#BBC3C4", "#F3F5F2", "#A6B2B4"]}'::jsonb,
++    'ACTIVE'
++),
++(
++    'consistent',
++    'Consistent',
++    '3 months total AI tracking',
++    'Earn up to 3 months total AI tracking by staying active across 8 days in a rolling 28-day window.',
++    'EARNED',
++    2,
++    'earned_90d',
++    90,
++    0,
++    7,
++    false,
++    '["ai_meal_tracking_3m_total", "silver_coin_tasks"]'::jsonb,
++    '{"rolling_window_days": 28, "min_active_days": 8, "upgrade_from": "silver"}'::jsonb,
++    '{"card_theme": "champagne_gold_silver", "cta_style": "champagne", "cta_bg": "#FFF6D8", "cta_ink": "#553406", "gradient": ["#FFFFFF", "#B0A178", "#F5EBC9", "#636363"]}'::jsonb,
++    'ACTIVE'
++),
++(
++    'premium',
++    'Premium',
++    'Paid privileges & eligible Gold offers',
++    'Paid membership tier governed by published subscription pricing and reward terms.',
++    'PAID',
++    3,
++    'monthly',
++    30,
++    0,
++    7,
++    true,
++    '["ai_meal_tracking_continuous", "gold_coin_eligible_offers"]'::jsonb,
++    '{"requires_billing_release": true}'::jsonb,
++    '{"card_theme": "purple_obsidian", "cta_style": "primary_green", "gradient": ["#27222D", "#54445D", "#15151C"]}'::jsonb,
++    'ACTIVE'
++),
++(
++    'black',
++    'Black',
++    'Premium Plus membership',
++    'Invitation and exclusive privileges tier governed by published terms and eligibility.',
++    'INVITATION',
++    4,
++    'monthly',
++    30,
++    0,
++    14,
++    true,
++    '["ai_meal_tracking_continuous", "gold_coin_eligible_offers", "black_priority_perks"]'::jsonb,
++    '{"requires_invitation": true, "requires_billing_release": true}'::jsonb,
++    '{"card_theme": "black_metallic_gold", "cta_style": "primary_green", "gradient": ["#141815", "#4F4225", "#171A17"]}'::jsonb,
++    'ACTIVE'
++)
++ON CONFLICT (tier_code) DO NOTHING;
++
++INSERT INTO public.club_qualification_tasks (
++    task_code, tier_code, title, description, rule_combinator, rule_ast_json,
++    is_mandatory, is_recurring, frequency_limit, reward_denomination, reward_amount,
++    priority, icon_asset_key, cta_destination, status
++) VALUES
++(
++    'complete_profile',
++    'silver',
++    'Complete profile',
++    'Set your full name on your Health Tribe profile.',
++    'ALL',
++    '{"source": "profile", "operator": "HAS_VALID_NAME", "threshold": 1}'::jsonb,
++    true, false, 1, 'SILVER', 100, 1, 'task_profile_silver', 'healthtribe://profile', 'ACTIVE'
++),
++(
++    'log_first_meal',
++    'silver',
++    'Log first meal',
++    'Record your first meal in KliK Nutrition.',
++    'ALL',
++    '{"source": "nutrition_diary", "operator": "COUNT_GTE", "threshold": 1}'::jsonb,
++    true, false, 1, 'SILVER', 500, 2, 'task_meal_silver', 'healthtribe://nutrition', 'ACTIVE'
++),
++(
++    'connect_health',
++    'silver',
++    'Connect health app',
++    'Sync verified Apple Health or Health Connect steps.',
++    'ANY',
++    '{"source": "health_sync", "providers": ["APPLE_HEALTHKIT", "HEALTH_CONNECT"], "operator": "COUNT_GTE", "threshold": 1}'::jsonb,
++    true, false, 1, 'SILVER', 500, 3, 'task_health_watch_silver', 'healthtribe://health-dashboard', 'ACTIVE'
++),
++(
++    'meal_challenge',
++    'silver',
++    'Join 7-day challenge',
++    'Join an official 7-day meal challenge.',
++    'ALL',
++    '{"source": "ucge_challenge", "duration_days": 7, "topic": "meal", "operator": "JOINED_OR_COMPLETED"}'::jsonb,
++    true, false, 1, 'SILVER', 100, 4, 'task_challenge_trophy_silver', 'healthtribe://challenges', 'ACTIVE'
++),
++(
++    'consistency_starter',
++    'consistent',
++    '8 active days in 28 days',
++    'Log a meal or sync steps on 8 distinct days within any rolling 28-day window.',
++    'ANY',
++    '{"source": "activity_or_nutrition", "window_days": 28, "operator": "ACTIVE_DAYS_GTE", "threshold": 8}'::jsonb,
++    true, false, 1, 'SILVER', 0, 5, 'badge_check_white', 'healthtribe://challenges', 'ACTIVE'
++)
++ON CONFLICT (task_code) DO NOTHING;
++
++INSERT INTO public.club_visual_assets (
++    asset_key, category, title, storage_key, url, fallback_asset, theme_tokens_json, version, status
++) VALUES
++(
++    'task_health_watch_silver',
++    'task_icon',
++    'Silver 3D Health Watch',
++    '',
++    '',
++    'assets/images/figma/club/silver_watch_3d.png',
++    '{"size": 42}'::jsonb,
++    1,
++    'ACTIVE'
++),
++(
++    'task_challenge_trophy_silver',
++    'task_icon',
++    'Silver 3D Challenge Trophy',
++    '',
++    '',
++    'assets/images/figma/club/silver_trophy_3d.png',
++    '{"size": 42}'::jsonb,
++    1,
++    'ACTIVE'
++),
++(
++    'consistent_trophy_gold',
++    'badge',
++    'Consistent Trophy Vector',
++    '',
++    '',
++    'assets/images/figma/club/trophy_gold.svg',
++    '{"tint": "#FFF6D8"}'::jsonb,
++    1,
++    'ACTIVE'
++),
++(
++    'badge_check_white',
++    'badge',
++    'Verified Task Badge Check',
++    '',
++    '',
++    'assets/images/figma/club/badge_check_white.svg',
++    '{}'::jsonb,
++    1,
++    'ACTIVE'
++),
++(
++    'trek_hike_mascot',
++    'character',
++    'Trek & Hike Guide Character',
++    '',
++    '',
++    'assets/images/trek_hike_character.svg',
++    '{"figma_node": "12905:6029"}'::jsonb,
++    1,
++    'ACTIVE'
++)
++ON CONFLICT (asset_key) DO NOTHING;
++
++INSERT INTO public.club_ecosystem_snapshots (
++    version_number, status, payload_json, change_reason
++)
++SELECT
++    1,
++    'PUBLISHED',
++    jsonb_build_object(
++        'currency_invariant', jsonb_build_object(
++            'gold', 1, 'silver', 1000, 'inr', 1,
++            'label', '1 Gold = 1,000 Silver = INR 1', 'locked', true
++        ),
++        'tiers', COALESCE((SELECT jsonb_agg(to_jsonb(t) ORDER BY t.display_order) FROM public.club_membership_tiers t WHERE t.status = 'ACTIVE'), '[]'::jsonb),
++        'tasks', COALESCE((SELECT jsonb_agg(to_jsonb(q) ORDER BY q.priority) FROM public.club_qualification_tasks q WHERE q.status = 'ACTIVE'), '[]'::jsonb),
++        'assets', COALESCE((SELECT jsonb_agg(to_jsonb(a) ORDER BY a.asset_key) FROM public.club_visual_assets a WHERE a.status = 'ACTIVE'), '[]'::jsonb)
++    ),
++    'Initial canonical published seed'
++ON CONFLICT (version_number) DO NOTHING;
++
++COMMIT;
+diff --git a/migrations/sql/20261218_09_club_ecosystem_admin_config_down.sql b/migrations/sql/20261218_09_club_ecosystem_admin_config_down.sql
+new file mode 100644
+index 0000000..cc05714
+--- /dev/null
++++ b/migrations/sql/20261218_09_club_ecosystem_admin_config_down.sql
+@@ -0,0 +1,12 @@
++-- 20261218_09_club_ecosystem_admin_config_down.sql
++-- Safe reversible rollback for Club Ecosystem Admin Configurator tables.
++-- Leaves silver_club_memberships, wallets, and coin_transactions completely untouched.
++
++BEGIN;
++
++DROP TABLE IF EXISTS public.club_ecosystem_snapshots;
++DROP TABLE IF EXISTS public.club_visual_assets;
++DROP TABLE IF EXISTS public.club_qualification_tasks;
++DROP TABLE IF EXISTS public.club_membership_tiers;
++
++COMMIT;
+diff --git a/routers/club_config.py b/routers/club_config.py
+new file mode 100644
+index 0000000..ea6be64
+--- /dev/null
++++ b/routers/club_config.py
+@@ -0,0 +1,89 @@
++"""FastAPI endpoints for Admin-driven Club Ecosystem Configuration & Live Mobile Consumption."""
++
++from __future__ import annotations
++
++from typing import Any, Optional
++
++from fastapi import APIRouter, Body, Depends, File, Form, UploadFile
++
++from auth_deps import get_current_user
++from routers.admin import require_admin_role
++from services import club_config_service as svc
++
++router = APIRouter(tags=["Club Ecosystem"])
++admin_router = APIRouter(tags=["Admin Club Ecosystem"])
++
++
++@router.get("/config")
++def read_published_club_config():
++    """Return latest published Club tiers, qualification tasks, remote assets & locked coin rate."""
++    return svc.get_published_club_config()
++
++
++@router.get("/me")
++def read_my_club_ecosystem_state(user_id: str = Depends(get_current_user)):
++    """Return authoritative authenticated membership, progress, wallet balances & published Club config."""
++    return svc.get_user_club_me(str(user_id))
++
++
++@admin_router.get("/ecosystem")
++def admin_get_club_ecosystem(admin_user_id: str = Depends(require_admin_role)):
++    return svc.get_admin_club_ecosystem()
++
++
++@admin_router.put("/tiers/{tier_code}")
++def admin_upsert_club_tier(
++    tier_code: str,
++    body: dict[str, Any] = Body(...),
++    admin_user_id: str = Depends(require_admin_role),
++):
++    return svc.upsert_club_tier(tier_code, body, str(admin_user_id))
++
++
++@admin_router.put("/tasks/{task_code}")
++def admin_upsert_club_task(
++    task_code: str,
++    body: dict[str, Any] = Body(...),
++    admin_user_id: str = Depends(require_admin_role),
++):
++    return svc.upsert_club_task(task_code, body, str(admin_user_id))
++
++
++@admin_router.post("/assets/upload")
++async def admin_upload_club_asset(
++    asset_key: str = Form(...),
++    category: str = Form("membership_card"),
++    title: str = Form(""),
++    fallback_asset: str = Form(""),
++    file: UploadFile = File(...),
++    admin_user_id: str = Depends(require_admin_role),
++):
++    contents = await file.read()
++    return svc.upload_club_visual_asset(
++        asset_key=asset_key,
++        category=category,
++        title=title or asset_key,
++        fallback_asset=fallback_asset,
++        contents=contents,
++        content_type=file.content_type or "application/octet-stream",
++        admin_user_id=str(admin_user_id),
++    )
++
++
++@admin_router.post("/publish")
++def admin_publish_club_ecosystem(
++    body: dict[str, Any] = Body(...),
++    admin_user_id: str = Depends(require_admin_role),
++):
++    reason = str(body.get("change_reason") or "").strip()
++    return svc.publish_club_ecosystem(str(admin_user_id), reason)
++
++
++@admin_router.post("/rollback/{version_number}")
++def admin_rollback_club_ecosystem(
++    version_number: int,
++    body: Optional[dict[str, Any]] = Body(default=None),
++    admin_user_id: str = Depends(require_admin_role),
++):
++    reason = str((body or {}).get("change_reason") or "Admin rollback").strip()
++    return svc.rollback_club_ecosystem(version_number, str(admin_user_id), reason)
+diff --git a/services/club_config_service.py b/services/club_config_service.py
+new file mode 100644
+index 0000000..3939e1a
+--- /dev/null
++++ b/services/club_config_service.py
+@@ -0,0 +1,523 @@
++"""Authoritative Admin-driven Health Tribe Club Ecosystem Configuration Service.
++
++Reuses existing Wallet (`1 Gold = 1,000 Silver = INR 1` locked), Silver Club rewards,
++Silver Club progress, Stage 3 CTA allowlist, and S3/Local Storage without creating
++competing coin wallets or duplicating qualification infrastructure.
++"""
++
++from __future__ import annotations
++
++from contextlib import closing
++from datetime import datetime, timezone
++import re
++from typing import Any, Optional
++import uuid
++
++from fastapi import HTTPException
++from psycopg2.extras import Json, RealDictCursor
++
++from integrations.storage import public_media_api_url, put_object_bytes
++from repositories.profiles import _get_connection, _serialize_row
++from schemas.stage3_config import ALLOWED_CTA_DESTINATIONS
++from services.silver_club_progress import get_silver_club_progress
++from services.silver_club_rewards import SOURCE_TYPE as SILVER_SOURCE_TYPE
++from services.stage3_config_service import CURRENCY_INVARIANT
++from services.wallet_service import get_wallet_balance
++
++_CODE_RE = re.compile(r"^[a-z0-9_]{2,48}$")
++_VALID_TIER_TYPES = frozenset({"FREE", "EARNED", "PAID", "INVITATION"})
++_VALID_TIER_STATUS = frozenset({"DRAFT", "ACTIVE", "SCHEDULED", "RETIRED"})
++_VALID_TASK_STATUS = frozenset({"DRAFT", "ACTIVE", "RETIRED"})
++_VALID_ASSET_STATUS = frozenset({"DRAFT", "ACTIVE", "ARCHIVED"})
++_VALID_ASSET_CATEGORIES = frozenset({
++    "membership_card", "coin", "badge", "offer_banner", "character", "task_icon", "guide"
++})
++_ALLOWED_ASSET_MIME_TYPES = {
++    "image/png": "png",
++    "image/jpeg": "jpg",
++    "image/webp": "webp",
++    "image/svg+xml": "svg",
++    "application/json": "json",
++}
++_MAX_ASSET_BYTES = 5 * 1024 * 1024
++
++
++def _normalize_code(raw: str, field_name: str) -> str:
++    clean = (raw or "").strip().lower()
++    if not _CODE_RE.match(clean):
++        raise HTTPException(
++            status_code=422,
++            detail=f"{field_name} must be 2-48 lowercase letters, numbers, or underscores.",
++        )
++    return clean
++
++
++def _validate_cta_destination(dest: Optional[str]) -> Optional[str]:
++    if not dest:
++        return None
++    clean = dest.strip()
++    if not clean:
++        return None
++    if clean in ALLOWED_CTA_DESTINATIONS or clean in {
++        "healthtribe://profile",
++        "healthtribe://club",
++        "healthtribe://rewards",
++    }:
++        return clean
++    raise HTTPException(
++        status_code=422,
++        detail=f"cta_destination '{clean}' is not in the approved route registry.",
++    )
++
++
++def _resolve_asset_url(asset: dict[str, Any]) -> dict[str, Any]:
++    out = _serialize_row(dict(asset))
++    key = (out.get("storage_key") or "").strip()
++    if key:
++        try:
++            if "/" in key:
++                bkt, rel = key.split("/", 1)
++                out["resolved_url"] = public_media_api_url(bkt, rel)
++            else:
++                out["resolved_url"] = public_media_api_url("admin-uploads", key)
++        except Exception:
++            out["resolved_url"] = out.get("url") or ""
++    else:
++        out["resolved_url"] = out.get("url") or ""
++    return out
++
++
++def _build_draft_payload(cur) -> dict[str, Any]:
++    cur.execute(
++        """
++        SELECT * FROM public.club_membership_tiers
++        WHERE status = 'ACTIVE'
++        ORDER BY display_order ASC, tier_code ASC
++        """
++    )
++    tiers = [_serialize_row(dict(r)) for r in (cur.fetchall() or [])]
++
++    cur.execute(
++        """
++        SELECT * FROM public.club_qualification_tasks
++        WHERE status = 'ACTIVE'
++        ORDER BY priority ASC, task_code ASC
++        """
++    )
++    tasks = [_serialize_row(dict(r)) for r in (cur.fetchall() or [])]
++
++    cur.execute(
++        """
++        SELECT * FROM public.club_visual_assets
++        WHERE status = 'ACTIVE'
++        ORDER BY asset_key ASC
++        """
++    )
++    assets = [_resolve_asset_url(dict(r)) for r in (cur.fetchall() or [])]
++
++    return {
++        "currency_invariant": dict(CURRENCY_INVARIANT),
++        "tiers": tiers,
++        "tasks": tasks,
++        "assets": assets,
++    }
++
++
++def get_published_club_config() -> dict[str, Any]:
++    """Return ONLY the latest PUBLISHED Club snapshot so DRAFT changes never leak live."""
++    with closing(_get_connection()) as conn:
++        with conn.cursor(cursor_factory=RealDictCursor) as cur:
++            cur.execute("SELECT to_regclass('public.club_ecosystem_snapshots') IS NOT NULL AS exists")
++            if not bool((cur.fetchone() or {}).get("exists")):
++                return {
++                    "version_number": 0,
++                    "status": "FALLBACK",
++                    "currency_invariant": dict(CURRENCY_INVARIANT),
++                    "tiers": [],
++                    "tasks": [],
++                    "assets": [],
++                    "assets_by_key": {},
++                }
++            cur.execute(
++                """
++                SELECT version_number, status, payload_json, published_at, change_reason
++                FROM public.club_ecosystem_snapshots
++                WHERE status = 'PUBLISHED'
++                ORDER BY version_number DESC
++                LIMIT 1
++                """
++            )
++            snap = cur.fetchone()
++            if not snap:
++                return {
++                    "version_number": 0,
++                    "status": "EMPTY",
++                    "currency_invariant": dict(CURRENCY_INVARIANT),
++                    "tiers": [],
++                    "tasks": [],
++                    "assets": [],
++                    "assets_by_key": {},
++                }
++            payload = dict(snap.get("payload_json") or {})
++            assets = [_resolve_asset_url(a) for a in (payload.get("assets") or [])]
++            return {
++                "version_number": int(snap["version_number"]),
++                "status": snap["status"],
++                "published_at": _serialize_row({"v": snap.get("published_at")})["v"],
++                "currency_invariant": dict(CURRENCY_INVARIANT),
++                "tiers": payload.get("tiers") or [],
++                "tasks": payload.get("tasks") or [],
++                "assets": assets,
++                "assets_by_key": {a["asset_key"]: a for a in assets if a.get("asset_key")},
++            }
++
++
++def get_user_club_me(user_id: str) -> dict[str, Any]:
++    """Return authoritative user membership, verified progress, wallet balance & published config."""
++    published = get_published_club_config()
++    progress = get_silver_club_progress(user_id)
++    wallet = get_wallet_balance(user_id)
++
++    with closing(_get_connection()) as conn:
++        with conn.cursor(cursor_factory=RealDictCursor) as cur:
++            cur.execute(
++                """
++                SELECT claimed_at
++                FROM public.silver_club_memberships
++                WHERE user_id = %s::uuid
++                """,
++                (user_id,),
++            )
++            m_row = cur.fetchone()
++            silver_claimed = m_row is not None
++
++            cur.execute(
++                """
++                SELECT source_reference
++                FROM public.coin_transactions
++                WHERE user_id = %s::uuid
++                  AND source_type = %s
++                  AND transaction_type = 'EARN'
++                """,
++                (user_id, SILVER_SOURCE_TYPE),
++            )
++            credited = {
++                str(r["source_reference"])
++                for r in (cur.fetchall() or [])
++                if r.get("source_reference")
++            }
++
++    return {
++        "currency_invariant": dict(CURRENCY_INVARIANT),
++        "silver_claimed": silver_claimed,
++        "credited_task_codes": sorted(credited),
++        "progress": progress,
++        "wallet": wallet,
++        "published_config_version": published["version_number"],
++        "tiers": published["tiers"],
++        "tasks": published["tasks"],
++        "assets_by_key": published["assets_by_key"],
++    }
++
++
++def get_admin_club_ecosystem() -> dict[str, Any]:
++    """Full Admin read state (Draft tiers/tasks/assets + Published history + Locked Currency)."""
++    published = get_published_club_config()
++    with closing(_get_connection()) as conn:
++        with conn.cursor(cursor_factory=RealDictCursor) as cur:
++            cur.execute(
++                """
++                SELECT * FROM public.club_membership_tiers
++                ORDER BY display_order ASC, tier_code ASC
++                """
++            )
++            tiers = [_serialize_row(dict(r)) for r in (cur.fetchall() or [])]
++
++            cur.execute(
++                """
++                SELECT * FROM public.club_qualification_tasks
++                ORDER BY priority ASC, task_code ASC
++                """
++            )
++            tasks = [_serialize_row(dict(r)) for r in (cur.fetchall() or [])]
++
++            cur.execute(
++                """
++                SELECT * FROM public.club_visual_assets
++                ORDER BY category ASC, asset_key ASC
++                """
++            )
++            assets = [_resolve_asset_url(dict(r)) for r in (cur.fetchall() or [])]
++
++            cur.execute(
++                """
++                SELECT id::text AS id, version_number, status, change_reason,
++                       published_by::text AS published_by, published_at, created_at
++                FROM public.club_ecosystem_snapshots
++                ORDER BY version_number DESC
++                LIMIT 20
++                """
++            )
++            snapshots = [_serialize_row(dict(r)) for r in (cur.fetchall() or [])]
++
++    return {
++        "currency_invariant": dict(CURRENCY_INVARIANT),
++        "published_version": published["version_number"],
++        "tiers": tiers,
++        "tasks": tasks,
++        "assets": assets,
++        "snapshots": snapshots,
++        "allowed_cta_destinations": sorted(
++            ALLOWED_CTA_DESTINATIONS | {"healthtribe://profile", "healthtribe://club", "healthtribe://rewards"}
++        ),
++    }
++
++
++def upsert_club_tier(tier_code: str, body: dict[str, Any], admin_user_id: str) -> dict[str, Any]:
++    if "silver_per_gold" in body or "paise_per_gold" in body:
++        raise HTTPException(
++            status_code=400,
++            detail="Currency invariant 1 Gold = 1,000 Silver = INR 1 is locked and cannot be altered via tier updates.",
++        )
++    code = _normalize_code(tier_code, "tier_code")
++    tier_type = str(body.get("tier_type") or "FREE").upper()
++    if tier_type not in _VALID_TIER_TYPES:
++        raise HTTPException(status_code=422, detail=f"Invalid tier_type: {tier_type}")
++    status = str(body.get("status") or "ACTIVE").upper()
++    if status not in _VALID_TIER_STATUS:
++        raise HTTPException(status_code=422, detail=f"Invalid status: {status}")
++
++    with closing(_get_connection()) as conn:
++        with conn:
++            with conn.cursor(cursor_factory=RealDictCursor) as cur:
++                cur.execute(
++                    """
++                    INSERT INTO public.club_membership_tiers (
++                        tier_code, name, subtitle, description, tier_type, display_order,
++                        billing_period, duration_days, price_paise, grace_period_days,
++                        auto_renew_allowed, entitlements_json, upgrade_rules_json,
++                        visual_theme_json, status, updated_by, updated_at
++                    ) VALUES (
++                        %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
++                        %s::jsonb, %s::jsonb, %s::jsonb, %s, %s::uuid, now()
++                    )
++                    ON CONFLICT (tier_code) DO UPDATE SET
++                        name = EXCLUDED.name,
++                        subtitle = EXCLUDED.subtitle,
++                        description = EXCLUDED.description,
++                        tier_type = EXCLUDED.tier_type,
++                        display_order = EXCLUDED.display_order,
++                        billing_period = EXCLUDED.billing_period,
++                        duration_days = EXCLUDED.duration_days,
++                        price_paise = EXCLUDED.price_paise,
++                        grace_period_days = EXCLUDED.grace_period_days,
++                        auto_renew_allowed = EXCLUDED.auto_renew_allowed,
++                        entitlements_json = EXCLUDED.entitlements_json,
++                        upgrade_rules_json = EXCLUDED.upgrade_rules_json,
++                        visual_theme_json = EXCLUDED.visual_theme_json,
++                        status = EXCLUDED.status,
++                        updated_by = EXCLUDED.updated_by,
++                        updated_at = now()
++                    RETURNING *
++                    """,
++                    (
++                        code,
++                        str(body.get("name") or code.title()).strip(),
++                        str(body.get("subtitle") or "").strip(),
++                        str(body.get("description") or "").strip(),
++                        tier_type,
++                        int(body.get("display_order") or 1),
++                        str(body.get("billing_period") or "monthly").strip(),
++                        max(1, int(body.get("duration_days") or 30)),
++                        max(0, int(body.get("price_paise") or 0)),
++                        max(0, int(body.get("grace_period_days") or 7)),
++                        bool(body.get("auto_renew_allowed", False)),
++                        Json(body.get("entitlements_json") or []),
++                        Json(body.get("upgrade_rules_json") or {}),
++                        Json(body.get("visual_theme_json") or {}),
++                        status,
++                        admin_user_id,
++                    ),
++                )
++                return _serialize_row(dict(cur.fetchone()))
++
++
++def upsert_club_task(task_code: str, body: dict[str, Any], admin_user_id: str) -> dict[str, Any]:
++    code = _normalize_code(task_code, "task_code")
++    tier_code = _normalize_code(str(body.get("tier_code") or "silver"), "tier_code")
++    combinator = str(body.get("rule_combinator") or "ALL").upper()
++    if combinator not in ("ALL", "ANY"):
++        raise HTTPException(status_code=422, detail="rule_combinator must be ALL or ANY")
++    denom = str(body.get("reward_denomination") or "SILVER").upper()
++    if denom not in ("SILVER", "GOLD"):
++        raise HTTPException(status_code=422, detail="reward_denomination must be SILVER or GOLD")
++    status = str(body.get("status") or "ACTIVE").upper()
++    if status not in _VALID_TASK_STATUS:
++        raise HTTPException(status_code=422, detail=f"Invalid status: {status}")
++    cta = _validate_cta_destination(body.get("cta_destination"))
++
++    with closing(_get_connection()) as conn:
++        with conn:
++            with conn.cursor(cursor_factory=RealDictCursor) as cur:
++                cur.execute(
++                    """
++                    INSERT INTO public.club_qualification_tasks (
++                        task_code, tier_code, title, description, rule_combinator,
++                        rule_ast_json, is_mandatory, is_recurring, frequency_limit,
++                        reward_denomination, reward_amount, priority, icon_asset_key,
++                        cta_destination, challenge_id, status, updated_by, updated_at
++                    ) VALUES (
++                        %s, %s, %s, %s, %s, %s::jsonb, %s, %s, %s, %s, %s, %s, %s, %s, %s::uuid, %s, %s::uuid, now()
++                    )
++                    ON CONFLICT (task_code) DO UPDATE SET
++                        tier_code = EXCLUDED.tier_code,
++                        title = EXCLUDED.title,
++                        description = EXCLUDED.description,
++                        rule_combinator = EXCLUDED.rule_combinator,
++                        rule_ast_json = EXCLUDED.rule_ast_json,
++                        is_mandatory = EXCLUDED.is_mandatory,
++                        is_recurring = EXCLUDED.is_recurring,
++                        frequency_limit = EXCLUDED.frequency_limit,
++                        reward_denomination = EXCLUDED.reward_denomination,
++                        reward_amount = EXCLUDED.reward_amount,
++                        priority = EXCLUDED.priority,
++                        icon_asset_key = EXCLUDED.icon_asset_key,
++                        cta_destination = EXCLUDED.cta_destination,
++                        challenge_id = EXCLUDED.challenge_id,
++                        status = EXCLUDED.status,
++                        updated_by = EXCLUDED.updated_by,
++                        updated_at = now()
++                    RETURNING *
++                    """,
++                    (
++                        code,
++                        tier_code,
++                        str(body.get("title") or code).strip(),
++                        str(body.get("description") or "").strip(),
++                        combinator,
++                        Json(body.get("rule_ast_json") or {}),
++                        bool(body.get("is_mandatory", True)),
++                        bool(body.get("is_recurring", False)),
++                        max(1, int(body.get("frequency_limit") or 1)),
++                        denom,
++                        max(0, int(body.get("reward_amount") or 0)),
++                        int(body.get("priority") or 1),
++                        body.get("icon_asset_key"),
++                        cta,
++                        body.get("challenge_id") or None,
++                        status,
++                        admin_user_id,
++                    ),
++                )
++                return _serialize_row(dict(cur.fetchone()))
++
++
++def upload_club_visual_asset(
++    *,
++    asset_key: str,
++    category: str,
++    title: str,
++    fallback_asset: str,
++    contents: bytes,
++    content_type: str,
++    admin_user_id: str,
++) -> dict[str, Any]:
++    key = _normalize_code(asset_key, "asset_key")
++    cat = (category or "membership_card").strip().lower()
++    if cat not in _VALID_ASSET_CATEGORIES:
++        raise HTTPException(status_code=422, detail=f"Invalid asset category: {cat}")
++    mime = (content_type or "").split(";")[0].strip().lower()
++    ext = _ALLOWED_ASSET_MIME_TYPES.get(mime)
++    if not ext:
++        raise HTTPException(
++            status_code=415,
++            detail="Unsupported media type. Allowed: PNG, JPEG, WebP, SVG, JSON Lottie.",
++        )
++    if not contents or len(contents) > _MAX_ASSET_BYTES:
++        raise HTTPException(status_code=422, detail="Asset must be between 1 byte and 5 MB.")
++
++    object_path = f"club-assets/{key}/{uuid.uuid4().hex}.{ext}"
++    s_key = put_object_bytes("admin-uploads", object_path, contents, mime, private=False)
++    resolved_url = public_media_api_url("admin-uploads", object_path)
++
++    with closing(_get_connection()) as conn:
++        with conn:
++            with conn.cursor(cursor_factory=RealDictCursor) as cur:
++                cur.execute(
++                    """
++                    INSERT INTO public.club_visual_assets (
++                        asset_key, category, title, storage_key, url, fallback_asset,
++                        version, status, updated_by, updated_at
++                    ) VALUES (%s, %s, %s, %s, %s, %s, 1, 'ACTIVE', %s::uuid, now())
++                    ON CONFLICT (asset_key) DO UPDATE SET
++                        category = EXCLUDED.category,
++                        title = EXCLUDED.title,
++                        storage_key = EXCLUDED.storage_key,
++                        url = EXCLUDED.url,
++                        fallback_asset = COALESCE(NULLIF(EXCLUDED.fallback_asset, ''), club_visual_assets.fallback_asset),
++                        version = club_visual_assets.version + 1,
++                        status = 'ACTIVE',
++                        updated_by = EXCLUDED.updated_by,
++                        updated_at = now()
++                    RETURNING *
++                    """,
++                    (key, cat, title.strip() or key, s_key, resolved_url, fallback_asset.strip(), admin_user_id),
++                )
++                return _resolve_asset_url(dict(cur.fetchone()))
++
++
++def publish_club_ecosystem(admin_user_id: str, change_reason: str) -> dict[str, Any]:
++    if not (change_reason or "").strip():
++        raise HTTPException(status_code=422, detail="change_reason is required when publishing Club config.")
++    with closing(_get_connection()) as conn:
++        with conn:
++            with conn.cursor(cursor_factory=RealDictCursor) as cur:
++                cur.execute("SELECT COALESCE(MAX(version_number), 0)::int AS max_v FROM public.club_ecosystem_snapshots")
++                next_v = int((cur.fetchone() or {}).get("max_v") or 0) + 1
++                payload = _build_draft_payload(cur)
++                cur.execute(
++                    "UPDATE public.club_membership_tiers SET published_version = %s",
++                    (next_v,),
++                )
++                cur.execute(
++                    """
++                    INSERT INTO public.club_ecosystem_snapshots (
++                        version_number, status, payload_json, change_reason, created_by, published_by, published_at
++                    ) VALUES (%s, 'PUBLISHED', %s::jsonb, %s, %s::uuid, %s::uuid, now())
++                    RETURNING id::text AS id, version_number, status, change_reason, published_at
++                    """,
++                    (next_v, Json(payload), change_reason.strip(), admin_user_id, admin_user_id),
++                )
++                snap = _serialize_row(dict(cur.fetchone()))
++    return {"published": snap, "currency_invariant": dict(CURRENCY_INVARIANT)}
++
++
++def rollback_club_ecosystem(version_number: int, admin_user_id: str, change_reason: str) -> dict[str, Any]:
++    with closing(_get_connection()) as conn:
++        with conn:
++            with conn.cursor(cursor_factory=RealDictCursor) as cur:
++                cur.execute(
++                    "SELECT payload_json FROM public.club_ecosystem_snapshots WHERE version_number = %s",
++                    (version_number,),
++                )
++                target = cur.fetchone()
++                if not target:
++                    raise HTTPException(status_code=404, detail=f"Snapshot version {version_number} not found.")
++                cur.execute("SELECT COALESCE(MAX(version_number), 0)::int AS max_v FROM public.club_ecosystem_snapshots")
++                next_v = int((cur.fetchone() or {}).get("max_v") or 0) + 1
++                cur.execute(
++                    """
++                    INSERT INTO public.club_ecosystem_snapshots (
++                        version_number, status, payload_json, change_reason, created_by, published_by, published_at
++                    ) VALUES (%s, 'PUBLISHED', %s::jsonb, %s, %s::uuid, %s::uuid, now())
++                    RETURNING id::text AS id, version_number, status, change_reason, published_at
++                    """,
++                    (
++                        next_v,
++                        Json(dict(target["payload_json"] or {})),
++                        f"Rollback to v{version_number}: {change_reason.strip() or 'Admin rollback'}",
++                        admin_user_id,
++                        admin_user_id,
++                    ),
++                )
++                return _serialize_row(dict(cur.fetchone()))
+diff --git a/tests/test_club_ecosystem_admin_config.py b/tests/test_club_ecosystem_admin_config.py
+new file mode 100644
+index 0000000..de19837
+--- /dev/null
++++ b/tests/test_club_ecosystem_admin_config.py
+@@ -0,0 +1,187 @@
++"""Comprehensive E2E tests for Admin-driven Club Ecosystem Configuration & Live Consumption."""
++
++from __future__ import annotations
++
++import uuid
++
++from fastapi.testclient import TestClient
++import pytest
++
++from auth_deps import get_current_user
++from main import app
++from repositories.profiles import _get_connection
++from routers.admin import require_admin_role
++
++
++def _seed_user(uid: str, name: str = "Club Tester") -> None:
++    conn = _get_connection()
++    try:
++        with conn:
++            with conn.cursor() as cur:
++                cur.execute(
++                    """
++                    INSERT INTO auth.users (id, email)
++                    VALUES (%s::uuid, %s)
++                    ON CONFLICT (id) DO NOTHING
++                    """,
++                    (uid, f"club_{uid[:8]}@example.com"),
++                )
++                cur.execute(
++                    """
++                    INSERT INTO public.profiles (id, full_name, username)
++                    VALUES (%s::uuid, %s, %s)
++                    ON CONFLICT (id) DO UPDATE SET full_name = EXCLUDED.full_name
++                    """,
++                    (uid, name, f"club_{uid[:8]}"),
++                )
++    finally:
++        conn.close()
++
++
++@pytest.fixture
++def isolated_club_actors():
++    admin_id = str(uuid.uuid4())
++    member_id = str(uuid.uuid4())
++    _seed_user(admin_id, "Club Admin")
++    _seed_user(member_id, "Club Member")
++    try:
++        yield admin_id, member_id
++    finally:
++        conn = _get_connection()
++        try:
++            with conn:
++                with conn.cursor() as cur:
++                    cur.execute("DELETE FROM public.club_qualification_tasks WHERE task_code LIKE 'qa_test_%'")
++                    cur.execute("DELETE FROM public.club_membership_tiers WHERE tier_code LIKE 'qa_test_%'")
++                    cur.execute("DELETE FROM public.club_visual_assets WHERE asset_key LIKE 'qa_test_%'")
++                    cur.execute("DELETE FROM public.club_ecosystem_snapshots WHERE version_number > 1")
++                    cur.execute("DELETE FROM public.profiles WHERE id = ANY(%s::uuid[])", ([admin_id, member_id],))
++                    cur.execute("DELETE FROM auth.users WHERE id = ANY(%s::uuid[])", ([admin_id, member_id],))
++        finally:
++            conn.close()
++        app.dependency_overrides.clear()
++
++
++def test_club_draft_isolation_currency_lock_asset_upload_publish_and_rollback(isolated_club_actors):
++    admin_id, member_id = isolated_club_actors
++    app.dependency_overrides[require_admin_role] = lambda: admin_id
++    app.dependency_overrides[get_current_user] = lambda: member_id
++    client = TestClient(app)
++
++    # 1. Initial published config exposes canonical 4 tiers and locked 1000:1:1 rate
++    r_init = client.get("/api/club/config")
++    assert r_init.status_code == 200
++    init_data = r_init.json()
++    assert init_data["currency_invariant"]["silver"] == 1000
++    assert init_data["currency_invariant"]["gold"] == 1
++    assert init_data["currency_invariant"]["inr"] == 1
++    assert init_data["currency_invariant"]["locked"] is True
++    base_v = init_data["version_number"]
++    assert {t["tier_code"] for t in init_data["tiers"]} >= {"silver", "consistent", "premium", "black"}
++
++    # 2. Attempting to tamper with currency invariant on tier config is rejected (400)
++    r_bad_curr = client.put(
++        "/api/admin/club/tiers/qa_test_vip",
++        json={"name": "VIP", "tier_type": "PAID", "silver_per_gold": 100},
++    )
++    assert r_bad_curr.status_code == 400
++
++    # 3. Attempting an unsafe CTA destination on a task is rejected (422)
++    r_bad_cta = client.put(
++        "/api/admin/club/tasks/qa_test_bad_task",
++        json={
++            "tier_code": "silver",
++            "title": "Bad Task",
++            "rule_combinator": "ALL",
++            "cta_destination": "https://evil.example/phish",
++        },
++    )
++    assert r_bad_cta.status_code == 422
++
++    # 4. Admin creates draft tier + task -> live /api/club/config stays isolated BEFORE publish
++    r_tier = client.put(
++        "/api/admin/club/tiers/qa_test_vip",
++        json={
++            "name": "QA Elite",
++            "subtitle": "Draft configurable tier",
++            "description": "Created live via Admin",
++            "tier_type": "EARNED",
++            "display_order": 5,
++            "duration_days": 60,
++            "status": "ACTIVE",
++        },
++    )
++    assert r_tier.status_code == 200
++
++    r_task = client.put(
++        "/api/admin/club/tasks/qa_test_trek_milestone",
++        json={
++            "tier_code": "qa_test_vip",
++            "title": "Complete 2 Trail Treks",
++            "description": "Verified GPS Trek completion",
++            "rule_combinator": "ALL",
++            "rule_ast_json": {"source": "trek_sessions", "operator": "COUNT_GTE", "threshold": 2},
++            "reward_denomination": "SILVER",
++            "reward_amount": 250,
++            "priority": 10,
++            "cta_destination": "healthtribe://challenges",
++            "status": "ACTIVE",
++        },
++    )
++    assert r_task.status_code == 200
++
++    # Upload SVG remote asset via S3/local storage adapter
++    r_asset = client.post(
++        "/api/admin/club/assets/upload",
++        data={
++            "asset_key": "qa_test_vip_badge",
++            "category": "badge",
++            "title": "QA Elite Badge",
++            "fallback_asset": "assets/images/figma/club/badge_check_white.svg",
++        },
++        files={"file": ("badge.svg", b"<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24'></svg>", "image/svg+xml")},
++    )
++    assert r_asset.status_code == 200
++    assert "/api/v1/media/admin-uploads/club-assets/qa_test_vip_badge/" in r_asset.json()["resolved_url"]
++
++    # Reject disallowed executable upload (415)
++    r_bad_mime = client.post(
++        "/api/admin/club/assets/upload",
++        data={"asset_key": "qa_test_bad", "category": "badge"},
++        files={"file": ("script.js", b"alert(1)", "application/javascript")},
++    )
++    assert r_bad_mime.status_code == 415
++
++    # Before publish, live mobile /api/club/config must NOT expose draft tier/task
++    r_pre_pub = client.get("/api/club/config")
++    assert r_pre_pub.status_code == 200
++    assert "qa_test_vip" not in {t["tier_code"] for t in r_pre_pub.json()["tiers"]}
++
++    # 5. Publish -> live /api/club/config & /api/club/me immediately return new tier, task, asset
++    r_pub = client.post(
++        "/api/admin/club/publish",
++        json={"change_reason": "Publish QA VIP tier, task & SVG asset"},
++    )
++    assert r_pub.status_code == 200
++    new_v = r_pub.json()["published"]["version_number"]
++    assert new_v > base_v
++
++    r_live = client.get("/api/club/config")
++    assert r_live.status_code == 200
++    live_data = r_live.json()
++    assert live_data["version_number"] == new_v
++    assert "qa_test_vip" in {t["tier_code"] for t in live_data["tiers"]}
++    assert "qa_test_trek_milestone" in {q["task_code"] for q in live_data["tasks"]}
++    assert "qa_test_vip_badge" in live_data["assets_by_key"]
++
++    r_me = client.get("/api/club/me")
++    assert r_me.status_code == 200
++    assert r_me.json()["published_config_version"] == new_v
++    assert r_me.json()["currency_invariant"]["silver"] == 1000
++
++    # 6. Rollback to base_v -> live config restores cleanly without draft leakage
++    r_rb = client.post(f"/api/admin/club/rollback/{base_v}", json={"change_reason": "Verify safe rollback"})
++    assert r_rb.status_code == 200
++    r_post_rb = client.get("/api/club/config")
++    assert r_post_rb.status_code == 200
++    assert "qa_test_vip" not in {t["tier_code"] for t in r_post_rb.json()["tiers"]}
+diff --git a/tests/test_club_ecosystem_config.py b/tests/test_club_ecosystem_config.py
+new file mode 100644
+index 0000000..2c9612a
+--- /dev/null
++++ b/tests/test_club_ecosystem_config.py
+@@ -0,0 +1,204 @@
++"""Tests for Admin-driven Club Ecosystem configuration, visual assets, and versioning."""
++
++from __future__ import annotations
++
++import uuid
++
++from fastapi.testclient import TestClient
++import psycopg2
++import pytest
++
++from auth_deps import get_current_user
++from main import app
++from repositories.profiles import _get_connection
++from routers.admin import require_admin_role
++
++
++def _seed_auth_user(user_id: str) -> None:
++    conn = _get_connection()
++    try:
++        with conn:
++            with conn.cursor() as cur:
++                cur.execute(
++                    """
++                    INSERT INTO auth.users (id, email)
++                    VALUES (%s::uuid, %s)
++                    ON CONFLICT (id) DO NOTHING
++                    """,
++                    (user_id, f"club_{user_id[:8]}@test.local"),
++                )
++                cur.execute(
++                    """
++                    INSERT INTO public.profiles (id, full_name, username)
++                    VALUES (%s::uuid, %s, %s)
++                    ON CONFLICT (id) DO NOTHING
++                    """,
++                    (user_id, "Club Test Member", f"club_{user_id[:8]}"),
++                )
++    finally:
++        conn.close()
++
++
++@pytest.fixture
++def isolated_club_users():
++    user_id = str(uuid.uuid4())
++    admin_id = str(uuid.uuid4())
++    _seed_auth_user(user_id)
++    _seed_auth_user(admin_id)
++
++    app.dependency_overrides[get_current_user] = lambda: user_id
++    app.dependency_overrides[require_admin_role] = lambda: admin_id
++    client = TestClient(app)
++
++    conn = _get_connection()
++    with conn:
++        with conn.cursor() as cur:
++            cur.execute("SELECT version_number FROM public.club_ecosystem_snapshots WHERE status = 'PUBLISHED' ORDER BY version_number DESC LIMIT 1")
++            row = cur.fetchone()
++            base_version = int(row[0]) if row else 1
++    conn.close()
++
++    yield client, user_id, admin_id, base_version
++
++    app.dependency_overrides.pop(get_current_user, None)
++    app.dependency_overrides.pop(require_admin_role, None)
++    # Restore baseline snapshot and clean up synthetic test rows
++    conn = _get_connection()
++    with conn:
++        with conn.cursor() as cur:
++            cur.execute("DELETE FROM public.club_qualification_tasks WHERE task_code = 'qa_temp_task'")
++            cur.execute("DELETE FROM public.club_membership_tiers WHERE tier_code = 'qa_temp_tier'")
++            cur.execute("DELETE FROM public.club_visual_assets WHERE asset_key = 'qa_temp_banner'")
++            cur.execute("DELETE FROM public.club_ecosystem_snapshots WHERE version_number > %s", (base_version,))
++            cur.execute("DELETE FROM public.profiles WHERE id IN (%s::uuid, %s::uuid)", (user_id, admin_id))
++    conn.close()
++
++
++def test_published_club_config_seed_and_currency_invariant(isolated_club_users):
++    client, _user_id, _admin_id, _ = isolated_club_users
++    res = client.get("/api/club/config")
++    assert res.status_code == 200, res.text
++    data = res.json()
++    assert data["status"] == "PUBLISHED"
++    assert data["version_number"] >= 1
++    assert data["currency_invariant"]["gold"] == 1
++    assert data["currency_invariant"]["silver"] == 1000
++    assert data["currency_invariant"]["inr"] == 1
++    assert data["currency_invariant"]["locked"] is True
++    tier_codes = [t["tier_code"] for t in data["tiers"]]
++    for expected in ("silver", "consistent", "premium", "black"):
++        assert expected in tier_codes
++
++
++def test_club_me_returns_authoritative_state_and_published_assets(isolated_club_users):
++    client, _user_id, _admin_id, _ = isolated_club_users
++    res = client.get("/api/club/me")
++    assert res.status_code == 200, res.text
++    body = res.json()
++    assert body["silver_claimed"] is False
++    assert body["currency_invariant"]["locked"] is True
++    assert "progress" in body
++    assert "wallet" in body
++    assert "task_health_watch_silver" in body["assets_by_key"]
++
++
++def test_admin_draft_validation_asset_upload_publish_and_rollback(isolated_club_users):
++    client, _user_id, _admin_id, base_version = isolated_club_users
++
++    # 1. Currency invariant cannot be modified via tier API
++    bad_curr = client.put(
++        "/api/admin/club/tiers/silver",
++        json={"name": "Silver", "silver_per_gold": 500},
++    )
++    assert bad_curr.status_code == 400
++
++    # 2. Unapproved CTA destination rejected (422)
++    bad_cta = client.put(
++        "/api/admin/club/tasks/qa_temp_task",
++        json={
++            "tier_code": "silver",
++            "title": "QA Temp Task",
++            "rule_combinator": "ANY",
++            "cta_destination": "https://evil.example/phish",
++            "status": "ACTIVE",
++        },
++    )
++    assert bad_cta.status_code == 422
++
++    # 3. Valid draft tier + task stays isolated until explicit publish
++    r_tier = client.put(
++        "/api/admin/club/tiers/qa_temp_tier",
++        json={
++            "name": "QA Custom Tier",
++            "subtitle": "Configurable preview",
++            "tier_type": "EARNED",
++            "display_order": 9,
++            "duration_days": 45,
++            "status": "ACTIVE",
++            "visual_theme_json": {"card_theme": "champagne_gold_silver", "cta_style": "champagne"},
++        },
++    )
++    assert r_tier.status_code == 200, r_tier.text
++
++    r_task = client.put(
++        "/api/admin/club/tasks/qa_temp_task",
++        json={
++            "tier_code": "qa_temp_tier",
++            "title": "Complete 3 walks",
++            "rule_combinator": "ALL",
++            "rule_ast_json": {"source": "activity", "operator": "ACTIVE_DAYS_GTE", "threshold": 3},
++            "reward_denomination": "SILVER",
++            "reward_amount": 250,
++            "cta_destination": "healthtribe://challenges",
++            "status": "ACTIVE",
++        },
++    )
++    assert r_task.status_code == 200, r_task.text
++
++    # Before publish, /api/club/config does NOT expose qa_temp_tier / qa_temp_task
++    pre_pub = client.get("/api/club/config").json()
++    assert "qa_temp_tier" not in [t["tier_code"] for t in pre_pub["tiers"]]
++    assert "qa_temp_task" not in [t["task_code"] for t in pre_pub["tasks"]]
++
++    # 4. Upload PNG visual asset via S3/local storage adapter
++    tiny_png = (
++        b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
++        b"\x08\x06\x00\x00\x00\x1f\x15c4\x00\x00\x00\x0bIDATx\x9cc`\x00\x00\x00"
++        b"\x02\x00\x01H\xaf\xa4q\x00\x00\x00\x00IEND\xaeB`\x82"
++    )
++    up_res = client.post(
++        "/api/admin/club/assets/upload",
++        data={
++            "asset_key": "qa_temp_banner",
++            "category": "offer_banner",
++            "title": "QA Club Banner",
++            "fallback_asset": "assets/images/figma/club/silver_trophy_3d.png",
++        },
++        files={"file": ("banner.png", tiny_png, "image/png")},
++    )
++    assert up_res.status_code == 200, up_res.text
++    assert up_res.json()["resolved_url"]
++
++    # 5. Publish creates new immutable snapshot version
++    pub_res = client.post(
++        "/api/admin/club/publish",
++        json={"change_reason": "QA publish custom tier, task, and banner"},
++    )
++    assert pub_res.status_code == 200, pub_res.text
++    v_new = pub_res.json()["published"]["version_number"]
++    assert v_new > base_version
++
++    live_after = client.get("/api/club/config").json()
++    assert live_after["version_number"] == v_new
++    assert "qa_temp_tier" in [t["tier_code"] for t in live_after["tiers"]]
++    assert "qa_temp_task" in [t["task_code"] for t in live_after["tasks"]]
++    assert "qa_temp_banner" in live_after["assets_by_key"]
++
++    # 6. Rollback restores baseline snapshot safely
++    rb_res = client.post(
++        f"/api/admin/club/rollback/{base_version}",
++        json={"change_reason": "Restore baseline Club seed"},
++    )
++    assert rb_res.status_code == 200, rb_res.text
++    rolled = client.get("/api/club/config").json()
++    assert "qa_temp_tier" not in [t["tier_code"] for t in rolled["tiers"]]
+-- 
+2.50.1 (Apple Git-155)
+

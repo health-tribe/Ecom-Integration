@@ -1,0 +1,202 @@
+From ae88eb5bef594e2c96e272f9fa7ec97659977719 Mon Sep 17 00:00:00 2001
+From: Nirmala Panchole <tech.healthtribe@gmail.com>
+Date: Fri, 18 Dec 2026 22:41:15 +0530
+Subject: [PATCH 3/5] Update Silver Club profile, public social profile model,
+ and Trek/KliK tests
+
+---
+ .../screens/silver_club_profile_screen.dart   |  3 +-
+ .../social/models/public_social_profile.dart  | 55 ++++++++++++++-----
+ test/trek_media_and_klik_guide_test.dart      | 32 ++++++-----
+ 3 files changed, 62 insertions(+), 28 deletions(-)
+
+diff --git a/lib/features/profile/presentation/screens/silver_club_profile_screen.dart b/lib/features/profile/presentation/screens/silver_club_profile_screen.dart
+index 4cc443a..b91cae8 100644
+--- a/lib/features/profile/presentation/screens/silver_club_profile_screen.dart
++++ b/lib/features/profile/presentation/screens/silver_club_profile_screen.dart
+@@ -656,7 +656,7 @@ class _BadgesCard extends StatelessWidget {
+                                           ),
+                                           child: Column(
+                                             children: [
+-                                              _Medallion(icon, titleHint: title),
++                                              _Medallion(icon, titleHint: name),
+                                               const SizedBox(height: 5),
+                                               Text(
+                                                 name,
+@@ -1059,7 +1059,6 @@ class _Challenge extends StatelessWidget {
+           ),
+         ),
+       ),
+-      ),
+     );
+   }
+ }
+diff --git a/lib/features/social/models/public_social_profile.dart b/lib/features/social/models/public_social_profile.dart
+index 5b5267c..0f43ca9 100644
+--- a/lib/features/social/models/public_social_profile.dart
++++ b/lib/features/social/models/public_social_profile.dart
+@@ -44,23 +44,34 @@ class SocialRelationshipState {
+     Map<String, dynamic>? rootJson,
+   }) {
+     final followRaw = (json['follow_status'] ??
++            json['followStatus'] ??
+             rootJson?['follow_status'] ??
+-            ((json['is_following'] == true || rootJson?['is_following'] == true)
++            rootJson?['followStatus'] ??
++            ((json['is_following'] == true ||
++                    json['isFollowing'] == true ||
++                    rootJson?['is_following'] == true ||
++                    rootJson?['isFollowing'] == true)
+                 ? 'ACCEPTED'
+                 : 'NONE'))
+         .toString()
+         .toUpperCase();
+     final buddyRaw = (json['buddy_status'] ??
++            json['buddyStatus'] ??
+             rootJson?['buddy_status'] ??
++            rootJson?['buddyStatus'] ??
+             rootJson?['relationship_status'] ??
+             'NONE')
+         .toString()
+         .toUpperCase();
+-    final isFollowing =
+-        json['is_following'] == true || followRaw == 'ACCEPTED';
+-    final isBuddy = json['is_buddy'] == true || buddyRaw == 'ACCEPTED';
++    final isFollowing = json['is_following'] == true ||
++        json['isFollowing'] == true ||
++        followRaw == 'ACCEPTED';
++    final isBuddy = json['is_buddy'] == true ||
++        json['isBuddy'] == true ||
++        buddyRaw == 'ACCEPTED';
+     return SocialRelationshipState(
+       isSelf: json['is_self'] == true ||
++          json['isSelf'] == true ||
+           followRaw == 'SELF' ||
+           buddyRaw == 'SELF',
+       isFollowing: isFollowing,
+@@ -69,12 +80,17 @@ class SocialRelationshipState {
+       buddyStatus: buddyRaw,
+       buddyRequestId:
+           (json['buddy_request_id'] ??
++                  json['buddyRequestId'] ??
+                   rootJson?['buddy_request_id'] ??
++                  rootJson?['buddyRequestId'] ??
+                   rootJson?['request_id'])
+               ?.toString(),
+-      habitSharingActive: json['habit_sharing_active'] == true,
+-      pingEligible: json['ping_eligible'] == true,
+-      pokeEligible: json['poke_eligible'] == true,
++      habitSharingActive: json['habit_sharing_active'] == true ||
++          json['habitSharingActive'] == true,
++      pingEligible: json['ping_eligible'] == true ||
++          json['pingEligible'] == true,
++      pokeEligible: json['poke_eligible'] == true ||
++          json['pokeEligible'] == true,
+     );
+   }
+ 
+@@ -176,7 +192,11 @@ class PublicSocialProfile {
+         .toString()
+         .trim();
+     final rawPublicId =
+-        (json['public_user_id'] ?? json['public_id'] ?? json['username'] ?? '')
++        (json['public_user_id'] ??
++                json['publicUserId'] ??
++                json['public_id'] ??
++                json['username'] ??
++                '')
+             .toString()
+             .trim()
+             .replaceFirst(RegExp(r'^@+'), '')
+@@ -213,11 +233,20 @@ class PublicSocialProfile {
+       isVerified: json['is_verified'] == true ||
+           json['isVerified'] == true ||
+           (rawType != 'member' && rawType.isNotEmpty),
+-      verifiedBadgeLabel: json['verified_badge_label']?.toString(),
+-      isPrivate: json['is_private'] == true,
+-      personalTribeKey: json['personal_tribe_key']?.toString(),
+-      followersCount: (json['followers_count'] as num?)?.toInt() ?? 0,
+-      followingCount: (json['following_count'] as num?)?.toInt() ?? 0,
++      verifiedBadgeLabel:
++          (json['verified_badge_label'] ?? json['verifiedBadgeLabel'])
++              ?.toString(),
++      isPrivate: json['is_private'] == true || json['isPrivate'] == true,
++      personalTribeKey:
++          (json['personal_tribe_key'] ?? json['personalTribeKey'])?.toString(),
++      followersCount:
++          ((json['followers_count'] ?? json['followersCount']) as num?)
++                  ?.toInt() ??
++              0,
++      followingCount:
++          ((json['following_count'] ?? json['followingCount']) as num?)
++                  ?.toInt() ??
++              0,
+       relationshipState:
+           SocialRelationshipState.fromJson(relJson, rootJson: json),
+       permittedActions: (json['permitted_actions'] is List)
+diff --git a/test/trek_media_and_klik_guide_test.dart b/test/trek_media_and_klik_guide_test.dart
+index 14a6f28..536d3c9 100644
+--- a/test/trek_media_and_klik_guide_test.dart
++++ b/test/trek_media_and_klik_guide_test.dart
+@@ -240,7 +240,8 @@ void main() {
+           ),
+         ),
+       );
+-      await tester.pumpAndSettle();
++      await tester.pump();
++      await tester.pump(const Duration(milliseconds: 300));
+ 
+       expect(find.byKey(const ValueKey('klik_guide_spotlight_scrim')), findsOneWidget);
+       expect(find.byKey(const ValueKey('klik_circular_hover_wheel')), findsOneWidget);
+@@ -252,14 +253,16 @@ void main() {
+       // Advance Next -> Poke -> Gulp -> Ping -> Trek (wheel animates onto Trek 5/5)
+       for (var i = 0; i < 4; i++) {
+         await tester.tap(find.byKey(const ValueKey('klik_guide_next_button')));
+-        await tester.pumpAndSettle();
++        await tester.pump();
++        await tester.pump(const Duration(milliseconds: 260));
+       }
+       expect(find.text('Trek  ·  5/5'), findsOneWidget);
+       expect(find.byKey(const ValueKey('klik_guide_trek_character')), findsOneWidget);
+ 
+       // Tapping active Trek orb directly on the wheel opens TrekDiscoveryScreen & dismissal leaves normal state
+       await tester.tap(find.byKey(const ValueKey('klik_floating_trek_button')));
+-      await tester.pumpAndSettle();
++      await tester.pump();
++      await tester.pump(const Duration(milliseconds: 350));
+       expect(find.byType(TrekDiscoveryScreen), findsOneWidget);
+       expect(find.byKey(const ValueKey('trek_entry_hike_character')), findsOneWidget);
+     });
+@@ -312,16 +315,19 @@ void main() {
+       expect(find.text('Move your way.'), findsOneWidget);
+       expect(find.byKey(const ValueKey('activity_guide_trek_character')), findsOneWidget);
+ 
+-      final record = TrekSessionRecord(
+-        clientSessionId: 'trek-done-1',
+-        accountId: 'acc-1',
+-        startedAt: DateTime.utc(2026, 12, 18, 6, 0),
+-        endedAt: DateTime.utc(2026, 12, 18, 7, 0),
+-        movingSeconds: 3600,
+-        distanceMeters: 2400,
+-        elevationGainMeters: 120,
+-        customTitle: 'Sahyadri Dawn',
+-      );
++      final record = TrekSessionRecord.fromJson({
++        'client_session_id': 'trek-done-1',
++        'account_id': 'acc-1',
++        'started_at': '2026-12-18T06:00:00Z',
++        'ended_at': '2026-12-18T07:00:00Z',
++        'moving_seconds': 3600,
++        'paused_seconds': 0,
++        'distance_meters': 2400.0,
++        'elevation_gain_meters': 120.0,
++        'elevation_loss_meters': 10.0,
++        'custom_title': 'Sahyadri Dawn',
++        'visibility': 'PRIVATE',
++      });
+       await tester.pumpWidget(
+         MaterialApp(
+           home: TrekCompletionScreen(
+-- 
+2.50.1 (Apple Git-155)
+
