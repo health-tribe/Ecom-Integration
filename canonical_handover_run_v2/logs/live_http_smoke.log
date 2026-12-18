@@ -1,1 +1,5 @@
 PASS trek catalogue: 21 curated treks, official_rewards=False
+PASS live mutual exclusion (Run active -> Trek start HTTP 409)
+PASS live reverse mutual exclusion (Trek active -> Run start HTTP 409)
+PASS live private Trek session authorization (cross-account 403)
+PASS live hydration state + running history endpoints on :8891 (zero stale active sessions left)
