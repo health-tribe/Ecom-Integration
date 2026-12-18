@@ -1,7 +1,7 @@
 # FINAL REGRESSION REPORT — UNIFIED KLIK, GULP SECURITY & SOCIAL CONSOLIDATION
 
 **Release Candidate Tag:** `rc/unified-social-consolidation-20261218` (prior Gulp Security tag: `rc/gulp-security-uat-closure-20261218`)  
-**Commits Tested:** Backend **`8ec6a8b`** | Flutter **`fd84ceb`** | Admin **`8f0afde`**  
+**Commits Tested:** Backend **`8ec6a8b`** | Flutter **`fd84ceb`** | Admin **`73a0a39`** (`8f0afde` + `trekAdminService` fix)  
 **Database Target:** Isolated local PostgreSQL 17 `healthtribe_canonical_final_test` (migrations `20261218_01`..`20261218_04` applied cleanly)
 
 ---

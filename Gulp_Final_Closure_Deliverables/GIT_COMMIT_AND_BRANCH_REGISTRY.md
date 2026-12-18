@@ -11,13 +11,13 @@
 |---|---|---|---|---|---|
 | `canonical_repositories/backend` | `integrate/canonical-full-stack-closure` | `0b60d24` | `20dc606` | `6fa79e0` | **`8ec6a8b`** |
 | `canonical_repositories/app` | `fix/p0-ai-quality-regression` | `9e46930` | `fb24e34` | `6435a47` | **`fd84ceb`** |
-| `canonical_repositories/admin` | `integrate/stage5-final-admin` | `4644516` | `9effac2` | `a0397e4` | **`8f0afde`** |
+| `canonical_repositories/admin` | `integrate/stage5-final-admin` | `4644516` | `9effac2` | `a0397e4` | **`73a0a39`** (social `8f0afde` + Trek unwrap fix) |
 
 ## Included Source Patches (`patches/`)
 
 - Backend: `backend_gulp_security_closure.patch`, `backend_gulp_cumulative.patch`, and unified consolidation diffs (`8ec6a8b`)
 - Flutter App: `app_gulp_security_closure.patch`, `app_gulp_cumulative.patch`, and unified consolidation diffs (`fd84ceb`)
-- Web Admin: `admin_gulp_security_closure.patch`, `admin_gulp_cumulative.patch`, and unified consolidation diffs (`8f0afde`)
+- Web Admin: `admin_gulp_security_closure.patch`, `admin_gulp_cumulative.patch`, and unified consolidation diffs (`73a0a39`)
 
 ## Database Schema Migrations Included (`migrations/`)
 

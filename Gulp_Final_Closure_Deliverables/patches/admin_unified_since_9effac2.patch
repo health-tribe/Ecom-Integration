@@ -2081,10 +2081,10 @@ index e27f1b5..8e02cc6 100644
  };
 diff --git a/src/services/trek-admin.ts b/src/services/trek-admin.ts
 new file mode 100644
-index 0000000..91cb6c7
+index 0000000..6d71394
 --- /dev/null
 +++ b/src/services/trek-admin.ts
-@@ -0,0 +1,221 @@
+@@ -0,0 +1,215 @@
 +import { api } from "@/lib/api-client";
 +
 +export type TrekDifficulty = "EASY" | "MODERATE" | "HARD" | "EXPERT";
@@ -2246,31 +2246,28 @@ index 0000000..91cb6c7
 +
 +export const trekAdminService = {
 +  getDashboard: async (): Promise<TrekAdminDashboard> => {
-+    const res = await api.get("/api/admin/trek/dashboard");
-+    return res.data;
++    return api.get<TrekAdminDashboard>("/api/admin/trek/dashboard");
 +  },
 +
 +  listCatalogue: async (params?: { state?: string; publication_status?: string }): Promise<CuratedTrekRecord[]> => {
-+    const res = await api.get("/api/admin/trek/catalogue", { params });
-+    return res.data.items ?? [];
++    const res = await api.get<{ items?: CuratedTrekRecord[] }>("/api/admin/trek/catalogue", { params });
++    return res?.items ?? [];
 +  },
 +
 +  upsertTrek: async (payload: TrekUpsertPayload): Promise<CuratedTrekRecord> => {
-+    const res = await api.post("/api/admin/trek/catalogue", payload);
-+    return res.data;
++    return api.post<CuratedTrekRecord>("/api/admin/trek/catalogue", payload);
 +  },
 +
 +  transitionPublication: async (
 +    trekId: string,
 +    payload: { publication_status: PublicationStatus; availability_status?: AvailabilityStatus; reason: string }
 +  ): Promise<CuratedTrekRecord> => {
-+    const res = await api.post(`/api/admin/trek/catalogue/${trekId}/publication`, payload);
-+    return res.data;
++    return api.post<CuratedTrekRecord>(`/api/admin/trek/catalogue/${trekId}/publication`, payload);
 +  },
 +
 +  listSubmissions: async (): Promise<TrekSubmissionItem[]> => {
-+    const res = await api.get("/api/admin/trek/submissions");
-+    return res.data.items ?? [];
++    const res = await api.get<{ items?: TrekSubmissionItem[] }>("/api/admin/trek/submissions");
++    return res?.items ?? [];
 +  },
 +
 +  reviewSubmission: async (
@@ -2284,26 +2281,23 @@ index 0000000..91cb6c7
 +      merge_into_trek_id?: string | null;
 +    }
 +  ): Promise<TrekSubmissionItem> => {
-+    const res = await api.post(`/api/admin/trek/submissions/${submissionId}/review`, payload);
-+    return res.data;
++    return api.post<TrekSubmissionItem>(`/api/admin/trek/submissions/${submissionId}/review`, payload);
 +  },
 +
 +  listReports: async (): Promise<TrekContentReportItem[]> => {
-+    const res = await api.get("/api/admin/trek/reports");
-+    return res.data.items ?? [];
++    const res = await api.get<{ items?: TrekContentReportItem[] }>("/api/admin/trek/reports");
++    return res?.items ?? [];
 +  },
 +
 +  resolveReport: async (
 +    reportId: string,
 +    payload: { status: "RESOLVED" | "DISMISSED"; reason: string }
 +  ): Promise<TrekContentReportItem> => {
-+    const res = await api.post(`/api/admin/trek/reports/${reportId}/resolve`, payload);
-+    return res.data;
++    return api.post<TrekContentReportItem>(`/api/admin/trek/reports/${reportId}/resolve`, payload);
 +  },
 +
 +  updateFlag: async (flagKey: string, payload: { enabled: boolean; reason: string }): Promise<TrekFeatureFlagItem> => {
-+    const res = await api.put(`/api/admin/trek/flags/${flagKey}`, payload);
-+    return res.data;
++    return api.put<TrekFeatureFlagItem>(`/api/admin/trek/flags/${flagKey}`, payload);
 +  },
 +};
 diff --git a/src/test/buddy-ping-poke-admin.test.tsx b/src/test/buddy-ping-poke-admin.test.tsx

@@ -5,7 +5,7 @@
 **Repositories:**
 - Backend: `canonical_repositories/backend` (`integrate/canonical-full-stack-closure` @ **`8ec6a8b`**, prior Gulp Security `6fa79e0`)
 - Flutter App: `canonical_repositories/app` (`fix/p0-ai-quality-regression` @ **`fd84ceb`**, prior Gulp Security `6435a47`)
-- Web Admin: `canonical_repositories/admin` (`integrate/stage5-final-admin` @ **`8f0afde`**, prior Gulp Security `a0397e4`)
+- Web Admin: `canonical_repositories/admin` (`integrate/stage5-final-admin` @ **`73a0a39`**, social/funnel `8f0afde`, prior Gulp Security `a0397e4`)
 
 ---
 
