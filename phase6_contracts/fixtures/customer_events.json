@@ -9,9 +9,15 @@
         "recommendation_id": "7f3a2c10-2222-4444-8888-000000000001",
         "event_type": "IMPRESSION",
         "placement": "NUTRITION_INSIGHTS",
-        "category_id": "615ff4c3-e62d-4705-9480-aacf1aac67ec",
-        "product_id": "e96f7670-90f5-44df-80bb-70e0bc755ece",
-        "session_id": "sess-nutri-001"
+        "session_id": "sess-nutri-001",
+        "metadata": {
+          "source_surface": "nutrition_insights_card",
+          "rank_position": 1,
+          "nested_context": {
+            "slot_index": 1,
+            "render_mode": "card"
+          }
+        }
       },
       "response_201": {
         "event_id": "e1111111-1111-4111-8111-111111111101",
@@ -22,22 +28,39 @@
       }
     },
     {
-      "name": "not_interested_category_dismissal",
+      "name": "confirmed_conversion_attribution",
       "request": {
-        "client_event_id": "c1111111-1111-4111-8111-111111111102",
+        "client_event_id": "c1111111-1111-4111-8111-111111111105",
         "decision_id": "9a1c1d2e-1111-4444-8888-000000000001",
         "recommendation_id": "7f3a2c10-2222-4444-8888-000000000001",
-        "event_type": "NOT_INTERESTED",
+        "event_type": "CONFIRMED_CONVERSION_ATTRIBUTION",
         "placement": "NUTRITION_INSIGHTS",
-        "category_id": "615ff4c3-e62d-4705-9480-aacf1aac67ec",
-        "product_id": "e96f7670-90f5-44df-80bb-70e0bc755ece"
+        "order_id": "99999999-1111-4444-8888-000000000009"
       },
       "response_201": {
-        "event_id": "e1111111-1111-4111-8111-111111111102",
+        "event_id": "e1111111-1111-4111-8111-111111111105",
         "deduplicated": false,
-        "event_type": "NOT_INTERESTED",
-        "recorded_at": "2026-12-18T13:22:00+00:00",
-        "attribution_verified": false
+        "event_type": "CONFIRMED_CONVERSION_ATTRIBUTION",
+        "recorded_at": "2026-12-18T13:25:00+00:00",
+        "attribution_verified": true
+      }
+    },
+    {
+      "name": "forged_attribution_rejected_422",
+      "request": {
+        "client_event_id": "c1111111-1111-4111-8111-111111111106",
+        "decision_id": "9a1c1d2e-1111-4444-8888-000000000001",
+        "recommendation_id": "7f3a2c10-2222-4444-8888-000000000001",
+        "event_type": "PRODUCT_CLICK",
+        "placement": "NUTRITION_INSIGHTS",
+        "product_id": "00000000-0000-4000-8000-999999999999"
+      },
+      "response_422": {
+        "success": false,
+        "error": {
+          "code": "ATTRIBUTION_CONFLICT",
+          "message": "Client-supplied 'product_id' conflicts with authoritative recommendation attribution."
+        }
       }
     },
     {
@@ -48,14 +71,20 @@
         "event_type": "IMPRESSION",
         "placement": "YAP_CHAT",
         "metadata": {
-          "raw_transcript": "I ate rice and have diabetes"
+          "source_surface": "yap_chat",
+          "nested_context": {
+            "diagnosis": "diabetes"
+          }
         }
       },
       "response_422": {
-        "detail": {
-          "code": "PRIVACY_SENSITIVE_FIELD_FORBIDDEN",
-          "message": "Private health records, raw transcripts, diary entries, and GPS coordinates are forbidden in recommendation event payloads."
-        }
+        "detail": [
+          {
+            "loc": ["body", "metadata"],
+            "msg": "Value error, PRIVACY_SENSITIVE_FIELD_FORBIDDEN: key 'nested_context.diagnosis' is not in the approved telemetry allowlist.",
+            "type": "value_error"
+          }
+        ]
       }
     }
   ]

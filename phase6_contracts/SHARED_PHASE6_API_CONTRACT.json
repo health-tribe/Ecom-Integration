@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "contract_name": "HealthTribe_Phase6_Recommendation_Intelligence_Contract",
-  "contract_version": "1.0.0",
-  "published_at": "2026-12-18T18:50:00+05:30",
+  "contract_version": "2.0.0",
+  "published_at": "2026-12-18T19:15:00+05:30",
   "authoritative_owner": "Agent B (Canonical Backend)",
   "baseline_commit": "378ee5faf987f3c05472733107ea18e137638640",
   "release_tag": "rc/final-application-consolidation-20261218",
@@ -20,7 +20,28 @@
     "unpublished_drafts_never_affect_runtime": true,
     "no_private_health_records_in_event_payloads": true,
     "no_allergy_safety_guarantee": true,
-    "no_medical_diagnosis_or_dosage_prescription": true
+    "no_medical_diagnosis_or_dosage_prescription": true,
+    "synthetic_only_admin_simulation": true,
+    "organic_relevance_zero_paid_influence": true,
+    "attribution_window_days": 7
+  },
+  "error_envelope": {
+    "standard_http_exception": {
+      "success": false,
+      "error": {
+        "code": "string",
+        "message": "string"
+      }
+    },
+    "pydantic_validation_422": {
+      "detail": [
+        {
+          "loc": ["body", "..."],
+          "msg": "string",
+          "type": "string"
+        }
+      ]
+    }
   },
   "enums": {
     "Placement": [
@@ -87,6 +108,15 @@
       "ROLLED_BACK",
       "ARCHIVED"
     ],
+    "Stage3RecommendationPermissions": [
+      "stage3.recommendation.view",
+      "stage3.recommendation.draft",
+      "stage3.recommendation.approve",
+      "stage3.recommendation.publish",
+      "stage3.recommendation.rollback",
+      "stage3.recommendation.kill_switch"
+    ],
+    "Stage3AuditPermission": "stage3.audit.view",
     "Stage3RecommendationRoles": [
       "super_admin",
       "config_admin",
@@ -94,7 +124,32 @@
       "ai_ops_admin",
       "clinical_reviewer",
       "read_only_analyst"
-    ]
+    ],
+    "TelemetryMetadataAllowlist": {
+      "top_level_keys": [
+        "source_surface",
+        "card_position",
+        "rank_position",
+        "ui_variant",
+        "viewport_ms",
+        "action_source",
+        "dismiss_reason_code",
+        "experiment_key",
+        "experiment_variant",
+        "currency",
+        "app_version",
+        "platform",
+        "nested_context"
+      ],
+      "nested_context_keys": [
+        "surface_tab",
+        "slot_index",
+        "render_mode",
+        "cta_type"
+      ],
+      "max_depth": 2,
+      "lists_allowed": false
+    }
   },
   "customer_endpoints": {
     "GET /api/recommendations/config": {
@@ -121,13 +176,20 @@
           }
         },
         "recommendation_ttl_seconds": "integer",
-        "safe_destination_schemes": ["healthtribe://commerce/product/", "healthtribe://commerce/category/", "healthtribe://discover/offers/", "healthtribe://nutrition", "healthtribe://hydration"]
+        "safe_destination_schemes": [
+          "healthtribe://commerce/product/",
+          "healthtribe://commerce/category/",
+          "healthtribe://discover/offers/",
+          "healthtribe://nutrition",
+          "healthtribe://hydration"
+        ]
       }
     },
     "POST /api/recommendations/context": {
-      "auth": "Authenticated Bearer JWT required (get_current_user); account_id derived strictly from auth token; client account_id if sent and mismatched returns 403",
-      "idempotency": "Optional idempotency_key (UUID/string) cached per (user_id, placement, idempotency_key)",
+      "auth": "Authenticated Bearer JWT required (get_current_user); account_id derived strictly from auth token; client account_id if sent and mismatched returns 403 ACCOUNT_OWNERSHIP_MISMATCH",
+      "idempotency_security": "Idempotent replay checked AFTER live master/placement kill switches, consent, Customer Care open complaints, quiet hours, caps, policy expiry, config version, updated dietary/allergy exclusions, and live catalog eligibility/stock.",
       "request_body": {
+        "additionalProperties": false,
         "placement": "Placement enum (required)",
         "session_id": "string (max 120, optional; used for session frequency capping)",
         "timezone": "string (IANA, default Asia/Kolkata)",
@@ -149,6 +211,7 @@
         "suppression_reasons": "list[SuppressionReason]",
         "degraded": "boolean",
         "degraded_reason": "string | null",
+        "idempotent_replay": "boolean (present/true only when revalidated cached decision is returned)",
         "context_summary": {
           "observation_states": {
             "nutrition_diary": "ObservationQuality",
@@ -207,7 +270,8 @@
               "route": "string (allowlisted healthtribe://...)",
               "params": "object"
             },
-            "confidence": "number (0..1)",
+            "confidence": "number (0..1, pure organic relevance)",
+            "organic_score": "number (0..1, 0% paid campaign influence)",
             "score": "number (0..1)",
             "safety_note": "string"
           }
@@ -216,38 +280,45 @@
       "error_codes": {
         "401": "UNAUTHENTICATED",
         "403": "ACCOUNT_OWNERSHIP_MISMATCH or ACCOUNT_ACCESS_RESTRICTED",
-        "422": "INVALID_PLACEMENT_OR_PAYLOAD",
-        "503": "Only returned if explicitly requested AI probe fails upstream; normal recommendation context degrades gracefully to 200 with degraded=true and items=[]"
+        "422": "Pydantic validation failure (extra fields, invalid placement, invalid timezone)"
       }
     },
     "POST /api/recommendations/events": {
       "auth": "Authenticated Bearer JWT required (get_current_user)",
-      "privacy_guard": "Rejects payloads containing private health record keys (diary_items, gps_points, lat, lng, medical_notes, diagnosis, lab_values, raw_transcript, yap_messages) with HTTP 422 PRIVACY_SENSITIVE_FIELD_FORBIDDEN",
-      "idempotency": "Deduplicated by (user_id, client_event_id) OR (user_id, decision_id, recommendation_id, event_type) within deduplication window; duplicate submissions return 200 with deduplicated=true",
+      "attribution_integrity": "Server verifies decision ownership (403/404), recommendation_id membership in decision_id, placement match, and non-conflicting client attribution fields. category_id, product_id, sku_id, listing_id, brand_id, and campaign_id are derived authoritatively on the server from recommendation_items; client mismatches are rejected with 422 ATTRIBUTION_CONFLICT.",
+      "conversion_verification": "CONFIRMED_CONVERSION_ATTRIBUTION requires order_id belonging to user with order.status in {PAID, PACKED, SHIPPED, DELIVERED}, checkout.status == COMPLETED, checkout.payment_status == PAYMENT_CAPTURED, matching line item in commerce_order_items, and order timestamp within [decision.created_at, decision.created_at + 7 days]. Deduplicated on (user_id, order_id, product_id). ADD_TO_CART_ATTRIBUTION requires owned matching cart_item_id and NEVER increments confirmed_conversion_attributions.",
+      "privacy_guard": "Metadata enforces strict top-level and nested_context allowlist (max depth 2, no lists, no health/PII tokens or >120-char values); violations return HTTP 422.",
+      "idempotency": "Deduplicated by (user_id, client_event_id), (user_id, decision_id, recommendation_id, event_type), or (user_id, order_id, product_id) for CONFIRMED_CONVERSION_ATTRIBUTION.",
       "request_body": {
+        "additionalProperties": false,
         "client_event_id": "UUID (required)",
         "decision_id": "UUID (required)",
-        "recommendation_id": "UUID (optional, required for item-level events)",
+        "recommendation_id": "UUID (required for PRODUCT_CLICK, DISMISSAL, ADD_TO_CART_ATTRIBUTION, CONFIRMED_CONVERSION_ATTRIBUTION; optional for IMPRESSION, CATEGORY_CLICK, NOT_INTERESTED)",
         "event_type": "RecommendationEventType enum (required)",
-        "placement": "Placement enum (required)",
-        "category_id": "UUID (optional)",
-        "product_id": "UUID (optional)",
-        "sku_id": "UUID (optional)",
-        "listing_id": "UUID (optional)",
-        "brand_id": "UUID (optional)",
-        "campaign_id": "string (optional, max 120)",
+        "placement": "Placement enum (required; must match decision placement)",
+        "category_id": "UUID (optional; rejected if conflicting with server decision item)",
+        "product_id": "UUID (optional; rejected if conflicting with server decision item)",
+        "sku_id": "UUID (optional; rejected if conflicting with server decision item)",
+        "listing_id": "UUID (optional; rejected if conflicting with server decision item)",
+        "brand_id": "UUID (optional; rejected if conflicting with server decision item)",
+        "campaign_id": "string (optional, max 120; rejected if conflicting with server decision item)",
         "session_id": "string (optional, max 120)",
-        "cart_item_id": "UUID (optional; for ADD_TO_CART_ATTRIBUTION)",
-        "order_id": "UUID (optional; for CONFIRMED_CONVERSION_ATTRIBUTION — verified against commerce_orders owned by user)",
+        "cart_item_id": "UUID (required for ADD_TO_CART_ATTRIBUTION)",
+        "order_id": "UUID (required for CONFIRMED_CONVERSION_ATTRIBUTION)",
         "occurred_at": "ISO-8601 datetime (optional)",
-        "metadata": "object (optional, strictly bounded & PII/health-scrubbed)"
+        "metadata": "object (optional; strict TelemetryMetadataAllowlist)"
       },
-      "response_200_or_201": {
+      "response_201": {
         "event_id": "UUID",
         "deduplicated": "boolean",
         "event_type": "RecommendationEventType",
         "recorded_at": "ISO-8601 UTC datetime",
         "attribution_verified": "boolean"
+      },
+      "error_codes": {
+        "403": "DECISION_NOT_FOUND_OR_UNAUTHORIZED / RECOMMENDATION_NOT_IN_DECISION",
+        "404": "DECISION_NOT_FOUND_OR_UNAUTHORIZED",
+        "422": "RECOMMENDATION_NOT_IN_DECISION | ATTRIBUTION_CONFLICT | ATTRIBUTION_OUTSIDE_WINDOW | ATTRIBUTION_PAYMENT_UNVERIFIED | ATTRIBUTION_LINE_ITEM_MISMATCH | PRIVACY_SENSITIVE_FIELD_FORBIDDEN"
       }
     }
   },
@@ -256,7 +327,7 @@
     "PUT/DELETE /api/nutrition/saved-meals/{saved_meal_id}": "Hardened with optional expected_version optimistic locking (409 on conflict) and idempotent submission_id",
     "GET/POST/DELETE /api/nutrition/meal-plans*": "Versioned 7-day meal plans with expected_version 409 conflict, dietary/allergy validation, calorie safety bounds [1200..4000], and meal-swap grocery recalculation metadata",
     "GET/POST/DELETE /api/nutrition/grocery-lists*": "Bound to (user_id, plan_id, plan_version) with persistent checklist state, version/expected_version optimistic concurrency, idempotent submission_id, and meal-swap recalculation support",
-    "GET/PUT/DELETE /api/nutrition/personalization/preferences": "Supports dietary_preferences, allergies, dismissed_categories, commercial_recommendations_enabled, personalization_enabled, and reset/delete of personalization signals",
+    "GET/PUT/DELETE /api/nutrition/personalization/preferences": "Supports dietary_preferences, allergies, dismissed_categories, commercial_recommendations_enabled, personalization_consent_granted, personalization_enabled, and signal reset (DELETE) which immediately expires active cached decisions across all linked devices",
     "GET /api/nutrition/trends": "Deterministic logged-days trend computation",
     "GET /api/config/klik": "Runtime KliK/YAP/personalization config (includes recommendation summary)",
     "GET /api/health/food-recommendations": "Preserved expert-authored food recommendations domain (unchanged)",
@@ -265,20 +336,102 @@
   },
   "admin_endpoints": {
     "namespace": "/api/admin/stage3/recommendations",
-    "rbac_and_maker_checker": "Reuses Stage 3 RBAC (stage3.recommendation.* permissions) and dual-control Maker-Checker (author cannot approve/publish own draft; unpublished drafts never affect customer responses)",
+    "rbac_and_maker_checker": "Uses singular stage3.recommendation.* permissions via Stage 3 RBAC and dual-control Maker-Checker (author cannot approve/publish own draft; unpublished drafts never affect customer responses).",
     "routes": {
-      "GET /api/admin/stage3/recommendations/overview": "Effective published policy, pending drafts, category taxonomy, placement defaults, and active kill switches",
-      "GET /api/admin/stage3/recommendations/policies": "List versioned recommendation policies (filterable by status, scope_type)",
-      "POST /api/admin/stage3/recommendations/policies": "Create DRAFT recommendation policy (schema-validated)",
-      "PUT /api/admin/stage3/recommendations/policies/{policy_id}": "Edit DRAFT policy with expected_version_lock (409 on conflict or immutable non-DRAFT)",
-      "POST /api/admin/stage3/recommendations/policies/{policy_id}/submit": "Transition DRAFT -> IN_REVIEW",
-      "POST /api/admin/stage3/recommendations/policies/{policy_id}/approve": "Independent reviewer approves IN_REVIEW -> APPROVED",
-      "POST /api/admin/stage3/recommendations/policies/{policy_id}/publish": "Independent publisher publishes APPROVED -> PUBLISHED (atomically supersedes prior PUBLISHED)",
-      "POST /api/admin/stage3/recommendations/policies/{policy_id}/rollback": "Rollback to historical version (creates new PUBLISHED version or reactivates safely)",
-      "POST /api/admin/stage3/recommendations/policies/{policy_id}/kill-switch": "Immediate master/scoped kill-switch toggle with audit reason",
-      "POST /api/admin/stage3/recommendations/simulate": "Dry-run decision pipeline with synthetic context (never writes impressions/events or triggers notifications)",
-      "GET /api/admin/stage3/recommendations/analytics": "Aggregate reporting by placement, category, campaign, product, and brand_id (zero raw user diaries/GPS/medical/YAP transcripts)",
-      "GET /api/admin/stage3/recommendations/audit-log": "Immutable configuration audit trail for recommendation policies"
+      "GET /api/admin/stage3/recommendations/overview": {
+        "permission": "stage3.recommendation.view",
+        "description": "Effective published policy, policies list, active categories, catalog availability, and active kill switches"
+      },
+      "GET /api/admin/stage3/recommendations/policies": {
+        "permission": "stage3.recommendation.view",
+        "query_params": {"status": "optional", "policy_key": "optional", "limit": "int 1..500"},
+        "description": "List versioned recommendation policies"
+      },
+      "POST /api/admin/stage3/recommendations/policies": {
+        "permission": "stage3.recommendation.draft",
+        "description": "Create DRAFT recommendation policy (sponsorship campaigns strictly locked to audience_scope='GENERIC_BROWSING_INTEREST_ONLY' & health_targeting_blocked=true; invalid health targeting returns 422)"
+      },
+      "PUT /api/admin/stage3/recommendations/policies/{policy_id}": {
+        "permission": "stage3.recommendation.draft",
+        "description": "Edit DRAFT policy with expected_version_lock (409 on conflict or immutable non-DRAFT)"
+      },
+      "POST /api/admin/stage3/recommendations/policies/{policy_id}/submit": {
+        "permission": "stage3.recommendation.draft",
+        "request_body": {"expected_version_lock": "int", "reason": "optional string"},
+        "description": "Transition DRAFT -> IN_REVIEW"
+      },
+      "POST /api/admin/stage3/recommendations/policies/{policy_id}/approve": {
+        "permission": "stage3.recommendation.approve",
+        "request_body": {"expected_version_lock": "int", "reason": "optional string"},
+        "description": "Independent reviewer approves IN_REVIEW -> APPROVED (403 MAKER_CHECKER_SELF_APPROVAL_FORBIDDEN if same author)"
+      },
+      "POST /api/admin/stage3/recommendations/policies/{policy_id}/publish": {
+        "permission": "stage3.recommendation.publish",
+        "request_body": {"expected_version_lock": "int", "reason": "optional string", "effective_from": "optional ISO datetime"},
+        "description": "Publish APPROVED -> PUBLISHED"
+      },
+      "POST /api/admin/stage3/recommendations/policies/{policy_id}/rollback": {
+        "permission": "stage3.recommendation.rollback",
+        "request_body": {"expected_version_lock": "int", "reason": "optional string"},
+        "description": "Rollback published policy"
+      },
+      "POST /api/admin/stage3/recommendations/policies/{policy_id}/kill-switch": {
+        "permission": "stage3.recommendation.kill_switch",
+        "request_body": {"kill_switch_enabled": "boolean", "expected_version_lock": "int", "reason": "string"},
+        "description": "Toggle policy/master kill switch with audit reason (non-super_admin toggling GLOBAL kill switch may be restricted per Stage3 RBAC)"
+      },
+      "POST /api/admin/stage3/recommendations/simulate": {
+        "permission": "stage3.recommendation.view",
+        "privacy_rule": "Strictly synthetic-only profiles; request schema forbids extra/user_id fields (422) and never queries production user health context.",
+        "request_body": {
+          "additionalProperties": false,
+          "placement": "Placement enum (required)",
+          "timezone": "string (IANA, default Asia/Kolkata)",
+          "explicit_query": "string (optional, max 500)",
+          "grocery_ingredients": "list[string] (optional, max 50)",
+          "fitness_focus": "string (optional, max 120)",
+          "synthetic_diet_type": "string (optional, max 40)",
+          "synthetic_allergies": "list[string] (optional, max 20)",
+          "synthetic_has_open_complaint": "boolean (default false)",
+          "synthetic_consent_granted": "boolean (default true)",
+          "synthetic_protein_gap_g": "number 0..300 (optional)",
+          "synthetic_fiber_gap_g": "number 0..100 (optional)",
+          "synthetic_post_run_minutes": "int 0..10080 (optional)",
+          "allow_disabled_placement_in_simulation": "boolean (default true)",
+          "limit": "int 1..10 (default 3)"
+        }
+      },
+      "GET /api/admin/stage3/recommendations/analytics": {
+        "permission": "stage3.recommendation.view",
+        "partner_access_policy": "Partner/seller actors (non-super_admin linked in commerce_seller_members or holding partner/seller roles) are denied with HTTP 403 PARTNER_ANALYTICS_SCOPING_UNAVAILABLE even when ?brand_id= is supplied, until partner-to-brand ACLs are implemented.",
+        "query_params": {
+          "days": "integer (1..365, default 30)",
+          "placement": "optional Placement enum",
+          "brand_id": "optional UUID (internal admin filter only; does NOT grant partner ACL access)",
+          "category_id": "optional UUID"
+        }
+      },
+      "GET /api/admin/stage3/recommendations/audit-log": {
+        "permission": "stage3.audit.view",
+        "query_params": {"limit": "int 1..500 (default 100)"},
+        "description": "Immutable configuration audit trail for recommendation namespace"
+      }
+    },
+    "unavailable_or_unimplemented_routes": {
+      "GET /api/admin/stage3/recommendations/analytics/export": {
+        "status": "UNAVAILABLE_NOT_IMPLEMENTED",
+        "http_status": 404,
+        "note": "CSV/JSON analytics export endpoint is not implemented in Phase 6B; Web Admin must disable or hide export CTA until approved in a subsequent phase."
+      },
+      "POST /api/admin/stage3/recommendations/policies/{policy_id}/reject": {
+        "status": "UNAVAILABLE_NOT_IMPLEMENTED",
+        "http_status": 404,
+        "note": "No separate /reject endpoint exists; authors edit or archive DRAFT policies or reviewers withhold approval before publish."
+      },
+      "POST /api/admin/stage3/recommendations/kill-switch": {
+        "status": "UNAVAILABLE_USE_POLICY_SCOPED_ROUTE",
+        "replacement": "POST /api/admin/stage3/recommendations/policies/{policy_id}/kill-switch"
+      }
     }
   }
 }

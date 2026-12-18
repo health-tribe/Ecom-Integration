@@ -45,9 +45,34 @@
           "experiment_key": "phase6_baseline_v1",
           "traffic_allocation_pct": 100,
           "variants": ["control_explainable_v1"]
-        }
+        },
+        "sponsorship_campaigns": [
+          {
+            "campaign_id": "generic-fitness-essentials-q4",
+            "is_active": true,
+            "disclosure_label": "Sponsored",
+            "brand_id": "33333333-4444-4555-8666-777777777702",
+            "audience_scope": "GENERIC_BROWSING_INTEREST_ONLY",
+            "health_targeting_blocked": true,
+            "placements": ["DISCOVER", "NUTRITION_INSIGHTS"],
+            "category_slugs": ["superfoods-and-seeds"],
+            "boost": 0.1
+          }
+        ]
       }
     }
+  },
+  "simulate_synthetic_only": {
+    "endpoint": "POST /api/admin/stage3/recommendations/simulate",
+    "request": {
+      "placement": "NUTRITION_INSIGHTS",
+      "synthetic_diet_type": "vegetarian",
+      "synthetic_allergies": ["peanut"],
+      "synthetic_consent_granted": true,
+      "synthetic_protein_gap_g": 25,
+      "limit": 3
+    },
+    "note": "Passing user_id returns HTTP 422 extra_forbidden. Preview never queries production user health context."
   },
   "analytics_report_response": {
     "endpoint": "GET /api/admin/stage3/recommendations/analytics",
