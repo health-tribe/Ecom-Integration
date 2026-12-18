@@ -1,0 +1,162 @@
+{
+  "archive_name": "HealthTribe_Run_V2_And_Final_KliK_Closure.zip",
+  "release_candidate_tag": "rc/run-v2-final-klik-closure-20261218",
+  "file_count": 31,
+  "files": [
+    {
+      "path": "FIGMA_LATEST_SCREEN_MAPPING.csv",
+      "bytes": 5856,
+      "sha256": "b384cdfa40218bf90c17c27262928798a84b4f65f74c54c54543dd64c8271185"
+    },
+    {
+      "path": "FINAL_REGRESSION_REPORT.md",
+      "bytes": 4039,
+      "sha256": "d3111022993035a84486066423f03c642809032857c6f024591bb50b0f3a3882"
+    },
+    {
+      "path": "FITNESS_AND_HEALTH_SOURCE_VERIFICATION.md",
+      "bytes": 1905,
+      "sha256": "90e2fd3415d9a2651f3a4286369ae03d00d8157266fe461e3660b5f3dff13fc1"
+    },
+    {
+      "path": "IMPLEMENTATION_STATUS.md",
+      "bytes": 2887,
+      "sha256": "751254cfebe767ec070f18847f5f087795b28673096f29de4ac69742fd21a555"
+    },
+    {
+      "path": "IPHONE_UAT_RUNBOOK.md",
+      "bytes": 2894,
+      "sha256": "d9d79dac7e53c445e8b769e14a49b9767072019c788cd2270dd29c25ff0e1e83"
+    },
+    {
+      "path": "MASTER_HANDOVER.md",
+      "bytes": 4396,
+      "sha256": "48c027c57bc19c440ec040ac2afd484cf0d03b1a6716860d9ddf688553df65c3"
+    },
+    {
+      "path": "OPENAPI_IMPLEMENTED.json",
+      "bytes": 1594472,
+      "sha256": "86fa7ae59a2de8b4d6b42a9db9c8e996c7a943096ba7c6353f6284e40938bf11"
+    },
+    {
+      "path": "PRIVACY_AND_SOCIAL_DEFECT_CLOSURE.md",
+      "bytes": 2821,
+      "sha256": "73429328ea5c6c69279323fb4c7ce02bd664a08c5f3021292a21787ca9f34429"
+    },
+    {
+      "path": "PROJECT_MEMORY.md",
+      "bytes": 6500,
+      "sha256": "7cb6f8630c02508f8d28fdd1e958ba8a4a3dc558ff27d3c5d7bec6385425104a"
+    },
+    {
+      "path": "RUN_TREK_SHARED_GPS_ARCHITECTURE.md",
+      "bytes": 2108,
+      "sha256": "59f795e405c1b14e2c5023d7320e6cbe0bc4ba6c553af59f9b599b7a0573ce7b"
+    },
+    {
+      "path": "RUN_V2_IMPLEMENTATION_REPORT.md",
+      "bytes": 1926,
+      "sha256": "3e16db62a44eb45db8664995a69ffbd32d64450ae53c43b2c5dbc393722a437a"
+    },
+    {
+      "path": "UPDATED_API_REGISTRY.json",
+      "bytes": 238058,
+      "sha256": "a4d8c10c6ae5402409b55b1d14439033509d83c3bcc3e87a2bb23ab34a17686d"
+    },
+    {
+      "path": "logs/iphone_install.log",
+      "bytes": 443,
+      "sha256": "11b625a24ba39f424bb069a1823beb4737e1fd7622943439cd7baa9b7eab3632"
+    },
+    {
+      "path": "logs/live_http_smoke.log",
+      "bytes": 358,
+      "sha256": "b7ac0a4cce681a2b175843a7b829cc2fee9534d810a150ab47d0425666608fc7"
+    },
+    {
+      "path": "memory.md",
+      "bytes": 1235,
+      "sha256": "5a3b7ffc0527179838f6264e58e439e748ff5952fc46e831946bcf476276e25a"
+    },
+    {
+      "path": "patches/GIT_COMMIT_REGISTRY.json",
+      "bytes": 1453,
+      "sha256": "376f5d421645b3d770ca200666015baa5d03df544048f863052fa601b595a32f"
+    },
+    {
+      "path": "patches/app_fd84ceb_to_HEAD.patch",
+      "bytes": 252381,
+      "sha256": "63f2e4c974c581ed4694b2a9849df4a93981a05c97e02a1148251265ab754b0d"
+    },
+    {
+      "path": "patches/backend_8ec6a8b_to_HEAD.patch",
+      "bytes": 51189,
+      "sha256": "cefa405958b74bd37bf3eb27fd2cf3a3da15f4840d8674e4b2222e822be19bc5"
+    },
+    {
+      "path": "screenshots/figma/overview.png",
+      "bytes": 276306,
+      "sha256": "42d5f95a807afe5f06eeb4ce31831a9f3a3ffb822230a7c7bc1ec1369e779a58"
+    },
+    {
+      "path": "screenshots/figma/run2_01.png",
+      "bytes": 126049,
+      "sha256": "789bafe9cd60102e37ec955dd9bd8a1f1c6720f2261f6e80ec5fbcb42e7f60b5"
+    },
+    {
+      "path": "screenshots/figma/run2_02.png",
+      "bytes": 38510,
+      "sha256": "772d5e82041f6ef1f7372cc915fb488e3bbef6342769a53831836df88eb74563"
+    },
+    {
+      "path": "screenshots/figma/run2_07.png",
+      "bytes": 228293,
+      "sha256": "e2404601a692e72aef8fd2560de68b0339556bee99a054d78f6176d43f9cbc4b"
+    },
+    {
+      "path": "screenshots/figma/run2_13.png",
+      "bytes": 36014,
+      "sha256": "898c2aa5ebec0c241d5f510af10139426f5dac5c0f8b6eeb6482ff819fdb7dbd"
+    },
+    {
+      "path": "screenshots/figma/run2_25.png",
+      "bytes": 114883,
+      "sha256": "e23dea4ea78341db872bfbe87b103a8dad897b2a766ce4296d61df7ba8f4f25a"
+    },
+    {
+      "path": "screenshots/flutter/01_run_home_v2.png",
+      "bytes": 66248,
+      "sha256": "f18944ade9eb32eaf53e3e6f83ede4bde4a2f612040aa40c848db55fa1e8d370"
+    },
+    {
+      "path": "screenshots/flutter/03_run_countdown_v2.png",
+      "bytes": 22306,
+      "sha256": "cb485665359fdda72e71fe52acd7ae5351160a7252a940a820f20ce370a99938"
+    },
+    {
+      "path": "screenshots/flutter/05_run_paused_v2.png",
+      "bytes": 46540,
+      "sha256": "f0dba9ff7e93c90757801bfb2eaef4316b94dab63d71ce67d1ad1d84a2c714d5"
+    },
+    {
+      "path": "screenshots/flutter/06_run_insights_v2.png",
+      "bytes": 40217,
+      "sha256": "9cc131f706848cfc1743f1e46950be857c67d6bf4d30d37cc39b576b810093c1"
+    },
+    {
+      "path": "screenshots/flutter/07_run_detail_v2.png",
+      "bytes": 48872,
+      "sha256": "26b15fb5bd25e55a77836c5021f99fcd3c758d9d2e7c888fe6bf00380c780efb"
+    },
+    {
+      "path": "screenshots/flutter/08_run_share_wizard_v2.png",
+      "bytes": 31498,
+      "sha256": "f2557f2b26282ed921af899d713c9906715dd72d8fe899ae465b9847184790c5"
+    },
+    {
+      "path": "screenshots/flutter/09_run_personal_vs_challenge_v2.png",
+      "bytes": 67991,
+      "sha256": "d18c33173bfce6bd542f5a26e5bc1c7e6bb573128c70fa09cd8074e95e6ec93b"
+    }
+  ]
+}

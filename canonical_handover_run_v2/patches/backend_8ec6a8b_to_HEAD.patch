@@ -1,0 +1,1120 @@
+diff --git a/memory.md b/memory.md
+index bc79838..b747dfc 100644
+--- a/memory.md
++++ b/memory.md
+@@ -1032,3 +1032,15 @@ Fixture setup used local SQL for synthetic identities and for the deliberately i
+ - **Deterministic Wheel Builder & Package Metadata (`Ecom-Integration/shopify`):** Added `build-system` + runtime dependencies (`cryptography>=41.0.0`, `fastapi>=0.110.0`, `httpx>=0.27.0`, `pydantic>=2.0.0`) to `shopify/pyproject.toml` and `shopify/setup.py`, and added stdlib-only deterministic PEP 427 wheel builder `shopify/build_wheel.py`.
+ - **Vendored Wheel & Container Wiring (`backend`):** Built & verified byte-for-bit reproducible wheel `backend/vendor/healthtribe_shopify_connector-0.1.0-py3-none-any.whl` (`89,051` bytes, `38` `.py` modules, SHA-256 `09eef66e6c126584d97b11aa24769a82f0e58d97caf3c7fc88ce872b9cbf77e2`; identical across 2 independent builds + `--verify` `RECORD`/parity check). Updated `backend/requirements.txt` (`cryptography>=41.0.0` + `./vendor/healthtribe_shopify_connector-0.1.0-py3-none-any.whl`) and `backend/Dockerfile` (`COPY vendor/ ./vendor/` before `pip install -r requirements.txt`).
+ - **Offline Venv Reinstall, Imports & Regressions:** Installed vendored wheel offline into `backend/.venv` (`--no-deps --force-reinstall --no-index`), verified `import main`, `0` `/api/v1/integration/*` routes mounted by default, `38/38` `connector/*.py` parity (`diffs=[]`), all 4 `HT_SHOPIFY_*` gates `false`, and `commerce_integration_*` DB counts unchanged (`operations=5`, `operation_recovery=5`, `api_trail=4`, remaining `23` tables=`0`). Full 12-module backend integration suite: **76 run (`71 PASS`, `5` DB-gated skips, `0` failed, `0` errors in `21.496s`)**; 18-module Windows-safe Shopify connector suite under CPython audit hook: **240 passed, 0 failed in `11.23s`** (`126` `fcntl` cases remain `BLOCKED` on Windows). Updated [SHOPIFY_BACKEND_API_HANDOVER.md](file:///C:/aws_Local_testing/Ecom-Integration/shopify/final_docs/audit/SHOPIFY_BACKEND_API_HANDOVER.md); stopped before commit/push.
++
++
++## 60. Run V2 Figma Implementation & Final KliK Functional Closure (2026-12-18)
++
++- **Scope:** Closed all 6 Trek & Social privacy/authorization/synchronization defects, implemented the 29-frame Figma Run V2 standalone journey (preserving official UCGE challenge eligibility separation & keeping official running rewards disabled), updated KliK Fitness integration (`KlikFitnessCombinedScreen` Run & Trek history + removed redundant overview `Source:` pill), and installed the dev-flavor iOS build (`FLAVOR=dev`, `http://192.168.1.16:8891`) in-place onto `Admin’s iPhone` (`43922FE0-1D3C-56AE-921E-F9B285256AD8`).
++- **Backend Defects Closed (`8ec6a8b..HEAD` on `integrate/canonical-full-stack-closure`):**
++  1. `services/activity_exclusion.py`: Shared canonical identity resolution & PostgreSQL advisory lock (`activity:{canonical_uid}`), plus symmetric Run/Trek mutual exclusion (`assert_no_run_conflict_for_trek`, `assert_no_trek_conflict_for_run`) enforced inside both `repositories/running.py` (`create_session`, `complete_session`, `abort_session`) and `repositories/trek.py` (`create_session`, `complete_session`, `abort_session`).
++  2. `services/trek_service.py` & `routers/stories.py`: Enforced `_authorize_trek_session_viewer` for `PRIVATE` (`403`), `FRIENDS` (accepted unblocked buddy + `COMPLETED`/`ACCEPTED`), and `DISCOVER` (unblocked + `COMPLETED`/`ACCEPTED`), stripped sensitive/private fields (`personal_notes`, `submission_hash`, `validation_details`, `rejection_reason`, `PRIVATE` pins, non-owner pin notes/`accuracy_metres`, unapproved/blocked buddy tags), and gated `trek-pins/` media downloads via `can_view_pin_media` (`FileResponse` in local mode, `302` signed URL in S3 mode).
++  3. `services/trek_service.py`: Fixed `respond_invitation` so `"CANCELLED"` routes idempotently through `cancel_ping_invitation`.
++  4. `repositories/trek.py`: Enforced `user_blocks` and active/non-deleted profile checks inside `list_accepted_buddy_rows` and `is_accepted_buddy`.
++  5. `services/buddy_ping_poke_service.py` & `routers/users.py`: Removed UUID probing in `search_users_for_buddy`, enforced `is_hidden_from_search` on `lookup_user_by_public_handle` and `GET /api/users/by-handle/{public_id}` (except owner or accepted buddy), and omitted `inviter.id` from unauthenticated `resolve_buddy_invite_token`.
++- **Verification:** `64/64` PG17 backend pytest cases passed (`healthtribe_canonical_final_test`; `test_w1_currency_valuation.py` separately errors because of its intentional `db_name == 'healthtribe_test'` safety guard); `154/154` Flutter tests across 20 suites passed (`flutter analyze` 0 issues); Admin `tsc --noEmit` + Vitest (`15` files / `87` tests) passed; live FastAPI HTTP smoke verification passed on `:8891` (`1,304` OpenAPI routes).
+diff --git a/repositories/running.py b/repositories/running.py
+index 5592253..052b5b9 100644
+--- a/repositories/running.py
++++ b/repositories/running.py
+@@ -2,17 +2,21 @@
+ 
+ from psycopg2.extras import RealDictCursor, Json, execute_values
+ 
++from services.activity_exclusion import (
++    ActivityExclusionConflictError,
++    acquire_activity_scope_lock,
++    assert_no_trek_conflict_for_run,
++)
++
+ 
+ class RunningSessionConflictError(Exception):
+     pass
+ 
+ 
+ def _lock_user_running_scope(cursor, user_id):
+-    """Serialize running session mutations per user to prevent overlap/replay races."""
+-    cursor.execute(
+-        "SELECT pg_advisory_xact_lock(hashtext(%s))",
+-        (f"running:{user_id}",),
+-    )
++    """Serialize Run & Trek activity mutations per canonical user."""
++    _, linked_ids = acquire_activity_scope_lock(cursor, str(user_id))
++    return linked_ids
+ 
+ 
+ # ==========================================
+@@ -86,7 +90,12 @@ def create_session(
+         cursor_factory=RealDictCursor
+     ) as cursor:
+ 
+-        _lock_user_running_scope(cursor, user_id)
++        linked_ids = _lock_user_running_scope(cursor, user_id)
++
++        try:
++            assert_no_trek_conflict_for_run(cursor, linked_ids, started_at)
++        except ActivityExclusionConflictError as exc:
++            raise RunningSessionConflictError(str(exc)) from exc
+ 
+         cursor.execute(
+             """
+@@ -103,14 +112,14 @@ def create_session(
+                 """
+                 SELECT 1
+                 FROM public.running_sessions
+-                WHERE user_id = %s
++                WHERE user_id = ANY(%s::uuid[])
+                   AND status = 'COMPLETED'
+                   AND validation_status = 'ACCEPTED'
+                   AND started_at <= %s
+                   AND ended_at > %s
+                 LIMIT 1
+                 """,
+-                (str(user_id), started_at, started_at),
++                (linked_ids, started_at, started_at),
+             )
+             if cursor.fetchone() is not None:
+                 raise RunningSessionConflictError(
+@@ -261,7 +270,7 @@ def complete_session(
+         cursor_factory=RealDictCursor
+     ) as cursor:
+ 
+-        _lock_user_running_scope(cursor, user_id)
++        linked_ids = _lock_user_running_scope(cursor, user_id)
+ 
+         session = _create_or_lock_session(
+             cursor,
+@@ -286,6 +295,16 @@ def complete_session(
+                 "Session is not active"
+             )
+ 
++        try:
++            assert_no_trek_conflict_for_run(
++                cursor,
++                linked_ids,
++                started_at,
++                ended_at=ended_at,
++            )
++        except ActivityExclusionConflictError as exc:
++            raise RunningSessionConflictError(str(exc)) from exc
++
+         session_id = session["id"]
+ 
+         if validation_status == "ACCEPTED":
+@@ -293,7 +312,7 @@ def complete_session(
+                 """
+                 SELECT 1
+                 FROM public.running_sessions
+-                WHERE user_id = %s
++                WHERE user_id = ANY(%s::uuid[])
+                   AND id <> %s
+                   AND status = 'COMPLETED'
+                   AND validation_status = 'ACCEPTED'
+@@ -301,7 +320,7 @@ def complete_session(
+                   AND ended_at > %s
+                 LIMIT 1
+                 """,
+-                (str(user_id), str(session_id), ended_at, started_at),
++                (linked_ids, str(session_id), ended_at, started_at),
+             )
+             if cursor.fetchone() is not None:
+                 raise RunningSessionConflictError(
+@@ -313,7 +332,7 @@ def complete_session(
+                     """
+                     SELECT 1
+                     FROM public.running_sessions
+-                    WHERE user_id = %s
++                    WHERE user_id = ANY(%s::uuid[])
+                       AND id <> %s
+                       AND status = 'COMPLETED'
+                       AND (
+@@ -323,7 +342,7 @@ def complete_session(
+                       AND route_fingerprint = %s
+                     LIMIT 1
+                     """,
+-                    (str(user_id), str(session_id), route_fingerprint),
++                    (linked_ids, str(session_id), route_fingerprint),
+                 )
+                 if cursor.fetchone() is not None:
+                     raise RunningSessionConflictError(
+diff --git a/repositories/trek.py b/repositories/trek.py
+index edcb87c..fa07297 100644
+--- a/repositories/trek.py
++++ b/repositories/trek.py
+@@ -7,6 +7,13 @@ from typing import Any, Optional
+ 
+ from psycopg2.extras import Json, RealDictCursor, execute_values
+ 
++from services.activity_exclusion import (
++    ActivityExclusionConflictError,
++    acquire_activity_scope_lock,
++    assert_no_run_conflict_for_trek,
++    resolve_canonical_activity_scope,
++)
++
+ 
+ class TrekSessionConflictError(Exception):
+     pass
+@@ -20,9 +27,10 @@ class TrekForbiddenError(Exception):
+     pass
+ 
+ 
+-def _lock_user_activity_scope(cursor, user_id: str) -> None:
+-    """Serialize session mutations per user across Run & Trek mutual exclusion."""
+-    cursor.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (f"activity:{user_id}",))
++def _lock_user_activity_scope(cursor, user_id: str) -> list[str]:
++    """Serialize session mutations per canonical user across Run & Trek mutual exclusion."""
++    _, linked_ids = acquire_activity_scope_lock(cursor, user_id)
++    return linked_ids
+ 
+ 
+ def _table_exists(cursor, table_name: str) -> bool:
+@@ -39,56 +47,11 @@ def _check_active_or_overlapping_run(
+     started_at: datetime,
+     ended_at: Optional[datetime] = None,
+ ) -> None:
+-    if not _table_exists(cursor, "public.running_sessions"):
+-        return
+-
+-    cursor.execute(
+-        """
+-        SELECT 1
+-        FROM public.running_sessions
+-        WHERE user_id = %s::uuid
+-          AND UPPER(status) IN ('ACTIVE', 'PAUSED', 'RUNNING', 'GPSREADY')
+-        LIMIT 1
+-        """,
+-        (user_id,),
+-    )
+-    if cursor.fetchone() is not None:
+-        raise TrekSessionConflictError(
+-            "An active Running session is in progress. Finish or abort the active Run before starting a Trek."
+-        )
+-
+-    if ended_at is None:
+-        cursor.execute(
+-            """
+-            SELECT 1
+-            FROM public.running_sessions
+-            WHERE user_id = %s::uuid
+-              AND UPPER(status) = 'COMPLETED'
+-              AND UPPER(validation_status) = 'ACCEPTED'
+-              AND started_at <= %s
+-              AND ended_at > %s
+-            LIMIT 1
+-            """,
+-            (user_id, started_at, started_at),
+-        )
+-    else:
+-        cursor.execute(
+-            """
+-            SELECT 1
+-            FROM public.running_sessions
+-            WHERE user_id = %s::uuid
+-              AND UPPER(status) = 'COMPLETED'
+-              AND UPPER(validation_status) = 'ACCEPTED'
+-              AND started_at < %s
+-              AND ended_at > %s
+-            LIMIT 1
+-            """,
+-            (user_id, ended_at, started_at),
+-        )
+-    if cursor.fetchone() is not None:
+-        raise TrekSessionConflictError(
+-            "Trek session timestamps overlap with a confirmed Running activity."
+-        )
++    _, linked_ids = resolve_canonical_activity_scope(user_id)
++    try:
++        assert_no_run_conflict_for_trek(cursor, linked_ids, started_at, ended_at=ended_at)
++    except ActivityExclusionConflictError as exc:
++        raise TrekSessionConflictError(str(exc)) from exc
+ 
+ 
+ def list_curated_treks(
+@@ -327,6 +290,7 @@ def append_session_points(conn, user_id: str, session_id: str, points: list[dict
+ 
+ def transition_trek_session_state(conn, user_id: str, session_id: str, target_status: str) -> dict[str, Any]:
+     with conn.cursor(cursor_factory=RealDictCursor) as cur:
++        _lock_user_activity_scope(cur, user_id)
+         cur.execute("SELECT * FROM public.trek_sessions WHERE id = %s::uuid FOR UPDATE", (session_id,))
+         session = cur.fetchone()
+         if session is None:
+@@ -335,6 +299,8 @@ def transition_trek_session_state(conn, user_id: str, session_id: str, target_st
+             raise TrekForbiddenError("Not authorized for this trek session")
+         if session["status"] in ("COMPLETED", "ABORTED") and session["status"] != target_status:
+             raise TrekSessionConflictError(f"Cannot transition finalized trek from {session['status']} to {target_status}")
++        if target_status == "ACTIVE":
++            _check_active_or_overlapping_run(cur, user_id, session["started_at"])
+         cur.execute(
+             """
+             UPDATE public.trek_sessions
+@@ -757,25 +723,43 @@ def list_session_pins_hydrated(conn, session_id: str, *, include_coordinates: bo
+ 
+ 
+ def list_accepted_buddy_rows(conn, user_id: str) -> tuple[list[dict[str, Any]], str]:
+-    """Reads canonical Agent 3 buddies table without creating a duplicate friendship DB or promoting Follow."""
++    """Reads canonical Agent 3 buddies table without promoting Follow or bypassing blocks."""
++    canonical_uid, linked_ids = resolve_canonical_activity_scope(user_id)
+     with conn.cursor(cursor_factory=RealDictCursor) as cur:
+         if _table_exists(conn.cursor(), "public.buddies"):
+-            cur.execute(
++            has_blocks = _table_exists(conn.cursor(), "public.user_blocks")
++            block_clause = (
++                """
++                  AND NOT EXISTS (
++                      SELECT 1
++                      FROM public.user_blocks ub
++                      WHERE (ub.blocker_user_id = ANY(%s::uuid[]) AND ub.blocked_user_id = CASE WHEN b.user_id = ANY(%s::uuid[]) THEN b.buddy_id ELSE b.user_id END)
++                         OR (ub.blocked_user_id = ANY(%s::uuid[]) AND ub.blocker_user_id = CASE WHEN b.user_id = ANY(%s::uuid[]) THEN b.buddy_id ELSE b.user_id END)
++                  )
+                 """
++                if has_blocks
++                else ""
++            )
++            params: list[Any] = [linked_ids, linked_ids, linked_ids, linked_ids]
++            if has_blocks:
++                params.extend([linked_ids, linked_ids, linked_ids, linked_ids])
++            cur.execute(
++                f"""
+                 SELECT DISTINCT
+-                    CASE WHEN b.user_id = %s::uuid THEN b.buddy_id ELSE b.user_id END AS buddy_user_id,
++                    CASE WHEN b.user_id = ANY(%s::uuid[]) THEN b.buddy_id ELSE b.user_id END AS buddy_user_id,
+                     p.full_name,
+                     p.username AS public_id,
+                     p.avatar_url
+                 FROM public.buddies b
+                 JOIN public.profiles p
+-                  ON p.id = CASE WHEN b.user_id = %s::uuid THEN b.buddy_id ELSE b.user_id END
+-                WHERE (b.user_id = %s::uuid OR b.buddy_id = %s::uuid)
++                  ON p.id = CASE WHEN b.user_id = ANY(%s::uuid[]) THEN b.buddy_id ELSE b.user_id END
++                WHERE (b.user_id = ANY(%s::uuid[]) OR b.buddy_id = ANY(%s::uuid[]))
+                   AND b.status = 'ACCEPTED'
+                   AND COALESCE(p.is_deactivated, false) = false
+                   AND COALESCE(p.is_deleted, false) = false
++                  {block_clause}
+                 """,
+-                (user_id, user_id, user_id, user_id),
++                tuple(params),
+             )
+             return [dict(r) for r in cur.fetchall()], "public.buddies"
+ 
+@@ -783,10 +767,16 @@ def list_accepted_buddy_rows(conn, user_id: str) -> tuple[list[dict[str, Any]],
+ 
+ 
+ def is_accepted_buddy(conn, user_id: str, buddy_id: str) -> bool:
+-    if str(user_id) == str(buddy_id):
++    canonical_actor, actor_links = resolve_canonical_activity_scope(str(user_id))
++    canonical_target, _ = resolve_canonical_activity_scope(str(buddy_id))
++    if canonical_actor == canonical_target or str(buddy_id) in actor_links:
+         return False
+-    rows, _ = list_accepted_buddy_rows(conn, str(user_id))
+-    return any(str(r["buddy_user_id"]) == str(buddy_id) for r in rows)
++    rows, _ = list_accepted_buddy_rows(conn, canonical_actor)
++    for r in rows:
++        row_canon, row_links = resolve_canonical_activity_scope(str(r["buddy_user_id"]))
++        if canonical_target == row_canon or canonical_target in row_links or str(buddy_id) in row_links:
++            return True
++    return False
+ 
+ 
+ def upsert_pin_buddy_tags(conn, owner_user_id: str, pin_id: str, buddy_ids: list[str]) -> list[dict[str, Any]]:
+diff --git a/routers/stories.py b/routers/stories.py
+index 28daac2..b67d44a 100644
+--- a/routers/stories.py
++++ b/routers/stories.py
+@@ -728,11 +728,31 @@ def get_story_asset(
+     object_path: str,
+     user_id: str = Depends(get_current_user),
+ ):
+-    """Mandatory authenticated & viewer-authorized delivery for private story media."""
++    """Mandatory authenticated & viewer-authorized delivery for private story & trek-pin media."""
+     from repositories import moderation as moderation_repo
+     from services.moderation_access import ModerationAccessService
+ 
+     canonical_viewer_id = resolve_canonical_user_id(user_id)
++    if object_path.startswith("trek-pins/"):
++        from fastapi.responses import FileResponse
++        from integrations.storage import local_object_path, local_storage_enabled
++        from services import trek_service as trek_svc
++
++        if not trek_svc.can_view_pin_media(canonical_viewer_id, STORY_BUCKET, object_path):
++            raise HTTPException(status_code=403, detail="Not authorized to access this trek pin photo")
++        if local_storage_enabled():
++            target = local_object_path(STORY_BUCKET, object_path)
++            if not target.is_file():
++                raise HTTPException(status_code=404, detail="Trek pin photo not found")
++            return FileResponse(target)
++        try:
++            signed_url = presigned_get_url(STORY_BUCKET, object_path, private=True, expires_in=300)
++        except Exception as error:
++            if is_not_found(error):
++                raise HTTPException(status_code=404, detail="Trek pin photo not found")
++            raise HTTPException(status_code=500, detail="Failed to load trek pin photo")
++        return RedirectResponse(url=signed_url, status_code=302)
++
+     story_id = moderation_repo.get_attached_story_for_object(STORY_BUCKET, object_path)
+     if story_id is None:
+         raise HTTPException(status_code=404, detail="Story asset not found")
+diff --git a/routers/users.py b/routers/users.py
+index 2cb54ee..cd6621a 100644
+--- a/routers/users.py
++++ b/routers/users.py
+@@ -1443,15 +1443,18 @@ async def get_user_profile_by_handle(
+     request: Request,
+     current_user: Optional[dict] = Depends(get_current_user_optional),
+ ):
+-    """Resolve a public profile by @username / public_id without exposing private PII."""
++    """Resolve a public profile by @username / public_id without exposing private PII or hidden accounts."""
+     clean_handle = public_id.strip().lstrip("@").lower()
+     if not clean_handle:
+         raise HTTPException(status_code=404, detail="User not found")
++    viewer_raw = _current_user_id(current_user)
++    viewer_canon = _canonical_social_user_id(str(viewer_raw)) if viewer_raw else None
+     with _get_connection() as conn:
+         with conn.cursor() as cur:
+             cur.execute(
+                 """
+-                SELECT id::text FROM public.profiles
++                SELECT id::text, COALESCE(is_hidden_from_search, false) AS hidden
++                FROM public.profiles
+                 WHERE lower(username) = %s
+                   AND COALESCE(is_deactivated, false) = false
+                   AND COALESCE(is_deleted, false) = false
+@@ -1460,9 +1463,26 @@ async def get_user_profile_by_handle(
+                 (clean_handle,),
+             )
+             row = cur.fetchone()
+-    if not row:
+-        raise HTTPException(status_code=404, detail="User not found")
+-    return await get_user_profile_by_id(str(row[0]), request, current_user)
++            if not row:
++                raise HTTPException(status_code=404, detail="User not found")
++            target_id = _canonical_social_user_id(str(row[0]))
++            if row[1] and viewer_canon != target_id:
++                allow_buddy = False
++                if viewer_canon:
++                    cur.execute(
++                        """
++                        SELECT 1 FROM public.buddies
++                        WHERE ((user_id = %s::uuid AND buddy_id = %s::uuid)
++                            OR (user_id = %s::uuid AND buddy_id = %s::uuid))
++                          AND status = 'ACCEPTED'
++                        LIMIT 1
++                        """,
++                        (viewer_canon, target_id, target_id, viewer_canon),
++                    )
++                    allow_buddy = cur.fetchone() is not None
++                if not allow_buddy:
++                    raise HTTPException(status_code=404, detail="User not found")
++    return await get_user_profile_by_id(target_id, request, current_user)
+ 
+ 
+ @router.get("/{user_id}")
+diff --git a/services/activity_exclusion.py b/services/activity_exclusion.py
+new file mode 100644
+index 0000000..7fe2fc7
+--- /dev/null
++++ b/services/activity_exclusion.py
+@@ -0,0 +1,168 @@
++"""Shared transactional mutual-exclusion helpers across Running and Trek GPS activities."""
++
++from __future__ import annotations
++
++from datetime import datetime
++from typing import Optional
++
++from canonical_identity import get_linked_user_ids, resolve_canonical_user_id
++
++
++class ActivityExclusionConflictError(Exception):
++    """Raised when an active/paused/overlapping Run or Trek blocks a mutation."""
++
++
++def resolve_canonical_activity_scope(user_id: str) -> tuple[str, list[str]]:
++    """Resolve user_id to its canonical UUID and all linked alias UUIDs."""
++    raw = str(user_id)
++    try:
++        canonical_uid = str(resolve_canonical_user_id(raw))
++    except Exception:
++        canonical_uid = raw
++    try:
++        linked = [str(uid) for uid in get_linked_user_ids(canonical_uid)]
++    except Exception:
++        linked = [canonical_uid]
++    ordered = list(dict.fromkeys([canonical_uid, raw, *linked]))
++    return canonical_uid, ordered
++
++
++def acquire_activity_scope_lock(cursor, user_id: str) -> tuple[str, list[str]]:
++    """
++    Acquire the canonical per-user transaction advisory lock shared by
++    both Running and Trek start/resume/complete/abort mutations.
++    """
++    canonical_uid, linked_ids = resolve_canonical_activity_scope(user_id)
++    cursor.execute(
++        "SELECT pg_advisory_xact_lock(hashtext(%s))",
++        (f"activity:{canonical_uid}",),
++    )
++    return canonical_uid, linked_ids
++
++
++def _table_exists(cursor, table_name: str) -> bool:
++    cursor.execute("SELECT to_regclass(%s) AS tbl", (table_name,))
++    row = cursor.fetchone()
++    if isinstance(row, dict):
++        return row.get("tbl") is not None
++    return bool(row and row[0] is not None)
++
++
++def assert_no_run_conflict_for_trek(
++    cursor,
++    linked_ids: list[str],
++    started_at: datetime,
++    *,
++    ended_at: Optional[datetime] = None,
++) -> None:
++    """Block starting, resuming, or completing a Trek when an active or overlapping Run exists."""
++    if not _table_exists(cursor, "public.running_sessions"):
++        return
++
++    cursor.execute(
++        """
++        SELECT 1
++        FROM public.running_sessions
++        WHERE user_id = ANY(%s::uuid[])
++          AND UPPER(status) IN ('ACTIVE', 'PAUSED', 'RUNNING', 'GPSREADY')
++        LIMIT 1
++        """,
++        (linked_ids,),
++    )
++    if cursor.fetchone() is not None:
++        raise ActivityExclusionConflictError(
++            "An active Running session is in progress. Finish or abort the active Run before starting a Trek."
++        )
++
++    if ended_at is None:
++        cursor.execute(
++            """
++            SELECT 1
++            FROM public.running_sessions
++            WHERE user_id = ANY(%s::uuid[])
++              AND UPPER(status) = 'COMPLETED'
++              AND UPPER(validation_status) = 'ACCEPTED'
++              AND started_at <= %s
++              AND ended_at > %s
++            LIMIT 1
++            """,
++            (linked_ids, started_at, started_at),
++        )
++    else:
++        cursor.execute(
++            """
++            SELECT 1
++            FROM public.running_sessions
++            WHERE user_id = ANY(%s::uuid[])
++              AND UPPER(status) = 'COMPLETED'
++              AND UPPER(validation_status) = 'ACCEPTED'
++              AND started_at < %s
++              AND ended_at > %s
++            LIMIT 1
++            """,
++            (linked_ids, ended_at, started_at),
++        )
++    if cursor.fetchone() is not None:
++        raise ActivityExclusionConflictError(
++            "Trek session timestamps overlap with a confirmed Running activity."
++        )
++
++
++def assert_no_trek_conflict_for_run(
++    cursor,
++    linked_ids: list[str],
++    started_at: datetime,
++    *,
++    ended_at: Optional[datetime] = None,
++) -> None:
++    """Block starting or completing a Run when an active/paused or overlapping Trek exists."""
++    if not _table_exists(cursor, "public.trek_sessions"):
++        return
++
++    cursor.execute(
++        """
++        SELECT 1
++        FROM public.trek_sessions
++        WHERE user_id = ANY(%s::uuid[])
++          AND UPPER(status) IN ('ACTIVE', 'PAUSED')
++        LIMIT 1
++        """,
++        (linked_ids,),
++    )
++    if cursor.fetchone() is not None:
++        raise ActivityExclusionConflictError(
++            "An active or paused Trek session is in progress. Finish or abort the active Trek before starting or completing a Run."
++        )
++
++    if ended_at is None:
++        cursor.execute(
++            """
++            SELECT 1
++            FROM public.trek_sessions
++            WHERE user_id = ANY(%s::uuid[])
++              AND UPPER(status) = 'COMPLETED'
++              AND UPPER(validation_status) = 'ACCEPTED'
++              AND started_at <= %s
++              AND ended_at > %s
++            LIMIT 1
++            """,
++            (linked_ids, started_at, started_at),
++        )
++    else:
++        cursor.execute(
++            """
++            SELECT 1
++            FROM public.trek_sessions
++            WHERE user_id = ANY(%s::uuid[])
++              AND UPPER(status) = 'COMPLETED'
++              AND UPPER(validation_status) = 'ACCEPTED'
++              AND started_at < %s
++              AND ended_at > %s
++            LIMIT 1
++            """,
++            (linked_ids, ended_at, started_at),
++        )
++    if cursor.fetchone() is not None:
++        raise ActivityExclusionConflictError(
++            "Running session timestamps overlap with a confirmed Trek activity."
++        )
+diff --git a/services/buddy_ping_poke_service.py b/services/buddy_ping_poke_service.py
+index e4aea0d..ad90012 100644
+--- a/services/buddy_ping_poke_service.py
++++ b/services/buddy_ping_poke_service.py
+@@ -526,14 +526,12 @@ def search_users_for_buddy(actor_id: str, query: str, limit: int = 20) -> dict[s
+                   AND COALESCE(is_deleted, false) = false
+                   AND (
+                       lower(COALESCE(username, '')) = %s
+-                      OR (%s IS NOT NULL AND id::text = %s)
+                       OR COALESCE(full_name, '') ILIKE %s
+                       OR COALESCE(username, '') ILIKE %s
+                   )
+                 ORDER BY
+                     CASE
+                         WHEN lower(COALESCE(username, '')) = %s THEN 0
+-                        WHEN (%s IS NOT NULL AND id::text = %s) THEN 0
+                         WHEN lower(COALESCE(username, '')) LIKE %s THEN 1
+                         ELSE 2
+                     END,
+@@ -544,13 +542,9 @@ def search_users_for_buddy(actor_id: str, query: str, limit: int = 20) -> dict[s
+                 (
+                     actor,
+                     clean_handle_q,
+-                    exact_uuid,
+-                    exact_uuid,
+                     name_pattern,
+                     pattern,
+                     clean_handle_q,
+-                    exact_uuid,
+-                    exact_uuid,
+                     f"{clean_handle_q}%",
+                     bounded_limit * 2,
+                 ),
+@@ -3032,6 +3026,19 @@ def lookup_user_by_public_handle(actor_id: str, public_id: str) -> dict[str, Any
+             cid = str(cand["id"])
+             if cid != actor and check_block_exists(actor, cid):
+                 raise HTTPException(status_code=403, detail="Profile unavailable")
++            if cid != actor and cand.get("is_hidden_from_search"):
++                cur.execute(
++                    """
++                    SELECT 1 FROM public.buddies
++                    WHERE ((user_id = %s::uuid AND buddy_id = %s::uuid)
++                        OR (user_id = %s::uuid AND buddy_id = %s::uuid))
++                      AND status = 'ACCEPTED'
++                    LIMIT 1
++                    """,
++                    (actor, cid, cid, actor),
++                )
++                if cur.fetchone() is None:
++                    raise HTTPException(status_code=404, detail="Member not found")
+ 
+             handle = _ensure_public_handle(cur, cid, cand.get("username"))
+             rel_status = "SELF" if cid == actor else "NONE"
+@@ -3394,7 +3401,7 @@ def resolve_buddy_invite_token(
+         "relationship_status": "SELF" if is_self else rel_status,
+         "request_id": req_id,
+         "inviter": {
+-            "id": inviter_id if viewer else None,
++            **({"id": inviter_id} if viewer else {}),
+             "full_name": row.get("full_name") or "Health Tribe Member",
+             "username": inviter_handle,
+             "public_id": inviter_handle,
+diff --git a/services/trek_service.py b/services/trek_service.py
+index 2889825..a5a8437 100644
+--- a/services/trek_service.py
++++ b/services/trek_service.py
+@@ -39,6 +39,7 @@ from schemas.trek import (
+     TrekStartRequest,
+     TrekSubmissionCreateRequest,
+ )
++from services.activity_exclusion import resolve_canonical_activity_scope
+ from services.distance_calculator import haversine_distance
+ from services.moderation_media import validate_media_signature
+ from services.trek_gps_validator import redact_route_points, validate_trek_session
+@@ -276,18 +277,121 @@ def complete_trek(user_id: str, request: TrekCompleteRequest) -> dict[str, Any]:
+     return out
+ 
+ 
++def _authorize_trek_session_viewer(
++    conn,
++    viewer_user_id: str,
++    session: dict[str, Any],
++) -> tuple[bool, str, str]:
++    """
++    Enforce server-side authorization across PRIVATE / FRIENDS / DISCOVER treks
++    using canonical identities, block checks, active profile checks, and Buddy links.
++    Returns (is_owner, canonical_viewer_id, canonical_owner_id).
++    """
++    from repositories.moderation import check_block_exists
++
++    viewer_canon, viewer_links = resolve_canonical_activity_scope(str(viewer_user_id))
++    owner_canon, _ = resolve_canonical_activity_scope(str(session["user_id"]))
++    is_owner = viewer_canon == owner_canon or str(session["user_id"]) in viewer_links
++    if is_owner:
++        return True, viewer_canon, owner_canon
++
++    if check_block_exists(viewer_canon, owner_canon):
++        raise trek_repo.TrekForbiddenError("Not authorized to view this trek")
++
++    with conn.cursor(cursor_factory=RealDictCursor) as cur:
++        cur.execute(
++            """
++            SELECT COALESCE(is_deactivated, false) AS is_deactivated,
++                   COALESCE(is_deleted, false) AS is_deleted
++            FROM public.profiles
++            WHERE id = %s::uuid
++            LIMIT 1
++            """,
++            (owner_canon,),
++        )
++        owner_profile = cur.fetchone()
++        if owner_profile and (owner_profile["is_deactivated"] or owner_profile["is_deleted"]):
++            raise trek_repo.TrekForbiddenError("This trek is unavailable")
++
++    if session.get("status") != "COMPLETED" or session.get("validation_status") != "ACCEPTED":
++        raise trek_repo.TrekForbiddenError("Only completed and validated treks can be viewed by others")
++
++    visibility = str(session.get("visibility") or "PRIVATE").upper()
++    if visibility == "PRIVATE":
++        raise trek_repo.TrekForbiddenError("Not authorized to view this private trek")
++    if visibility == "FRIENDS":
++        if not trek_repo.is_accepted_buddy(conn, owner_canon, viewer_canon):
++            raise trek_repo.TrekForbiddenError("Only approved buddies can view this trek")
++        return False, viewer_canon, owner_canon
++    if visibility == "DISCOVER":
++        return False, viewer_canon, owner_canon
++
++    raise trek_repo.TrekForbiddenError("Not authorized to view this trek")
++
++
++def can_view_pin_media(viewer_user_id: str, storage_bucket: str, object_key: str) -> bool:
++    """Server-side authorization check for private trek-pin photo delivery."""
++    with closing(_get_connection()) as conn:
++        with conn.cursor(cursor_factory=RealDictCursor) as cur:
++            cur.execute(
++                """
++                SELECT m.id, m.pin_id, m.session_id,
++                       p.privacy AS pin_privacy,
++                       s.user_id, s.status, s.validation_status, s.visibility
++                FROM public.trek_pin_media m
++                JOIN public.trek_pins p ON p.id = m.pin_id
++                JOIN public.trek_sessions s ON s.id = m.session_id
++                WHERE m.storage_bucket = %s
++                  AND m.object_key = %s
++                LIMIT 1
++                """,
++                (storage_bucket, object_key),
++            )
++            row = cur.fetchone()
++            if row is None:
++                return False
++        try:
++            is_owner, _, _ = _authorize_trek_session_viewer(conn, viewer_user_id, dict(row))
++        except trek_repo.TrekForbiddenError:
++            return False
++        if not is_owner and str(row.get("pin_privacy") or "PRIVATE").upper() == "PRIVATE":
++            return False
++        return True
++
++
+ def get_session_detail(user_id: str, session_id: str, *, share_preview: bool = False) -> dict[str, Any]:
++    from repositories.moderation import check_block_exists
++
+     with closing(_get_connection()) as conn:
+         session = trek_repo.get_session_by_id(conn, session_id)
+         if session is None:
+             raise trek_repo.TrekNotFoundError("Trek session not found")
+-        is_owner = str(session["user_id"]) == str(user_id)
+-        if not is_owner and session["visibility"] == "PRIVATE":
+-            raise trek_repo.TrekForbiddenError("Not authorized to view this private trek")
++        is_owner, viewer_canon, owner_canon = _authorize_trek_session_viewer(conn, user_id, session)
+         points = trek_repo.list_session_points(conn, session_id)
+         include_raw = is_owner and not share_preview
+         pins = trek_repo.list_session_pins_hydrated(conn, session_id, include_coordinates=include_raw)
+ 
++        if not include_raw:
++            filtered_pins: list[dict[str, Any]] = []
++            for pin in pins:
++                if not is_owner and str(pin.get("privacy") or "PRIVATE").upper() == "PRIVATE":
++                    continue
++                if not is_owner:
++                    pin.pop("notes", None)
++                approved_buddies = []
++                for b in pin.get("buddies", []):
++                    if b.get("consent_status") != "APPROVED":
++                        continue
++                    bid = str(b.get("buddy_user_id") or "")
++                    if not bid or not trek_repo.is_accepted_buddy(conn, owner_canon, bid):
++                        continue
++                    if not is_owner and bid != viewer_canon and check_block_exists(viewer_canon, bid):
++                        continue
++                    approved_buddies.append(b)
++                pin["buddies"] = approved_buddies
++                filtered_pins.append(pin)
++            pins = filtered_pins
++
+     if not include_raw and session.get("privacy_hide_start_end", True):
+         route_points = redact_route_points(points)
+     else:
+@@ -297,7 +401,7 @@ def get_session_detail(user_id: str, session_id: str, *, share_preview: bool = F
+                 "segment_index": p["segment_index"],
+                 "latitude": p["latitude"],
+                 "longitude": p["longitude"],
+-                "accuracy_metres": p["accuracy_metres"],
++                "accuracy_metres": None if not is_owner else p["accuracy_metres"],
+                 "altitude_metres": p["altitude_metres"],
+                 "recorded_at": _serialize_datetime(p["recorded_at"]),
+                 "is_accepted": p["is_accepted"],
+@@ -305,12 +409,10 @@ def get_session_detail(user_id: str, session_id: str, *, share_preview: bool = F
+             for p in points
+         ]
+ 
+-    if not include_raw:
+-        # Show only buddy tags approved by the tagged buddy when viewing shared preview
+-        for pin in pins:
+-            pin["buddies"] = [b for b in pin.get("buddies", []) if b.get("consent_status") == "APPROVED"]
+-
+     out = _serialize_dict(session)
++    if not is_owner:
++        for secret_key in ("personal_notes", "submission_hash", "validation_details", "rejection_reason"):
++            out.pop(secret_key, None)
+     out["points"] = route_points
+     out["pins"] = _hydrate_pin_media_urls(pins)
+     out["route_privacy_redacted"] = not include_raw and bool(session.get("privacy_hide_start_end", True))
+@@ -531,10 +633,27 @@ def create_invitation(user_id: str, req: TrekInvitationCreateRequest) -> dict[st
+ 
+ 
+ def respond_invitation(user_id: str, invitation_id: str, req: TrekInvitationRespondRequest) -> dict[str, Any]:
++    from fastapi import HTTPException
+     from schemas.buddy_ping_poke import PingInvitationRespond
+     from services import buddy_ping_poke_service as buddy_svc
+ 
+-    action = "accept" if str(req.decision).upper() == "ACCEPTED" else "decline"
++    decision = str(req.decision).upper()
++    if decision == "CANCELLED":
++        try:
++            return buddy_svc.cancel_ping_invitation(user_id, invitation_id)
++        except HTTPException as exc:
++            if exc.status_code == 409 and "CANCELLED" in str(exc.detail):
++                res = buddy_svc.list_ping_invitations(user_id, box="all")
++                for item in (res.get("items") or []):
++                    if str(item.get("id")) == str(invitation_id) and str(item.get("status") or "").upper() == "CANCELLED":
++                        return item
++            raise
++    if decision == "ACCEPTED":
++        action = "accept"
++    elif decision == "DECLINED":
++        action = "decline"
++    else:
++        raise ValueError("Unsupported invitation decision")
+     return buddy_svc.respond_ping_invitation(
+         user_id,
+         invitation_id,
+diff --git a/tests/test_buddy_social_discovery_links.py b/tests/test_buddy_social_discovery_links.py
+index b3cd332..5c26b72 100644
+--- a/tests/test_buddy_social_discovery_links.py
++++ b/tests/test_buddy_social_discovery_links.py
+@@ -286,3 +286,24 @@ def test_shareable_invite_links_lifecycle_landing_well_known_and_abuse(social_us
+     r_adm_rev = c_admin.post(f"/api/admin/stage3/buddy-ping-poke/invite-links/{r_link3.json()['id']}/revoke")
+     assert r_adm_rev.status_code == 200
+     assert r_adm_rev.json()["status"] == "REVOKED"
++
++
++def test_hidden_lookup_and_uuid_probe_rejected(social_users):
++    u1 = social_users["u1"]
++    hidden_u = social_users["hidden"]
++    hidden_handle = f"ht_hidden_{hidden_u[:6]}"
++
++    c1 = _as(u1)
++    # Hidden account must not be discoverable via exact handle lookup OR handle profile OR UUID search
++    assert c1.get(f"/api/buddy/lookup/{hidden_handle}").status_code == 404
++    assert c1.get(f"/api/users/by-handle/{hidden_handle}").status_code == 404
++    assert c1.get("/api/buddy/search", params={"q": social_users["u2"]}).json()["items"] == []
++
++    # Unauthenticated invite resolution never exposes internal inviter.id
++    r_link = c1.post("/api/buddy/invites/link", json={"source_surface": "profile"})
++    assert r_link.status_code == 200
++    tok = r_link.json()["opaque_token"]
++    app.dependency_overrides.clear()
++    c_anon = TestClient(app)
++    resolved_anon = c_anon.get(f"/api/buddy/invites/resolve/{tok}").json()
++    assert "id" not in resolved_anon["inviter"]
+diff --git a/tests/test_public_profile_privacy.py b/tests/test_public_profile_privacy.py
+index bea61a5..d3a773d 100644
+--- a/tests/test_public_profile_privacy.py
++++ b/tests/test_public_profile_privacy.py
+@@ -32,12 +32,16 @@ class PublicProfilePrivacyTests(unittest.TestCase):
+             "id": "test-user",
+             "name": "Test",
+             "full_name": "Test",
++            "username": "testuser",
++            "public_id": "testuser",
+             "avatar_url": None,
+             "is_private": False,
+             "followers_count": 2,
+             "following_count": 1,
+             "is_following": True,
+             "follow_status": "ACCEPTED",
++            "buddy_status": "NONE",
++            "buddy_request_id": None,
+             "email": "private@example.com",
+             "mobile_no": "9999999999",
+             "date_of_birth": "1990-01-01",
+diff --git a/tests/test_trek_full_stack.py b/tests/test_trek_full_stack.py
+index 4946011..0bac653 100644
+--- a/tests/test_trek_full_stack.py
++++ b/tests/test_trek_full_stack.py
+@@ -13,12 +13,16 @@ import pytest
+ 
+ from auth_deps import get_current_user
+ from repositories.profiles import _get_connection
++from routers.running import router as running_router
++from routers.stories import router as stories_router
+ from routers.trek import admin_router as trek_admin_router, router as trek_router
+ from services.trek_seed_importer import import_curated_treks
+ 
+ app = FastAPI(title="HealthTribe Trek Test Host")
+ app.include_router(trek_router, prefix="/api/v1/trek")
+ app.include_router(trek_admin_router, prefix="/api/admin/trek")
++app.include_router(running_router, prefix="/api")
++app.include_router(stories_router, prefix="/api/stories")
+ 
+ MIGRATION_UP = Path(__file__).resolve().parents[1] / "migrations" / "sql" / "20261218_03_trek_full_stack.sql"
+ MIGRATION_DOWN = Path(__file__).resolve().parents[1] / "migrations" / "sql" / "20261218_03_trek_full_stack_down.sql"
+@@ -547,3 +551,204 @@ def test_trek_invitations_reports_history_and_feature_flags(users):
+         is True
+     )
+ 
++
++def test_trek_audience_privacy_media_cancel_and_symmetric_exclusion(users):
++    owner = users["owner"]
++    buddy = users["buddy"]
++    stranger = users["stranger"]
++    conn = _get_connection()
++
++    c_owner = _as_user(owner)
++    start_ts = datetime.now(timezone.utc) - timedelta(hours=2)
++    pts = _gps_line(start_ts, count=20)
++    comp = c_owner.post(
++        "/api/v1/trek/sessions/complete",
++        json={
++            "client_session_id": str(uuid4()),
++            "started_at": start_ts.isoformat(),
++            "ended_at": (start_ts + timedelta(minutes=12)).isoformat(),
++            "custom_title": "Sunset Ridge",
++            "personal_notes": "Secret parking behind gate",
++            "privacy_hide_start_end": True,
++            "visibility": "FRIENDS",
++            "points": pts,
++        },
++    ).json()
++    session_id = comp["id"]
++
++    # Create both PRIVATE and BUDDIES pins + upload photo to each
++    r_priv_pin = c_owner.post(
++        f"/api/v1/trek/sessions/{session_id}/pins",
++        json={
++            "client_pin_id": str(uuid4()),
++            "title": "Hidden House Note",
++            "notes": "Private pin notes",
++            "latitude": 18.7160,
++            "longitude": 73.4850,
++            "accuracy_metres": 5.0,
++            "recorded_at": (start_ts + timedelta(minutes=3)).isoformat(),
++            "privacy": "PRIVATE",
++        },
++    ).json()
++    r_bud_pin = c_owner.post(
++        f"/api/v1/trek/sessions/{session_id}/pins",
++        json={
++            "client_pin_id": str(uuid4()),
++            "title": "Lookout Point",
++            "notes": "Owner lookout note",
++            "latitude": 18.7180,
++            "longitude": 73.4870,
++            "accuracy_metres": 5.0,
++            "recorded_at": (start_ts + timedelta(minutes=6)).isoformat(),
++            "privacy": "BUDDIES",
++            "tagged_buddy_ids": [buddy],
++        },
++    ).json()
++    fake_jpeg = b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00\xff\xd9"
++    priv_media = c_owner.post(
++        f"/api/v1/trek/pins/{r_priv_pin['id']}/media",
++        files={"file": ("priv.jpg", fake_jpeg, "image/jpeg")},
++    ).json()
++    bud_media = c_owner.post(
++        f"/api/v1/trek/pins/{r_bud_pin['id']}/media",
++        files={"file": ("bud.jpg", fake_jpeg, "image/jpeg")},
++    ).json()
++
++    # Buddy approves tag; FRIENDS viewer sees session without personal_notes or PRIVATE pins
++    c_buddy = _as_user(buddy)
++    assert c_buddy.post(
++        f"/api/v1/trek/pins/{r_bud_pin['id']}/buddies/respond",
++        json={"decision": "APPROVED"},
++    ).status_code == 200
++
++    # Stranger cannot view FRIENDS trek or pin media
++    c_stranger = _as_user(stranger)
++    assert c_stranger.get(f"/api/v1/trek/sessions/{session_id}").status_code == 403
++    priv_path = priv_media["object_key"]
++    bud_path = bud_media["object_key"]
++    assert c_stranger.get(f"/api/stories/assets/file/{bud_path}").status_code == 403
++
++    # Buddy CAN view FRIENDS trek + approved buddies pin media, but never personal_notes or PRIVATE pins
++    c_buddy = _as_user(buddy)
++    buddy_view = c_buddy.get(f"/api/v1/trek/sessions/{session_id}")
++    assert buddy_view.status_code == 200
++    bv = buddy_view.json()
++    assert "personal_notes" not in bv
++    assert len(bv["pins"]) == 1
++    assert bv["pins"][0]["id"] == r_bud_pin["id"]
++    assert "notes" not in bv["pins"][0]
++    assert len(bv["pins"][0]["buddies"]) == 1
++    assert c_buddy.get(f"/api/stories/assets/file/{bud_path}").status_code == 200
++    assert c_buddy.get(f"/api/stories/assets/file/{priv_path}").status_code == 403
++
++    # Consent revocation removes buddy tag immediately
++    assert c_buddy.post(
++        f"/api/v1/trek/pins/{r_bud_pin['id']}/buddies/respond",
++        json={"decision": "REMOVED"},
++    ).status_code == 200
++    bv_revoked = c_buddy.get(f"/api/v1/trek/sessions/{session_id}").json()
++    assert bv_revoked["pins"][0]["buddies"] == []
++
++    # DISCOVER visibility lets unblocked stranger view, but blocks blocked user
++    c_owner = _as_user(owner)
++    assert c_owner.patch(
++        f"/api/v1/trek/sessions/{session_id}/metadata",
++        json={"visibility": "DISCOVER"},
++    ).status_code == 200
++    c_stranger = _as_user(stranger)
++    assert c_stranger.get(f"/api/v1/trek/sessions/{session_id}").status_code == 200
++
++    with conn:
++        with conn.cursor() as cur:
++            cur.execute(
++                "INSERT INTO public.user_blocks (blocker_user_id, blocked_user_id) VALUES (%s::uuid, %s::uuid) ON CONFLICT DO NOTHING",
++                (owner, stranger),
++            )
++            cur.execute(
++                "INSERT INTO public.user_blocks (blocker_user_id, blocked_user_id) VALUES (%s::uuid, %s::uuid) ON CONFLICT DO NOTHING",
++                (owner, buddy),
++            )
++    try:
++        c_stranger = _as_user(stranger)
++        assert c_stranger.get(f"/api/v1/trek/sessions/{session_id}").status_code == 403
++        # Blocked buddy loses buddy lookup, FRIENDS/media access & pin-tag eligibility
++        c_owner = _as_user(owner)
++        assert c_owner.get("/api/v1/trek/buddies/accepted").json()["buddies"] == []
++        assert c_owner.post(
++            f"/api/v1/trek/pins/{r_bud_pin['id']}/buddies",
++            json={"buddy_user_ids": [buddy]},
++        ).status_code == 403
++    finally:
++        with conn:
++            with conn.cursor() as cur:
++                cur.execute(
++                    "DELETE FROM public.user_blocks WHERE blocker_user_id = %s::uuid",
++                    (owner,),
++                )
++
++    # Invitation CANCELLED maps cleanly & idempotently to CANCELLED (not DECLINED)
++    c_owner = _as_user(owner)
++    r_inv = c_owner.post(
++        "/api/v1/trek/invitations",
++        json={
++            "planned_title": "Morning Trail Plan",
++            "invitee_user_id": buddy,
++        },
++    )
++    assert r_inv.status_code == 200
++    inv_id = r_inv.json()["id"]
++    r_cancel_1 = c_owner.post(
++        f"/api/v1/trek/invitations/{inv_id}/respond",
++        json={"decision": "CANCELLED"},
++    )
++    assert r_cancel_1.status_code == 200
++    assert r_cancel_1.json()["status"] == "CANCELLED"
++    r_cancel_2 = c_owner.post(
++        f"/api/v1/trek/invitations/{inv_id}/respond",
++        json={"decision": "CANCELLED"},
++    )
++    assert r_cancel_2.status_code == 200
++    assert r_cancel_2.json()["status"] == "CANCELLED"
++
++    # Symmetric Run/Trek exclusion: active/paused Trek blocks Running start, overlapping offline Run blocked too
++    t_cid = str(uuid4())
++    t_start = c_owner.post(
++        "/api/v1/trek/sessions/start",
++        json={"client_session_id": t_cid, "started_at": datetime.now(timezone.utc).isoformat()},
++    )
++    assert t_start.status_code == 200
++    tid = t_start.json()["id"]
++    assert c_owner.post(f"/api/v1/trek/sessions/{tid}/pause").status_code == 200
++    # Running start must fail with 409 while Trek is PAUSED
++    r_run_blocked = c_owner.post(
++        "/api/running/start",
++        json={"client_session_id": str(uuid4()), "started_at": datetime.now(timezone.utc).isoformat()},
++    )
++    assert r_run_blocked.status_code == 409
++    assert c_owner.post(f"/api/v1/trek/sessions/{tid}/abort").status_code == 200
++
++    # Overlapping offline Running completion inside existing COMPLETED Trek window [start_ts, start_ts+12m] fails 409
++    run_pts = [
++        {
++            "sequence_number": i,
++            "segment_index": 0,
++            "latitude": 12.9716 + i * 0.0005,
++            "longitude": 77.5946,
++            "accuracy_metres": 5.0,
++            "recorded_at": (start_ts + timedelta(minutes=2, seconds=i * 20)).isoformat(),
++        }
++        for i in range(6)
++    ]
++    r_overlap = c_owner.post(
++        "/api/running/complete",
++        json={
++            "client_session_id": str(uuid4()),
++            "started_at": (start_ts + timedelta(minutes=2)).isoformat(),
++            "ended_at": (start_ts + timedelta(minutes=6)).isoformat(),
++            "points": run_pts,
++        },
++    )
++    assert r_overlap.status_code == 409
++    conn.close()
++
++
