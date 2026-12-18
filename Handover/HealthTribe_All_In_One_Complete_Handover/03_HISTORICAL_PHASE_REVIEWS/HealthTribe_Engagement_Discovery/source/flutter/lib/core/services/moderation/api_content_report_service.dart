@@ -19,6 +19,7 @@ class ApiContentReportService implements IContentReportService {
       case ContentReportType.comment:
         return null;
     }
+    return null;
   }
 
   static String? categoryCode(ContentReportReason reason) {
@@ -38,6 +39,7 @@ class ApiContentReportService implements IContentReportService {
       case ContentReportReason.privacyViolation:
         return 'PRIVACY_VIOLATION';
     }
+    return null;
   }
   
   @override

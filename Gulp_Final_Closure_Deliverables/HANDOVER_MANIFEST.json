@@ -1,0 +1,195 @@
+{
+  "package": "HealthTribe_Gulp_Final_Security_And_Native_UAT_Closure.zip",
+  "generated_at_utc": "2026-12-18T06:58:40.629585+00:00",
+  "release_candidate_tag": "rc/gulp-security-uat-closure-20261218",
+  "repositories": {
+    "backend": {
+      "branch": "integrate/canonical-full-stack-closure",
+      "commit": "6fa79e0",
+      "baseline": "20dc606"
+    },
+    "app": {
+      "branch": "fix/p0-ai-quality-regression",
+      "commit": "6435a47",
+      "baseline": "fb24e34"
+    },
+    "admin": {
+      "branch": "integrate/stage5-final-admin",
+      "commit": "a0397e4",
+      "baseline": "9effac2"
+    }
+  },
+  "file_count": 34,
+  "files": [
+    {
+      "path": "ADMIN_DYNAMIC_CONFIGURATION_MATRIX.csv",
+      "size_bytes": 4775,
+      "sha256": "d4bf69cef20d5233d0a3fe1ff0f2c5cb23bc2b66d21c19f8d0f7a43bc1f619df"
+    },
+    {
+      "path": "CANONICAL_API_REGISTRY.json",
+      "size_bytes": 46061,
+      "sha256": "98af58030c73d55fc045607073088b71bdc031be71304f279648418915617a69"
+    },
+    {
+      "path": "FINAL_REGRESSION_REPORT.md",
+      "size_bytes": 4699,
+      "sha256": "16d86bf97aa774c306ce6c39fadebf791b244ea9f5b1b3381b63e895dc6bafec"
+    },
+    {
+      "path": "GIT_COMMIT_AND_BRANCH_REGISTRY.md",
+      "size_bytes": 1912,
+      "sha256": "6687bc0a9bc344024796ca50f211bf297aafc993cabff68a7269c76a25248d31"
+    },
+    {
+      "path": "NATIVE_DEVICE_UAT_RUNBOOK.md",
+      "size_bytes": 3809,
+      "sha256": "b3ea158f8f270a8b4441a09d952d1b6a1c7fd4947e35dd8e43a9da5b4ec4c0a7"
+    },
+    {
+      "path": "OPENAPI_CANONICAL_FINAL.json",
+      "size_bytes": 1502016,
+      "sha256": "f40a4b285fa134662ae3594427eed0e007d142a2104a67d72c8561c71eebf4b7"
+    },
+    {
+      "path": "PROJECT_MEMORY.md",
+      "size_bytes": 4729,
+      "sha256": "3fd3e37ce1ed13780b3d59100903f907b6889709b71ff51656b7cb6ed8271e40"
+    },
+    {
+      "path": "README_START_HERE.md",
+      "size_bytes": 4183,
+      "sha256": "5b970b6f8044320af2c2ebe8820b218ef8f8109ec51c03a17c170d25fbf9b6ca"
+    },
+    {
+      "path": "REMAINING_GAPS_AND_OWNERSHIP.md",
+      "size_bytes": 2821,
+      "sha256": "425e7cfc760dc1761136213d8c616d23df6e30056d6b9abd2acfb57065ce8c70"
+    },
+    {
+      "path": "REWARD_SETTLEMENT_VERIFICATION.md",
+      "size_bytes": 4835,
+      "sha256": "0ce4e10c85d83abd11fd476f61d418de45a181df3cd97cc41eecc57a7a5e61a8"
+    },
+    {
+      "path": "SECURITY_REMEDIATION_REPORT.md",
+      "size_bytes": 6388,
+      "sha256": "f8c3df1f72029af240928f8fe411cd25e55b632531dc9cd95f4af31215cbb913"
+    },
+    {
+      "path": "SHARED_NOTIFICATION_INTEGRATION_REPORT.md",
+      "size_bytes": 4049,
+      "sha256": "18b5f7c778377d165c3007444352bf153c38afc6e4936467f02d08e7a20579ac"
+    },
+    {
+      "path": "WIDGET_VERIFICATION_REPORT.md",
+      "size_bytes": 3655,
+      "sha256": "fd148718f937144a5c5146d874db397d5fd6cf1ee67e294b4ad7a0bae44cccb8"
+    },
+    {
+      "path": "migrations/20261218_01_gulp_hydration_closure.sql",
+      "size_bytes": 13156,
+      "sha256": "a893ee3030d91ccf2d3bcfe515a850b5d1d1942ec2a823ee1cb37f12d0e9c624"
+    },
+    {
+      "path": "migrations/20261218_01_gulp_hydration_closure_down.sql",
+      "size_bytes": 512,
+      "sha256": "bd5cb9997208684332afefe592eb9401f93d2497c35835dcec337454b2424718"
+    },
+    {
+      "path": "migrations/20261218_02_gulp_security_hardening.sql",
+      "size_bytes": 824,
+      "sha256": "ef68de45e71d23bb1ad44c7f66adc8bffdffdfc521a4c69092157438a0eea47e"
+    },
+    {
+      "path": "migrations/20261218_02_gulp_security_hardening_down.sql",
+      "size_bytes": 534,
+      "sha256": "a6472f109b53f6dc276864f8a5ac374caad4dcf4cd2977c6e87d2beb0dde7dce"
+    },
+    {
+      "path": "patches/admin_gulp_cumulative.patch",
+      "size_bytes": 55233,
+      "sha256": "ad6a5cf5c117087f1d50a3f014395f2992b07b6cc4d808f5c3e918ce4d6b6cfd"
+    },
+    {
+      "path": "patches/admin_gulp_security_closure.patch",
+      "size_bytes": 17889,
+      "sha256": "5fcf62bd4b55ca4b551225aa2fdcd4dc0774d08de5cf3eb5f902838cdfe75f15"
+    },
+    {
+      "path": "patches/app_gulp_cumulative.patch",
+      "size_bytes": 290071,
+      "sha256": "c360c2da8f8e505f4cba78c9952b9559d789ca26e370cfcc2c18ac023e76fff7"
+    },
+    {
+      "path": "patches/app_gulp_security_closure.patch",
+      "size_bytes": 63929,
+      "sha256": "adf4205bb634235f89819cc4d720eaa855cec2513271ec7327b5cbdcd8bea8b3"
+    },
+    {
+      "path": "patches/backend_gulp_cumulative.patch",
+      "size_bytes": 203500,
+      "sha256": "9f7d9c244f12bb7b3d4c05f5418c9db686e120bf34db41267cfed9dd311bbc6f"
+    },
+    {
+      "path": "patches/backend_gulp_security_closure.patch",
+      "size_bytes": 104003,
+      "sha256": "92fd99d9d2879ba3248d3b3b59e0a09e49edd2f75319f556e4ce1a1dd80e9a49"
+    },
+    {
+      "path": "screenshots/01_admin_settings_gulp_rewards.png",
+      "size_bytes": 273315,
+      "sha256": "d58ef3561b2e8cf0e6a94cc5ec1796457a7a8e52f4be79fc9a93a6d474c90c38"
+    },
+    {
+      "path": "screenshots/02_admin_gulp_expanded_settings.png",
+      "size_bytes": 342403,
+      "sha256": "7b92859e9674f5b277eb9b942de69456d7516003ba3676a048dec2cad7958f32"
+    },
+    {
+      "path": "screenshots/03_admin_gulp_in_review.png",
+      "size_bytes": 355408,
+      "sha256": "121b08b94bd1db0ce0b9de7a75c4ef0ce94c901f078b87090a9ea86e6b423cce"
+    },
+    {
+      "path": "screenshots/04_admin_gulp_published_v2.png",
+      "size_bytes": 267516,
+      "sha256": "36a0b6e79caa2621e9b8c0a1eaede83935ffeb0d7f9e348c7777699309ee6210"
+    },
+    {
+      "path": "test_evidence/admin_vitest_and_build.log",
+      "size_bytes": 55417,
+      "sha256": "58d39be50031b457073033974522ca37a15c1a9feec1e9c1fb4c92544d8e1b40"
+    },
+    {
+      "path": "test_evidence/backend_cognito_otp_behavior.log",
+      "size_bytes": 1820,
+      "sha256": "87ff64339b3c7a77971edc8f0ad74a9047cfa5203565182c68f29be8393b734b"
+    },
+    {
+      "path": "test_evidence/backend_security_and_regression.log",
+      "size_bytes": 5406,
+      "sha256": "5c86293d1199584764b033b897b4ee91a2021c9ce9e3f7ef3bbdeaf20c24c15c"
+    },
+    {
+      "path": "test_evidence/flutter_gulp_regression.log",
+      "size_bytes": 49930,
+      "sha256": "21afb7a3dd00de5afbec454dbcd003b495cc82cab055993513fab52696e89ed1"
+    },
+    {
+      "path": "test_evidence/flutter_packages_regression.log",
+      "size_bytes": 42689,
+      "sha256": "09da3ef4b030ae32bb0e6e73576439b3f5b4c36170fe3eaff67ece07e189c4de"
+    },
+    {
+      "path": "test_evidence/live_security_and_db_checks.log",
+      "size_bytes": 1013,
+      "sha256": "25d570775bb29c47f4b239728db1f61a3fd7aa4a9aa4e87d1cbaab5110a80d0d"
+    },
+    {
+      "path": "test_evidence/playwright_admin_browser_uat.log",
+      "size_bytes": 305,
+      "sha256": "e1c14df7f09b2307f2e97d3922f40f9094bc8f181718486932be868f9750e7fb"
+    }
+  ]
+}

@@ -7,7 +7,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dio/dio.dart';
 import 'package:health_tribe_app/core/network/dio_client.dart';
-import 'package:health_tribe_app/core/services/buddy_service.dart';
 import 'package:health_tribe_app/core/services/hive_service.dart';
 import 'package:health_tribe_app/features/challenges/domain/models/challenge_task_config.dart';
 import 'package:health_tribe_app/features/challenges/domain/models/discover_challenge_model.dart';

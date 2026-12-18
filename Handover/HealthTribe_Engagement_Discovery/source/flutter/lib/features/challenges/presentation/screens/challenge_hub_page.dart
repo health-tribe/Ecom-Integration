@@ -1036,7 +1036,7 @@ class _ChallengeHubPageState extends ConsumerState<ChallengeHubPage>
             Container(
               padding: const EdgeInsets.all(9),
               decoration: BoxDecoration(
-                color: color.withOpacity(0.12),
+                color: color.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(icon, color: color, size: 20),
@@ -1444,7 +1444,7 @@ class _ChallengeHubPageState extends ConsumerState<ChallengeHubPage>
             width: 84,
             height: 84,
             decoration: BoxDecoration(
-              color: const Color(0xFF55EB9B).withOpacity(0.35),
+              color: const Color(0xFF55EB9B).withValues(alpha: 0.35),
               shape: BoxShape.circle,
             ),
             child: Center(
@@ -1452,7 +1452,7 @@ class _ChallengeHubPageState extends ConsumerState<ChallengeHubPage>
                 width: 64,
                 height: 64,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF55EB9B).withOpacity(0.65),
+                  color: const Color(0xFF55EB9B).withValues(alpha: 0.65),
                   shape: BoxShape.circle,
                 ),
                 child: Center(
@@ -1643,7 +1643,7 @@ class _ChallengeHubPageState extends ConsumerState<ChallengeHubPage>
                       width: 48,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.5),
+                        color: Colors.white.withValues(alpha: 0.5),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -1657,7 +1657,7 @@ class _ChallengeHubPageState extends ConsumerState<ChallengeHubPage>
                         width: 28,
                         height: 28,
                         decoration: BoxDecoration(
-                          color: Colors.black.withOpacity(0.2),
+                          color: Colors.black.withValues(alpha: 0.2),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
@@ -1685,7 +1685,7 @@ class _ChallengeHubPageState extends ConsumerState<ChallengeHubPage>
                       style: GoogleFonts.dmSans(
                         fontSize: 13,
                         height: 1.35,
-                        color: Colors.white.withOpacity(0.9),
+                        color: Colors.white.withValues(alpha: 0.9),
                       ),
                     ),
                   ],

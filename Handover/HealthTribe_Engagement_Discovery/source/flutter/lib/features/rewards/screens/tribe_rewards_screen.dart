@@ -635,7 +635,7 @@ class _TribeRewardsScreenState extends ConsumerState<TribeRewardsScreen> {
         ),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: const Color(0xFFFBBF24).withOpacity(0.55),
+          color: const Color(0xFFFBBF24).withValues(alpha: 0.55),
           width: 1.5,
         ),
       ),
@@ -655,7 +655,7 @@ class _TribeRewardsScreenState extends ConsumerState<TribeRewardsScreen> {
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.6,
-                        color: const Color(0xFF242424).withOpacity(0.75),
+                        color: const Color(0xFF242424).withValues(alpha: 0.75),
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -678,7 +678,7 @@ class _TribeRewardsScreenState extends ConsumerState<TribeRewardsScreen> {
                           style: GoogleFonts.dmSans(
                             fontSize: 13,
                             fontWeight: FontWeight.w800,
-                            color: const Color(0xFF0F172A).withOpacity(0.75),
+                            color: const Color(0xFF0F172A).withValues(alpha: 0.75),
                           ),
                         ),
                       ],
@@ -690,7 +690,7 @@ class _TribeRewardsScreenState extends ConsumerState<TribeRewardsScreen> {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.08),
+                        color: Colors.black.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
@@ -751,7 +751,7 @@ class _TribeRewardsScreenState extends ConsumerState<TribeRewardsScreen> {
                       return LinearProgressIndicator(
                         value: value,
                         minHeight: 8,
-                        backgroundColor: Colors.white.withOpacity(0.6),
+                        backgroundColor: Colors.white.withValues(alpha: 0.6),
                         valueColor: const AlwaysStoppedAnimation<Color>(
                           Color(0xFF0F172A),
                         ),
@@ -778,7 +778,7 @@ class _TribeRewardsScreenState extends ConsumerState<TribeRewardsScreen> {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0xFFE2E8F0).withOpacity(0.75),
+        color: const Color(0xFFE2E8F0).withValues(alpha: 0.75),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
@@ -1000,7 +1000,7 @@ class _TribeRewardsScreenState extends ConsumerState<TribeRewardsScreen> {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.9),
+                  color: Colors.white.withValues(alpha: 0.9),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Row(
@@ -1324,7 +1324,7 @@ class _TribeRewardsScreenState extends ConsumerState<TribeRewardsScreen> {
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.9),
+                      color: Colors.white.withValues(alpha: 0.9),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
@@ -1507,7 +1507,7 @@ class _TribeRewardsScreenState extends ConsumerState<TribeRewardsScreen> {
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: isUser
-                  ? const Color(0xFFFEF3C7).withOpacity(0.65)
+                  ? const Color(0xFFFEF3C7).withValues(alpha: 0.65)
                   : Colors.white,
               borderRadius: BorderRadius.circular(16),
             ),
@@ -1750,7 +1750,7 @@ class _TribeRewardsScreenState extends ConsumerState<TribeRewardsScreen> {
         Container(
           height: 170,
           decoration: BoxDecoration(
-            color: const Color(0xFFE2E8F0).withOpacity(0.45),
+            color: const Color(0xFFE2E8F0).withValues(alpha: 0.45),
             borderRadius: BorderRadius.circular(24),
           ),
         ),
@@ -1758,7 +1758,7 @@ class _TribeRewardsScreenState extends ConsumerState<TribeRewardsScreen> {
         Container(
           height: 42,
           decoration: BoxDecoration(
-            color: const Color(0xFFE2E8F0).withOpacity(0.35),
+            color: const Color(0xFFE2E8F0).withValues(alpha: 0.35),
             borderRadius: BorderRadius.circular(16),
           ),
         ),
@@ -1766,7 +1766,7 @@ class _TribeRewardsScreenState extends ConsumerState<TribeRewardsScreen> {
         Container(
           height: 96,
           decoration: BoxDecoration(
-            color: const Color(0xFFE2E8F0).withOpacity(0.45),
+            color: const Color(0xFFE2E8F0).withValues(alpha: 0.45),
             borderRadius: BorderRadius.circular(16),
           ),
         ),
@@ -1774,7 +1774,7 @@ class _TribeRewardsScreenState extends ConsumerState<TribeRewardsScreen> {
         Container(
           height: 130,
           decoration: BoxDecoration(
-            color: const Color(0xFFE2E8F0).withOpacity(0.45),
+            color: const Color(0xFFE2E8F0).withValues(alpha: 0.45),
             borderRadius: BorderRadius.circular(18),
           ),
         ),

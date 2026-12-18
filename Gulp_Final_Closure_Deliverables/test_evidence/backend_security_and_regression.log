@@ -1,0 +1,48 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /Users/nirmalapanchole/health-tribe-stage3-backend/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/backend
+plugins: anyio-4.16.0
+collecting ... collected 39 items
+
+tests/test_gulp_hydration_closure.py::test_goal_validation_clinician_limit_and_water_log_idempotency PASSED [  2%]
+tests/test_gulp_hydration_closure.py::test_widget_verification_honesty_and_permission_revocation PASSED [  5%]
+tests/test_gulp_hydration_closure.py::test_48h_reward_settlement_concurrency_retry_and_maker_checker PASSED [  7%]
+tests/test_gulp_hydration_closure.py::test_failed_settlement_and_retry_recovery PASSED [ 10%]
+tests/test_gulp_hydration_closure.py::test_security_retry_settlement_bypasses_rejected PASSED [ 12%]
+tests/test_gulp_hydration_closure.py::test_security_unpublished_draft_never_activates_and_simulation_isolated PASSED [ 15%]
+tests/test_gulp_hydration_closure.py::test_security_web_bypass_removed_membership_tiers_and_widget_binding PASSED [ 17%]
+tests/test_canonical_final_closure.py::TestCanonicalBackendFinalClosure::test_01_nutrition_ai_hinglish_indian_foods_retry_and_honest_failure PASSED [ 20%]
+tests/test_canonical_final_closure.py::TestCanonicalBackendFinalClosure::test_02_scan_food_rerun_and_multiturn_chat_pg PASSED [ 23%]
+tests/test_canonical_final_closure.py::TestCanonicalBackendFinalClosure::test_03_diary_idempotency_concurrency_saved_meals_plans_and_isolation PASSED [ 25%]
+tests/test_canonical_final_closure.py::TestCanonicalBackendFinalClosure::test_04_health_sync_hub_readonly_protection_spoofing_and_ucge_integrity PASSED [ 28%]
+tests/test_canonical_final_closure.py::TestCanonicalBackendFinalClosure::test_05_missing_verified_value_fallback_and_legacy_vitals_blocked PASSED [ 30%]
+tests/test_canonical_final_closure.py::TestCanonicalBackendFinalClosure::test_06_nutrition_ai_octet_stream_regional_dishes_and_error_mapping PASSED [ 33%]
+tests/test_stage3_dynamic_configuration.py::test_fail_closed_rbac_negative_auth_and_role_governance PASSED [ 35%]
+tests/test_stage3_dynamic_configuration.py::test_secret_keys_and_unknown_or_invariant_violating_payloads_rejected PASSED [ 38%]
+tests/test_stage3_dynamic_configuration.py::test_draft_isolation_maker_checker_immutability_lock_and_rollback PASSED [ 41%]
+tests/test_stage3_dynamic_configuration.py::test_module_default_cohort_security_future_publish_scoped_kill_switch_and_multiworker_cache PASSED [ 43%]
+tests/test_stage3_dynamic_configuration.py::test_notification_cta_allowlist_quiet_hours_complaint_suppression_and_essential_bypass PASSED [ 46%]
+tests/test_stage3_dynamic_configuration.py::test_shared_time_dst_and_privacy_contract PASSED [ 48%]
+tests/test_stage3_dynamic_configuration.py::test_push_token_reassignment_and_merged_dual_inbox PASSED [ 51%]
+tests/test_stage3_dynamic_configuration.py::test_widget_klik_ai_personalization_and_running_reward_lock PASSED [ 53%]
+tests/test_stage3_dynamic_configuration.py::test_migration_preserves_preexisting_schema_and_data_across_up_down PASSED [ 56%]
+tests/test_ucge_phase3_wallet.py::TestUCGEPhase3CurrencyUnit::test_denomination_conversion_and_validation PASSED [ 58%]
+tests/test_ucge_phase3_wallet.py::TestUCGEPhase3WalletIntegration::test_01_init_credit_debit_idempotency_and_insufficient_balance PASSED [ 61%]
+tests/test_ucge_phase3_wallet.py::TestUCGEPhase3WalletIntegration::test_02_reversal_outstanding_recovery_and_auto_offset PASSED [ 64%]
+tests/test_ucge_phase3_wallet.py::TestUCGEPhase3WalletIntegration::test_03_concurrent_debits_prevent_negative_balance PASSED [ 66%]
+tests/test_ucge_phase3_wallet.py::TestUCGEPhase3WalletIntegration::test_04_user_and_admin_apis_and_authorization PASSED [ 69%]
+tests/test_ucge_phase3_wallet.py::TestWalletDenominationReconciliation::test_matching_combined_total_can_have_a_gold_discrepancy PASSED [ 71%]
+tests/test_ucge_currency_config.py::TestUCGECurrencyConfig::test_01_dynamic_currency_config_history_preview_and_protection PASSED [ 74%]
+tests/test_ucge_final_closure.py::TestUCGEFinalClosure::test_01_automatic_achievements_chains_concurrency_reversal_and_retry PASSED [ 76%]
+tests/test_ucge_final_closure.py::TestUCGEFinalClosure::test_02_scheduled_currency_activation_boundaries_and_protection PASSED [ 79%]
+tests/test_running_ucge_rewards.py::RunningUcgeRewardsTests::test_01_running_leaderboard_ranking_and_privacy PASSED [ 82%]
+tests/test_running_ucge_rewards.py::RunningUcgeRewardsTests::test_02_running_achievement_auto_unlock_coins_xp_and_rank PASSED [ 84%]
+tests/test_running_ucge_rewards.py::RunningUcgeRewardsTests::test_03_configurable_rewards_wallet_ledger_concurrency_and_audited_reversal PASSED [ 87%]
+tests/test_running_ucge_rewards.py::RunningUcgeRewardsTests::test_04_background_worker_recovers_failed_running_sync PASSED [ 89%]
+tests/test_deployed_routes_v1_support_features.py::test_pg_sql_translator PASSED [ 92%]
+tests/test_deployed_routes_v1_support_features.py::test_feature_flags_both_states PASSED [ 94%]
+tests/test_deployed_routes_v1_support_features.py::test_support_routes_auth_and_flows PASSED [ 97%]
+tests/test_deployed_routes_v1_support_features.py::test_challenges_v1_adapter_contract PASSED [100%]
+
+============================= 39 passed in 15.40s ==============================

@@ -16,7 +16,6 @@ import 'package:health_tribe_app/features/challenges/domain/models/official_chal
 import 'package:health_tribe_app/features/challenges/presentation/actions/activity_action_strategy.dart';
 import 'package:health_tribe_app/features/challenges/providers/challenges_provider.dart';
 import 'package:health_tribe_app/features/challenges/providers/official_challenges_provider.dart';
-import 'package:health_tribe_app/features/challenges/services/official_challenges_service.dart';
 import 'package:health_tribe_app/features/nutrition/presentation/screens/full_camera_screen.dart';
 import 'package:health_tribe_app/features/stories/presentation/screens/create_story_page.dart';
 import 'package:health_tribe_app/features/stories/presentation/screens/story_editor_page.dart';

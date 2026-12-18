@@ -1128,7 +1128,7 @@ class _NutritionScannerScreenState extends State<NutritionScannerScreen>
                                 ? 'Position medical report in frame'
                                 : 'Position yourself in frame for progress pic',
                             style: TextStyle(
-                              color: Colors.white.withOpacity(0.7),
+                              color: Colors.white.withValues(alpha: 0.7),
                               fontSize: 14,
                               fontWeight: FontWeight.w500,
                             ),
@@ -1198,7 +1198,7 @@ class _NutritionScannerScreenState extends State<NutritionScannerScreen>
                             shape: BoxShape.circle,
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withOpacity(0.1),
+                                color: Colors.black.withValues(alpha: 0.1),
                                 blurRadius: 10,
                               ),
                             ],
@@ -1279,8 +1279,8 @@ class _NutritionScannerScreenState extends State<NutritionScannerScreen>
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                       colors: [
-                        Colors.grey[700]!.withOpacity(0.2),
-                        Colors.grey[900]!.withOpacity(0.35),
+                        Colors.grey[700]!.withValues(alpha: 0.2),
+                        Colors.grey[900]!.withValues(alpha: 0.35),
                       ],
                     ),
                   ),
@@ -1336,7 +1336,7 @@ class _NutritionScannerScreenState extends State<NutritionScannerScreen>
                 ),
               if (_currentView == AppView.scanning)
                 Container(
-                  color: Colors.white.withOpacity(0.8),
+                  color: Colors.white.withValues(alpha: 0.8),
                   child: Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -1401,9 +1401,9 @@ class _NutritionScannerScreenState extends State<NutritionScannerScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.black.withOpacity(0.42),
+        color: Colors.black.withValues(alpha: 0.42),
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Colors.white.withOpacity(0.16)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
       ),
       child: Row(
         children: [
@@ -1423,9 +1423,9 @@ class _NutritionScannerScreenState extends State<NutritionScannerScreen>
                 thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
                 overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
                 activeTrackColor: const Color(0xFF14AE5C),
-                inactiveTrackColor: Colors.white.withOpacity(0.28),
+                inactiveTrackColor: Colors.white.withValues(alpha: 0.28),
                 thumbColor: Colors.white,
-                overlayColor: const Color(0xFF14AE5C).withOpacity(0.16),
+                overlayColor: const Color(0xFF14AE5C).withValues(alpha: 0.16),
               ),
               child: Slider(
                 value: _currentZoomLevel.clamp(_minZoomLevel, _maxZoomLevel),
@@ -1456,7 +1456,7 @@ class _NutritionScannerScreenState extends State<NutritionScannerScreen>
               ? Icons.person
               : Icons.image,
           size: 64,
-          color: Colors.white.withOpacity(0.2),
+          color: Colors.white.withValues(alpha: 0.2),
         ),
       );
     }
@@ -1786,7 +1786,7 @@ class _NutritionScannerScreenState extends State<NutritionScannerScreen>
                         const SizedBox(width: 8),
                         Expanded(
                           child: DropdownButtonFormField<String>(
-                            value: ['serving', 'grams', 'ml', 'cup', 'oz'].contains(selectedUnit) ? selectedUnit : 'serving',
+                            initialValue: ['serving', 'grams', 'ml', 'cup', 'oz'].contains(selectedUnit) ? selectedUnit : 'serving',
                             decoration: const InputDecoration(
                               labelText: 'Unit',
                               border: OutlineInputBorder(
@@ -2020,9 +2020,9 @@ class _NutritionScannerScreenState extends State<NutritionScannerScreen>
                       begin: Alignment.bottomCenter,
                       end: Alignment.topCenter,
                       colors: [
-                        Colors.black.withOpacity(0.6),
+                        Colors.black.withValues(alpha: 0.6),
                         Colors.transparent,
-                        Colors.black.withOpacity(0.3),
+                        Colors.black.withValues(alpha: 0.3),
                       ],
                     ),
                   ),
@@ -2059,7 +2059,7 @@ class _NutritionScannerScreenState extends State<NutritionScannerScreen>
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.1),
+                    color: Colors.black.withValues(alpha: 0.1),
                     blurRadius: 20,
                     offset: const Offset(0, -10),
                   ),
@@ -2285,9 +2285,9 @@ class _NutritionScannerScreenState extends State<NutritionScannerScreen>
       child: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.3),
+          color: Colors.white.withValues(alpha: 0.3),
           shape: BoxShape.circle,
-          border: Border.all(color: Colors.white.withOpacity(0.4)),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.4)),
         ),
         child: Icon(icon, color: Colors.white, size: 24),
       ),
@@ -2332,7 +2332,7 @@ class _NutritionScannerScreenState extends State<NutritionScannerScreen>
       decoration: BoxDecoration(
         color: bgTint,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withOpacity(0.6)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.6)),
       ),
       child: Column(
         children: [
@@ -2385,7 +2385,7 @@ class _NutritionScannerScreenState extends State<NutritionScannerScreen>
             height: 4,
             width: double.infinity,
             decoration: BoxDecoration(
-              color: Colors.black.withOpacity(0.05),
+              color: Colors.black.withValues(alpha: 0.05),
               borderRadius: BorderRadius.circular(2),
             ),
             alignment: Alignment.centerLeft,
@@ -2419,7 +2419,7 @@ class _NutritionScannerScreenState extends State<NutritionScannerScreen>
           boxShadow: isSelected
               ? [
                   BoxShadow(
-                    color: const Color(0xFF14AE5C).withOpacity(0.3),
+                    color: const Color(0xFF14AE5C).withValues(alpha: 0.3),
                     blurRadius: 10,
                     offset: const Offset(0, 4),
                   ),
@@ -4379,7 +4379,7 @@ class _NutritionScannerScreenState extends State<NutritionScannerScreen>
                   color: color,
                   shape: BoxShape.circle,
                   boxShadow: [
-                    BoxShadow(color: color.withOpacity(0.4), blurRadius: 8),
+                    BoxShadow(color: color.withValues(alpha: 0.4), blurRadius: 8),
                   ],
                 ),
               ),
@@ -4505,7 +4505,7 @@ class _NutritionScannerScreenState extends State<NutritionScannerScreen>
                               vertical: 6,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.black.withOpacity(0.5),
+                              color: Colors.black.withValues(alpha: 0.5),
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: const Text(

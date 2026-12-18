@@ -607,20 +607,20 @@ class Bottomnavigation extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 4),
       decoration: BoxDecoration(
         color: isDark
-            ? const Color(0xFF3A3F4A).withOpacity(0.70)
-            : Colors.white.withOpacity(0.92),
+            ? const Color(0xFF3A3F4A).withValues(alpha: 0.70)
+            : Colors.white.withValues(alpha: 0.92),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
           color: isDark
-              ? Colors.white.withOpacity(0.12)
-              : Colors.white.withOpacity(0.85),
+              ? Colors.white.withValues(alpha: 0.12)
+              : Colors.white.withValues(alpha: 0.85),
           width: 0.5,
         ),
         boxShadow: [
           BoxShadow(
             color: isDark
-                ? Colors.black.withOpacity(0.25)
-                : Colors.black.withOpacity(0.06),
+                ? Colors.black.withValues(alpha: 0.25)
+                : Colors.black.withValues(alpha: 0.06),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -1168,9 +1168,9 @@ class AndroidM3NavItem extends StatelessWidget {
           },
           borderRadius: BorderRadius.circular(16),
           splashColor:
-              (isDark ? Colors.white : Colors.black).withOpacity(0.08),
+              (isDark ? Colors.white : Colors.black).withValues(alpha: 0.08),
           highlightColor:
-              (isDark ? Colors.white : Colors.black).withOpacity(0.04),
+              (isDark ? Colors.white : Colors.black).withValues(alpha: 0.04),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
@@ -1339,12 +1339,12 @@ class GlassmorphicContainer extends StatelessWidget {
         isDarkOverride ?? (Theme.of(context).brightness == Brightness.dark);
 
     final navBgColor = isDark
-        ? const Color(0xFF1C1D22).withOpacity(0.75)
-        : const Color(0xFFF6F8FA).withOpacity(0.80);
+        ? const Color(0xFF1C1D22).withValues(alpha: 0.75)
+        : const Color(0xFFF6F8FA).withValues(alpha: 0.80);
 
     final specularBorder = isDark
-        ? Colors.white.withOpacity(0.14)
-        : Colors.black.withOpacity(0.08);
+        ? Colors.white.withValues(alpha: 0.14)
+        : Colors.black.withValues(alpha: 0.08);
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(borderRadius),
@@ -1362,7 +1362,7 @@ class GlassmorphicContainer extends StatelessWidget {
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(isDark ? 0.30 : 0.05),
+                color: Colors.black.withValues(alpha: isDark ? 0.30 : 0.05),
                 blurRadius: 18,
                 offset: const Offset(0, 6),
               ),
@@ -1473,12 +1473,12 @@ class CustomFloatingNavBar extends StatelessWidget {
         selectedIndex == VisibleTabIndex.stories;
 
     final navBgColor = isDark
-        ? const Color(0xFF14161C).withOpacity(0.75)
-        : const Color(0xFFF5F7FA).withOpacity(0.88);
+        ? const Color(0xFF14161C).withValues(alpha: 0.75)
+        : const Color(0xFFF5F7FA).withValues(alpha: 0.88);
 
     final borderColor = isDark
-        ? Colors.white.withOpacity(0.12)
-        : Colors.black.withOpacity(0.08);
+        ? Colors.white.withValues(alpha: 0.12)
+        : Colors.black.withValues(alpha: 0.08);
 
     const activePillColor = Colors.white;
     const activeTextColor = Color(0xFF111827);
@@ -1511,7 +1511,7 @@ class CustomFloatingNavBar extends StatelessWidget {
                 border: Border.all(color: borderColor, width: 1.2),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(isDark ? 0.45 : 0.08),
+                    color: Colors.black.withValues(alpha: isDark ? 0.45 : 0.08),
                     blurRadius: 24,
                     offset: const Offset(0, 8),
                   ),
@@ -1539,7 +1539,7 @@ class CustomFloatingNavBar extends StatelessWidget {
                               borderRadius: BorderRadius.circular(30),
                               boxShadow: [
                                 BoxShadow(
-                                  color: activePillColor.withOpacity(0.25),
+                                  color: activePillColor.withValues(alpha: 0.25),
                                   blurRadius: 10,
                                   offset: const Offset(0, 4),
                                 ),

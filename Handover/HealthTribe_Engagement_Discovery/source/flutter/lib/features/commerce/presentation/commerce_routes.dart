@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../data/models/commerce_models.dart';
 import '../providers/commerce_provider.dart';
 import 'screens/cart_screen.dart';
 import 'screens/order_screens.dart';

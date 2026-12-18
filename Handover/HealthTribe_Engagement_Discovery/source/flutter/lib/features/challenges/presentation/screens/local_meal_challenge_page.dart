@@ -1216,7 +1216,7 @@ Widget _photo(
 );
 
 class _GreenCard extends StatelessWidget {
-  const _GreenCard(this.label, this.title, this.subtitle, {this.action});
+  const _GreenCard(this.label, this.title, this.subtitle) : action = null;
   final String label;
   final String title;
   final String subtitle;

@@ -274,7 +274,7 @@ class _OtpPageState extends ConsumerState<OtpPage> {
             height: size,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: color.withOpacity(0.9),
+              color: color.withValues(alpha: 0.9),
             ),
           ),
         ),

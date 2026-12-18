@@ -478,7 +478,7 @@ class _IssueReportingPageState extends State<IssueReportingPage>
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<BugReportCategory>(
-                value: _selectedCategory,
+                initialValue: _selectedCategory,
                 decoration: _inputDecoration('Category'),
                 icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF757575)),
                 borderRadius: BorderRadius.circular(16),
@@ -496,7 +496,7 @@ class _IssueReportingPageState extends State<IssueReportingPage>
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<BugReportPriority>(
-                value: _selectedPriority,
+                initialValue: _selectedPriority,
                 decoration: _inputDecoration('Priority'),
                 icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF757575)),
                 borderRadius: BorderRadius.circular(16),
@@ -539,9 +539,9 @@ class _IssueReportingPageState extends State<IssueReportingPage>
                 child: Container(
                   height: 52,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1CB162).withOpacity(0.06),
+                    color: const Color(0xFF1CB162).withValues(alpha: 0.06),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFF1CB162).withOpacity(0.2), width: 1),
+                    border: Border.all(color: const Color(0xFF1CB162).withValues(alpha: 0.2), width: 1),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -740,7 +740,7 @@ class _SectionCard extends StatelessWidget {
         border: Border.all(color: const Color(0xFFEAEAEA), width: 1),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -770,7 +770,7 @@ class _StatusFilterChip extends StatelessWidget {
         label: Text(label),
         selected: selected,
         onSelected: (_) => onTap(),
-        selectedColor: const Color(0xFF1CB162).withOpacity(0.15),
+        selectedColor: const Color(0xFF1CB162).withValues(alpha: 0.15),
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
@@ -806,7 +806,7 @@ class _ReportCard extends StatelessWidget {
           border: Border.all(color: const Color(0xFFEAEAEA)),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.01),
+              color: Colors.black.withValues(alpha: 0.01),
               blurRadius: 8,
               offset: const Offset(0, 3),
             ),
@@ -904,7 +904,7 @@ class _StatusBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(

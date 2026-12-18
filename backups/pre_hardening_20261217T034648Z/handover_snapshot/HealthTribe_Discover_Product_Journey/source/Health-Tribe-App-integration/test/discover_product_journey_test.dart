@@ -58,13 +58,12 @@ class _FakeBackendCommerceMock {
   _FakeBackendCommerceMock({
     this.failCatalog = false,
     this.authErrorOnCart = false,
-    this.stockBySku = const {
+  }) : stockBySku = const {
       'listing-bcaa-300': 14,
       'listing-bcaa-600': 0, // Out-of-stock second SKU
       'listing-bar-dcc': 25,
       'listing-whey': 8,
-    },
-  });
+    };
 
   bool failCatalog;
   bool authErrorOnCart;

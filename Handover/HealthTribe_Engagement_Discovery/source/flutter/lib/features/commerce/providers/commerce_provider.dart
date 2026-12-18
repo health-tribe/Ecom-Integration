@@ -5,9 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:health_tribe_app/core/services/hive_service.dart';
 import 'package:health_tribe_app/features/auth/domain/auth_controller.dart';
 import 'package:health_tribe_app/features/auth/domain/auth_state.dart';
-import 'package:health_tribe_app/features/offers/data/models/offer_product_model.dart';
 
-import '../data/models/cart_quote.dart';
 import '../data/models/commerce_models.dart';
 import '../data/models/delivery_address.dart';
 import '../data/repositories/commerce_repository.dart';

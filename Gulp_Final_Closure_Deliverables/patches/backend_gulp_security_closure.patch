@@ -1,0 +1,2154 @@
+diff --git a/migrations/sql/20261218_02_gulp_security_hardening.sql b/migrations/sql/20261218_02_gulp_security_hardening.sql
+new file mode 100644
+index 0000000..88471f8
+--- /dev/null
++++ b/migrations/sql/20261218_02_gulp_security_hardening.sql
+@@ -0,0 +1,14 @@
++-- Gulp Security, Widget Evidence Binding & Authoritative Clinician Restriction Hardening
++-- Safe additive columns with full reversible _down.sql script.
++
++ALTER TABLE public.gulp_hydration_profiles
++    ADD COLUMN IF NOT EXISTS clinician_limit_authoritative boolean NOT NULL DEFAULT false,
++    ADD COLUMN IF NOT EXISTS clinician_limit_set_by uuid NULL,
++    ADD COLUMN IF NOT EXISTS clinician_limit_updated_at timestamptz NULL,
++    ADD COLUMN IF NOT EXISTS widget_verified_device_id text NULL,
++    ADD COLUMN IF NOT EXISTS widget_evidence_meta jsonb NOT NULL DEFAULT '{}'::jsonb;
++
++ALTER TABLE public.gulp_task_qualifications
++    ADD COLUMN IF NOT EXISTS is_simulated boolean NOT NULL DEFAULT false,
++    ADD COLUMN IF NOT EXISTS simulated_at timestamptz NULL,
++    ADD COLUMN IF NOT EXISTS last_revalidated_at timestamptz NULL;
+diff --git a/migrations/sql/20261218_02_gulp_security_hardening_down.sql b/migrations/sql/20261218_02_gulp_security_hardening_down.sql
+new file mode 100644
+index 0000000..84d5637
+--- /dev/null
++++ b/migrations/sql/20261218_02_gulp_security_hardening_down.sql
+@@ -0,0 +1,13 @@
++-- Rollback for 20261218_02_gulp_security_hardening.sql
++
++ALTER TABLE public.gulp_task_qualifications
++    DROP COLUMN IF EXISTS last_revalidated_at,
++    DROP COLUMN IF EXISTS simulated_at,
++    DROP COLUMN IF EXISTS is_simulated;
++
++ALTER TABLE public.gulp_hydration_profiles
++    DROP COLUMN IF EXISTS widget_evidence_meta,
++    DROP COLUMN IF EXISTS widget_verified_device_id,
++    DROP COLUMN IF EXISTS clinician_limit_updated_at,
++    DROP COLUMN IF EXISTS clinician_limit_set_by,
++    DROP COLUMN IF EXISTS clinician_limit_authoritative;
+diff --git a/routers/hydration.py b/routers/hydration.py
+index dbd165c..1441d21 100644
+--- a/routers/hydration.py
++++ b/routers/hydration.py
+@@ -32,12 +32,14 @@ admin_router = APIRouter()
+ def get_hydration_state(
+     timezone_name: str = Query(default="Asia/Kolkata", alias="timezone"),
+     platform: Literal["ios", "android", "web"] = Query(default="ios"),
++    device_id: str | None = Query(default=None),
+     user_id: str = Depends(get_current_user),
+ ):
+     return svc.get_hydration_state(
+         user_id,
+         timezone_name=timezone_name,
+         platform=platform,
++        device_id=device_id,
+     )
+ 
+ 
+@@ -137,9 +139,16 @@ def post_evaluate_rewards(
+ @router.post("/rewards/{task_code}/retry-settlement")
+ def post_retry_settlement(
+     task_code: str,
++    platform: Literal["ios", "android", "web"] = Query(default="ios"),
++    device_id: str | None = Query(default=None),
+     user_id: str = Depends(get_current_user),
+ ):
+-    return svc.retry_failed_settlement(user_id, task_code)
++    return svc.retry_failed_settlement(
++        user_id,
++        task_code,
++        platform=platform,
++        device_id=device_id,
++    )
+ 
+ 
+ @router.get("/rewards/history")
+@@ -222,3 +231,17 @@ def admin_gulp_audit(
+     _actor: dict = Depends(require_stage3_permission("stage3.audit.view")),
+ ):
+     return svc.list_admin_gulp_audit_log()
++
++
++@admin_router.put("/users/{target_user_id}/clinician-limit")
++def admin_set_clinician_limit(
++    target_user_id: str,
++    body: svc.ClinicianRestrictionAdminRequest,
++    actor: dict = Depends(require_stage3_permission("stage3.engagement.approve")),
++):
++    validate_uuid(target_user_id, "target_user_id")
++    return svc.set_authoritative_clinician_limit(
++        target_user_id,
++        body,
++        actor_user_id=str(actor["user_id"]),
++    )
+diff --git a/schemas/hydration.py b/schemas/hydration.py
+index c54467f..a5e830f 100644
+--- a/schemas/hydration.py
++++ b/schemas/hydration.py
+@@ -2,6 +2,7 @@
+ 
+ from __future__ import annotations
+ 
++from datetime import datetime
+ import re
+ from typing import Any, Literal, Optional
+ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+@@ -11,6 +12,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
+ TASK_CODES = Literal["daily_goal", "reminders", "widget", "alerts"]
+ CURRENCY_DENOMINATIONS = Literal["GOLD", "SILVER"]
+ WIDGET_SIZES = Literal["small", "medium"]
++SUPPORTED_PLATFORMS = Literal["ios", "android", "web"]
++SUPPORTED_MEMBERSHIP_TIERS = Literal["silver_club", "basic"]
+ OS_PERMISSION_STATES = Literal[
+     "not_requested",
+     "granted",
+@@ -44,11 +47,27 @@ def _hhmm_to_minutes(hhmm: str) -> int:
+     return int(h) * 60 + int(m)
+ 
+ 
++def _parse_optional_iso_utc(raw: Any, field_name: str) -> Optional[datetime]:
++    if raw is None or raw == "":
++        return None
++    text = str(raw).strip()
++    if text.endswith("Z"):
++        text = text[:-1] + "+00:00"
++    try:
++        dt = datetime.fromisoformat(text)
++    except ValueError as exc:
++        raise ValueError(f"Invalid ISO datetime for {field_name}: {raw}") from exc
++    if dt.tzinfo is None:
++        raise ValueError(f"{field_name} must include a timezone offset or Z")
++    return dt
++
++
+ class CurtainEventRequest(BaseModel):
+     model_config = ConfigDict(extra="forbid")
+ 
+     action: Literal["opened", "dismissed", "set_hydration_clicked", "not_now_clicked"] = "opened"
+     timezone: str = "Asia/Kolkata"
++    platform: SUPPORTED_PLATFORMS = "ios"
+ 
+     @field_validator("timezone")
+     @classmethod
+@@ -62,10 +81,10 @@ class HydrationGoalUpdateRequest(BaseModel):
+     daily_goal_ml: Optional[int] = Field(default=None, ge=250, le=6000)
+     clear_goal: bool = False
+     is_custom_goal: bool = False
+-    clinician_restricted: bool = False
++    clinician_restricted: Optional[bool] = None
+     clinician_max_ml: Optional[int] = Field(default=None, ge=250, le=6000)
+     timezone: str = "Asia/Kolkata"
+-    platform: Literal["ios", "android", "web"] = "ios"
++    platform: SUPPORTED_PLATFORMS = "ios"
+ 
+     @field_validator("timezone")
+     @classmethod
+@@ -77,7 +96,7 @@ class HydrationGoalUpdateRequest(BaseModel):
+         if not self.clear_goal and self.daily_goal_ml is None:
+             raise ValueError("daily_goal_ml is required unless clear_goal is true")
+         if (
+-            self.clinician_restricted
++            self.clinician_restricted is True
+             and self.clinician_max_ml is not None
+             and self.daily_goal_ml is not None
+             and self.daily_goal_ml > self.clinician_max_ml
+@@ -88,6 +107,20 @@ class HydrationGoalUpdateRequest(BaseModel):
+         return self
+ 
+ 
++class ClinicianRestrictionAdminRequest(BaseModel):
++    model_config = ConfigDict(extra="forbid")
++
++    clinician_restricted: bool
++    clinician_max_ml: Optional[int] = Field(default=None, ge=250, le=6000)
++    reason: str = Field(..., min_length=3, max_length=300)
++
++    @model_validator(mode="after")
++    def check_limit_present(self) -> "ClinicianRestrictionAdminRequest":
++        if self.clinician_restricted and self.clinician_max_ml is None:
++            raise ValueError("clinician_max_ml is required when enabling authoritative clinician restriction")
++        return self
++
++
+ class WaterLogCreateRequest(BaseModel):
+     model_config = ConfigDict(extra="forbid")
+ 
+@@ -134,11 +167,11 @@ class ReminderConfigUpdateRequest(BaseModel):
+     model_config = ConfigDict(extra="forbid")
+ 
+     reminders_enabled: bool
+-    reminder_interval_minutes: Literal[0, 30, 60, 90, 120] = 0
++    reminder_interval_minutes: int = Field(default=0, ge=0, le=240)
+     window_start_hhmm: str = "08:00"
+     window_end_hhmm: str = "21:00"
+     timezone: str = "Asia/Kolkata"
+-    platform: Literal["ios", "android", "web"] = "ios"
++    platform: SUPPORTED_PLATFORMS = "ios"
+ 
+     @field_validator("timezone")
+     @classmethod
+@@ -155,7 +188,7 @@ class ReminderConfigUpdateRequest(BaseModel):
+ 
+     @model_validator(mode="after")
+     def check_interval_and_window(self) -> "ReminderConfigUpdateRequest":
+-        if self.reminders_enabled and self.reminder_interval_minutes == 0:
++        if self.reminders_enabled and self.reminder_interval_minutes <= 0:
+             raise ValueError("reminder_interval_minutes must be > 0 when reminders_enabled is true")
+         if _hhmm_to_minutes(self.window_end_hhmm) <= _hhmm_to_minutes(self.window_start_hhmm):
+             raise ValueError("window_end_hhmm must be after window_start_hhmm on the same day")
+@@ -168,7 +201,7 @@ class AlertsConfigUpdateRequest(BaseModel):
+     alerts_enabled: bool
+     os_notification_permission: OS_PERMISSION_STATES = "not_requested"
+     timezone: str = "Asia/Kolkata"
+-    platform: Literal["ios", "android", "web"] = "ios"
++    platform: SUPPORTED_PLATFORMS = "ios"
+ 
+     @field_validator("timezone")
+     @classmethod
+@@ -176,12 +209,26 @@ class AlertsConfigUpdateRequest(BaseModel):
+         return _validate_tz(v)
+ 
+ 
++class WidgetInstalledEvidenceEntry(BaseModel):
++    model_config = ConfigDict(extra="forbid")
++
++    platform: Literal["ios", "android"]
++    widget_type: str = Field(..., min_length=3, max_length=160)
++    widget_family: Optional[str] = Field(default=None, max_length=64)
++    widget_id: Optional[str] = Field(default=None, max_length=64)
++    label: Optional[str] = Field(default=None, max_length=120)
++
++
+ class WidgetVerificationRequest(BaseModel):
+     model_config = ConfigDict(extra="forbid")
+ 
+-    platform: Literal["ios", "android", "web"] = "ios"
++    platform: SUPPORTED_PLATFORMS = "ios"
+     widget_preferred_size: WIDGET_SIZES = "small"
+     installed_widgets: list[str] = Field(default_factory=list, max_length=32)
++    installed_widget_details: list[WidgetInstalledEvidenceEntry] = Field(default_factory=list, max_length=32)
++    device_id: Optional[str] = Field(default=None, min_length=3, max_length=160)
++    evidence_captured_at_utc: Optional[str] = Field(default=None, max_length=64)
++    evidence_source: Optional[str] = Field(default=None, max_length=64)
+     evidence_available: bool = False
+     user_disabled: bool = False
+     timezone: str = "Asia/Kolkata"
+@@ -196,7 +243,8 @@ class RewardEvaluateRequest(BaseModel):
+     model_config = ConfigDict(extra="forbid")
+ 
+     simulate: bool = False
+-    platform: Literal["ios", "android", "web"] = "ios"
++    platform: SUPPORTED_PLATFORMS = "ios"
++    device_id: Optional[str] = Field(default=None, min_length=3, max_length=160)
+ 
+ 
+ class GulpTaskPolicyInput(BaseModel):
+@@ -206,10 +254,12 @@ class GulpTaskPolicyInput(BaseModel):
+     enabled: bool = True
+     denomination: CURRENCY_DENOMINATIONS = "GOLD"
+     display_amount: int = Field(..., ge=0, le=100000)
++    silver_amount: Optional[int] = Field(default=None, ge=0, le=100000000)
+     active_hours: int = Field(default=48, ge=1, le=720)
+-    max_awards_per_user: int = Field(default=1, ge=1, le=5)
+-    platforms: list[Literal["ios", "android"]] = Field(default_factory=lambda: ["ios", "android"])
+-    membership_tiers: list[str] = Field(default_factory=list)
++    # Intentionally one lifetime setup award per task per user
++    max_awards_per_user: Literal[1] = 1
++    platforms: list[SUPPORTED_PLATFORMS] = Field(default_factory=lambda: ["ios", "android"], min_length=1)
++    membership_tiers: list[SUPPORTED_MEMBERSHIP_TIERS] = Field(default_factory=list)
+     requires_permission_compliance_review: bool = False
+     compliance_note: Optional[str] = Field(default=None, max_length=400)
+ 
+@@ -246,6 +296,32 @@ class GulpNotificationPolicyInput(BaseModel):
+             raise ValueError(f"Invalid HH:MM format: {v}")
+         return v
+ 
++    @model_validator(mode="after")
++    def validate_windows(self) -> "GulpNotificationPolicyInput":
++        if _hhmm_to_minutes(self.allowed_window_end) <= _hhmm_to_minutes(self.allowed_window_start):
++            raise ValueError("allowed_window_end must be after allowed_window_start")
++        if _hhmm_to_minutes(self.default_window_end) <= _hhmm_to_minutes(self.default_window_start):
++            raise ValueError("default_window_end must be after default_window_start")
++        return self
++
++
++class GulpCampaignEligibilityRulesInput(BaseModel):
++    model_config = ConfigDict(extra="allow")
++
++    valid_from: Optional[str] = None
++    valid_until: Optional[str] = None
++    membership_required: bool = False
++    allowed_platforms: list[SUPPORTED_PLATFORMS] = Field(default_factory=lambda: ["ios", "android"])
++    min_app_version: Optional[str] = "1.0.0"
++
++    @model_validator(mode="after")
++    def validate_dates(self) -> "GulpCampaignEligibilityRulesInput":
++        vf = _parse_optional_iso_utc(self.valid_from, "valid_from")
++        vu = _parse_optional_iso_utc(self.valid_until, "valid_until")
++        if vf is not None and vu is not None and vu <= vf:
++            raise ValueError("valid_until must be later than valid_from")
++        return self
++
+ 
+ class GulpCampaignDraftRequest(BaseModel):
+     model_config = ConfigDict(extra="forbid")
+@@ -259,7 +335,7 @@ class GulpCampaignDraftRequest(BaseModel):
+     campaign_cap_silver: int = Field(default=8000, ge=0, le=1000000)
+     tasks_config: dict[TASK_CODES, GulpTaskPolicyInput]
+     notification_config: GulpNotificationPolicyInput = Field(default_factory=GulpNotificationPolicyInput)
+-    eligibility_rules: dict[str, Any] = Field(default_factory=dict)
++    eligibility_rules: GulpCampaignEligibilityRulesInput = Field(default_factory=GulpCampaignEligibilityRulesInput)
+     change_reason: str = Field(..., min_length=3, max_length=300)
+     expected_version_lock: Optional[int] = Field(default=None, ge=1)
+ 
+diff --git a/services/gulp_hydration_service.py b/services/gulp_hydration_service.py
+index d50cd27..b327cca 100644
+--- a/services/gulp_hydration_service.py
++++ b/services/gulp_hydration_service.py
+@@ -21,6 +21,7 @@ from core.stage3_rbac import assert_maker_checker
+ from repositories.profiles import _get_connection, _serialize_row
+ from schemas.hydration import (
+     AlertsConfigUpdateRequest,
++    ClinicianRestrictionAdminRequest,
+     CurtainEventRequest,
+     GulpCampaignDraftRequest,
+     GulpCampaignTransitionRequest,
+@@ -45,13 +46,19 @@ logger = logging.getLogger("healthtribe.gulp")
+ CAMPAIGN_CODE = "gulp_hydration_v1"
+ TASK_CODES = ("daily_goal", "reminders", "widget", "alerts")
+ EXTERNAL_WATER_SOURCES = {"apple_health", "healthkit", "health_connect"}
+-TRUSTED_WIDGET_IDENTIFIERS = {
+-    "healthtribehydrationwidget",
+-    "com.healthtribe.app.hydrationwidgetprovider",
+-    "hydrationwidgetprovider",
+-    "gulp",
+-    "hydration",
++TRUSTED_WIDGET_IDENTIFIERS_BY_PLATFORM: dict[str, set[str]] = {
++    "ios": {"healthtribehydrationwidget"},
++    "android": {
++        "com.healthtribe.app.hydrationwidgetprovider",
++        "com.healthtribe.app/.hydrationwidgetprovider",
++    },
+ }
++WIDGET_EVIDENCE_ACTIVE_TTL_HOURS = 24
++WIDGET_EVIDENCE_COMPLETION_TTL_HOURS = 6
++DEFAULT_WIDGET_INSTALL_NOTE = (
++    "Operating system widget APIs provide point-in-time installation snapshots and cannot "
++    "cryptographically prove uninterrupted 48-hour placement."
++)
+ 
+ DEFAULT_TASK_TITLES = {
+     "daily_goal": "Daily hydration goal",
+@@ -66,8 +73,13 @@ def current_utc_now() -> datetime:
+     return datetime.now(timezone.utc)
+ 
+ 
+-def _is_non_prod_local_test() -> bool:
+-    return os.environ.get("APP_ENV", "local").strip().lower() in {"local", "test", "qa"}
++def _is_qa_simulation_authorized() -> bool:
++    """Require explicit non-prod APP_ENV AND explicit GULP_ENABLE_QA_SIMULATION opt-in."""
++    env = (os.environ.get("APP_ENV") or "").strip().lower()
++    if env not in {"local", "test", "qa"}:
++        return False
++    opt_in = (os.environ.get("GULP_ENABLE_QA_SIMULATION") or "").strip().lower()
++    return opt_in in {"1", "true", "yes"}
+ 
+ 
+ def _silver_for_task(denomination: str, display_amount: int, silver_per_gold: int = DEFAULT_SILVER_PER_GOLD) -> int:
+@@ -116,38 +128,96 @@ def _estimate_planned_nudges(interval_min: int, start_hhmm: str, end_hhmm: str,
+     return min(raw, daily_cap)
+ 
+ 
+-def _fetch_live_campaign(cur) -> dict[str, Any]:
++def _no_published_campaign_policy() -> dict[str, Any]:
++    """Fail-closed non-earning policy when no PUBLISHED policy exists; tracking remains active."""
++    return {
++        "id": None,
++        "campaign_code": CAMPAIGN_CODE,
++        "version_number": 0,
++        "status": "NO_PUBLISHED_POLICY",
++        "feature_enabled": True,
++        "rewards_payout_enabled": False,
++        "curtain_enabled": False,
++        "widget_enabled": True,
++        "engagement_enabled": False,
++        "campaign_cap_silver": 0,
++        "currency_invariant": {
++            "gold": 1,
++            "silver": DEFAULT_SILVER_PER_GOLD,
++            "inr": 1,
++            "label": "1 Gold = 1,000 Silver = INR 1",
++            "locked": True,
++        },
++        "tasks_config": {
++            code: {
++                "title": DEFAULT_TASK_TITLES[code],
++                "enabled": False,
++                "denomination": "GOLD",
++                "display_amount": 0,
++                "silver_amount": 0,
++                "active_hours": 48,
++                "max_awards_per_user": 1,
++                "platforms": ["ios", "android"],
++                "membership_tiers": [],
++            }
++            for code in TASK_CODES
++        },
++        "notification_config": {
++            "allowed_intervals": [0, 30, 60, 90, 120],
++            "default_interval_minutes": 60,
++            "allowed_window_start": "06:00",
++            "allowed_window_end": "23:00",
++            "default_window_start": "08:00",
++            "default_window_end": "21:00",
++            "priority": "NORMAL",
++            "daily_cap": 16,
++            "min_gap_minutes": 30,
++            "title_template": "Time for a sip?",
++            "body_template": "Open Gulp to log water or dismiss.",
++            "cta_label": "Log water",
++            "cta_destination": "healthtribe://hydration",
++            "respect_user_override": True,
++        },
++        "eligibility_rules": {
++            "valid_from": None,
++            "valid_until": None,
++            "membership_required": False,
++            "allowed_platforms": ["ios", "android"],
++        },
++    }
++
++
++def _fetch_live_campaign(cur, *, lock_row: bool = False) -> dict[str, Any]:
++    lock_sql = " FOR UPDATE" if lock_row else ""
+     cur.execute(
+-        """
++        f"""
+         SELECT *
+           FROM public.gulp_reward_campaigns
+          WHERE campaign_code = %s
+            AND status = 'PUBLISHED'
+          ORDER BY version_number DESC
+-         LIMIT 1
++         LIMIT 1{lock_sql}
+         """,
+         (CAMPAIGN_CODE,),
+     )
+     row = cur.fetchone()
+     if row:
+         return dict(row)
+-    cur.execute(
+-        """
+-        SELECT *
+-          FROM public.gulp_reward_campaigns
+-         WHERE campaign_code = %s
+-         ORDER BY version_number DESC
+-         LIMIT 1
+-        """,
+-        (CAMPAIGN_CODE,),
+-    )
+-    fallback = cur.fetchone()
+-    if not fallback:
+-        raise HTTPException(
+-            status_code=503,
+-            detail={"code": "GULP_CAMPAIGN_NOT_CONFIGURED", "message": "No Gulp campaign policy is seeded."},
++    return _no_published_campaign_policy()
++
++
++def _get_user_membership_tiers(cur, canonical_user_id: str) -> set[str]:
++    tiers = {"basic"}
++    try:
++        cur.execute(
++            "SELECT 1 FROM public.silver_club_memberships WHERE user_id = %s::uuid LIMIT 1",
++            (canonical_user_id,),
+         )
+-    return dict(fallback)
++        if cur.fetchone():
++            tiers.add("silver_club")
++    except Exception as exc:
++        logger.warning("Membership lookup non-fatal error: %s", exc)
++    return tiers
+ 
+ 
+ def _ensure_profile(cur, canonical_user_id: str, tz_name: str = "Asia/Kolkata") -> dict[str, Any]:
+@@ -171,9 +241,14 @@ def _ensure_profile(cur, canonical_user_id: str, tz_name: str = "Asia/Kolkata")
+     return dict(cur.fetchone())
+ 
+ 
+-def _is_campaign_window_active(campaign: dict[str, Any], now_utc: datetime) -> bool:
++def _campaign_window_status(campaign: dict[str, Any], now_utc: datetime) -> tuple[bool, Optional[str]]:
++    """Return `(is_active, inactive_reason)` distinguishing disabled vs unstarted vs expired."""
++    if campaign.get("id") is None or campaign.get("status") != "PUBLISHED":
++        return False, "no_published_policy"
+     if not campaign.get("feature_enabled", True):
+-        return False
++        return False, "campaign_feature_disabled"
++    if not campaign.get("engagement_enabled", True):
++        return False, "campaign_engagement_disabled"
+     rules = campaign.get("eligibility_rules") or {}
+     vf = rules.get("valid_from")
+     vu = rules.get("valid_until")
+@@ -182,18 +257,47 @@ def _is_campaign_window_active(campaign: dict[str, Any], now_utc: datetime) -> b
+         if vf_dt.tzinfo is None:
+             vf_dt = vf_dt.replace(tzinfo=timezone.utc)
+         if now_utc < vf_dt:
+-            return False
++            return False, "campaign_not_started"
+     if vu:
+         vu_dt = datetime.fromisoformat(str(vu).replace("Z", "+00:00"))
+         if vu_dt.tzinfo is None:
+             vu_dt = vu_dt.replace(tzinfo=timezone.utc)
+         if now_utc > vu_dt:
+-            return False
+-    return True
++            return False, "campaign_expired"
++    return True, None
++
++
++def _is_campaign_window_active(campaign: dict[str, Any], now_utc: datetime) -> bool:
++    ok, _ = _campaign_window_status(campaign, now_utc)
++    return ok
++
++
++def _parse_iso_utc(raw: Any) -> Optional[datetime]:
++    if not raw:
++        return None
++    try:
++        cleaned = str(raw).strip()
++        if cleaned.endswith("Z"):
++            cleaned = cleaned[:-1] + "+00:00"
++        dt = datetime.fromisoformat(cleaned)
++        if dt.tzinfo is None:
++            dt = dt.replace(tzinfo=timezone.utc)
++        return dt.astimezone(timezone.utc)
++    except Exception:
++        return None
+ 
+ 
+-def _task_configured_state(profile: dict[str, Any], task_code: str) -> tuple[bool, Optional[str], str]:
+-    """Return `(is_active_valid, interruption_reason_if_not, config_fingerprint)`."""
++def _task_configured_state(
++    profile: dict[str, Any],
++    task_code: str,
++    *,
++    now_utc: Optional[datetime] = None,
++    current_platform: str = "ios",
++    current_device_id: Optional[str] = None,
++    for_settlement: bool = False,
++) -> tuple[bool, Optional[str], str]:
++    """Return `(is_active_valid, interruption_or_pending_reason, config_fingerprint)`."""
++    now = now_utc or current_utc_now()
+     if task_code == "daily_goal":
+         goal_ml = profile.get("daily_goal_ml")
+         valid = goal_ml is not None and int(goal_ml) >= 250
+@@ -205,7 +309,7 @@ def _task_configured_state(profile: dict[str, Any], task_code: str) -> tuple[boo
+         interval = int(profile.get("reminder_interval_minutes") or 0)
+         start_w = profile.get("window_start_hhmm") or "08:00"
+         end_w = profile.get("window_end_hhmm") or "21:00"
+-        valid = enabled and interval in {30, 60, 90, 120}
++        valid = enabled and interval > 0
+         fp = hashlib.sha256(f"rem:{enabled}:{interval}:{start_w}:{end_w}".encode()).hexdigest()[:16]
+         return valid, None if valid else "reminders_turned_off", fp
+ 
+@@ -213,14 +317,41 @@ def _task_configured_state(profile: dict[str, Any], task_code: str) -> tuple[boo
+         if bool(profile.get("widget_disabled_by_user")):
+             return False, "widget_disabled_by_user", "disabled"
+         status = str(profile.get("widget_verification_status") or "NOT_CONFIGURED")
+-        valid = status == "VERIFIED"
+-        reason = None if valid else (
+-            "widget_not_detected" if status in {"NOT_DETECTED", "UNAVAILABLE"} else "widget_pending_verification"
++        if status != "VERIFIED":
++            if status in {"NOT_DETECTED"}:
++                return False, "widget_not_detected", f"widget:{status}"
++            if status in {"UNAVAILABLE"}:
++                return False, "platform_verification_unavailable", f"widget:{status}"
++            return False, "widget_pending_verification", f"widget:{status}"
++
++        verified_plat = (profile.get("widget_verified_platform") or "").strip().lower()
++        if verified_plat not in TRUSTED_WIDGET_IDENTIFIERS_BY_PLATFORM:
++            return False, "platform_verification_unavailable", "widget:unsupported_platform"
++        if current_platform.lower() != verified_plat:
++            return False, "widget_platform_mismatch", f"widget:plat:{verified_plat}"
++
++        meta = dict(profile.get("widget_evidence_meta") or {})
++        bound_device = profile.get("widget_verified_device_id") or meta.get("device_id")
++        if current_device_id and bound_device and current_device_id != bound_device:
++            return False, "widget_device_mismatch_reverify", "widget:device_mismatch"
++
++        evidence_ts = _parse_iso_utc(meta.get("evidence_captured_at_utc")) or profile.get("widget_last_checked_at")
++        if evidence_ts is None:
++            return False, "widget_pending_verification", "widget:no_timestamp"
++        if evidence_ts.tzinfo is None:
++            evidence_ts = evidence_ts.replace(tzinfo=timezone.utc)
++        ttl_hours = (
++            WIDGET_EVIDENCE_COMPLETION_TTL_HOURS
++            if for_settlement
++            else WIDGET_EVIDENCE_ACTIVE_TTL_HOURS
+         )
++        if (now - evidence_ts) > timedelta(hours=ttl_hours):
++            return False, "widget_evidence_stale_recheck_required", "widget:stale"
++
+         fp = hashlib.sha256(
+-            f"widget:{status}:{profile.get('widget_preferred_size')}".encode()
++            f"widget:{status}:{verified_plat}:{bound_device}:{profile.get('widget_preferred_size')}".encode()
+         ).hexdigest()[:16]
+-        return valid, reason, fp
++        return True, None, fp
+ 
+     if task_code == "alerts":
+         enabled = bool(profile.get("alerts_enabled"))
+@@ -236,6 +367,31 @@ def _task_configured_state(profile: dict[str, Any], task_code: str) -> tuple[boo
+     return False, "unknown_task", "none"
+ 
+ 
++def _evaluate_task_eligibility(
++    *,
++    campaign: dict[str, Any],
++    task_cfg: dict[str, Any],
++    platform: str,
++    user_tiers: set[str],
++) -> tuple[bool, Optional[str]]:
++    """Enforce allowed platforms, campaign eligibility rules, and membership tiers without web bypass."""
++    rules = campaign.get("eligibility_rules") or {}
++    campaign_platforms = [str(p).lower() for p in (rules.get("allowed_platforms") or ["ios", "android", "web"])]
++    task_platforms = [str(p).lower() for p in (task_cfg.get("platforms") or ["ios", "android"])]
++    norm_plat = platform.lower()
++    if norm_plat not in campaign_platforms or norm_plat not in task_platforms:
++        return False, "platform_not_eligible"
++
++    if bool(rules.get("membership_required")) and "silver_club" not in user_tiers:
++        return False, "membership_tier_not_eligible"
++
++    required_tiers = [str(t).lower() for t in (task_cfg.get("membership_tiers") or []) if str(t).strip()]
++    if required_tiers and not (user_tiers & set(required_tiers)):
++        return False, "membership_tier_not_eligible"
++
++    return True, None
++
++
+ def _reconcile_task_state_machine(
+     cur,
+     *,
+@@ -244,15 +400,17 @@ def _reconcile_task_state_machine(
+     campaign: dict[str, Any],
+     now_utc: datetime,
+     platform: str = "ios",
++    device_id: Optional[str] = None,
+     simulate: bool = False,
+ ) -> list[dict[str, Any]]:
+     tasks_cfg = campaign.get("tasks_config") or {}
+-    campaign_active = _is_campaign_window_active(campaign, now_utc)
++    campaign_active, campaign_inactive_reason = _campaign_window_status(campaign, now_utc)
+     payout_live = bool(campaign.get("rewards_payout_enabled", False))
+-    simulate_allowed = simulate and _is_non_prod_local_test()
++    simulate_allowed = bool(simulate and _is_qa_simulation_authorized())
+     cap_silver = int(campaign.get("campaign_cap_silver") or 0)
++    user_tiers = _get_user_membership_tiers(cur, canonical_user_id)
+ 
+-    # Track total silver already earned or simulated by this user for campaign cap enforcement
++    # Track real CREDITED settlements & existing qualification rows under lock
+     existing_by_task: dict[str, dict[str, Any]] = {}
+     cur.execute(
+         """
+@@ -270,8 +428,57 @@ def _reconcile_task_state_machine(
+         int(r["pinned_reward_silver"] or 0)
+         for r in existing_by_task.values()
+         if r["status"] == "EARNED"
++        and r.get("settlement_status") == "CREDITED"
++        and not bool(r.get("is_simulated"))
+     )
+ 
++    # If no PUBLISHED campaign row exists, return safe disabled descriptors without FK errors
++    if campaign.get("id") is None:
++        out_unpublished: list[dict[str, Any]] = []
++        for task_code in TASK_CODES:
++            existing = existing_by_task.get(task_code)
++            if (
++                existing
++                and existing["status"] == "EARNED"
++                and existing.get("settlement_status") == "CREDITED"
++                and not bool(existing.get("is_simulated"))
++            ):
++                out_unpublished.append(existing)
++            elif existing:
++                cur.execute(
++                    """
++                    UPDATE public.gulp_task_qualifications
++                       SET status = 'CAMPAIGN_DISABLED',
++                           interruption_reason = 'no_published_policy',
++                           updated_at = now()
++                     WHERE id = %s::uuid
++                    RETURNING *
++                    """,
++                    (existing["id"],),
++                )
++                out_unpublished.append(dict(cur.fetchone()))
++            else:
++                out_unpublished.append(
++                    {
++                        "task_code": task_code,
++                        "status": "CAMPAIGN_DISABLED",
++                        "pinned_policy_version": 0,
++                        "pinned_denomination": "GOLD",
++                        "pinned_display_amount": 0,
++                        "pinned_reward_silver": 0,
++                        "pinned_active_hours": 48,
++                        "activated_at": None,
++                        "qualification_due_at": None,
++                        "earned_at": None,
++                        "interruption_reason": "no_published_policy",
++                        "settlement_status": "NONE",
++                        "wallet_transaction_id": None,
++                        "is_simulated": False,
++                        "simulated_at": None,
++                    }
++                )
++        return out_unpublished
++
+     out_rows: list[dict[str, Any]] = []
+     for task_code in TASK_CODES:
+         cfg = dict(tasks_cfg.get(task_code) or {})
+@@ -282,26 +489,49 @@ def _reconcile_task_state_machine(
+         display_amount = int(cfg.get("display_amount") or 0)
+         silver_amount = int(cfg.get("silver_amount") or _silver_for_task(denomination, display_amount))
+         active_hours = int(cfg.get("active_hours") or 48)
+-        allowed_platforms = [str(p).lower() for p in (cfg.get("platforms") or ["ios", "android"])]
+-        platform_ok = platform == "web" or platform.lower() in allowed_platforms
++        eligible_ok, eligible_reason = _evaluate_task_eligibility(
++            campaign=campaign,
++            task_cfg=cfg,
++            platform=platform,
++            user_tiers=user_tiers,
++        )
+ 
+-        configured_valid, invalid_reason, config_fp = _task_configured_state(profile, task_code)
++        configured_valid, invalid_reason, config_fp = _task_configured_state(
++            profile,
++            task_code,
++            now_utc=now_utc,
++            current_platform=platform,
++            current_device_id=device_id,
++            for_settlement=False,
++        )
+         existing = existing_by_task.get(task_code)
+ 
+-        # Preserve EARNED terminal one-time awards unconditionally (immutable history & policy!)
+-        if existing and existing["status"] == "EARNED":
++        # Preserve genuine CREDITED one-time awards unconditionally
++        if (
++            existing
++            and existing["status"] == "EARNED"
++            and existing.get("settlement_status") == "CREDITED"
++            and not bool(existing.get("is_simulated"))
++        ):
+             out_rows.append(existing)
+             continue
+ 
+-        # Ensure qualification row exists pinned to campaign at creation
++        is_expired = campaign_inactive_reason == "campaign_expired"
++
+         if existing is None:
+             initial_status = "NOT_CONFIGURED"
+             activated_at = None
+             due_at = None
+-            if not campaign_active or not task_enabled:
++            init_reason = invalid_reason if not configured_valid else None
++            if is_expired:
++                initial_status = "EXPIRED"
++                init_reason = "campaign_expired"
++            elif not campaign_active or not task_enabled:
+                 initial_status = "CAMPAIGN_DISABLED"
+-            elif not platform_ok:
++                init_reason = campaign_inactive_reason or "task_disabled"
++            elif not eligible_ok:
+                 initial_status = "INELIGIBLE"
++                init_reason = eligible_reason
+             elif configured_valid:
+                 initial_status = "ACTIVE"
+                 activated_at = now_utc
+@@ -319,13 +549,13 @@ def _reconcile_task_state_machine(
+                     user_id, task_code, campaign_id, pinned_policy_version,
+                     pinned_denomination, pinned_display_amount, pinned_reward_silver,
+                     pinned_active_hours, status, activated_at, qualification_due_at,
+-                    interruption_reason, config_fingerprint, metadata
++                    interruption_reason, config_fingerprint, metadata, last_revalidated_at
+                 )
+                 VALUES (
+                     %s::uuid, %s, %s::uuid, %s,
+                     %s, %s, %s,
+                     %s, %s, %s, %s,
+-                    %s, %s, %s
++                    %s, %s, %s, %s
+                 )
+                 RETURNING *
+                 """,
+@@ -341,14 +571,14 @@ def _reconcile_task_state_machine(
+                     initial_status,
+                     activated_at,
+                     due_at,
+-                    invalid_reason if not configured_valid else None,
++                    init_reason,
+                     config_fp,
+                     Json({"pinned_campaign_code": campaign["campaign_code"]}),
++                    now_utc,
+                 ),
+             )
+             existing = dict(cur.fetchone())
+         else:
+-            # Evaluate transitions on existing unearned qualification row
+             next_status = existing["status"]
+             activated_at = existing["activated_at"]
+             due_at = existing["qualification_due_at"]
+@@ -361,30 +591,34 @@ def _reconcile_task_state_machine(
+             pinned_silver = existing["pinned_reward_silver"]
+             pinned_hours = existing["pinned_active_hours"]
+ 
+-            if not campaign_active or not task_enabled:
++            if is_expired:
++                next_status = "EXPIRED"
++                interruption_reason = "campaign_expired"
++            elif not campaign_active or not task_enabled:
+                 next_status = "CAMPAIGN_DISABLED"
+-                interruption_reason = "campaign_or_task_disabled"
+-            elif not platform_ok:
++                interruption_reason = campaign_inactive_reason or "task_disabled"
++            elif not eligible_ok:
+                 next_status = "INELIGIBLE"
+-                interruption_reason = "platform_not_eligible"
++                interruption_reason = eligible_reason
+             elif not configured_valid:
+-                if existing["status"] in {"ACTIVE", "PENDING_VERIFICATION"}:
+-                    if task_code == "widget" and profile.get("widget_verification_status") in {
+-                        "PENDING_VERIFICATION",
+-                        "NOT_DETECTED",
+-                        "UNAVAILABLE",
+-                    }:
+-                        # Missing widget evidence before completion prevents false reward & holds pending/interrupted
+-                        next_status = (
+-                            "INTERRUPTED"
+-                            if existing["status"] == "ACTIVE"
+-                            else "PENDING_VERIFICATION"
+-                        )
+-                    else:
+-                        next_status = "INTERRUPTED"
+-                    interrupted_at = now_utc if next_status == "INTERRUPTED" else interrupted_at
++                # Widget stale / unavailable / reverify should hold at PENDING_VERIFICATION when removed->INTERRUPTED
++                if task_code == "widget" and invalid_reason in {
++                    "widget_evidence_stale_recheck_required",
++                    "widget_device_mismatch_reverify",
++                    "widget_pending_verification",
++                    "platform_verification_unavailable",
++                }:
++                    next_status = "PENDING_VERIFICATION"
++                    interruption_reason = invalid_reason
++                elif task_code == "widget" and invalid_reason == "widget_not_detected" and existing["status"] in {"ACTIVE", "PENDING_VERIFICATION"}:
++                    next_status = "INTERRUPTED"
++                    interrupted_at = now_utc
++                    interruption_reason = "widget_removed"
++                elif existing["status"] in {"ACTIVE", "PENDING_VERIFICATION"}:
++                    next_status = "INTERRUPTED"
++                    interrupted_at = now_utc
+                     interruption_reason = invalid_reason
+-                elif existing["status"] in {"CAMPAIGN_DISABLED", "INELIGIBLE"}:
++                elif existing["status"] in {"CAMPAIGN_DISABLED", "INELIGIBLE", "EXPIRED"}:
+                     next_status = (
+                         "PENDING_VERIFICATION"
+                         if task_code == "widget"
+@@ -398,12 +632,11 @@ def _reconcile_task_state_machine(
+             else:
+                 # Configuration is currently valid!
+                 if existing["status"] == "ACTIVE":
+-                    # Preserve active timer & pinned policy across non-destructive edits!
+                     if due_at is not None and now_utc >= due_at:
+                         next_status = "PENDING_VERIFICATION"
++                    interruption_reason = None
+                 elif existing["status"] == "PENDING_VERIFICATION":
+                     if activated_at is None:
+-                        # Widget became verified now -> start fresh 48h timer pinned to live campaign
+                         next_status = "ACTIVE"
+                         activated_at = now_utc
+                         due_at = now_utc + timedelta(hours=active_hours)
+@@ -417,6 +650,7 @@ def _reconcile_task_state_machine(
+                         interruption_reason = None
+                     elif due_at is not None and now_utc < due_at:
+                         next_status = "ACTIVE"
++                        interruption_reason = None
+                 elif existing["status"] in {
+                     "NOT_CONFIGURED",
+                     "INTERRUPTED",
+@@ -424,7 +658,6 @@ def _reconcile_task_state_machine(
+                     "CAMPAIGN_DISABLED",
+                     "INELIGIBLE",
+                 }:
+-                    # Fresh activation / re-activation pins current published policy
+                     next_status = "ACTIVE"
+                     activated_at = now_utc
+                     due_at = now_utc + timedelta(hours=active_hours)
+@@ -453,6 +686,7 @@ def _reconcile_task_state_machine(
+                        interruption_reason = %s,
+                        config_fingerprint = %s,
+                        last_verified_at = %s,
++                       last_revalidated_at = %s,
+                        updated_at = now()
+                  WHERE id = %s::uuid
+                 RETURNING *
+@@ -471,23 +705,61 @@ def _reconcile_task_state_machine(
+                     interruption_reason,
+                     config_fp,
+                     now_utc,
++                    now_utc,
+                     existing["id"],
+                 ),
+             )
+             existing = dict(cur.fetchone())
+ 
+-        # Attempt completion + settlement if due and verified
++        # Attempt completion + settlement ONLY if due, valid at settlement freshness, and eligible
++        settlement_ready, settle_invalid_reason, _ = _task_configured_state(
++            profile,
++            task_code,
++            now_utc=now_utc,
++            current_platform=platform,
++            current_device_id=device_id,
++            for_settlement=True,
++        )
+         if (
+             existing["status"] == "PENDING_VERIFICATION"
+             and existing.get("activated_at") is not None
+             and existing.get("qualification_due_at") is not None
+             and now_utc >= existing["qualification_due_at"]
+-            and configured_valid
+             and campaign_active
+             and task_enabled
++            and eligible_ok
++            and not is_expired
+         ):
++            if not settlement_ready:
++                cur.execute(
++                    """
++                    UPDATE public.gulp_task_qualifications
++                       SET interruption_reason = %s,
++                           last_revalidated_at = %s,
++                           updated_at = now()
++                     WHERE id = %s::uuid
++                    RETURNING *
++                    """,
++                    (settle_invalid_reason, now_utc, existing["id"]),
++                )
++                existing = dict(cur.fetchone())
++                out_rows.append(existing)
++                continue
++
+             pinned_silver = int(existing["pinned_reward_silver"] or 0)
+-            if cap_silver > 0 and (earned_total_silver + pinned_silver) > cap_silver:
++            if int(existing.get("award_count") or 0) >= 1:
++                cur.execute(
++                    """
++                    UPDATE public.gulp_task_qualifications
++                       SET interruption_reason = 'max_awards_reached',
++                           updated_at = now()
++                     WHERE id = %s::uuid
++                    RETURNING *
++                    """,
++                    (existing["id"],),
++                )
++                existing = dict(cur.fetchone())
++            elif cap_silver > 0 and (earned_total_silver + pinned_silver) > cap_silver:
+                 cur.execute(
+                     """
+                     UPDATE public.gulp_task_qualifications
+@@ -510,6 +782,11 @@ def _reconcile_task_state_machine(
+                 settlement_status = "PENDING_GOVERNANCE"
+                 wallet_tx_id = None
+                 err_msg = None
++                settled_idem = idem_key
++                row_status_in_settlements = "RETRY_PENDING"
++                is_simulated_flag = bool(existing.get("is_simulated"))
++                sim_ts = existing.get("simulated_at")
++                final_task_status = "PENDING_VERIFICATION"
+ 
+                 if settlement_mode == "LIVE_LEDGER" and pinned_silver > 0:
+                     try:
+@@ -532,60 +809,65 @@ def _reconcile_task_state_machine(
+                         )
+                         wallet_tx_id = (res.get("transaction") or {}).get("id")
+                         settlement_status = "CREDITED"
++                        row_status_in_settlements = "CREDITED"
++                        final_task_status = "EARNED"
++                        is_simulated_flag = False
++                        earned_total_silver += pinned_silver
+                     except Exception as exc:
+                         logger.error("Gulp wallet settlement failed for %s: %s", task_code, exc)
+                         settlement_status = "FAILED"
++                        row_status_in_settlements = "FAILED"
++                        final_task_status = "PENDING_VERIFICATION"
+                         err_msg = str(exc)
+                 elif settlement_mode == "SIMULATED_QA":
++                    # Strictly isolated simulation: NEVER mark genuine EARNED or consume award_count/live idem key
+                     settlement_status = "SIMULATED_ONLY"
++                    row_status_in_settlements = "SIMULATED"
++                    settled_idem = f"sim:gulp:{task_code}:v{existing['pinned_policy_version']}:{canonical_user_id}"
++                    final_task_status = "PENDING_VERIFICATION"
++                    is_simulated_flag = True
++                    sim_ts = now_utc
+ 
+-                final_task_status = "EARNED" if settlement_status in {"CREDITED", "SIMULATED_ONLY"} else "PENDING_VERIFICATION"
+-                if settlement_status == "CREDITED":
+-                    earned_total_silver += pinned_silver
+-
+-                cur.execute(
+-                    """
+-                    INSERT INTO public.gulp_reward_settlements (
+-                        qualification_id, user_id, task_code, idempotency_key,
+-                        silver_amount, denomination, display_amount, policy_version,
+-                        mode, status, wallet_transaction_id, error_message
+-                    )
+-                    VALUES (
+-                        %s::uuid, %s::uuid, %s, %s,
+-                        %s, %s, %s, %s,
+-                        %s, %s, %s::uuid, %s
+-                    )
+-                    ON CONFLICT (idempotency_key) DO UPDATE
+-                        SET status = CASE
+-                                WHEN public.gulp_reward_settlements.status = 'CREDITED' THEN 'CREDITED'
+-                                ELSE EXCLUDED.status
+-                            END,
+-                            wallet_transaction_id = COALESCE(
+-                                public.gulp_reward_settlements.wallet_transaction_id,
+-                                EXCLUDED.wallet_transaction_id
+-                            ),
+-                            error_message = EXCLUDED.error_message,
+-                            updated_at = now()
+-                    """,
+-                    (
+-                        existing["id"],
+-                        canonical_user_id,
+-                        task_code,
+-                        idem_key,
+-                        pinned_silver,
+-                        existing["pinned_denomination"],
+-                        existing["pinned_display_amount"],
+-                        existing["pinned_policy_version"],
+-                        settlement_mode,
++                if settlement_mode in {"LIVE_LEDGER", "SIMULATED_QA"}:
++                    cur.execute(
++                        """
++                        INSERT INTO public.gulp_reward_settlements (
++                            qualification_id, user_id, task_code, idempotency_key,
++                            silver_amount, denomination, display_amount, policy_version,
++                            mode, status, wallet_transaction_id, error_message
++                        )
++                        VALUES (
++                            %s::uuid, %s::uuid, %s, %s,
++                            %s, %s, %s, %s,
++                            %s, %s, %s::uuid, %s
++                        )
++                        ON CONFLICT (idempotency_key) DO UPDATE
++                            SET status = CASE
++                                    WHEN public.gulp_reward_settlements.status = 'CREDITED' THEN 'CREDITED'
++                                    ELSE EXCLUDED.status
++                                END,
++                                wallet_transaction_id = COALESCE(
++                                    public.gulp_reward_settlements.wallet_transaction_id,
++                                    EXCLUDED.wallet_transaction_id
++                                ),
++                                error_message = EXCLUDED.error_message,
++                                updated_at = now()
++                        """,
+                         (
+-                            "CREDITED"
+-                            if settlement_status == "CREDITED"
+-                            else ("SIMULATED" if settlement_status == "SIMULATED_ONLY" else ("FAILED" if settlement_status == "FAILED" else "RETRY_PENDING"))
++                            existing["id"],
++                            canonical_user_id,
++                            task_code,
++                            settled_idem,
++                            pinned_silver,
++                            existing["pinned_denomination"],
++                            existing["pinned_display_amount"],
++                            existing["pinned_policy_version"],
++                            settlement_mode,
++                            row_status_in_settlements,
++                            wallet_tx_id,
++                            err_msg,
+                         ),
+-                        wallet_tx_id,
+-                        err_msg,
+-                    ),
+-                )
++                    )
+ 
+                 cur.execute(
+                     """
+@@ -596,7 +878,10 @@ def _reconcile_task_state_machine(
+                            settlement_idempotency_key = %s,
+                            wallet_transaction_id = %s::uuid,
+                            settlement_error = %s,
+-                           award_count = CASE WHEN %s = 'EARNED' THEN 1 ELSE award_count END,
++                           is_simulated = %s,
++                           simulated_at = %s,
++                           award_count = CASE WHEN %s = 'EARNED' AND %s = 'CREDITED' THEN 1 ELSE award_count END,
++                           last_revalidated_at = %s,
+                            updated_at = now()
+                      WHERE id = %s::uuid
+                     RETURNING *
+@@ -606,10 +891,14 @@ def _reconcile_task_state_machine(
+                         final_task_status,
+                         now_utc,
+                         settlement_status,
+-                        idem_key,
++                        settled_idem if settlement_mode in {"LIVE_LEDGER", "SIMULATED_QA"} else None,
+                         wallet_tx_id,
+                         err_msg,
++                        is_simulated_flag,
++                        sim_ts,
+                         final_task_status,
++                        settlement_status,
++                        now_utc,
+                         existing["id"],
+                     ),
+                 )
+@@ -758,21 +1047,28 @@ def _build_snapshot_response(
+ 
+     serialized_tasks = []
+     earned_silver = 0
++    simulated_silver = 0
+     pending_silver = 0
+     active_count = 0
+     for r in task_rows:
+         due = r.get("qualification_due_at")
+         remaining_sec = None
++        is_sim = bool(r.get("is_simulated")) or r.get("settlement_status") == "SIMULATED_ONLY"
++        is_credited = r["status"] == "EARNED" and r.get("settlement_status") == "CREDITED" and not is_sim
+         if r["status"] == "ACTIVE" and due is not None:
+             remaining_sec = max(0, int((due - now_utc).total_seconds()))
+         if r["status"] == "ACTIVE":
+             active_count += 1
+             pending_silver += int(r.get("pinned_reward_silver") or 0)
+         elif r["status"] == "PENDING_VERIFICATION":
+-            pending_silver += int(r.get("pinned_reward_silver") or 0)
+-        elif r["status"] == "EARNED":
++            if is_sim:
++                simulated_silver += int(r.get("pinned_reward_silver") or 0)
++            else:
++                pending_silver += int(r.get("pinned_reward_silver") or 0)
++        elif is_credited:
+             earned_silver += int(r.get("pinned_reward_silver") or 0)
+ 
++        sim_at = r.get("simulated_at")
+         serialized_tasks.append(
+             {
+                 "task_code": r["task_code"],
+@@ -790,6 +1086,9 @@ def _build_snapshot_response(
+                 "interruption_reason": r.get("interruption_reason"),
+                 "settlement_status": r["settlement_status"],
+                 "wallet_transaction_id": str(r["wallet_transaction_id"]) if r.get("wallet_transaction_id") else None,
++                "credited_to_wallet": is_credited,
++                "is_simulated": is_sim,
++                "simulated_at_utc": sim_at.isoformat() if hasattr(sim_at, "isoformat") else sim_at,
+             }
+         )
+ 
+@@ -817,12 +1116,14 @@ def _build_snapshot_response(
+             "is_custom_goal": bool(profile.get("is_custom_goal")),
+             "clinician_restricted": bool(profile.get("clinician_restricted")),
+             "clinician_max_ml": profile.get("clinician_max_ml"),
++            "clinician_limit_authoritative": bool(profile.get("clinician_limit_authoritative")),
+             "curtain_seen_count": int(profile.get("curtain_seen_count") or 0),
+             "curtain_dismissed_at_utc": (
+                 profile["curtain_dismissed_at"].isoformat() if profile.get("curtain_dismissed_at") else None
+             ),
+             "should_show_curtain": bool(
+-                campaign.get("curtain_enabled", True)
++                campaign.get("id") is not None
++                and campaign.get("curtain_enabled", True)
+                 and campaign.get("feature_enabled", True)
+                 and campaign.get("engagement_enabled", True)
+                 and profile.get("curtain_dismissed_at") is None
+@@ -838,6 +1139,8 @@ def _build_snapshot_response(
+             "widget_preferred_size": profile.get("widget_preferred_size") or "small",
+             "widget_verification_status": profile.get("widget_verification_status") or "NOT_CONFIGURED",
+             "widget_verified_platform": profile.get("widget_verified_platform"),
++            "widget_verified_device_id": profile.get("widget_verified_device_id"),
++            "widget_reliability_note": DEFAULT_WIDGET_INSTALL_NOTE,
+         },
+         "campaign": {
+             "campaign_code": campaign["campaign_code"],
+@@ -847,16 +1150,19 @@ def _build_snapshot_response(
+             "rewards_payout_enabled": bool(campaign.get("rewards_payout_enabled", False)),
+             "curtain_enabled": bool(campaign.get("curtain_enabled", True)),
+             "widget_enabled": bool(campaign.get("widget_enabled", True)),
++            "engagement_enabled": bool(campaign.get("engagement_enabled", True)),
+             "campaign_cap_silver": int(campaign.get("campaign_cap_silver") or 0),
+             "currency_invariant": campaign.get("currency_invariant"),
+             "tasks_config": campaign.get("tasks_config"),
+             "notification_config": notif_cfg,
++            "eligibility_rules": campaign.get("eligibility_rules") or {},
+         },
+         "rewards_summary": {
+             "active_setup_count": active_count,
+             "total_tasks": len(TASK_CODES),
+             "pending_silver": pending_silver,
+             "earned_silver": earned_silver,
++            "simulated_silver": simulated_silver,
+             "earned_gold_equivalent": earned_silver / DEFAULT_SILVER_PER_GOLD,
+             "earned_inr_equivalent": _inr_from_silver(earned_silver),
+             "payout_live_enabled": bool(campaign.get("rewards_payout_enabled", False)),
+@@ -871,6 +1177,7 @@ def get_hydration_state(
+     *,
+     timezone_name: str = "Asia/Kolkata",
+     platform: str = "ios",
++    device_id: Optional[str] = None,
+ ) -> dict[str, Any]:
+     canonical_id = str(resolve_canonical_user_id(user_id))
+     now_utc = current_utc_now()
+@@ -892,6 +1199,7 @@ def get_hydration_state(
+                     campaign=campaign,
+                     now_utc=now_utc,
+                     platform=platform,
++                    device_id=device_id,
+                 )
+                 return _build_snapshot_response(
+                     cur,
+@@ -941,6 +1249,7 @@ def record_curtain_event(user_id: str, req: CurtainEventRequest) -> dict[str, An
+                     profile=profile,
+                     campaign=campaign,
+                     now_utc=now_utc,
++                    platform=req.platform,
+                 )
+                 return _build_snapshot_response(
+                     cur,
+@@ -960,7 +1269,75 @@ def update_hydration_goal(user_id: str, req: HydrationGoalUpdateRequest) -> dict
+         with conn:
+             with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                 campaign = _fetch_live_campaign(cur)
+-                _ensure_profile(cur, canonical_id, tz_name=req.timezone)
++                existing = _ensure_profile(cur, canonical_id, tz_name=req.timezone)
++
++                if bool(existing.get("clinician_limit_authoritative")):
++                    auth_max = existing.get("clinician_max_ml")
++                    if req.clinician_restricted is False:
++                        raise HTTPException(
++                            status_code=403,
++                            detail={
++                                "code": "CLINICIAN_RESTRICTION_AUTHORITATIVE",
++                                "message": "Clinician-directed fluid restriction cannot be removed by the client.",
++                            },
++                        )
++                    if (
++                        req.clinician_max_ml is not None
++                        and auth_max is not None
++                        and req.clinician_max_ml > int(auth_max)
++                    ):
++                        raise HTTPException(
++                            status_code=403,
++                            detail={
++                                "code": "CLINICIAN_RESTRICTION_AUTHORITATIVE",
++                                "message": f"Clinician-directed fluid cap ({auth_max} ml) cannot be raised by client requests.",
++                            },
++                        )
++                    if (
++                        not req.clear_goal
++                        and req.daily_goal_ml is not None
++                        and auth_max is not None
++                        and req.daily_goal_ml > int(auth_max)
++                    ):
++                        raise HTTPException(
++                            status_code=422,
++                            detail={
++                                "code": "CLINICIAN_LIMIT_EXCEEDED",
++                                "message": f"daily_goal_ml ({req.daily_goal_ml} ml) exceeds authoritative clinician limit ({auth_max} ml).",
++                            },
++                        )
++                    effective_restricted = True
++                    effective_max = (
++                        min(int(auth_max), int(req.clinician_max_ml))
++                        if (auth_max is not None and req.clinician_max_ml is not None)
++                        else auth_max
++                    )
++                else:
++                    effective_restricted = bool(
++                        existing.get("clinician_restricted")
++                        if req.clinician_restricted is None
++                        else req.clinician_restricted
++                    )
++                    effective_max = (
++                        req.clinician_max_ml
++                        if req.clinician_max_ml is not None
++                        else (existing.get("clinician_max_ml") if effective_restricted else None)
++                    )
++                    if (
++                        effective_restricted
++                        and effective_max is not None
++                        and not req.clear_goal
++                        and req.daily_goal_ml is not None
++                        and req.daily_goal_ml > int(effective_max)
++                    ):
++                        raise HTTPException(
++                            status_code=422,
++                            detail={
++                                "code": "CLINICIAN_LIMIT_EXCEEDED",
++                                "message": f"daily_goal_ml ({req.daily_goal_ml} ml) exceeds clinician-directed limit ({effective_max} ml).",
++                            },
++                        )
++
+                 next_goal = None if req.clear_goal else req.daily_goal_ml
+                 cur.execute(
+                     """
+@@ -977,8 +1354,8 @@ def update_hydration_goal(user_id: str, req: HydrationGoalUpdateRequest) -> dict
+                     (
+                         next_goal,
+                         req.is_custom_goal,
+-                        req.clinician_restricted,
+-                        req.clinician_max_ml,
++                        effective_restricted,
++                        effective_max,
+                         req.timezone,
+                         canonical_id,
+                     ),
+@@ -1449,18 +1826,55 @@ def verify_widget_setup(user_id: str, req: WidgetVerificationRequest) -> dict[st
+     canonical_id = str(resolve_canonical_user_id(user_id))
+     now_utc = current_utc_now()
+ 
+-    normalized_installed = {w.strip().lower() for w in req.installed_widgets if w and w.strip()}
+-    matched_widget = bool(normalized_installed & TRUSTED_WIDGET_IDENTIFIERS)
++    trusted_for_platform = TRUSTED_WIDGET_IDENTIFIERS_BY_PLATFORM.get(req.platform.lower(), set())
++    matched_identifiers: list[str] = []
++
++    if req.installed_widget_details:
++        for item in req.installed_widget_details:
++            if item.platform.lower() == req.platform.lower():
++                wt = item.widget_type.strip().lower()
++                if wt in trusted_for_platform:
++                    matched_identifiers.append(item.widget_type.strip())
++    for raw in req.installed_widgets:
++        clean = (raw or "").strip()
++        if clean.lower() in trusted_for_platform:
++            matched_identifiers.append(clean)
++
++    captured_at = _parse_iso_utc(req.evidence_captured_at_utc) if req.evidence_captured_at_utc else now_utc
++    captured_valid = True
++    if captured_at is None:
++        captured_valid = False
++    elif captured_at > now_utc + timedelta(minutes=5):
++        captured_valid = False
++    elif (now_utc - captured_at) > timedelta(hours=WIDGET_EVIDENCE_ACTIVE_TTL_HOURS):
++        captured_valid = False
+ 
+     if req.user_disabled:
+         next_widget_status = "DISABLED"
+-    elif not req.evidence_available:
++    elif req.platform.lower() not in TRUSTED_WIDGET_IDENTIFIERS_BY_PLATFORM:
++        next_widget_status = "UNAVAILABLE"
++    elif not req.evidence_available or not captured_valid:
+         next_widget_status = "PENDING_VERIFICATION"
+-    elif matched_widget:
++    elif matched_identifiers:
+         next_widget_status = "VERIFIED"
+     else:
+         next_widget_status = "NOT_DETECTED"
+ 
++    evidence_meta = {
++        "account_id": canonical_id,
++        "device_id": req.device_id,
++        "platform": req.platform.lower(),
++        "widget_type": matched_identifiers[0] if matched_identifiers else None,
++        "matched_identifiers": sorted(set(matched_identifiers)),
++        "widget_preferred_size": req.widget_preferred_size,
++        "evidence_source": req.evidence_source or (
++            "home_widget_ios_widgetkit" if req.platform == "ios" else "home_widget_android_appwidget"
++        ),
++        "evidence_captured_at_utc": captured_at.isoformat() if captured_at else None,
++        "verified_at_utc": now_utc.isoformat() if next_widget_status == "VERIFIED" else None,
++        "reliability": "os_point_in_time_snapshot",
++    }
++
+     with closing(_get_connection()) as conn:
+         with conn:
+             with conn.cursor(cursor_factory=RealDictCursor) as cur:
+@@ -1472,7 +1886,17 @@ def verify_widget_setup(user_id: str, req: WidgetVerificationRequest) -> dict[st
+                        SET widget_disabled_by_user = %s,
+                            widget_preferred_size = %s,
+                            widget_verification_status = %s,
+-                           widget_verified_platform = CASE WHEN %s = 'VERIFIED' THEN %s ELSE widget_verified_platform END,
++                           widget_verified_platform = CASE
++                               WHEN %s = 'VERIFIED' THEN %s
++                               WHEN %s IN ('NOT_DETECTED', 'DISABLED', 'UNAVAILABLE') THEN NULL
++                               ELSE widget_verified_platform
++                           END,
++                           widget_verified_device_id = CASE
++                               WHEN %s = 'VERIFIED' THEN %s
++                               WHEN %s IN ('NOT_DETECTED', 'DISABLED', 'UNAVAILABLE') THEN NULL
++                               ELSE widget_verified_device_id
++                           END,
++                           widget_evidence_meta = %s,
+                            widget_last_checked_at = %s,
+                            timezone = %s,
+                            updated_at = now()
+@@ -1484,7 +1908,12 @@ def verify_widget_setup(user_id: str, req: WidgetVerificationRequest) -> dict[st
+                         req.widget_preferred_size,
+                         next_widget_status,
+                         next_widget_status,
+-                        req.platform,
++                        req.platform.lower(),
++                        next_widget_status,
++                        next_widget_status,
++                        req.device_id,
++                        next_widget_status,
++                        Json(evidence_meta),
+                         now_utc,
+                         req.timezone,
+                         canonical_id,
+@@ -1498,6 +1927,7 @@ def verify_widget_setup(user_id: str, req: WidgetVerificationRequest) -> dict[st
+                     campaign=campaign,
+                     now_utc=now_utc,
+                     platform=req.platform,
++                    device_id=req.device_id,
+                 )
+                 return _build_snapshot_response(
+                     cur,
+@@ -1511,6 +1941,14 @@ def verify_widget_setup(user_id: str, req: WidgetVerificationRequest) -> dict[st
+ 
+ 
+ def evaluate_hydration_rewards(user_id: str, req: RewardEvaluateRequest) -> dict[str, Any]:
++    if req.simulate and not _is_qa_simulation_authorized():
++        raise HTTPException(
++            status_code=403,
++            detail={
++                "code": "QA_SIMULATION_DISABLED",
++                "message": "QA reward simulation requires explicit APP_ENV (local/test/qa) and GULP_ENABLE_QA_SIMULATION=true.",
++            },
++        )
+     canonical_id = str(resolve_canonical_user_id(user_id))
+     now_utc = current_utc_now()
+     with closing(_get_connection()) as conn:
+@@ -1525,6 +1963,7 @@ def evaluate_hydration_rewards(user_id: str, req: RewardEvaluateRequest) -> dict
+                     campaign=campaign,
+                     now_utc=now_utc,
+                     platform=req.platform,
++                    device_id=req.device_id,
+                     simulate=req.simulate,
+                 )
+                 return _build_snapshot_response(
+@@ -1538,7 +1977,13 @@ def evaluate_hydration_rewards(user_id: str, req: RewardEvaluateRequest) -> dict
+                 )
+ 
+ 
+-def retry_failed_settlement(user_id: str, task_code: str) -> dict[str, Any]:
++def retry_failed_settlement(
++    user_id: str,
++    task_code: str,
++    *,
++    platform: str = "ios",
++    device_id: Optional[str] = None,
++) -> dict[str, Any]:
+     if task_code not in TASK_CODES:
+         raise HTTPException(status_code=422, detail=f"Unsupported task_code: {task_code}")
+     canonical_id = str(resolve_canonical_user_id(user_id))
+@@ -1546,8 +1991,18 @@ def retry_failed_settlement(user_id: str, task_code: str) -> dict[str, Any]:
+     with closing(_get_connection()) as conn:
+         with conn:
+             with conn.cursor(cursor_factory=RealDictCursor) as cur:
+-                campaign = _fetch_live_campaign(cur)
+-                if not campaign.get("rewards_payout_enabled", False):
++                # 1. Require a live PUBLISHED campaign with active window and live payout gate ON
++                campaign = _fetch_live_campaign(cur, lock_row=True)
++                campaign_active, inactive_reason = _campaign_window_status(campaign, now_utc)
++                if not campaign_active:
++                    raise HTTPException(
++                        status_code=409,
++                        detail={
++                            "code": "CAMPAIGN_NOT_ACTIVE",
++                            "message": f"Cannot settle reward: {inactive_reason}",
++                        },
++                    )
++                if not bool(campaign.get("rewards_payout_enabled", False)):
+                     raise HTTPException(
+                         status_code=409,
+                         detail={
+@@ -1555,37 +2010,157 @@ def retry_failed_settlement(user_id: str, task_code: str) -> dict[str, Any]:
+                             "message": "Live payout feature gate is OFF; failed ledger retry deferred.",
+                         },
+                     )
++
++                # 2. Lock user profile & all user qualification rows for concurrency safety
++                profile = _ensure_profile(cur, canonical_id)
+                 cur.execute(
+                     """
+                     SELECT * FROM public.gulp_task_qualifications
+-                     WHERE user_id = %s::uuid AND task_code = %s
++                     WHERE user_id = %s::uuid
+                      FOR UPDATE
+                     """,
+-                    (canonical_id, task_code),
++                    (canonical_id,),
+                 )
+-                qual = cur.fetchone()
++                all_quals = {r["task_code"]: dict(r) for r in cur.fetchall()}
++                qual = all_quals.get(task_code)
+                 if not qual:
+                     raise HTTPException(status_code=404, detail="Qualification record not found")
+-                if qual["status"] == "EARNED" and qual["settlement_status"] == "CREDITED":
+-                    profile = _ensure_profile(cur, canonical_id)
++
++                # 3. Check for existing successful wallet credit
++                cur.execute(
++                    """
++                    SELECT * FROM public.gulp_reward_settlements
++                     WHERE user_id = %s::uuid AND task_code = %s
++                     ORDER BY created_at DESC
++                     FOR UPDATE
++                    """,
++                    (canonical_id, task_code),
++                )
++                settlement_rows = [dict(r) for r in cur.fetchall()]
++                if any(
++                    r["status"] == "CREDITED" and r["mode"] == "LIVE_LEDGER"
++                    for r in settlement_rows
++                ) or (
++                    qual["status"] == "EARNED"
++                    and qual["settlement_status"] == "CREDITED"
++                    and not bool(qual.get("is_simulated"))
++                ):
+                     return _build_snapshot_response(
+                         cur,
+                         canonical_user_id=canonical_id,
+                         profile=profile,
+                         campaign=campaign,
+-                        task_rows=_reconcile_task_state_machine(
+-                            cur,
+-                            canonical_user_id=canonical_id,
+-                            profile=profile,
+-                            campaign=campaign,
+-                            now_utc=now_utc,
+-                        ),
++                        task_rows=list(all_quals.values()),
+                         tz_name=profile.get("timezone") or "Asia/Kolkata",
+                         now_utc=now_utc,
+                     )
+ 
+-                idem_key = f"gulp:{task_code}:v{qual['pinned_policy_version']}:{canonical_id}"
++                # 4. Require an existing genuine failed or retry-pending live settlement
++                eligible_failed_settlement = next(
++                    (
++                        r
++                        for r in settlement_rows
++                        if r["qualification_id"] == qual["id"]
++                        and r["mode"] == "LIVE_LEDGER"
++                        and r["status"] in {"FAILED", "RETRY_PENDING"}
++                    ),
++                    None,
++                )
++                if (
++                    qual["settlement_status"] not in {"FAILED", "PENDING_RETRY"}
++                    or eligible_failed_settlement is None
++                ):
++                    raise HTTPException(
++                        status_code=409,
++                        detail={
++                            "code": "SETTLEMENT_RETRY_NOT_ELIGIBLE",
++                            "message": f"Task {task_code} has no genuine failed settlement to retry (status={qual['status']}, settlement_status={qual['settlement_status']}).",
++                        },
++                    )
++
++                # 5. Reject unqualified statuses & incomplete duration
++                if qual["status"] in {"NOT_CONFIGURED", "INTERRUPTED", "INELIGIBLE", "EXPIRED", "CAMPAIGN_DISABLED"}:
++                    raise HTTPException(
++                        status_code=409,
++                        detail={
++                            "code": "TASK_NOT_QUALIFIED",
++                            "message": f"Cannot settle task in state {qual['status']}",
++                        },
++                    )
++                if (
++                    qual.get("activated_at") is None
++                    or qual.get("qualification_due_at") is None
++                    or now_utc < qual["qualification_due_at"]
++                ):
++                    raise HTTPException(
++                        status_code=409,
++                        detail={
++                            "code": "QUALIFICATION_DURATION_INCOMPLETE",
++                            "message": "Pinned qualification duration has not elapsed yet.",
++                        },
++                    )
++
++                # 6. Verify task enablement & platform & membership eligibility
++                tasks_cfg = campaign.get("tasks_config") or {}
++                task_cfg = dict(tasks_cfg.get(task_code) or {})
++                if not bool(task_cfg.get("enabled", False)):
++                    raise HTTPException(
++                        status_code=409,
++                        detail={"code": "TASK_DISABLED", "message": f"Task {task_code} is disabled in live campaign."},
++                    )
++                user_tiers = _get_user_membership_tiers(cur, canonical_id)
++                eligible_ok, eligible_reason = _evaluate_task_eligibility(
++                    campaign=campaign,
++                    task_cfg=task_cfg,
++                    platform=platform,
++                    user_tiers=user_tiers,
++                )
++                if not eligible_ok:
++                    raise HTTPException(
++                        status_code=403,
++                        detail={"code": "ELIGIBILITY_FAILED", "message": f"Ineligible for retry: {eligible_reason}"},
++                    )
++
++                # 7. Revalidate live configuration & widget evidence freshness right before payout
++                valid_now, invalid_reason, _ = _task_configured_state(
++                    profile,
++                    task_code,
++                    now_utc=now_utc,
++                    current_platform=platform,
++                    current_device_id=device_id,
++                    for_settlement=True,
++                )
++                if not valid_now:
++                    raise HTTPException(
++                        status_code=409,
++                        detail={
++                            "code": "QUALIFICATION_EVIDENCE_INVALID",
++                            "message": f"Qualification evidence invalid or stale: {invalid_reason}",
++                        },
++                    )
++
++                # 8. Enforce one lifetime award & campaign cap
++                if int(qual.get("award_count") or 0) >= 1:
++                    raise HTTPException(
++                        status_code=409,
++                        detail={"code": "MAX_AWARDS_REACHED", "message": "Maximum lifetime awards already reached."},
++                    )
++                credited_total_silver = sum(
++                    int(r["pinned_reward_silver"] or 0)
++                    for r in all_quals.values()
++                    if r["status"] == "EARNED"
++                    and r.get("settlement_status") == "CREDITED"
++                    and not bool(r.get("is_simulated"))
++                )
++                cap_silver = int(campaign.get("campaign_cap_silver") or 0)
+                 silver = int(qual["pinned_reward_silver"] or 0)
++                if cap_silver > 0 and (credited_total_silver + silver) > cap_silver:
++                    raise HTTPException(
++                        status_code=409,
++                        detail={"code": "CAMPAIGN_CAP_REACHED", "message": "Campaign Silver cap reached."},
++                    )
++
++                idem_key = f"gulp:{task_code}:v{qual['pinned_policy_version']}:{canonical_id}"
+                 res = credit_wallet(
+                     user_id=canonical_id,
+                     silver_amount=silver,
+@@ -1593,8 +2168,13 @@ def retry_failed_settlement(user_id: str, task_code: str) -> dict[str, Any]:
+                     source_type="GULP_HYDRATION_REWARD",
+                     idempotency_key=idem_key,
+                     source_reference=f"gulp:{qual['id']}",
+-                    description=f"Gulp 48h setup reward retry: {DEFAULT_TASK_TITLES[task_code]}",
+-                    metadata={"task_code": task_code, "policy_version": int(qual["pinned_policy_version"])},
++                    description=f"Gulp setup reward retry: {DEFAULT_TASK_TITLES[task_code]}",
++                    metadata={
++                        "task_code": task_code,
++                        "policy_version": int(qual["pinned_policy_version"]),
++                        "denomination": qual["pinned_denomination"],
++                        "display_amount": int(qual["pinned_display_amount"]),
++                    },
+                     prefer_split_silver=True,
+                     cur=cur,
+                 )
+@@ -1608,11 +2188,13 @@ def retry_failed_settlement(user_id: str, task_code: str) -> dict[str, Any]:
+                            settlement_idempotency_key = %s,
+                            wallet_transaction_id = %s::uuid,
+                            settlement_error = NULL,
++                           is_simulated = false,
+                            award_count = 1,
++                           last_revalidated_at = %s,
+                            updated_at = now()
+                      WHERE id = %s::uuid
+                     """,
+-                    (now_utc, idem_key, wallet_tx_id, qual["id"]),
++                    (now_utc, idem_key, wallet_tx_id, now_utc, qual["id"]),
+                 )
+                 cur.execute(
+                     """
+@@ -1633,6 +2215,8 @@ def retry_failed_settlement(user_id: str, task_code: str) -> dict[str, Any]:
+                     profile=profile,
+                     campaign=campaign,
+                     now_utc=now_utc,
++                    platform=platform,
++                    device_id=device_id,
+                 )
+                 return _build_snapshot_response(
+                     cur,
+@@ -1816,7 +2400,7 @@ def upsert_admin_gulp_draft(req: GulpCampaignDraftRequest, *, actor_user_id: str
+                             req.campaign_cap_silver,
+                             Json(tasks_json),
+                             Json(req.notification_config.model_dump()),
+-                            Json(req.eligibility_rules),
++                            Json(req.eligibility_rules.model_dump()),
+                             req.change_reason,
+                             actor_user_id,
+                             existing_draft["id"],
+@@ -1869,7 +2453,7 @@ def upsert_admin_gulp_draft(req: GulpCampaignDraftRequest, *, actor_user_id: str
+                         req.campaign_cap_silver,
+                         Json(tasks_json),
+                         Json(req.notification_config.model_dump()),
+-                        Json(req.eligibility_rules),
++                        Json(req.eligibility_rules.model_dump()),
+                         req.change_reason,
+                         actor_user_id,
+                     ),
+@@ -2052,9 +2636,10 @@ def get_admin_gulp_dashboard() -> dict[str, Any]:
+                     COUNT(*) FILTER (WHERE status = 'ACTIVE')::int AS active_timers,
+                     COUNT(*) FILTER (WHERE status = 'INTERRUPTED')::int AS interrupted_count,
+                     COUNT(*) FILTER (WHERE status = 'PENDING_VERIFICATION')::int AS pending_verification_count,
+-                    COUNT(*) FILTER (WHERE status = 'EARNED')::int AS earned_tasks_count,
+-                    COALESCE(SUM(CASE WHEN status IN ('ACTIVE', 'PENDING_VERIFICATION') THEN pinned_reward_silver ELSE 0 END), 0)::bigint AS pending_liability_silver,
+-                    COALESCE(SUM(CASE WHEN status = 'EARNED' AND settlement_status = 'CREDITED' THEN pinned_reward_silver ELSE 0 END), 0)::bigint AS credited_silver,
++                    COUNT(*) FILTER (WHERE status = 'EARNED' AND settlement_status = 'CREDITED' AND NOT is_simulated)::int AS earned_tasks_count,
++                    COUNT(*) FILTER (WHERE is_simulated = true OR settlement_status = 'SIMULATED_ONLY')::int AS simulated_tasks_count,
++                    COALESCE(SUM(CASE WHEN status IN ('ACTIVE', 'PENDING_VERIFICATION') AND NOT is_simulated THEN pinned_reward_silver ELSE 0 END), 0)::bigint AS pending_liability_silver,
++                    COALESCE(SUM(CASE WHEN status = 'EARNED' AND settlement_status = 'CREDITED' AND NOT is_simulated THEN pinned_reward_silver ELSE 0 END), 0)::bigint AS credited_silver,
+                     COUNT(*) FILTER (WHERE settlement_status = 'FAILED')::int AS failed_settlements_count
+                   FROM public.gulp_task_qualifications
+                 """
+@@ -2070,6 +2655,7 @@ def get_admin_gulp_dashboard() -> dict[str, Any]:
+             "interrupted_count": int(quals["interrupted_count"] or 0),
+             "pending_verification_count": int(quals["pending_verification_count"] or 0),
+             "earned_tasks_count": int(quals["earned_tasks_count"] or 0),
++            "simulated_tasks_count": int(quals["simulated_tasks_count"] or 0),
+             "failed_settlements_count": int(quals["failed_settlements_count"] or 0),
+         },
+         "liability": {
+@@ -2099,3 +2685,64 @@ def list_admin_gulp_audit_log() -> dict[str, Any]:
+                 """
+             )
+             return {"items": [_serialize_row(dict(r)) for r in cur.fetchall()]}
++
++
++def set_authoritative_clinician_limit(
++    target_user_id: str,
++    req: ClinicianRestrictionAdminRequest,
++    *,
++    actor_user_id: str,
++) -> dict[str, Any]:
++    canonical_id = str(resolve_canonical_user_id(target_user_id))
++    now_utc = current_utc_now()
++    with closing(_get_connection()) as conn:
++        with conn:
++            with conn.cursor(cursor_factory=RealDictCursor) as cur:
++                before = _ensure_profile(cur, canonical_id)
++                cur.execute(
++                    """
++                    UPDATE public.gulp_hydration_profiles
++                       SET clinician_restricted = %s,
++                           clinician_max_ml = %s,
++                           clinician_limit_authoritative = %s,
++                           clinician_limit_set_by = %s::uuid,
++                           clinician_limit_updated_at = %s,
++                           daily_goal_ml = CASE
++                               WHEN %s = true AND %s IS NOT NULL AND daily_goal_ml IS NOT NULL AND daily_goal_ml > %s
++                               THEN %s
++                               ELSE daily_goal_ml
++                           END,
++                           updated_at = now()
++                     WHERE user_id = %s::uuid
++                    RETURNING *
++                    """,
++                    (
++                        req.clinician_restricted,
++                        req.clinician_max_ml if req.clinician_restricted else None,
++                        req.clinician_restricted,
++                        actor_user_id,
++                        now_utc,
++                        req.clinician_restricted,
++                        req.clinician_max_ml,
++                        req.clinician_max_ml,
++                        req.clinician_max_ml,
++                        canonical_id,
++                    ),
++                )
++                after = dict(cur.fetchone())
++                _write_gulp_audit(
++                    cur,
++                    policy_id=canonical_id,
++                    actor_user_id=actor_user_id,
++                    action="GULP_CLINICIAN_LIMIT_UPDATED",
++                    reason=req.reason,
++                    before_state=before,
++                    after_state=after,
++                )
++                return {
++                    "user_id": canonical_id,
++                    "clinician_restricted": bool(after["clinician_restricted"]),
++                    "clinician_max_ml": after["clinician_max_ml"],
++                    "clinician_limit_authoritative": bool(after["clinician_limit_authoritative"]),
++                    "daily_goal_ml": after["daily_goal_ml"],
++                }
+diff --git a/tests/test_gulp_hydration_closure.py b/tests/test_gulp_hydration_closure.py
+index e77a3e1..d2eab08 100644
+--- a/tests/test_gulp_hydration_closure.py
++++ b/tests/test_gulp_hydration_closure.py
+@@ -28,6 +28,8 @@ def _cleanup_user(uid: str) -> None:
+                 cur.execute("DELETE FROM public.user_vitals WHERE user_id = %s::uuid AND metric_type = 'water_intake'", (uid,))
+                 cur.execute("DELETE FROM public.coin_transactions WHERE user_id = %s::uuid", (uid,))
+                 cur.execute("DELETE FROM public.user_coin_wallets WHERE user_id = %s::uuid", (uid,))
++                cur.execute("DELETE FROM public.silver_club_memberships WHERE user_id = %s::uuid", (uid,))
++                cur.execute("DELETE FROM public.profiles WHERE id = %s::uuid", (uid,))
+                 cur.execute("DELETE FROM public.stage3_admin_role_assignments WHERE user_id = %s::uuid", (uid,))
+                 cur.execute("DELETE FROM public.user_roles WHERE user_id = %s::uuid", (uid,))
+     finally:
+@@ -522,3 +524,345 @@ def test_failed_settlement_and_retry_recovery(cleanup_campaign_v2, isolated_user
+         assert g_ok["settlement_status"] == "CREDITED"
+     finally:
+         _cleanup_user(isolated_user)
++
++
++def test_security_retry_settlement_bypasses_rejected(cleanup_campaign_v2, isolated_user, monkeypatch):
++    other_user = str(uuid.uuid4())
++    _seed_auth_user(other_user)
++    t0 = datetime(2026, 12, 18, 6, 0, tzinfo=timezone.utc)
++    monkeypatch.setattr(svc, "current_utc_now", lambda: t0)
++    conn = _get_connection()
++    try:
++        with conn:
++            with conn.cursor() as cur:
++                cur.execute(
++                    "UPDATE public.gulp_reward_campaigns SET rewards_payout_enabled = true WHERE campaign_code = %s AND status = 'PUBLISHED'",
++                    (svc.CAMPAIGN_CODE,),
++                )
++    finally:
++        conn.close()
++
++    client = _make_client(isolated_user)
++    try:
++        # 1. Missing qualification record -> 404
++        r_missing = client.post("/api/hydration/rewards/daily_goal/retry-settlement")
++        assert r_missing.status_code == 404
++
++        # 2. Premature ACTIVE task (<48h) -> 409
++        client.put("/api/hydration/goal", json={"daily_goal_ml": 2000})
++        r_premature = client.post("/api/hydration/rewards/daily_goal/retry-settlement")
++        assert r_premature.status_code == 409
++
++        # 3. INTERRUPTED task -> 409 even at +49h
++        client.put("/api/hydration/reminders", json={"reminders_enabled": True, "reminder_interval_minutes": 60})
++        client.put("/api/hydration/reminders", json={"reminders_enabled": False, "reminder_interval_minutes": 0})
++        monkeypatch.setattr(svc, "current_utc_now", lambda: t0 + timedelta(hours=49))
++        r_int = client.post("/api/hydration/rewards/reminders/retry-settlement")
++        assert r_int.status_code == 409
++
++        # 4. CAMPAIGN_DISABLED / INELIGIBLE task -> 409
++        r_dis = client.post("/api/hydration/rewards/alerts/retry-settlement")
++        assert r_dis.status_code == 409
++
++        # 5. Cross-account isolation -> cannot retry another user's settlement
++        app.dependency_overrides[get_current_user] = lambda: other_user
++        r_cross = client.post("/api/hydration/rewards/daily_goal/retry-settlement")
++        assert r_cross.status_code == 404
++        app.dependency_overrides[get_current_user] = lambda: isolated_user
++
++        # 6. Already CREDITED reward returns snapshot without creating a duplicate wallet tx
++        r_eval = client.post("/api/hydration/rewards/evaluate", json={"simulate": False})
++        assert r_eval.status_code == 200
++        r_dup_retry = client.post("/api/hydration/rewards/daily_goal/retry-settlement")
++        assert r_dup_retry.status_code == 200
++        conn = _get_connection()
++        try:
++            with conn.cursor() as cur:
++                cur.execute(
++                    "SELECT COUNT(*)::int FROM public.coin_transactions WHERE user_id = %s::uuid",
++                    (isolated_user,),
++                )
++                assert int(cur.fetchone()[0]) == 1
++        finally:
++            conn.close()
++    finally:
++        app.dependency_overrides.clear()
++        _cleanup_user(other_user)
++
++
++def test_security_unpublished_draft_never_activates_and_simulation_isolated(
++    cleanup_campaign_v2, isolated_user, monkeypatch
++):
++    t0 = datetime(2026, 12, 18, 6, 0, tzinfo=timezone.utc)
++    monkeypatch.setattr(svc, "current_utc_now", lambda: t0)
++    monkeypatch.delenv("APP_ENV", raising=False)
++    monkeypatch.delenv("GULP_ENABLE_QA_SIMULATION", raising=False)
++
++    client = _make_client(isolated_user)
++    try:
++        # Missing APP_ENV must NOT implicitly authorize QA simulation!
++        r_sim_denied = client.post("/api/hydration/rewards/evaluate", json={"simulate": True})
++        assert r_sim_denied.status_code == 403
++
++        # Withdraw all PUBLISHED campaigns and leave only an unpublished DRAFT with payout=True
++        conn = _get_connection()
++        try:
++            with conn:
++                with conn.cursor() as cur:
++                    cur.execute(
++                        "UPDATE public.gulp_reward_campaigns SET status = 'ARCHIVED' WHERE campaign_code = %s",
++                        (svc.CAMPAIGN_CODE,),
++                    )
++                    cur.execute(
++                        """
++                        INSERT INTO public.gulp_reward_campaigns (
++                            campaign_code, version_number, status, rewards_payout_enabled,
++                            tasks_config, notification_config, eligibility_rules
++                        )
++                        SELECT campaign_code, 99, 'DRAFT', true, tasks_config, notification_config, eligibility_rules
++                          FROM public.gulp_reward_campaigns
++                         WHERE campaign_code = %s AND version_number = 1
++                        """,
++                        (svc.CAMPAIGN_CODE,),
++                    )
++        finally:
++            conn.close()
++
++        # _fetch_live_campaign must NEVER fall back to DRAFT; ordinary hydration tracking stays functional!
++        r_goal = client.put("/api/hydration/goal", json={"daily_goal_ml": 1800})
++        assert r_goal.status_code == 200
++        assert r_goal.json()["campaign"]["status"] == "NO_PUBLISHED_POLICY"
++        assert r_goal.json()["campaign"]["rewards_payout_enabled"] is False
++        assert {t["task_code"]: t for t in r_goal.json()["tasks"]}["daily_goal"]["status"] == "CAMPAIGN_DISABLED"
++
++        r_log = client.post(
++            "/api/hydration/logs",
++            json={"client_entry_id": f"unpub-{uuid.uuid4()}", "amount_ml": 300, "user_confirmed": True},
++        )
++        assert r_log.status_code == 200
++        assert r_log.json()["today"]["recorded_ml"] == 300
++
++        # Restore v1 PUBLISHED (payout=false) and verify QA simulation stays separate from genuine EARNED
++        conn = _get_connection()
++        try:
++            with conn:
++                with conn.cursor() as cur:
++                    cur.execute(
++                        "DELETE FROM public.gulp_reward_campaigns WHERE campaign_code = %s AND version_number = 99",
++                        (svc.CAMPAIGN_CODE,),
++                    )
++                    cur.execute(
++                        "UPDATE public.gulp_reward_campaigns SET status = 'PUBLISHED', rewards_payout_enabled = false WHERE campaign_code = %s AND version_number = 1",
++                        (svc.CAMPAIGN_CODE,),
++                    )
++        finally:
++            conn.close()
++
++        monkeypatch.setenv("APP_ENV", "test")
++        monkeypatch.setenv("GULP_ENABLE_QA_SIMULATION", "true")
++        client.put("/api/hydration/goal", json={"daily_goal_ml": 1800})
++        monkeypatch.setattr(svc, "current_utc_now", lambda: t0 + timedelta(hours=49))
++        r_sim = client.post("/api/hydration/rewards/evaluate", json={"simulate": True})
++        assert r_sim.status_code == 200
++        sim_body = r_sim.json()
++        g_sim = {t["task_code"]: t for t in sim_body["tasks"]}["daily_goal"]
++        assert g_sim["settlement_status"] == "SIMULATED_ONLY"
++        assert g_sim["is_simulated"] is True
++        assert g_sim["status"] != "EARNED"  # Never appears as genuine earned!
++        assert sim_body["rewards_summary"]["earned_silver"] == 0
++        assert sim_body["rewards_summary"]["simulated_silver"] == 2000
++
++        # Retrying simulated settlement must fail; genuine live payout later can still settle!
++        r_sim_retry = client.post("/api/hydration/rewards/daily_goal/retry-settlement")
++        assert r_sim_retry.status_code == 409
++
++        conn = _get_connection()
++        try:
++            with conn:
++                with conn.cursor() as cur:
++                    cur.execute(
++                        "UPDATE public.gulp_reward_campaigns SET rewards_payout_enabled = true WHERE campaign_code = %s AND status = 'PUBLISHED'",
++                        (svc.CAMPAIGN_CODE,),
++                    )
++        finally:
++            conn.close()
++
++        r_live = client.post("/api/hydration/rewards/evaluate", json={"simulate": False})
++        assert r_live.status_code == 200
++        g_live = {t["task_code"]: t for t in r_live.json()["tasks"]}["daily_goal"]
++        assert g_live["status"] == "EARNED"
++        assert g_live["settlement_status"] == "CREDITED"
++        assert g_live["is_simulated"] is False
++    finally:
++        app.dependency_overrides.clear()
++
++
++def test_security_web_bypass_removed_membership_tiers_and_widget_binding(
++    cleanup_campaign_v2, isolated_user, monkeypatch
++):
++    maker_id = str(uuid.uuid4())
++    checker_id = str(uuid.uuid4())
++    _seed_auth_user(maker_id)
++    _seed_auth_user(checker_id)
++    t0 = datetime(2026, 12, 18, 6, 0, tzinfo=timezone.utc)
++    monkeypatch.setattr(svc, "current_utc_now", lambda: t0)
++
++    try:
++        conn = _get_connection()
++        try:
++            with conn:
++                with conn.cursor() as cur:
++                    cur.execute(
++                        "INSERT INTO public.profiles (id, email) VALUES (%s::uuid, %s) ON CONFLICT (id) DO NOTHING",
++                        (isolated_user, f"u-{isolated_user[:8]}@example.test"),
++                    )
++                    cur.execute(
++                        "INSERT INTO public.user_roles (user_id, role) VALUES (%s::uuid, 'admin'), (%s::uuid, 'admin')",
++                        (maker_id, checker_id),
++                    )
++                    cur.execute(
++                        "INSERT INTO public.stage3_admin_role_assignments (user_id, role_code, is_active) VALUES (%s::uuid, 'engagement_admin', true), (%s::uuid, 'super_admin', true)",
++                        (maker_id, checker_id),
++                    )
++        finally:
++            conn.close()
++
++        app.dependency_overrides[require_admin_role] = lambda: maker_id
++        app.dependency_overrides[get_current_user] = lambda: isolated_user
++        client = TestClient(app)
++
++        # Unsupported repeat max_awards_per_user > 1 must be rejected by schema (422)
++        bad_draft = client.post(
++            "/api/admin/stage3/gulp/policies/draft",
++            json={
++                "change_reason": "Reject repeat awards",
++                "tasks_config": {
++                    "daily_goal": {"enabled": True, "denomination": "GOLD", "display_amount": 1, "active_hours": 48, "max_awards_per_user": 2},
++                    "reminders": {"enabled": True, "denomination": "GOLD", "display_amount": 1, "active_hours": 48},
++                    "widget": {"enabled": True, "denomination": "GOLD", "display_amount": 1, "active_hours": 48},
++                    "alerts": {"enabled": False, "denomination": "GOLD", "display_amount": 1, "active_hours": 48},
++                },
++            },
++        )
++        assert bad_draft.status_code == 422
++
++        # Create v2 requiring membership_tiers=['silver_club'] on reminders & platforms=['ios','android']
++        ok_draft = client.post(
++            "/api/admin/stage3/gulp/policies/draft",
++            json={
++                "rewards_payout_enabled": True,
++                "campaign_cap_silver": 8000,
++                "change_reason": "Require silver_club for reminders",
++                "tasks_config": {
++                    "daily_goal": {"enabled": True, "denomination": "GOLD", "display_amount": 2, "active_hours": 48, "platforms": ["ios", "android"], "membership_tiers": []},
++                    "reminders": {"enabled": True, "denomination": "GOLD", "display_amount": 2, "active_hours": 48, "platforms": ["ios", "android"], "membership_tiers": ["silver_club"]},
++                    "widget": {"enabled": True, "denomination": "GOLD", "display_amount": 2, "active_hours": 48, "platforms": ["ios", "android"], "membership_tiers": []},
++                    "alerts": {"enabled": False, "denomination": "GOLD", "display_amount": 2, "active_hours": 48},
++                },
++            },
++        ).json()
++        r_rev = client.post(
++            f"/api/admin/stage3/gulp/policies/{ok_draft['id']}/transition",
++            json={"target_status": "IN_REVIEW", "reason": "Submit v2", "version_lock": ok_draft["version_lock"]},
++        ).json()
++        app.dependency_overrides[require_admin_role] = lambda: checker_id
++        r_app = client.post(
++            f"/api/admin/stage3/gulp/policies/{ok_draft['id']}/transition",
++            json={"target_status": "APPROVED", "reason": "Approve v2", "version_lock": r_rev["transitioned"]["version_lock"]},
++        ).json()
++        client.post(
++            f"/api/admin/stage3/gulp/policies/{ok_draft['id']}/transition",
++            json={"target_status": "PUBLISHED", "reason": "Publish v2", "version_lock": r_app["transitioned"]["version_lock"]},
++        )
++
++        # Web platform bypass removed -> INELIGIBLE
++        r_web = client.get("/api/hydration/state?platform=web")
++        assert {t["task_code"]: t for t in r_web.json()["tasks"]}["daily_goal"]["status"] == "INELIGIBLE"
++
++        # Basic user lacks silver_club -> reminders INELIGIBLE; grant silver_club -> ACTIVE
++        r_rem_basic = client.put(
++            "/api/hydration/reminders",
++            json={"reminders_enabled": True, "reminder_interval_minutes": 60, "platform": "ios"},
++        )
++        assert {t["task_code"]: t for t in r_rem_basic.json()["tasks"]}["reminders"]["status"] == "INELIGIBLE"
++        conn = _get_connection()
++        try:
++            with conn:
++                with conn.cursor() as cur:
++                    cur.execute("INSERT INTO public.silver_club_memberships (user_id) VALUES (%s::uuid)", (isolated_user,))
++        finally:
++            conn.close()
++        r_rem_club = client.put(
++            "/api/hydration/reminders",
++            json={"reminders_enabled": True, "reminder_interval_minutes": 60, "platform": "ios"},
++        )
++        assert {t["task_code"]: t for t in r_rem_club.json()["tasks"]}["reminders"]["status"] == "ACTIVE"
++
++        # Widget security: reject generic identifiers & cross-platform spoofing & stale evidence & device mismatch
++        r_generic = client.post(
++            "/api/hydration/widget/verify",
++            json={"platform": "ios", "installed_widgets": ["gulp", "hydration"], "evidence_available": True, "device_id": "iphone-A"},
++        )
++        assert r_generic.json()["profile"]["widget_verification_status"] == "NOT_DETECTED"
++
++        r_cross_plat = client.post(
++            "/api/hydration/widget/verify",
++            json={"platform": "android", "installed_widgets": ["HealthTribeHydrationWidget"], "evidence_available": True, "device_id": "droid-A"},
++        )
++        assert r_cross_plat.json()["profile"]["widget_verification_status"] == "NOT_DETECTED"
++
++        # Valid iOS widget bound to iphone-A
++        r_valid_w = client.post(
++            "/api/hydration/widget/verify",
++            json={
++                "platform": "ios",
++                "installed_widgets": ["HealthTribeHydrationWidget"],
++                "device_id": "iphone-A",
++                "evidence_captured_at_utc": t0.isoformat(),
++                "evidence_available": True,
++            },
++        )
++        assert {t["task_code"]: t for t in r_valid_w.json()["tasks"]}["widget"]["status"] == "ACTIVE"
++
++        # Query from different device_id holds pending re-verification!
++        r_other_dev = client.get("/api/hydration/state?platform=ios&device_id=iphone-B")
++        w_other = {t["task_code"]: t for t in r_other_dev.json()["tasks"]}["widget"]
++        assert w_other["status"] == "PENDING_VERIFICATION"
++        assert w_other["interruption_reason"] == "widget_device_mismatch_reverify"
++
++        # Advance +25h without rechecking -> stale widget evidence held in PENDING_VERIFICATION (not ACTIVE or EARNED)
++        monkeypatch.setattr(svc, "current_utc_now", lambda: t0 + timedelta(hours=25))
++        r_stale = client.get("/api/hydration/state?platform=ios&device_id=iphone-A")
++        w_stale = {t["task_code"]: t for t in r_stale.json()["tasks"]}["widget"]
++        assert w_stale["status"] == "PENDING_VERIFICATION"
++        assert w_stale["interruption_reason"] == "widget_evidence_stale_recheck_required"
++
++        # Fresh check at 49h completes widget qualification cleanly; removal interrupts it!
++        t49 = t0 + timedelta(hours=49)
++        monkeypatch.setattr(svc, "current_utc_now", lambda: t49)
++        r_removed = client.post(
++            "/api/hydration/widget/verify",
++            json={"platform": "ios", "installed_widgets": [], "evidence_available": True, "device_id": "iphone-A"},
++        )
++        assert {t["task_code"]: t for t in r_removed.json()["tasks"]}["widget"]["status"] == "INTERRUPTED"
++
++        # Authoritative clinician fluid limit cannot be overwritten by user client!
++        client.put("/api/hydration/goal", json={"daily_goal_ml": 2400})
++        r_clin = client.put(
++            f"/api/admin/stage3/gulp/users/{isolated_user}/clinician-limit",
++            json={"clinician_restricted": True, "clinician_max_ml": 1200, "reason": "Renal fluid restriction"},
++        )
++        assert r_clin.status_code == 200
++        assert r_clin.json()["daily_goal_ml"] == 1200  # Clamped automatically!
++
++        r_bypass1 = client.put("/api/hydration/goal", json={"daily_goal_ml": 1800, "clinician_restricted": False})
++        assert r_bypass1.status_code == 403
++        r_bypass2 = client.put("/api/hydration/goal", json={"daily_goal_ml": 1800})
++        assert r_bypass2.status_code == 422
++        r_lower_ok = client.put("/api/hydration/goal", json={"daily_goal_ml": 1000})
++        assert r_lower_ok.status_code == 200
++        assert r_lower_ok.json()["profile"]["daily_goal_ml"] == 1000
++    finally:
++        app.dependency_overrides.clear()
++        _cleanup_user(maker_id)
++        _cleanup_user(checker_id)

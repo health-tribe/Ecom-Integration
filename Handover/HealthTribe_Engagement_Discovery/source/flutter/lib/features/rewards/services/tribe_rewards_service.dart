@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
 import 'package:hive/hive.dart';
-import 'package:health_tribe_app/core/constants/api_endpoints.dart';
 import 'package:health_tribe_app/core/network/dio_client.dart';
 import 'package:health_tribe_app/core/services/hive_service.dart';
 import 'package:health_tribe_app/core/storage/token_vault.dart';

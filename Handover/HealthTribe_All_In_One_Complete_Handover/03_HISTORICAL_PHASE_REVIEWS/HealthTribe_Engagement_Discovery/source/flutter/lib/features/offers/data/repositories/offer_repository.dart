@@ -103,8 +103,6 @@ class OfferRepository {
         payload = Map<String, dynamic>.from(raw);
       }
 
-      if (payload == null) return null;
-
       final offer = OfferProduct.fromJson(payload);
       await HiveService.instance.putCache(
         _cacheBox,

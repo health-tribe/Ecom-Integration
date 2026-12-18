@@ -1583,7 +1583,7 @@ class _Heading extends StatelessWidget {
 }
 
 class _Tag extends StatelessWidget {
-  const _Tag(this.label, {this.active = true});
+  const _Tag(this.label) : active = true;
   final String label;
   final bool active;
 

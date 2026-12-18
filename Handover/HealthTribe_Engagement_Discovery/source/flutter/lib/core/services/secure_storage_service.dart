@@ -1,4 +1,3 @@
-import 'package:health_tribe_app/core/storage/secure_store.dart';
 import 'package:health_tribe_app/core/storage/token_vault.dart';
 
 class SecureStorageService {

@@ -11,10 +11,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:health_tribe_app/core/network/dio_client.dart';
 import 'package:health_tribe_app/core/services/hive_service.dart';
 import 'package:health_tribe_app/core/storage/token_vault.dart';
-import 'package:health_tribe_app/features/challenges/models/challenge_model.dart';
 import 'package:health_tribe_app/features/challenges/providers/challenges_provider.dart';
 import 'package:health_tribe_app/features/challenges/providers/discover_challenges_provider.dart';
-import 'package:health_tribe_app/features/challenges/services/challenges_coordinator.dart';
 import 'package:health_tribe_app/features/challenges/services/challenges_repository.dart';
 import 'package:health_tribe_app/features/challenges/services/official_challenges_service.dart';
 

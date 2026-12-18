@@ -167,7 +167,7 @@ class _TribePointsHeaderWidgetState extends ConsumerState<TribePointsHeaderWidge
                       color: const Color(0xFFFFFBEA),
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
-                        color: const Color(0xFFFFD54F).withOpacity(0.65),
+                        color: const Color(0xFFFFD54F).withValues(alpha: 0.65),
                         width: 1.2,
                       ),
                     ),
@@ -263,7 +263,7 @@ class _TribePointsHeaderWidgetState extends ConsumerState<TribePointsHeaderWidge
           width: 24,
           height: 6,
           decoration: BoxDecoration(
-            color: const Color(0xFFFFD54F).withOpacity(0.4),
+            color: const Color(0xFFFFD54F).withValues(alpha: 0.4),
             borderRadius: BorderRadius.circular(4),
           ),
         ),

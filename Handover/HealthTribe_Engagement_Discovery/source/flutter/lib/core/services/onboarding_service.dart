@@ -1,6 +1,4 @@
-import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:health_tribe_app/core/models/tribe_match_model.dart';
 import 'package:health_tribe_app/core/services/api_service.dart';
 import 'package:health_tribe_app/core/services/tribe_service.dart';

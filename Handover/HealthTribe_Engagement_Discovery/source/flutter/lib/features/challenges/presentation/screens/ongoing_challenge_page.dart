@@ -496,7 +496,7 @@ class _OngoingChallengePageState extends ConsumerState<OngoingChallengePage> {
         borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF14AE5C).withOpacity(0.25),
+            color: const Color(0xFF14AE5C).withValues(alpha: 0.25),
             blurRadius: 14,
             offset: const Offset(0, 5),
           ),
@@ -517,7 +517,7 @@ class _OngoingChallengePageState extends ConsumerState<OngoingChallengePage> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.2),
+                        color: Colors.white.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
@@ -546,7 +546,7 @@ class _OngoingChallengePageState extends ConsumerState<OngoingChallengePage> {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.18),
+                  color: Colors.white.withValues(alpha: 0.18),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -566,7 +566,7 @@ class _OngoingChallengePageState extends ConsumerState<OngoingChallengePage> {
               key: const Key('challenge_overall_progress_bar'),
               value: _summary.overallProgress,
               minHeight: 7,
-              backgroundColor: Colors.white.withOpacity(0.25),
+              backgroundColor: Colors.white.withValues(alpha: 0.25),
               valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
             ),
           ),
@@ -582,7 +582,7 @@ class _OngoingChallengePageState extends ConsumerState<OngoingChallengePage> {
                 style: GoogleFonts.dmSans(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: Colors.white.withOpacity(0.92),
+                  color: Colors.white.withValues(alpha: 0.92),
                 ),
               ),
               Text(
@@ -590,7 +590,7 @@ class _OngoingChallengePageState extends ConsumerState<OngoingChallengePage> {
                 style: GoogleFonts.dmSans(
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
-                  color: Colors.white.withOpacity(0.85),
+                  color: Colors.white.withValues(alpha: 0.85),
                 ),
               ),
             ],
@@ -615,7 +615,7 @@ class _OngoingChallengePageState extends ConsumerState<OngoingChallengePage> {
         border: Border.all(color: const Color(0xFFE2E8F0)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -837,7 +837,7 @@ class _OngoingChallengePageState extends ConsumerState<OngoingChallengePage> {
         border: Border.all(color: const Color(0xFFE2E8F0)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),

@@ -437,7 +437,7 @@ We may update these Terms from time to time, and continued use of the Services i
             height: size,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: color.withOpacity(0.9),
+              color: color.withValues(alpha: 0.9),
             ),
           ),
         ),
@@ -453,7 +453,7 @@ We may update these Terms from time to time, and continued use of the Services i
             height: 54,
             padding: const EdgeInsets.symmetric(horizontal: 14),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.38),
+              color: Colors.white.withValues(alpha: 0.38),
               borderRadius: BorderRadius.circular(28),
               border: Border.all(color: const Color(0xFF2A2A2A), width: 1.2),
             ),
@@ -491,7 +491,7 @@ We may update these Terms from time to time, and continued use of the Services i
               height: 54,
               padding: const EdgeInsets.symmetric(horizontal: 18),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.38),
+                color: Colors.white.withValues(alpha: 0.38),
                 borderRadius: BorderRadius.circular(28),
                 border: Border.all(color: const Color(0xFF2A2A2A), width: 1.2),
               ),
@@ -564,7 +564,7 @@ We may update these Terms from time to time, and continued use of the Services i
             decoration: BoxDecoration(
               color: _hasAcceptedPrivacyPolicy
                   ? const Color(0xFF14AE5C)
-                  : Colors.white.withOpacity(0.55),
+                  : Colors.white.withValues(alpha: 0.55),
               borderRadius: BorderRadius.circular(4),
               border: Border.all(color: const Color(0xFF414141), width: 1.2),
             ),

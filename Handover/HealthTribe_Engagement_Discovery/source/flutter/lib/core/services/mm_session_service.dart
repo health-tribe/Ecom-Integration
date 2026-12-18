@@ -11,7 +11,7 @@ Map<String, dynamic>? _extractMap(dynamic data) {
 
   final map = data is Map<String, dynamic>
       ? data
-      : Map<String, dynamic>.from(data as Map);
+      : Map<String, dynamic>.from(data);
 
   for (final key in const ['data', 'session', 'payload', 'result']) {
     final nested = map[key];
@@ -41,7 +41,7 @@ List<Map<String, dynamic>> _extractList(dynamic data) {
 
   final map = data is Map<String, dynamic>
       ? data
-      : Map<String, dynamic>.from(data as Map);
+      : Map<String, dynamic>.from(data);
 
   for (final key in const [
     'data',
@@ -84,7 +84,7 @@ List<String> _extractStringList(dynamic data) {
 
   final map = data is Map<String, dynamic>
       ? data
-      : Map<String, dynamic>.from(data as Map);
+      : Map<String, dynamic>.from(data);
 
   for (final key in const ['data', 'categories', 'items', 'results']) {
     final nested = map[key];

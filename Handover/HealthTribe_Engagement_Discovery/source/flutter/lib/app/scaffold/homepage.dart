@@ -465,7 +465,7 @@ class _HomepageState extends ConsumerState<Homepage>
                                 : null,
                             backgroundColor: const Color(
                               0xFF1CB162,
-                            ).withOpacity(0.1),
+                            ).withValues(alpha: 0.1),
                             child: !hasAvatar
                                 ? Text(
                                     person.name.isNotEmpty

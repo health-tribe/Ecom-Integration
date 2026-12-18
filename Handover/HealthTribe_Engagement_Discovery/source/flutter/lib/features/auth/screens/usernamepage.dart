@@ -94,7 +94,7 @@ class _UsernamePageState extends State<UsernamePage> {
             height: size,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: color.withOpacity(0.92),
+              color: color.withValues(alpha: 0.92),
             ),
           ),
         ),
@@ -198,7 +198,7 @@ class _UsernamePageState extends State<UsernamePage> {
                                   horizontal: 28,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.24),
+                                  color: Colors.white.withValues(alpha: 0.24),
                                   borderRadius: BorderRadius.circular(999),
                                   border: Border.all(
                                     color: Colors.black,
