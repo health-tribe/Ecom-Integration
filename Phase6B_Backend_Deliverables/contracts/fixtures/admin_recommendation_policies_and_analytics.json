@@ -1,0 +1,73 @@
+{
+  "admin_namespace": "/api/admin/stage3/recommendations",
+  "create_policy_draft": {
+    "endpoint": "POST /api/admin/stage3/recommendations/policies",
+    "request": {
+      "policy_key": "recommendation_global_policy",
+      "scope_type": "GLOBAL",
+      "scope_ref": "default",
+      "change_reason": "Configure initial Stage 3 recommendation guardrails with commercial placements disabled by default",
+      "payload": {
+        "master_enabled": false,
+        "recommendation_ttl_seconds": 3600,
+        "min_confidence": 0.55,
+        "min_relevance_score": 0.40,
+        "max_sponsorship_boost": 0.15,
+        "placements": {
+          "NUTRITION_INSIGHTS": {"enabled": false, "session_cap": 1, "daily_cap": 2, "cooldown_hours": 24, "max_items": 3},
+          "MEAL_IDEAS": {"enabled": false, "session_cap": 1, "daily_cap": 2, "cooldown_hours": 24, "max_items": 3},
+          "MEAL_PLAN": {"enabled": false, "session_cap": 1, "daily_cap": 2, "cooldown_hours": 24, "max_items": 3},
+          "GROCERY_LIST": {"enabled": false, "session_cap": 2, "daily_cap": 3, "cooldown_hours": 12, "max_items": 4},
+          "YAP_CHAT": {"enabled": false, "session_cap": 2, "daily_cap": 3, "cooldown_hours": 12, "max_items": 3},
+          "POST_RUN": {"enabled": false, "session_cap": 1, "daily_cap": 1, "cooldown_hours": 24, "max_items": 3},
+          "FITNESS_INSIGHTS": {"enabled": false, "session_cap": 1, "daily_cap": 2, "cooldown_hours": 24, "max_items": 3},
+          "DISCOVER": {"enabled": false, "session_cap": 3, "daily_cap": 6, "cooldown_hours": 6, "max_items": 6}
+        },
+        "ranking_weights": {
+          "relevance": 0.45,
+          "user_suitability": 0.25,
+          "availability": 0.15,
+          "quality": 0.10,
+          "commercial_sponsorship": 0.05
+        },
+        "approved_reason_templates": {
+          "GOAL_PROTEIN_SUPPORT": "Aligns with your nutrition preferences and daily protein target.",
+          "HIGH_FIBER_MEAL_GAP": "Supports higher-fiber meal variety based on your recent preferences.",
+          "GROCERY_PANTRY_MATCH": "Complements items in your active grocery list.",
+          "POST_RUN_RECOVERY_HYDRATION": "Hydration and recovery essentials suited for post-run routines.",
+          "POST_RUN_ELECTROLYTE_SUPPORT": "Electrolyte replenishment option after endurance sessions.",
+          "FITNESS_EQUIPMENT_SUPPORT": "Supports your active movement and training routine.",
+          "YAP_EXPLICIT_DISCOVERY": "Matched to your requested wellness product category.",
+          "TREND_CONSISTENCY_SUPPORT": "Supports consistent nutrition tracking habits.",
+          "COLD_START_DISCOVERY": "Popular essentials matching your dietary preferences."
+        },
+        "experiment_settings": {
+          "experiment_key": "phase6_baseline_v1",
+          "traffic_allocation_pct": 100,
+          "variants": ["control_explainable_v1"]
+        }
+      }
+    }
+  },
+  "analytics_report_response": {
+    "endpoint": "GET /api/admin/stage3/recommendations/analytics",
+    "response_200": {
+      "window_days": 30,
+      "privacy_guarantee": "Aggregated counts only; excludes raw nutrition diaries, GPS coordinates, medical details, and private YAP transcripts.",
+      "totals": {
+        "impressions": 120,
+        "category_clicks": 18,
+        "product_clicks": 24,
+        "dismissals": 5,
+        "not_interested": 3,
+        "add_to_cart_attributions": 6,
+        "confirmed_conversion_attributions": 2
+      },
+      "by_placement": [],
+      "by_category": [],
+      "by_campaign": [],
+      "by_product": [],
+      "by_brand": []
+    }
+  }
+}

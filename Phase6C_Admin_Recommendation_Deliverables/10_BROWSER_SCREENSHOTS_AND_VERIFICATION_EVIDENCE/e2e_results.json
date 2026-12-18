@@ -1,0 +1,68 @@
+{
+  "results": [
+    {
+      "id": "E2E-UNAUTH-REDIRECT",
+      "status": "PASS",
+      "url": "http://127.0.0.1:4186/auth?next=%2Fadmin%3Ftab%3Drecommendations"
+    },
+    {
+      "id": "E2E-BACKEND-UNAVAILABLE",
+      "status": "PASS"
+    },
+    {
+      "id": "E2E-TOKEN-REFRESH-OVERVIEW",
+      "status": "PASS",
+      "refreshPostCount": 1
+    },
+    {
+      "id": "SCREEN-04_catalogue_mapping.png",
+      "status": "PASS"
+    },
+    {
+      "id": "SCREEN-05_context_rules_and_ai_resolver.png",
+      "status": "PASS"
+    },
+    {
+      "id": "SCREEN-06_eligibility_and_privacy.png",
+      "status": "PASS"
+    },
+    {
+      "id": "SCREEN-07_ranking_policy.png",
+      "status": "PASS"
+    },
+    {
+      "id": "SCREEN-08_placements_and_campaigns.png",
+      "status": "PASS"
+    },
+    {
+      "id": "E2E-SYNTHETIC-PREVIEW",
+      "status": "PASS"
+    },
+    {
+      "id": "E2E-ANALYTICS",
+      "status": "PASS"
+    },
+    {
+      "id": "E2E-KILL-SWITCHES",
+      "status": "PASS"
+    },
+    {
+      "id": "E2E-CONFLICT-409",
+      "status": "PASS"
+    },
+    {
+      "id": "E2E-MAKER-SELF-APPROVE-BLOCKED",
+      "status": "PASS"
+    },
+    {
+      "id": "E2E-CHECKER-PUBLISH-CLIENT-REFLECTED",
+      "status": "PASS",
+      "published_version": 2
+    },
+    {
+      "id": "E2E-PARTNER-ISOLATION",
+      "status": "PASS"
+    }
+  ],
+  "pageErrors": []
+}
