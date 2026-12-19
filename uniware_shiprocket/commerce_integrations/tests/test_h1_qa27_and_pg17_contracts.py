@@ -128,6 +128,160 @@ class ResidualQA27BCClosureTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(ok["data"]["shipping_address"]), 1)
         self.assertEqual(ok["data"]["shipping_address"][0]["id"], 202)
 
+    async def test_qa27_dual_ownership_alias_contradictions_and_edge_cases(self):
+        # 1. NDR row: authorized partner_id with contradictory seller_id MUST fail closed
+        self.handler = lambda _req: httpx.Response(
+            200,
+            json={
+                "data": [
+                    {
+                        "awb": "AWB-P1",
+                        "channel_order_id": self.scope.source_id,
+                        "partner_id": "P1",
+                        "seller_id": "SECRET-SELLER-P2",
+                    }
+                ]
+            },
+        )
+        with self.assertRaises(ScopeDenied) as ctx1:
+            await self.client.ndr_all(self.scope, allowed_awbs={"AWB-P1"})
+        self.assertNotIn("SECRET-SELLER-P2", str(ctx1.exception))
+
+        # 2. NDR row: authorized facility_id with contradictory warehouse_id MUST fail closed
+        self.handler = lambda _req: httpx.Response(
+            200,
+            json={
+                "data": [
+                    {
+                        "awb": "AWB-P1",
+                        "channel_order_id": self.scope.source_id,
+                        "facility_id": "WH1",
+                        "warehouse_id": "FOREIGN-WH-9",
+                    }
+                ]
+            },
+        )
+        with self.assertRaises(ScopeDenied) as ctx2:
+            await self.client.ndr_all(self.scope, allowed_awbs={"AWB-P1"})
+        self.assertNotIn("FOREIGN-WH-9", str(ctx2.exception))
+
+        # 3. Pickup location: authorized partner_id with contradictory seller_id MUST fail closed
+        self.handler = lambda _req: httpx.Response(
+            200,
+            json={
+                "data": {
+                    "shipping_address": [
+                        {
+                            "id": 202,
+                            "pickup_location": "P1-MUM",
+                            "pin_code": "400001",
+                            "partner_id": "P1",
+                            "seller_id": "SECRET-SELLER-P2",
+                        }
+                    ]
+                }
+            },
+        )
+        with self.assertRaises(ScopeDenied) as ctx3:
+            await self.client.get_pickup_locations(self.scope, expected_pickup_id=202)
+        self.assertNotIn("SECRET-SELLER-P2", str(ctx3.exception))
+
+        # 4. Pickup location: authorized facility_id with contradictory warehouse_id MUST fail closed
+        self.handler = lambda _req: httpx.Response(
+            200,
+            json={
+                "data": {
+                    "shipping_address": [
+                        {
+                            "id": 202,
+                            "pickup_location": "P1-MUM",
+                            "pin_code": "400001",
+                            "facility_id": "WH1",
+                            "warehouse_id": "FOREIGN-WH-9",
+                        }
+                    ]
+                }
+            },
+        )
+        with self.assertRaises(ScopeDenied) as ctx4:
+            await self.client.get_pickup_locations(self.scope, expected_pickup_id=202)
+        self.assertNotIn("FOREIGN-WH-9", str(ctx4.exception))
+
+        # 5. Matching dual aliases succeed cleanly in both get_pickup_locations and ndr_all
+        self.handler = lambda _req: httpx.Response(
+            200,
+            json={
+                "data": {
+                    "shipping_address": [
+                        {
+                            "id": 202,
+                            "pickup_location": "P1-MUM",
+                            "pin_code": "400001",
+                            "partner_id": "P1",
+                            "seller_id": "P1",
+                            "account_id": "CENTRAL_ACC",
+                            "facility_id": "WH1",
+                            "warehouse_id": "WH1",
+                        }
+                    ]
+                }
+            },
+        )
+        p_ok = await self.client.get_pickup_locations(self.scope, expected_pickup_id=202)
+        self.assertEqual(p_ok["data"]["shipping_address"][0]["id"], 202)
+
+        self.handler = lambda _req: httpx.Response(
+            200,
+            json={
+                "data": [
+                    {"awb": "AWB-FOREIGN", "channel_order_id": "ORD-OTHER", "partner_id": "P9"},
+                    {
+                        "awb": "AWB-P1",
+                        "channel_order_id": self.scope.source_id,
+                        "partner_id": "P1",
+                        "seller_id": "P1",
+                        "account_id": "CENTRAL_ACC",
+                        "facility_id": "WH1",
+                        "warehouse_id": "WH1",
+                        "pickup_location": "P1-MUM",
+                        "shipment_id": 201,
+                    },
+                ]
+            },
+        )
+        n_ok = await self.client.ndr_all(self.scope, allowed_awbs={"AWB-P1"}, expected_shipment_ids={"AWB-P1": 201})
+        self.assertEqual([r["awb"] for r in n_ok["data"]], ["AWB-P1"])
+
+        # 6. Missing optional fields allowed when unambiguous, but missing pickup id rejected against expected_pickup_id
+        self.handler = lambda _req: httpx.Response(
+            200,
+            json={"data": {"shipping_address": [{"pickup_location": "P1-MUM", "pin_code": "400001"}]}},
+        )
+        self.assertEqual(len((await self.client.get_pickup_locations(self.scope))["data"]["shipping_address"]), 1)
+        with self.assertRaises(ScopeDenied):
+            await self.client.get_pickup_locations(self.scope, expected_pickup_id=202)
+
+        self.handler = lambda _req: httpx.Response(200, json={"data": [{"awb": "AWB-P1"}]})
+        n_min = await self.client.ndr_all(self.scope, allowed_awbs={"AWB-P1"})
+        self.assertEqual(n_min["data"], [{"awb": "AWB-P1"}])
+
+        # 7. Malformed identifiers & raw-identifier leak protection
+        self.handler = lambda _req: httpx.Response(
+            200,
+            json={"data": {"shipping_address": [{"id": 202, "pickup_location": "P1-MUM", "pin_code": "400001", "seller_id": {"leak": "TOK-99"}}]}},
+        )
+        with self.assertRaises((ScopeDenied, ReconciliationRequired)) as ctx_bad_p:
+            await self.client.get_pickup_locations(self.scope)
+        self.assertNotIn("TOK-99", str(ctx_bad_p.exception))
+
+        self.handler = lambda _req: httpx.Response(
+            200,
+            json={"data": [{"awb": "AWB-P1", "channel_order_id": self.scope.source_id, "warehouse_id": True}]},
+        )
+        with self.assertRaises((ScopeDenied, ReconciliationRequired)) as ctx_bad_n:
+            await self.client.ndr_all(self.scope, allowed_awbs={"AWB-P1"})
+        self.assertNotIn("True", str(ctx_bad_n.exception))
+
 
 class HGClosureAdminContractTests(unittest.TestCase):
     """Regression tests closing HG-02, HG-03, HG-05, HG-06, HG-07 mismatches in admin_contracts."""

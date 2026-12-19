@@ -1,0 +1,28 @@
+test_hg02_partial_capabilities_preserve_omitted_and_reject_empty (commerce_integrations.tests.test_h1_qa27_and_pg17_contracts.HGClosureAdminContractTests.test_hg02_partial_capabilities_preserve_omitted_and_reject_empty) ... ok
+test_hg03_warehouse_mapping_courier_ids_and_generation (commerce_integrations.tests.test_h1_qa27_and_pg17_contracts.HGClosureAdminContractTests.test_hg03_warehouse_mapping_courier_ids_and_generation) ... ok
+test_hg05_bind_existing_requires_external_id_and_ops_role (commerce_integrations.tests.test_h1_qa27_and_pg17_contracts.HGClosureAdminContractTests.test_hg05_bind_existing_requires_external_id_and_ops_role) ... ok
+test_hg06_sku_override_rejects_base_only_and_preserves_zero (commerce_integrations.tests.test_h1_qa27_and_pg17_contracts.HGClosureAdminContractTests.test_hg06_sku_override_rejects_base_only_and_preserves_zero) ... ok
+test_hg07_status_filters_and_role_mapping (commerce_integrations.tests.test_h1_qa27_and_pg17_contracts.HGClosureAdminContractTests.test_hg07_status_filters_and_role_mapping) ... ok
+test_qa27_dual_ownership_alias_contradictions_and_edge_cases (commerce_integrations.tests.test_h1_qa27_and_pg17_contracts.ResidualQA27BCClosureTests.test_qa27_dual_ownership_alias_contradictions_and_edge_cases) ... FAIL
+test_qa27b_rejects_contradictory_owner_facility_or_shipment_in_ndr (commerce_integrations.tests.test_h1_qa27_and_pg17_contracts.ResidualQA27BCClosureTests.test_qa27b_rejects_contradictory_owner_facility_or_shipment_in_ndr) ... ok
+test_qa27c_rejects_ambiguous_pickup_locations_sharing_name_and_pin (commerce_integrations.tests.test_h1_qa27_and_pg17_contracts.ResidualQA27BCClosureTests.test_qa27c_rejects_ambiguous_pickup_locations_sharing_name_and_pin) ... ok
+
+======================================================================
+FAIL: test_qa27_dual_ownership_alias_contradictions_and_edge_cases (commerce_integrations.tests.test_h1_qa27_and_pg17_contracts.ResidualQA27BCClosureTests.test_qa27_dual_ownership_alias_contradictions_and_edge_cases)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-integrations/uniware_shiprocket/commerce_integrations/tests/test_h1_qa27_and_pg17_contracts.py", line 146, in test_qa27_dual_ownership_alias_contradictions_and_edge_cases
+    with self.assertRaises(ScopeDenied) as ctx1:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ScopeDenied not raised
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.232s
+
+FAILED (failures=1)
