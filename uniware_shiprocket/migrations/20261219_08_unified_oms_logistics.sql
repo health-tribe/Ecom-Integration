@@ -166,6 +166,7 @@ CREATE TABLE IF NOT EXISTS public.commerce_integration_warehouse_routes (
     pickup_pincode char(6) NOT NULL,
     approved_pickup_id bigint NULL,
     approved_courier_ids jsonb NOT NULL DEFAULT '[]'::jsonb,
+    serviceable_pincodes jsonb NULL,
     priority integer NOT NULL DEFAULT 0,
     cod_enabled boolean NOT NULL DEFAULT false,
     active boolean NOT NULL DEFAULT true,
@@ -182,7 +183,8 @@ CREATE TABLE IF NOT EXISTS public.commerce_integration_warehouse_routes (
     CONSTRAINT chk_ci_wh_pickup_id_pos CHECK (approved_pickup_id IS NULL OR approved_pickup_id >= 1),
     CONSTRAINT chk_ci_wh_pickup_id_requires_logistics CHECK (approved_pickup_id IS NULL OR logistics_connection_id IS NOT NULL),
     CONSTRAINT chk_ci_wh_generation_pos CHECK (generation >= 1),
-    CONSTRAINT chk_ci_wh_couriers_array CHECK (jsonb_typeof(approved_courier_ids) = 'array')
+    CONSTRAINT chk_ci_wh_couriers_array CHECK (jsonb_typeof(approved_courier_ids) = 'array'),
+    CONSTRAINT chk_ci_wh_serviceable_pins_array CHECK (serviceable_pincodes IS NULL OR jsonb_typeof(serviceable_pincodes) = 'array')
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_ci_wh_active_seller_facility
@@ -452,12 +454,20 @@ CREATE TABLE IF NOT EXISTS public.commerce_integration_logistics_webhooks (
     source_timestamp timestamptz NULL,
     event_hash char(64) NOT NULL,
     state text NOT NULL DEFAULT 'PENDING',
+    attempt_count integer NOT NULL DEFAULT 0 CHECK (attempt_count >= 0),
+    lease_owner text NULL,
+    lease_until timestamptz NULL,
+    next_attempt_at timestamptz NOT NULL DEFAULT now(),
+    last_error text NULL,
+    requires_support_review boolean NOT NULL DEFAULT false,
+    requires_finance_review boolean NOT NULL DEFAULT false,
     received_at timestamptz NOT NULL DEFAULT now(),
     processed_at timestamptz NULL,
     CONSTRAINT fk_ci_log_wh_package FOREIGN KEY (package_id, seller_id, logistics_connection_id)
         REFERENCES public.commerce_integration_packages(id, seller_id, logistics_connection_id) ON DELETE RESTRICT,
     CONSTRAINT uq_ci_log_wh_dedupe UNIQUE (logistics_connection_id, awb, event_hash),
-    CONSTRAINT chk_ci_log_wh_state CHECK (state IN ('PENDING', 'PROCESSED', 'STALE_IGNORED', 'CONFLICT_REVIEW', 'MANUAL_REVIEW', 'DEAD_LETTER'))
+    CONSTRAINT chk_ci_log_wh_state CHECK (state IN ('PENDING', 'PROCESSED', 'STALE_IGNORED', 'CONFLICT_REVIEW', 'MANUAL_REVIEW', 'DEAD_LETTER')),
+    CONSTRAINT chk_ci_log_wh_lease_pair CHECK ((lease_owner IS NULL) = (lease_until IS NULL))
 );
 
 CREATE TABLE IF NOT EXISTS public.commerce_integration_unmapped_webhooks (
@@ -543,12 +553,18 @@ CREATE TABLE IF NOT EXISTS public.commerce_integration_uniware_inbox (
     payload_hash char(64) NOT NULL,
     payload jsonb NOT NULL,
     state text NOT NULL DEFAULT 'RECONCILE_REQUIRED',
+    attempt_count integer NOT NULL DEFAULT 0 CHECK (attempt_count >= 0),
+    lease_owner text NULL,
+    lease_until timestamptz NULL,
+    next_attempt_at timestamptz NOT NULL DEFAULT now(),
+    last_error text NULL,
     received_at timestamptz NOT NULL DEFAULT now(),
     processed_at timestamptz NULL,
     CONSTRAINT fk_ci_uc_inbox_conn FOREIGN KEY (connection_id, seller_id)
         REFERENCES public.commerce_integration_connections(id, seller_id) ON DELETE RESTRICT,
     CONSTRAINT chk_ci_uc_inbox_kind CHECK (kind IN ('INVENTORY_ABSOLUTE_OBSERVATION', 'CANCEL', 'DISPATCH', 'PACKAGE')),
-    CONSTRAINT chk_ci_uc_inbox_state CHECK (state IN ('RECONCILE_REQUIRED', 'PROCESSED', 'STALE_IGNORED', 'CONFLICT_REVIEW', 'MANUAL_REVIEW', 'DEAD_LETTER'))
+    CONSTRAINT chk_ci_uc_inbox_state CHECK (state IN ('RECONCILE_REQUIRED', 'PROCESSED', 'STALE_IGNORED', 'CONFLICT_REVIEW', 'MANUAL_REVIEW', 'DEAD_LETTER')),
+    CONSTRAINT chk_ci_uc_inbox_lease_pair CHECK ((lease_owner IS NULL) = (lease_until IS NULL))
 );
 
 -- 8. Versioned Commercial Policies, Product Overrides & Immutable Order Snapshots (RV-09, RV-22)
@@ -850,6 +866,11 @@ CREATE TABLE IF NOT EXISTS public.commerce_integration_inventory_reservations (
     quantity integer NOT NULL CHECK (quantity > 0),
     status text NOT NULL DEFAULT 'RESERVED' CHECK (status IN ('RESERVED', 'COMMITTED', 'RELEASED', 'EXPIRED')),
     authority_generation bigint NOT NULL DEFAULT 1 CHECK (authority_generation >= 1),
+    facility_route_generation bigint NOT NULL DEFAULT 1 CHECK (facility_route_generation >= 1),
+    oms_connection_id uuid NULL,
+    logistics_connection_id uuid NULL,
+    delivery_pincode char(6) NULL,
+    allocation_plan_json jsonb NOT NULL DEFAULT '{}'::jsonb,
     created_by uuid NULL REFERENCES public.profiles(id) ON DELETE SET NULL,
     expires_at timestamptz NOT NULL,
     created_at timestamptz NOT NULL DEFAULT now(),
@@ -912,6 +933,10 @@ BEGIN
        OR NEW.balance_id <> OLD.balance_id
        OR NEW.checkout_id <> OLD.checkout_id
        OR NEW.quantity <> OLD.quantity
+       OR NEW.facility_route_generation <> OLD.facility_route_generation
+       OR NEW.oms_connection_id IS DISTINCT FROM OLD.oms_connection_id
+       OR NEW.logistics_connection_id IS DISTINCT FROM OLD.logistics_connection_id
+       OR NEW.allocation_plan_json <> OLD.allocation_plan_json
        OR NEW.expires_at <> OLD.expires_at THEN
         RAISE EXCEPTION 'Immutable reservation fields cannot change';
     END IF;
@@ -963,12 +988,15 @@ CREATE TABLE IF NOT EXISTS public.commerce_integration_report_batches (
     direction text NOT NULL CHECK (direction IN ('EXPORT', 'IMPORT', 'PORTAL_EVIDENCE')),
     template_version text NOT NULL,
     file_sha256 char(64) NOT NULL,
+    storage_key text NULL,
     requires_maker_checker boolean NOT NULL DEFAULT true,
     status text NOT NULL DEFAULT 'PREVIEWED'
         CHECK (status IN ('PREVIEWED', 'PENDING_APPROVAL', 'APPLIED', 'PARTIAL_APPLIED', 'REJECTED', 'FAILED')),
     total_rows integer NOT NULL DEFAULT 0 CHECK (total_rows >= 0),
     valid_rows integer NOT NULL DEFAULT 0 CHECK (valid_rows >= 0),
     failed_rows integer NOT NULL DEFAULT 0 CHECK (failed_rows >= 0),
+    row_errors_json jsonb NOT NULL DEFAULT '[]'::jsonb,
+    approval_remarks text NULL,
     created_by uuid NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
     approved_by uuid NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
     created_at timestamptz NOT NULL DEFAULT now(),
@@ -993,6 +1021,7 @@ CREATE TABLE IF NOT EXISTS public.commerce_integration_report_batches (
         OR (
             approved_by IS NOT NULL
             AND applied_at IS NOT NULL
+            AND valid_rows > 0
             AND (requires_maker_checker = false OR approved_by <> created_by)
         )
     )
