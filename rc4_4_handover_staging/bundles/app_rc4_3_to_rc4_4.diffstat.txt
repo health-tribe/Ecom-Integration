@@ -1,0 +1,56 @@
+ .../kotlin/com/healthtribe/app/MainActivity.kt     |  76 ++
+ dart_test.yaml                                     |   2 +
+ lib/core/services/deep_link_service.dart           |  67 ++
+ lib/core/services/navigation_intent_resolver.dart  |   8 +
+ lib/core/services/share_link_service.dart          |   2 +-
+ lib/core/utils/phone_number_formatter.dart         |  10 +-
+ .../auth/screens/change_password_otp_page.dart     |  32 +-
+ lib/features/auth/screens/otp_page.dart            | 157 ++--
+ lib/features/auth/screens/phone_login_page.dart    | 304 ++------
+ lib/features/auth/utils/otp_input_helper.dart      |  29 +
+ lib/features/commerce/data/models/cart_quote.dart  | 167 ++++-
+ .../commerce/data/models/commerce_models.dart      | 732 +++++++++++++++++-
+ .../data/repositories/commerce_repository.dart     | 213 +++++-
+ .../repositories/demo_commerce_repository.dart     |  84 +++
+ .../commerce/presentation/screens/cart_screen.dart | 429 +++++++++--
+ .../presentation/screens/order_screens.dart        | 822 ++++++++++++++++++++-
+ .../presentation/screens/return_screen.dart        | 222 +++++-
+ .../commerce/providers/commerce_controller.dart    | 179 ++++-
+ .../presentation/screens/klik_insight_page.dart    |   4 +
+ lib/features/legal/consent_permissions_screen.dart | 165 +++++
+ lib/features/legal/grievance_screen.dart           | 149 ++++
+ .../legal/legal_document_viewer_screen.dart        | 112 +++
+ lib/features/legal/legal_policies_hub_screen.dart  | 169 +++++
+ lib/features/legal/legal_policy_service.dart       | 247 +++++++
+ .../widgets/meal_logged_reward_sheet.dart          |   2 +-
+ .../presentation/widgets/meal_share_sheet.dart     |   2 +-
+ .../screens/club_redemption_store_screen.dart      |   5 +
+ .../rewards/screens/wallet_activity_screen.dart    |  11 +-
+ .../rewards/services/native_billing_service.dart   | 127 ++++
+ .../settings/account/delete_account_page.dart      |  12 +-
+ .../presentation/screens/settings_page.dart        |  12 +
+ .../stories/presentation/screens/stories_page.dart |   2 +-
+ .../customer_support_care_ml_integration_test.dart |   3 +
+ test/discover_product_journey_test.dart            |   3 +
+ .../commerce/h4_unified_commerce_test.dart         | 548 ++++++++++++++
+ .../commerce/h4_unified_commerce_widget_test.dart  | 491 ++++++++++++
+ .../profile/profile_top_bar_silver_badge_test.dart |   2 +
+ test/goldens/club_p0/01_club_redemption_store.png  | Bin 95537 -> 91091 bytes
+ test/goldens/w2/01_running_small_zero_progress.png | Bin 2701 -> 2759 bytes
+ .../w2/02_running_small_partial_progress.png       | Bin 2829 -> 2796 bytes
+ test/goldens/w2/03_running_small_completed.png     | Bin 2843 -> 2847 bytes
+ .../w2/04_running_medium_partial_progress.png      | Bin 2940 -> 3106 bytes
+ test/goldens/w2/06_meal_small_zero_progress.png    | Bin 10215 -> 10413 bytes
+ test/goldens/w2/07_meal_small_partial_progress.png | Bin 10313 -> 10446 bytes
+ .../goldens/w2/09_meal_medium_partial_progress.png | Bin 28772 -> 29134 bytes
+ test/goldens/w2/13_running_no_enrollment.png       | Bin 2771 -> 2798 bytes
+ test/goldens/w2/14_meal_no_enrollment.png          | Bin 9875 -> 10048 bytes
+ test/rc4_3_agent_b_social_fixes_test.dart          |   2 +-
+ test/rc4_4_legal_billing_deeplink_test.dart        | 109 +++
+ test/rc4_4_otp_android_and_login_test.dart         | 179 +++++
+ test/rc4_4_prod_safety_guards_test.dart            |  59 ++
+ test/release_blockers_regression_test.dart         |   3 +
+ ...ning_stage1a_acceptance_and_benchmark_test.dart |   7 +-
+ test/running_stage1a_final_hardening_test.dart     |   7 +-
+ .../tribe_personalisation_and_yap_mascot_test.dart |  14 +
+ 55 files changed, 5546 insertions(+), 435 deletions(-)

@@ -1,0 +1,208 @@
+{
+  "description": "Authoritative canonical post-manifest SQL migration sequence (following migrations/uat/manifest.json order 67: 20261213_02_uat001_cart_coin_schema_repair). Preserves applied 20261218_03_* filenames & SHA-256 checksums without renaming.",
+  "base_manifest": "migrations/uat/manifest.json",
+  "post_manifest_migrations": [
+    {
+      "order": 68,
+      "id": "20261215_01_running_replay_and_overlap",
+      "up": "migrations/sql/20261215_01_running_replay_and_overlap.sql"
+    },
+    {
+      "order": 69,
+      "id": "20261215_02_ucge_running_distance_sync",
+      "up": "migrations/sql/20261215_02_ucge_running_distance_sync.sql"
+    },
+    {
+      "order": 70,
+      "id": "20261216_01_nutrition_meals",
+      "up": "migrations/sql/20261216_01_nutrition_meals.sql"
+    },
+    {
+      "order": 71,
+      "id": "20261217_01_commerce_integration_m1_core",
+      "up": "migrations/sql/20261217_01_commerce_integration_m1_core.sql",
+      "down": "migrations/sql/20261217_01_commerce_integration_m1_core_rollback.sql"
+    },
+    {
+      "order": 72,
+      "id": "20261217_02_commerce_integration_m2_orders_inventory",
+      "up": "migrations/sql/20261217_02_commerce_integration_m2_orders_inventory.sql",
+      "down": "migrations/sql/20261217_02_commerce_integration_m2_orders_inventory_rollback.sql"
+    },
+    {
+      "order": 73,
+      "id": "20261217_03_commerce_integration_m3_webhooks_incidents",
+      "up": "migrations/sql/20261217_03_commerce_integration_m3_webhooks_incidents.sql",
+      "down": "migrations/sql/20261217_03_commerce_integration_m3_webhooks_incidents_rollback.sql"
+    },
+    {
+      "order": 74,
+      "id": "20261217_04_commerce_integration_m4_trail_schedules",
+      "up": "migrations/sql/20261217_04_commerce_integration_m4_trail_schedules.sql",
+      "down": "migrations/sql/20261217_04_commerce_integration_m4_trail_schedules_rollback.sql"
+    },
+    {
+      "order": 75,
+      "id": "20261217_01_stage3_dynamic_configuration",
+      "up": "migrations/sql/20261217_01_stage3_dynamic_configuration.sql",
+      "down": "migrations/sql/20261217_01_stage3_dynamic_configuration_down.sql"
+    },
+    {
+      "order": 76,
+      "id": "20261217_05_canonical_nutrition_health_closure",
+      "up": "migrations/sql/20261217_05_canonical_nutrition_health_closure.sql",
+      "down": "migrations/sql/20261217_05_canonical_nutrition_health_closure_down.sql"
+    },
+    {
+      "order": 77,
+      "id": "20261218_01_gulp_hydration_closure",
+      "up": "migrations/sql/20261218_01_gulp_hydration_closure.sql",
+      "down": "migrations/sql/20261218_01_gulp_hydration_closure_down.sql"
+    },
+    {
+      "order": 78,
+      "id": "20261218_02_gulp_security_hardening",
+      "up": "migrations/sql/20261218_02_gulp_security_hardening.sql",
+      "down": "migrations/sql/20261218_02_gulp_security_hardening_down.sql"
+    },
+    {
+      "order": 79,
+      "id": "20261218_03_buddy_ping_poke_closure",
+      "up": "migrations/sql/20261218_03_buddy_ping_poke_closure.sql",
+      "down": "migrations/sql/20261218_03_buddy_ping_poke_closure_down.sql",
+      "note": "Explicitly ordered before 20261218_03_trek_full_stack without renaming applied files."
+    },
+    {
+      "order": 80,
+      "id": "20261218_03_trek_full_stack",
+      "up": "migrations/sql/20261218_03_trek_full_stack.sql",
+      "down": "migrations/sql/20261218_03_trek_full_stack_down.sql"
+    },
+    {
+      "order": 81,
+      "id": "20261218_04_buddy_social_discovery_links",
+      "up": "migrations/sql/20261218_04_buddy_social_discovery_links.sql",
+      "down": "migrations/sql/20261218_04_buddy_social_discovery_links_down.sql"
+    },
+    {
+      "order": 82,
+      "id": "20261218_05_tribe_archetypes_seed_and_profile_personalisation",
+      "up": "migrations/sql/20261218_05_tribe_archetypes_seed_and_profile_personalisation.sql",
+      "down": "migrations/sql/20261218_05_tribe_archetypes_seed_and_profile_personalisation_down.sql"
+    },
+    {
+      "order": 83,
+      "id": "20261218_06_phase6_recommendation_intelligence",
+      "up": "migrations/sql/20261218_06_phase6_recommendation_intelligence.sql",
+      "down": "migrations/sql/20261218_06_phase6_recommendation_intelligence_down.sql"
+    },
+    {
+      "order": 84,
+      "id": "20261218_07_unified_social_identity",
+      "up": "migrations/sql/20261218_07_unified_social_identity.sql",
+      "down": "migrations/sql/20261218_07_unified_social_identity_down.sql"
+    },
+    {
+      "order": 85,
+      "id": "20261218_08_trek_admin_media_and_routes",
+      "up": "migrations/sql/20261218_08_trek_admin_media_and_routes.sql",
+      "down": "migrations/sql/20261218_08_trek_admin_media_and_routes_down.sql"
+    },
+    {
+      "order": 86,
+      "id": "20261218_09_club_ecosystem_admin_config",
+      "up": "migrations/sql/20261218_09_club_ecosystem_admin_config.sql",
+      "down": "migrations/sql/20261218_09_club_ecosystem_admin_config_down.sql"
+    },
+    {
+      "order": 87,
+      "id": "20261218_10_moderation_content_state_closure",
+      "up": "migrations/sql/20261218_10_moderation_content_state_closure.sql",
+      "down": "migrations/sql/20261218_10_moderation_content_state_closure_down.sql"
+    },
+    {
+      "order": 88,
+      "id": "20261218_11_club_execution_redemption_and_taxonomy",
+      "up": "migrations/sql/20261218_11_club_execution_redemption_and_taxonomy.sql",
+      "down": "migrations/sql/20261218_11_club_execution_redemption_and_taxonomy_down.sql"
+    },
+    {
+      "order": 89,
+      "id": "20261219_01_club_payments_commerce_governance_closure",
+      "up": "migrations/sql/20261219_01_club_payments_commerce_governance_closure.sql",
+      "down": "migrations/sql/20261219_01_club_payments_commerce_governance_closure_down.sql"
+    },
+    {
+      "order": 90,
+      "id": "20261219_02_club_payment_status_and_commercial_cleanse",
+      "up": "migrations/sql/20261219_02_club_payment_status_and_commercial_cleanse.sql",
+      "down": "migrations/sql/20261219_02_club_payment_status_and_commercial_cleanse_down.sql"
+    },
+    {
+      "order": 91,
+      "id": "20261219_03_p0_refund_audit_entitlement_and_provenance",
+      "up": "migrations/sql/20261219_03_p0_refund_audit_entitlement_and_provenance.sql",
+      "down": "migrations/sql/20261219_03_p0_refund_audit_entitlement_and_provenance_down.sql"
+    },
+    {
+      "order": 92,
+      "id": "20261219_04_p0_rc3_refund_fencing_and_provenance_hardening",
+      "up": "migrations/sql/20261219_04_p0_rc3_refund_fencing_and_provenance_hardening.sql",
+      "down": "migrations/sql/20261219_04_p0_rc3_refund_fencing_and_provenance_hardening_down.sql"
+    },
+    {
+      "order": 93,
+      "id": "20261219_05_rc4_recovery_and_provenance_immutability",
+      "up": "migrations/sql/20261219_05_rc4_recovery_and_provenance_immutability.sql",
+      "down": "migrations/sql/20261219_05_rc4_recovery_and_provenance_immutability_down.sql"
+    },
+    {
+      "order": 94,
+      "id": "20261219_07_rc4_1_recovery_and_snapshot_hardening",
+      "up": "migrations/sql/20261219_07_rc4_1_recovery_and_snapshot_hardening.sql",
+      "down": "migrations/sql/20261219_07_rc4_1_recovery_and_snapshot_hardening_down.sql"
+    },
+    {
+      "order": 95,
+      "id": "20261219_08_unified_oms_logistics",
+      "up": "migrations/sql/20261219_08_unified_oms_logistics.sql",
+      "down": "migrations/sql/20261219_08_unified_oms_logistics_down.sql"
+    },
+    {
+      "order": 96,
+      "id": "20261219_09_story_reactions_closure",
+      "up": "migrations/sql/20261219_09_story_reactions_closure.sql",
+      "down": "migrations/sql/20261219_09_story_reactions_closure_down.sql"
+    },
+    {
+      "order": 97,
+      "id": "20261219_10_moderation_v5_core",
+      "up": "migrations/sql/20261219_10_moderation_v5_core.sql",
+      "down": "migrations/sql/20261219_10_moderation_v5_core_down.sql"
+    },
+    {
+      "order": 98,
+      "id": "20261219_11_oms_h2a_schema_reconciliation",
+      "up": "migrations/sql/20261219_11_oms_h2a_schema_reconciliation.sql",
+      "down": "migrations/sql/20261219_11_oms_h2a_schema_reconciliation_down.sql"
+    },
+    {
+      "order": 99,
+      "id": "20261219_12_snapshots_column_reconciliation",
+      "up": "migrations/sql/20261219_12_snapshots_column_reconciliation.sql",
+      "down": "migrations/sql/20261219_12_snapshots_column_reconciliation_down.sql"
+    },
+    {
+      "order": 100,
+      "id": "20261219_13_unified_oms_h2a3_closures",
+      "up": "migrations/sql/20261219_13_unified_oms_h2a3_closures.sql",
+      "down": "migrations/sql/20261219_13_unified_oms_h2a3_closures_down.sql"
+    },
+    {
+      "order": 101,
+      "id": "20261219_14_rc4_4_policy_billing_and_otp_hardening",
+      "up": "migrations/sql/20261219_14_rc4_4_policy_billing_and_otp_hardening.sql",
+      "down": "migrations/sql/20261219_14_rc4_4_policy_billing_and_otp_hardening_down.sql"
+    }
+  ]
+}

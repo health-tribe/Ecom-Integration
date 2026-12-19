@@ -1,0 +1,10 @@
+domain,decision,local_code_and_test_status,external_or_device_gate,blocking_reason_or_condition
+Android OTP Login,GO_FOR_STAGING_DEV_QA,VERIFIED_LOCAL,DEVICE_UAT_PENDING,"Live MSG91 DLT SMS delivery + Cognito CUSTOM_AUTH grant exchange on physical Android device pending staging env & DLT template verification"
+Legal Hub & Platform Compliance,GO_FOR_STAGING_DEV_QA,VERIFIED_LOCAL,BLOCKED_APPROVAL,"Final legal copy & statutory CIN/GSTIN/FSSAI/Grievance Officer contact review required before Play/App Store production submission"
+Recommendation Engine & Data Firewall,GO_FOR_STAGING_WITH_FIREWALL,VERIFIED_LOCAL,NONE,"HealthKit/Health Connect/user_vitals/hlth_issues/doc_limits strictly isolated from commercial recommendations & sponsorships"
+Club Construct & Wallet Loyalty,GO_FOR_STAGING_DEV_QA,VERIFIED_LOCAL,DEVICE_UAT_PENDING,"Physical loyalty card & Razorpay/StoreKit billing separation enforced in code; App Store guideline 3.1.1 external sign-off required before Paid Club tiers in prod"
+Native App Billing (StoreKit & Play Billing),NO_GO_PRODUCTION_HOLD_FLAG_OFF,VERIFIED_LOCAL,BLOCKED_EXTERNAL,"Foundation & routing complete behind OFF flags (HT_APPLE_BILLING_ENABLED=0, HT_GOOGLE_BILLING_ENABLED=0); live sandbox/prod requires App Store Connect IAP IDs + JWS verifier + Play Console service account"
+Physical Commerce (Shopify + Razorpay),CONDITIONAL_GO_STAGING,VERIFIED_LOCAL,BLOCKED_EXTERNAL,"Live Razorpay webhook secret + live Shopify merchant OAuth credentials restricted to staging/sandbox approval"
+Uniware & Shiprocket OMS/Logistics,NO_GO_PRODUCTION_HOLD_FLAG_OFF,VERIFIED_LOCAL,BLOCKED_EXTERNAL,"Integrated behind default OFF flags (HT_UNIWARE_ENABLED=0, HT_SHIPROCKET_WRITES_ENABLED=0); live credentials & courier webhook secrets not present locally"
+Social / Buddy / Ping / Poke / Trek / Run V2,GO_FOR_STAGING_DEV_QA,VERIFIED_LOCAL,DEVICE_UAT_PENDING,"Physical iOS/Android GPS background tracking, WidgetKit timelines, Live Activities & App Links release SHA-256 verification required"
+P2P Chat (G23 / S40),DEFERRED_APPROVED,DEFERRED_APPROVED,N/A,"Intentionally deferred and cleanly disabled (isInternalPeerChatAvailable = false)"
