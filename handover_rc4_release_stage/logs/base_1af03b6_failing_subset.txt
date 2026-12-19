@@ -1,0 +1,589 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /Users/nirmalapanchole/health-tribe-stage3-backend/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /private/tmp/ht_base_backend
+plugins: anyio-4.16.0
+collecting ... collected 88 items
+
+tests/test_auth_identity_behavioral_regression.py::ProvisioningBehaviorTests::test_existing_alias_keeps_canonical PASSED [  1%]
+tests/test_auth_identity_behavioral_regression.py::ProvisioningBehaviorTests::test_inactive_identity_is_rejected_without_insertion PASSED [  2%]
+tests/test_auth_identity_behavioral_regression.py::ProvisioningBehaviorTests::test_missing_profile_cannot_be_provisioned PASSED [  3%]
+tests/test_auth_identity_behavioral_regression.py::ProvisioningBehaviorTests::test_new_verified_principal_gets_self_mapping PASSED [  4%]
+tests/test_auth_identity_behavioral_regression.py::MobileLoginBehaviorTests::test_existing_alias_returns_canonical_public_id FAILED [  5%]
+tests/test_auth_identity_behavioral_regression.py::MobileLoginBehaviorTests::test_first_mobile_login_provisions_before_cognito_session FAILED [  6%]
+tests/test_aws_otp_mobile_behavior.py::VerifiedMobileOwnerTests::test_deleted_canonical_profile_blocks_old_identity PASSED [  7%]
+tests/test_aws_otp_mobile_behavior.py::VerifiedMobileOwnerTests::test_deleted_historical_profile_blocks_old_identity PASSED [  9%]
+tests/test_aws_otp_mobile_behavior.py::VerifiedMobileOwnerTests::test_existing_alias_preserves_canonical_owner FAILED [ 10%]
+tests/test_aws_otp_mobile_behavior.py::VerifiedMobileOwnerTests::test_inactive_owner_is_blocked PASSED [ 11%]
+tests/test_aws_otp_mobile_behavior.py::VerifiedMobileOwnerTests::test_multiple_canonical_owners_are_blocked PASSED [ 12%]
+tests/test_aws_otp_mobile_behavior.py::VerifiedMobileOwnerTests::test_pending_deletion_preserves_same_owner FAILED [ 13%]
+tests/test_aws_otp_mobile_behavior.py::VerifiedMobileOwnerTests::test_processing_and_completed_deletion_block_old_identity 
+tests/test_aws_otp_mobile_behavior.py::VerifiedMobileOwnerTests::test_processing_and_completed_deletion_block_old_identity PASSED [ 14%]
+tests/test_aws_otp_mobile_behavior.py::VerifiedMobileOwnerTests::test_verified_first_login_creates_profile_and_mapping FAILED [ 15%]
+tests/test_aws_otp_mobile_behavior.py::LoginTests::test_cognito_failure_never_returns_session FAILED [ 17%]
+tests/test_aws_otp_mobile_behavior.py::LoginTests::test_login_uses_resolved_canonical_and_cognito FAILED [ 18%]
+tests/test_chia_login_integration.py::test_missing_proof_rejected_before_identity_resolution PASSED [ 19%]
+tests/test_chia_login_integration.py::test_verified_proof_provisions_before_session FAILED [ 20%]
+tests/test_chia_login_integration.py::test_provisioning_failure_prevents_session FAILED [ 21%]
+tests/test_commerce_integration_offline_acceptance.py::TestCommerceIntegrationOfflineAcceptance::test_01_env_gated_factories_mock_transport_and_disabled_defaults FAILED [ 22%]
+tests/test_commerce_integration_offline_acceptance.py::TestCommerceIntegrationOfflineAcceptance::test_02_safe_supersede_approval_and_external_line_ownership FAILED [ 23%]
+tests/test_commerce_integration_offline_acceptance.py::TestCommerceIntegrationOfflineAcceptance::test_03_explicit_return_refund_dependency_regardless_of_timing FAILED [ 25%]
+tests/test_commerce_integration_offline_acceptance.py::TestCommerceIntegrationOfflineAcceptance::test_04_webhook_ingress_fail_closed_hmac_tenant_isolation_and_dedupe FAILED [ 26%]
+tests/test_commerce_integration_offline_acceptance.py::TestCommerceIntegrationOfflineAcceptance::test_05_end_to_end_host_http_checkout_tracking_partial_fulfilment_return_and_cancel FAILED [ 27%]
+tests/test_commerce_integration_offline_acceptance.py::TestCommerceIntegrationOfflineAcceptance::test_06_disabled_integration_host_http_preserves_checkout_cancel_return FAILED [ 28%]
+tests/test_commerce_integration_offline_acceptance.py::TestCommerceIntegrationOfflineAcceptance::test_07_controlled_ht_test_order_wiring_and_dry_run_readiness FAILED [ 29%]
+tests/test_commerce_integration_offline_acceptance.py::TestCommerceIntegrationOfflineAcceptance::test_08_oauth_callback_path_env_parsing_and_full_flow FAILED [ 30%]
+tests/test_commerce_integration_offline_acceptance.py::TestCommerceIntegrationOfflineAcceptance::test_09_oauth_only_app_restricts_routes_strictly FAILED [ 31%]
+tests/test_commerce_integration_offline_acceptance.py::TestCommerceIntegrationOfflineAcceptance::test_10_client_credentials_standalone_ht_test_order_preparation_and_idempotency FAILED [ 32%]
+tests/test_deployed_routes_v1_support_features.py::test_pg_sql_translator PASSED [ 34%]
+tests/test_deployed_routes_v1_support_features.py::test_feature_flags_both_states PASSED [ 35%]
+tests/test_deployed_routes_v1_support_features.py::test_support_routes_auth_and_flows PASSED [ 36%]
+tests/test_deployed_routes_v1_support_features.py::test_challenges_v1_adapter_contract PASSED [ 37%]
+tests/test_phase3_media_modules.py::Phase3MediaModulesTests::test_01_stories_portable_keys_video_range_and_author_avatar PASSED [ 38%]
+tests/test_phase3_media_modules.py::Phase3MediaModulesTests::test_02_videos_admin_signature_and_sessions_normalization PASSED [ 39%]
+tests/test_phase3_media_modules.py::Phase3MediaModulesTests::test_03_board_ownership_portable_keys_cleanup_and_privacy PASSED [ 40%]
+tests/test_phase3_media_modules.py::Phase3MediaModulesTests::test_04_snapshots_portable_keys_cleanup_and_mocked_s3 FAILED [ 42%]
+tests/test_phase5_catalog_media.py::Phase5CatalogMediaTests::test_01_workouts_signature_portable_key_ownership_and_read_parity PASSED [ 43%]
+tests/test_phase5_catalog_media.py::Phase5CatalogMediaTests::test_02_tribes_signature_portable_keys_and_cross_tribe_ownership FAILED [ 44%]
+tests/test_phase5_catalog_media.py::Phase5CatalogMediaTests::test_03_bug_reports_signatures_portable_screenshot_keys_and_traversal PASSED [ 45%]
+tests/test_phase5_catalog_media.py::Phase5CatalogMediaTests::test_04_wellness_submit_portable_key_persistence_and_path_guard PASSED [ 46%]
+tests/test_phase5_catalog_media.py::Phase5CatalogMediaTests::test_05_mocked_s3_public_workout_media_upload_and_presigned_get FAILED [ 47%]
+tests/test_profile_avatar_media.py::ProfileAvatarMediaTests::test_01_storage_validation_fail_closed_in_staging_and_prod PASSED [ 48%]
+tests/test_profile_avatar_media.py::ProfileAvatarMediaTests::test_02_reader_supports_portable_keys_and_legacy_urls_with_strict_validation PASSED [ 50%]
+tests/test_profile_avatar_media.py::ProfileAvatarMediaTests::test_03_upload_replace_delete_signature_and_failure_recovery PASSED [ 51%]
+tests/test_profile_avatar_media.py::ProfileAvatarMediaTests::test_04_concurrent_avatar_uploads_preserve_referenced_object PASSED [ 52%]
+tests/test_profile_avatar_media.py::ProfileAvatarMediaTests::test_05_discovery_and_profile_parity_across_modes_privacy_and_aliases PASSED [ 53%]
+tests/test_profile_avatar_media.py::ProfileAvatarMediaTests::test_06_mocked_s3_upload_presigned_redirect_and_delete PASSED [ 54%]
+tests/test_profile_avatar_media.py::ProfileAvatarMediaTests::test_07_concurrent_upload_and_delete_preserve_consistency PASSED [ 55%]
+tests/test_profile_avatar_media.py::ProfileAvatarMediaTests::test_08_startup_lifespan_validates_storage_config PASSED [ 56%]
+tests/test_t01_t03_defect_regressions.py::TestT01T03DefectRegressions::test_01_timezone_validate_draft_list_reward_fk_and_saved_validate PASSED [ 57%]
+tests/test_t01_t03_defect_regressions.py::TestT01T03DefectRegressions::test_02_existing_enrollment_idempotency_after_v2_eligibility_change PASSED [ 59%]
+tests/test_t01_t03_defect_regressions.py::TestT01T03DefectRegressions::test_03_currency_conversion_execute_and_tribe_403_auth FAILED [ 60%]
+tests/test_t01_t03_defect_regressions.py::TestT01T03DefectRegressions::test_admin_currency_ratio_is_read_only PASSED [ 61%]
+tests/test_canonical_final_closure.py::TestCanonicalBackendFinalClosure::test_01_nutrition_ai_hinglish_indian_foods_retry_and_honest_failure PASSED [ 62%]
+tests/test_canonical_final_closure.py::TestCanonicalBackendFinalClosure::test_02_scan_food_rerun_and_multiturn_chat_pg PASSED [ 63%]
+tests/test_canonical_final_closure.py::TestCanonicalBackendFinalClosure::test_03_diary_idempotency_concurrency_saved_meals_plans_and_isolation PASSED [ 64%]
+tests/test_canonical_final_closure.py::TestCanonicalBackendFinalClosure::test_04_health_sync_hub_readonly_protection_spoofing_and_ucge_integrity PASSED [ 65%]
+tests/test_canonical_final_closure.py::TestCanonicalBackendFinalClosure::test_05_missing_verified_value_fallback_and_legacy_vitals_blocked PASSED [ 67%]
+tests/test_canonical_final_closure.py::TestCanonicalBackendFinalClosure::test_06_nutrition_ai_octet_stream_regional_dishes_and_error_mapping PASSED [ 68%]
+tests/integration/test_all_endpoints.py::test_health_check PASSED        [ 69%]
+tests/integration/test_all_endpoints.py::test_auth PASSED                [ 70%]
+tests/integration/test_all_endpoints.py::test_users PASSED               [ 71%]
+tests/integration/test_all_endpoints.py::test_health PASSED              [ 72%]
+tests/integration/test_all_endpoints.py::test_experts PASSED             [ 73%]
+tests/integration/test_all_endpoints.py::test_programs PASSED            [ 75%]
+tests/integration/test_all_endpoints.py::test_masterclass PASSED         [ 76%]
+tests/integration/test_all_endpoints.py::test_platform PASSED            [ 77%]
+tests/integration/test_all_endpoints.py::test_snapshots PASSED           [ 78%]
+tests/integration/test_all_endpoints.py::test_challenges PASSED          [ 79%]
+tests/integration/test_all_endpoints.py::test_legacy_mindmirror PASSED   [ 80%]
+tests/integration/test_all_endpoints.py::test_legacy_tribes PASSED       [ 81%]
+tests/integration/test_all_endpoints.py::test_legacy_notifications PASSED [ 82%]
+tests/integration/test_all_endpoints.py::test_legacy_other PASSED        [ 84%]
+tests/integration/test_all_endpoints.py::test_health_extended PASSED     [ 85%]
+tests/integration/test_all_endpoints.py::test_experts_extended PASSED    [ 86%]
+tests/integration/test_all_endpoints.py::test_programs_extended PASSED   [ 87%]
+tests/integration/test_all_endpoints.py::test_masterclass_extended PASSED [ 88%]
+tests/integration/test_all_endpoints.py::test_platform_extended PASSED   [ 89%]
+tests/integration/test_all_endpoints.py::test_challenges_extended PASSED [ 90%]
+tests/integration/test_all_endpoints.py::test_tribes_extended PASSED     [ 92%]
+tests/integration/test_all_endpoints.py::test_notifications_extended PASSED [ 93%]
+tests/integration/test_all_endpoints.py::test_bug_reports FAILED         [ 94%]
+tests/integration/test_all_endpoints.py::test_messaging PASSED           [ 95%]
+tests/integration/test_all_endpoints.py::test_vision_board PASSED        [ 96%]
+tests/integration/test_all_endpoints.py::test_workouts_extended PASSED   [ 97%]
+tests/integration/test_all_endpoints.py::test_admin PASSED               [ 98%]
+tests/integration/test_notifications.py::test_notifications FAILED       [100%]
+
+=================================== FAILURES ===================================
+___ MobileLoginBehaviorTests.test_existing_alias_returns_canonical_public_id ___
+tests/test_auth_identity_behavioral_regression.py:107: in test_existing_alias_returns_canonical_public_id
+    self.assertEqual(cognito.call_args.kwargs['canonical_user_id'], CANONICAL)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'NoneType' object has no attribute 'kwargs'
+_ MobileLoginBehaviorTests.test_first_mobile_login_provisions_before_cognito_session _
+tests/test_auth_identity_behavioral_regression.py:127: in test_first_mobile_login_provisions_before_cognito_session
+    self.assertEqual(order, ['owner', 'cognito'])
+E   AssertionError: Lists differ: ['owner'] != ['owner', 'cognito']
+E   
+E   Second list contains 1 additional elements.
+E   First extra element 1:
+E   'cognito'
+E   
+E   - ['owner']
+E   + ['owner', 'cognito']
+____ VerifiedMobileOwnerTests.test_existing_alias_preserves_canonical_owner ____
+tests/test_aws_otp_mobile_behavior.py:56: in test_existing_alias_preserves_canonical_owner
+    self.assertEqual(len(db.c.inserted), 0)
+E   AssertionError: 1 != 0
+_____ VerifiedMobileOwnerTests.test_pending_deletion_preserves_same_owner ______
+tests/test_aws_otp_mobile_behavior.py:63: in test_pending_deletion_preserves_same_owner
+    self.assertFalse(db.c.inserted)
+E   AssertionError: [('INSERT INTO auth.users ( id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, is_sso_user, is_anonymous, created_at, updated_at ) VALUES ( %s::uuid, \'authenticated\', \'authenticated\', %s, %s, CASE WHEN %s IS NOT NULL THEN now() ELSE NULL END, \'{"provider":"local"}\'::jsonb, %s::jsonb, false, false, now(), now() ) ON CONFLICT (id) DO NOTHING', ('22222222-2222-4222-8222-222222222222', None, None, None, '{"mobile_no": "9876543210"}'))] is not false
+_ VerifiedMobileOwnerTests.test_verified_first_login_creates_profile_and_mapping _
+tests/test_aws_otp_mobile_behavior.py:109: in test_verified_first_login_creates_profile_and_mapping
+    self.assertEqual(len(db.c.inserted), 2)
+E   AssertionError: 3 != 2
+____________ LoginTests.test_cognito_failure_never_returns_session _____________
+tests/test_aws_otp_mobile_behavior.py:127: in test_cognito_failure_never_returns_session
+    with self.assertRaises(HTTPException) as cm:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: HTTPException not raised
+__________ LoginTests.test_login_uses_resolved_canonical_and_cognito ___________
+tests/test_aws_otp_mobile_behavior.py:121: in test_login_uses_resolved_canonical_and_cognito
+    self.assertEqual(cognito.call_args.kwargs['canonical_user_id'], CANON)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'NoneType' object has no attribute 'kwargs'
+________________ test_verified_proof_provisions_before_session _________________
+tests/test_chia_login_integration.py:65: in test_verified_proof_provisions_before_session
+    assert events == ["provision", "session"]
+E   AssertionError: assert [] == ['provision', 'session']
+E     
+E     Right contains 2 more items, first extra item: 'provision'
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E     + []
+E     - [
+E     -     'provision',
+E     -     'session',
+E     - ]
+__________________ test_provisioning_failure_prevents_session __________________
+tests/test_chia_login_integration.py:85: in test_provisioning_failure_prevents_session
+    with pytest.raises(HTTPException) as error:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE HTTPException
+_ TestCommerceIntegrationOfflineAcceptance.test_01_env_gated_factories_mock_transport_and_disabled_defaults _
+tests/test_commerce_integration_offline_acceptance.py:559: in setUp
+    self.assertEqual(db_name, "healthtribe")
+E   AssertionError: 'healthtribe_phase6_final_integration_test' != 'healthtribe'
+E   - healthtribe_phase6_final_integration_test
+E   + healthtribe
+_ TestCommerceIntegrationOfflineAcceptance.test_02_safe_supersede_approval_and_external_line_ownership _
+tests/test_commerce_integration_offline_acceptance.py:559: in setUp
+    self.assertEqual(db_name, "healthtribe")
+E   AssertionError: 'healthtribe_phase6_final_integration_test' != 'healthtribe'
+E   - healthtribe_phase6_final_integration_test
+E   + healthtribe
+_ TestCommerceIntegrationOfflineAcceptance.test_03_explicit_return_refund_dependency_regardless_of_timing _
+tests/test_commerce_integration_offline_acceptance.py:559: in setUp
+    self.assertEqual(db_name, "healthtribe")
+E   AssertionError: 'healthtribe_phase6_final_integration_test' != 'healthtribe'
+E   - healthtribe_phase6_final_integration_test
+E   + healthtribe
+_ TestCommerceIntegrationOfflineAcceptance.test_04_webhook_ingress_fail_closed_hmac_tenant_isolation_and_dedupe _
+tests/test_commerce_integration_offline_acceptance.py:559: in setUp
+    self.assertEqual(db_name, "healthtribe")
+E   AssertionError: 'healthtribe_phase6_final_integration_test' != 'healthtribe'
+E   - healthtribe_phase6_final_integration_test
+E   + healthtribe
+_ TestCommerceIntegrationOfflineAcceptance.test_05_end_to_end_host_http_checkout_tracking_partial_fulfilment_return_and_cancel _
+tests/test_commerce_integration_offline_acceptance.py:559: in setUp
+    self.assertEqual(db_name, "healthtribe")
+E   AssertionError: 'healthtribe_phase6_final_integration_test' != 'healthtribe'
+E   - healthtribe_phase6_final_integration_test
+E   + healthtribe
+_ TestCommerceIntegrationOfflineAcceptance.test_06_disabled_integration_host_http_preserves_checkout_cancel_return _
+tests/test_commerce_integration_offline_acceptance.py:559: in setUp
+    self.assertEqual(db_name, "healthtribe")
+E   AssertionError: 'healthtribe_phase6_final_integration_test' != 'healthtribe'
+E   - healthtribe_phase6_final_integration_test
+E   + healthtribe
+_ TestCommerceIntegrationOfflineAcceptance.test_07_controlled_ht_test_order_wiring_and_dry_run_readiness _
+tests/test_commerce_integration_offline_acceptance.py:559: in setUp
+    self.assertEqual(db_name, "healthtribe")
+E   AssertionError: 'healthtribe_phase6_final_integration_test' != 'healthtribe'
+E   - healthtribe_phase6_final_integration_test
+E   + healthtribe
+_ TestCommerceIntegrationOfflineAcceptance.test_08_oauth_callback_path_env_parsing_and_full_flow _
+tests/test_commerce_integration_offline_acceptance.py:559: in setUp
+    self.assertEqual(db_name, "healthtribe")
+E   AssertionError: 'healthtribe_phase6_final_integration_test' != 'healthtribe'
+E   - healthtribe_phase6_final_integration_test
+E   + healthtribe
+_ TestCommerceIntegrationOfflineAcceptance.test_09_oauth_only_app_restricts_routes_strictly _
+tests/test_commerce_integration_offline_acceptance.py:559: in setUp
+    self.assertEqual(db_name, "healthtribe")
+E   AssertionError: 'healthtribe_phase6_final_integration_test' != 'healthtribe'
+E   - healthtribe_phase6_final_integration_test
+E   + healthtribe
+_ TestCommerceIntegrationOfflineAcceptance.test_10_client_credentials_standalone_ht_test_order_preparation_and_idempotency _
+tests/test_commerce_integration_offline_acceptance.py:559: in setUp
+    self.assertEqual(db_name, "healthtribe")
+E   AssertionError: 'healthtribe_phase6_final_integration_test' != 'healthtribe'
+E   - healthtribe_phase6_final_integration_test
+E   + healthtribe
+_ Phase3MediaModulesTests.test_04_snapshots_portable_keys_cleanup_and_mocked_s3 _
+tests/test_phase3_media_modules.py:228: in test_04_snapshots_portable_keys_cleanup_and_mocked_s3
+    created = client.post("/api/snapshots/", json={"image_url": pub_url, "caption": "ok", "target": "PERSONAL"})
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/httpx2/_client.py:1204: in post
+    return self.request(
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/testclient.py:518: in request
+    return super().request(
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/httpx2/_client.py:794: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/httpx2/_client.py:991: in send
+    raise exc
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/httpx2/_client.py:985: in send
+    response.read()
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/httpx2/_models.py:891: in read
+    self._content = b"".join(self.iter_bytes())
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/httpx2/_models.py:907: in iter_bytes
+    for raw_bytes in self.iter_raw():
+                     ^^^^^^^^^^^^^^^
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/httpx2/_models.py:962: in iter_raw
+    for raw_stream_bytes in self.stream:
+                            ^^^^^^^^^^^
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/httpx2/_client.py:138: in __iter__
+    yield from self._stream
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/testclient.py:384: in iter_body
+    exit_stack.close()
+/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/contextlib.py:618: in close
+    self.__exit__(None, None, None)
+/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/contextlib.py:610: in __exit__
+    raise exc_details[1]
+/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/contextlib.py:595: in __exit__
+    if cb(*exc_details):
+       ^^^^^^^^^^^^^^^^
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/testclient.py:399: in close_app
+    raise exception
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/from_thread.py:272: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/testclient.py:366: in run_app
+    await self.app(scope, receive, send)
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/applications.py:1222: in __call__
+    await super().__call__(scope, receive, send)
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/telemetry/_asgi.py:164: in __call__
+    await self.app(scope, receive, send)
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/_body_limit.py:80: in __call__
+    await self.app(scope, receive, send)
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py:203: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+routers/support.py:21: in rewrite_support_media_host_middleware
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py:179: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py:149: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/cors.py:91: in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/cors.py:149: in simple_response
+    await self.app(scope, receive, send)
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/gzip.py:79: in __call__
+    await responder(scope, receive, send)
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/gzip.py:104: in __call__
+    await self.app(scope, receive, self.send_with_compression)
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/routing.py:683: in __call__
+    await self.middleware_stack(scope, receive, send)
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:2965: in app
+    await route.handle(scope, receive, send)
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:1922: in handle
+    await self.original_router.handle(scope, receive, send)
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:3051: in handle
+    await included_router._handle_selected(scope, receive, send)
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:1951: in _handle_selected
+    await original_route.handle(scope, receive, send)
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:1379: in handle
+    await effective_context.app(scope, receive, send)
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:179: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:165: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:769: in app
+    raw_response = await run_endpoint_function(
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:390: in run_endpoint_function
+    return await run_in_threadpool(
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/concurrency.py:34: in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/to_thread.py:65: in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:2779: in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:1124: in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/telemetry/_api.py:251: in _run_sync_endpoint
+    return function(**arguments)
+           ^^^^^^^^^^^^^^^^^^^^^
+routers/snapshots.py:239: in create_snapshot
+    res = final_db_table("snapshots").insert(data).execute()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+repositories/community_compat.py:653: in execute
+    response = self._execute_insert(cur)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+repositories/community_compat.py:462: in _execute_insert
+    cur.execute(query, values)
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/psycopg2/extras.py:236: in execute
+    return super().execute(query, vars)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   psycopg2.errors.UndefinedColumn: column "image_url" of relation "snapshots" does not exist
+E   LINE 1: INSERT INTO public."snapshots" ("author_id", "image_url", "c...
+E                                                        ^
+------------------------------ Captured log call -------------------------------
+ERROR    healthtribe:main.py:189 Unhandled exception on POST /api/snapshots/: column "image_url" of relation "snapshots" does not exist
+LINE 1: INSERT INTO public."snapshots" ("author_id", "image_url", "c...
+                                                     ^
+Traceback (most recent call last):
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/telemetry/_asgi.py", line 164, in __call__
+    await self.app(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/_body_limit.py", line 80, in __call__
+    await self.app(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/ht_base_backend/routers/support.py", line 21, in rewrite_support_media_host_middleware
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/gzip.py", line 79, in __call__
+    await responder(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/gzip.py", line 104, in __call__
+    await self.app(scope, receive, self.send_with_compression)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/routing.py", line 683, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 2965, in app
+    await route.handle(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 1922, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 3051, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 1951, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 1379, in handle
+    await effective_context.app(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 179, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 165, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 769, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 390, in run_endpoint_function
+    return await run_in_threadpool(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/concurrency.py", line 34, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/to_thread.py", line 65, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 2779, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 1124, in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/telemetry/_api.py", line 251, in _run_sync_endpoint
+    return function(**arguments)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/ht_base_backend/routers/snapshots.py", line 239, in create_snapshot
+    res = final_db_table("snapshots").insert(data).execute()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/ht_base_backend/repositories/community_compat.py", line 653, in execute
+    response = self._execute_insert(cur)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/ht_base_backend/repositories/community_compat.py", line 462, in _execute_insert
+    cur.execute(query, values)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/psycopg2/extras.py", line 236, in execute
+    return super().execute(query, vars)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+psycopg2.errors.UndefinedColumn: column "image_url" of relation "snapshots" does not exist
+LINE 1: INSERT INTO public."snapshots" ("author_id", "image_url", "c...
+                                                     ^
+_ Phase5CatalogMediaTests.test_02_tribes_signature_portable_keys_and_cross_tribe_ownership _
+tests/test_phase5_catalog_media.py:139: in test_02_tribes_signature_portable_keys_and_cross_tribe_ownership
+    cur.execute(
+E   psycopg2.errors.UndefinedColumn: column "created_by" of relation "tribes" does not exist
+E   LINE 1: ...TO public.tribes (id, name, description, privacy, created_by...
+E                                                                ^
+_ Phase5CatalogMediaTests.test_05_mocked_s3_public_workout_media_upload_and_presigned_get _
+tests/test_phase5_catalog_media.py:299: in test_05_mocked_s3_public_workout_media_upload_and_presigned_get
+    self.assertEqual(up.status_code, 201, up.text)
+E   AssertionError: 500 != 201 : {"success":false,"error":{"code":"HTTP_ERROR","message":"Failed to upload custom plan image"}}
+------------------------------ Captured log call -------------------------------
+ERROR    routers.workouts:workouts.py:395 Custom plan poster upload failed for bd6e933b-392b-431c-9a98-67d5a5543b94: PUBLIC_API_BASE_URL is not configured
+_ TestT01T03DefectRegressions.test_03_currency_conversion_execute_and_tribe_403_auth _
+tests/test_t01_t03_defect_regressions.py:331: in test_03_currency_conversion_execute_and_tribe_403_auth
+    type(self).orig_policy_ver = int(cur.fetchone()[0])
+                                     ^^^^^^^^^^^^^^^^^
+E   TypeError: 'NoneType' object is not subscriptable
+_______________________________ test_bug_reports _______________________________
+tests/integration/test_all_endpoints.py:630: in test_bug_reports
+    bug_resp = requests.post(
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/requests/api.py:134: in post
+    return request("post", url, data=data, json=json, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/requests/api.py:71: in request
+    return session.request(method=method, url=url, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/requests/sessions.py:635: in request
+    prep = self.prepare_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/requests/sessions.py:541: in prepare_request
+    p.prepare(
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/requests/models.py:439: in prepare
+    self.prepare_url(url, params)
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/requests/models.py:514: in prepare_url
+    raise MissingSchema(
+E   requests.exceptions.MissingSchema: Invalid URL '--tb=short/api/bug-reports/': No scheme supplied. Perhaps you meant https://--tb=short/api/bug-reports/?
+----------------------------- Captured stdout call -----------------------------
+
+[1m[96m============================================================
+  Bug Reports — /api/bug-reports (12 endpoints)
+============================================================[0m
+______________________________ test_notifications ______________________________
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/urllib3/connection.py:252: in _new_conn
+    sock = connection.create_connection(
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/urllib3/util/connection.py:85: in create_connection
+    raise err
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/urllib3/util/connection.py:73: in create_connection
+    sock.connect(sa)
+E   ConnectionRefusedError: [Errno 61] Connection refused
+
+The above exception was the direct cause of the following exception:
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/urllib3/connectionpool.py:783: in urlopen
+    response = self._make_request(
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/urllib3/connectionpool.py:499: in _make_request
+    conn.request(
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/urllib3/connection.py:593: in request
+    self.endheaders()
+/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/http/client.py:1381: in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/http/client.py:1141: in _send_output
+    self.send(msg)
+/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/http/client.py:1085: in send
+    self.connect()
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/urllib3/connection.py:411: in connect
+    self.sock = self._new_conn()
+                ^^^^^^^^^^^^^^^^
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/urllib3/connection.py:267: in _new_conn
+    raise NewConnectionError(
+E   urllib3.exceptions.NewConnectionError: HTTPConnection(host='127.0.0.1', port=8000): Failed to establish a new connection: [Errno 61] Connection refused
+
+The above exception was the direct cause of the following exception:
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/requests/adapters.py:696: in send
+    resp = conn.urlopen(
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/urllib3/connectionpool.py:837: in urlopen
+    retries = retries.increment(
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/urllib3/util/retry.py:564: in increment
+    raise MaxRetryError(_pool, url, reason) from reason  # type: ignore[arg-type]
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   urllib3.exceptions.MaxRetryError: HTTPConnectionPool(host='127.0.0.1', port=8000): Max retries exceeded with url: /api/notifications (Caused by NewConnectionError("HTTPConnection(host='127.0.0.1', port=8000): Failed to establish a new connection: [Errno 61] Connection refused"))
+
+During handling of the above exception, another exception occurred:
+tests/integration/test_notifications.py:22: in test_notifications
+    resp = requests.post(f"{API_BASE}/notifications", json=payload, headers={"x-user-id": USER_BOB})
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/requests/api.py:134: in post
+    return request("post", url, data=data, json=json, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/requests/api.py:71: in request
+    return session.request(method=method, url=url, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/requests/sessions.py:651: in request
+    resp = self.send(prep, **send_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/requests/sessions.py:784: in send
+    r = adapter.send(request, **kwargs)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/requests/adapters.py:729: in send
+    raise ConnectionError(e, request=request)
+E   requests.exceptions.ConnectionError: HTTPConnectionPool(host='127.0.0.1', port=8000): Max retries exceeded with url: /api/notifications (Caused by NewConnectionError("HTTPConnection(host='127.0.0.1', port=8000): Failed to establish a new connection: [Errno 61] Connection refused"))
+----------------------------- Captured stdout call -----------------------------
+=== Testing Notifications API ===
+
+1. Creating notification for Alice...
+=============================== warnings summary ===============================
+tests/test_auth_identity_behavioral_regression.py: 2 warnings
+tests/test_aws_otp_mobile_behavior.py: 2 warnings
+tests/test_chia_login_integration.py: 2 warnings
+tests/test_deployed_routes_v1_support_features.py: 2 warnings
+tests/test_t01_t03_defect_regressions.py: 4 warnings
+  /Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/jwt/api_jwt.py:149: InsecureKeyLengthWarning: The HMAC key is 25 bytes long, which is below the minimum recommended length of 32 bytes for SHA256. See RFC 7518 Section 3.2.
+    return self._jws.encode(
+
+tests/test_deployed_routes_v1_support_features.py::test_support_routes_auth_and_flows
+tests/test_deployed_routes_v1_support_features.py::test_challenges_v1_adapter_contract
+tests/test_t01_t03_defect_regressions.py::TestT01T03DefectRegressions::test_01_timezone_validate_draft_list_reward_fk_and_saved_validate
+tests/test_t01_t03_defect_regressions.py::TestT01T03DefectRegressions::test_02_existing_enrollment_idempotency_after_v2_eligibility_change
+tests/test_t01_t03_defect_regressions.py::TestT01T03DefectRegressions::test_03_currency_conversion_execute_and_tribe_403_auth
+tests/test_t01_t03_defect_regressions.py::TestT01T03DefectRegressions::test_admin_currency_ratio_is_read_only
+  /Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/jwt/api_jwt.py:370: InsecureKeyLengthWarning: The HMAC key is 25 bytes long, which is below the minimum recommended length of 32 bytes for SHA256. See RFC 7518 Section 3.2.
+    decoded = self.decode_complete(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_auth_identity_behavioral_regression.py::MobileLoginBehaviorTests::test_existing_alias_returns_canonical_public_id
+FAILED tests/test_auth_identity_behavioral_regression.py::MobileLoginBehaviorTests::test_first_mobile_login_provisions_before_cognito_session
+FAILED tests/test_aws_otp_mobile_behavior.py::VerifiedMobileOwnerTests::test_existing_alias_preserves_canonical_owner
+FAILED tests/test_aws_otp_mobile_behavior.py::VerifiedMobileOwnerTests::test_pending_deletion_preserves_same_owner
+FAILED tests/test_aws_otp_mobile_behavior.py::VerifiedMobileOwnerTests::test_verified_first_login_creates_profile_and_mapping
+FAILED tests/test_aws_otp_mobile_behavior.py::LoginTests::test_cognito_failure_never_returns_session
+FAILED tests/test_aws_otp_mobile_behavior.py::LoginTests::test_login_uses_resolved_canonical_and_cognito
+FAILED tests/test_chia_login_integration.py::test_verified_proof_provisions_before_session
+FAILED tests/test_chia_login_integration.py::test_provisioning_failure_prevents_session
+FAILED tests/test_commerce_integration_offline_acceptance.py::TestCommerceIntegrationOfflineAcceptance::test_01_env_gated_factories_mock_transport_and_disabled_defaults
+FAILED tests/test_commerce_integration_offline_acceptance.py::TestCommerceIntegrationOfflineAcceptance::test_02_safe_supersede_approval_and_external_line_ownership
+FAILED tests/test_commerce_integration_offline_acceptance.py::TestCommerceIntegrationOfflineAcceptance::test_03_explicit_return_refund_dependency_regardless_of_timing
+FAILED tests/test_commerce_integration_offline_acceptance.py::TestCommerceIntegrationOfflineAcceptance::test_04_webhook_ingress_fail_closed_hmac_tenant_isolation_and_dedupe
+FAILED tests/test_commerce_integration_offline_acceptance.py::TestCommerceIntegrationOfflineAcceptance::test_05_end_to_end_host_http_checkout_tracking_partial_fulfilment_return_and_cancel
+FAILED tests/test_commerce_integration_offline_acceptance.py::TestCommerceIntegrationOfflineAcceptance::test_06_disabled_integration_host_http_preserves_checkout_cancel_return
+FAILED tests/test_commerce_integration_offline_acceptance.py::TestCommerceIntegrationOfflineAcceptance::test_07_controlled_ht_test_order_wiring_and_dry_run_readiness
+FAILED tests/test_commerce_integration_offline_acceptance.py::TestCommerceIntegrationOfflineAcceptance::test_08_oauth_callback_path_env_parsing_and_full_flow
+FAILED tests/test_commerce_integration_offline_acceptance.py::TestCommerceIntegrationOfflineAcceptance::test_09_oauth_only_app_restricts_routes_strictly
+FAILED tests/test_commerce_integration_offline_acceptance.py::TestCommerceIntegrationOfflineAcceptance::test_10_client_credentials_standalone_ht_test_order_preparation_and_idempotency
+FAILED tests/test_phase3_media_modules.py::Phase3MediaModulesTests::test_04_snapshots_portable_keys_cleanup_and_mocked_s3
+FAILED tests/test_phase5_catalog_media.py::Phase5CatalogMediaTests::test_02_tribes_signature_portable_keys_and_cross_tribe_ownership
+FAILED tests/test_phase5_catalog_media.py::Phase5CatalogMediaTests::test_05_mocked_s3_public_workout_media_upload_and_presigned_get
+FAILED tests/test_t01_t03_defect_regressions.py::TestT01T03DefectRegressions::test_03_currency_conversion_execute_and_tribe_403_auth
+FAILED tests/integration/test_all_endpoints.py::test_bug_reports - requests.e...
+FAILED tests/integration/test_notifications.py::test_notifications - requests...
+======== 25 failed, 63 passed, 18 warnings, 3 subtests passed in 9.93s =========

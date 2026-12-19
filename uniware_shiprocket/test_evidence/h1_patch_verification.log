@@ -3,18 +3,23 @@
 === git apply --check ===
 OK
 === git apply ===
-OK (82 files)
+OK (84 files)
 === SHA-256 Parity ===
-VERIFIED 82 applied files match workspace SHA-256 100%
-=== Clean Worktree Test Suite Run (124 tests) ===
+VERIFIED 84 applied files match workspace SHA-256 100%
+=== Clean Worktree Test Suite Run (129 tests) ===
 
 test_cross_partner_seller_scope_denied (commerce_integrations.tests.test_admin_contracts.AdminContractTests.test_cross_partner_seller_scope_denied) ... ok
 test_customer_care_cannot_mutate_even_when_enabled (commerce_integrations.tests.test_admin_contracts.AdminContractTests.test_customer_care_cannot_mutate_even_when_enabled) ... ok
 test_finance_role_shipping_policy_only (commerce_integrations.tests.test_admin_contracts.AdminContractTests.test_finance_role_shipping_policy_only) ... ok
 test_mutations_disabled_by_default (commerce_integrations.tests.test_admin_contracts.AdminContractTests.test_mutations_disabled_by_default) ... ok
 test_unauthenticated_denied (commerce_integrations.tests.test_admin_contracts.AdminContractTests.test_unauthenticated_denied) ... ok
-test_e2e (commerce_integrations.tests.test_fulfilment.BridgeTest.test_e2e) ... Executing <Task pending name='Task-23' coro=<BridgeTest.test_e2e() running at /private/var/folders/1j/jcz1t7ls6rn211_df789z4km0000gp/T/tmplk0fp8l9/clean_wt/uniware_shiprocket/commerce_integrations/tests/test_fulfilment.py:104> wait_for=<Future pending cb=[_chain_future.<locals>._call_check_cancel() at /opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/futures.py:389, Task.task_wakeup()] created at /opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/base_events.py:448> cb=[_run_until_complete_cb() at /opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/base_events.py:181] created at /opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/runners.py:100> took 0.169 seconds
+test_e2e (commerce_integrations.tests.test_fulfilment.BridgeTest.test_e2e) ... Executing <Task pending name='Task-23' coro=<BridgeTest.test_e2e() running at /private/var/folders/1j/jcz1t7ls6rn211_df789z4km0000gp/T/tmpjl7l9h6c/clean_wt/uniware_shiprocket/commerce_integrations/tests/test_fulfilment.py:104> wait_for=<Future pending cb=[_chain_future.<locals>._call_check_cancel() at /opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/futures.py:389, Task.task_wakeup()] created at /opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/base_events.py:448> cb=[_run_until_complete_cb() at /opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/base_events.py:181] created at /opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/runners.py:100> took 0.176 seconds
 ok
+test_hg02_partial_capabilities_preserve_omitted_and_reject_empty (commerce_integrations.tests.test_h1_qa27_and_pg17_contracts.HGClosureAdminContractTests.test_hg02_partial_capabilities_preserve_omitted_and_reject_empty) ... ok
+test_hg03_warehouse_mapping_courier_ids_and_generation (commerce_integrations.tests.test_h1_qa27_and_pg17_contracts.HGClosureAdminContractTests.test_hg03_warehouse_mapping_courier_ids_and_generation) ... ok
+test_hg05_bind_existing_requires_external_id_and_ops_role (commerce_integrations.tests.test_h1_qa27_and_pg17_contracts.HGClosureAdminContractTests.test_hg05_bind_existing_requires_external_id_and_ops_role) ... ok
+test_hg06_sku_override_rejects_base_only_and_preserves_zero (commerce_integrations.tests.test_h1_qa27_and_pg17_contracts.HGClosureAdminContractTests.test_hg06_sku_override_rejects_base_only_and_preserves_zero) ... ok
+test_hg07_status_filters_and_role_mapping (commerce_integrations.tests.test_h1_qa27_and_pg17_contracts.HGClosureAdminContractTests.test_hg07_status_filters_and_role_mapping) ... ok
 test_qa27b_rejects_contradictory_owner_facility_or_shipment_in_ndr (commerce_integrations.tests.test_h1_qa27_and_pg17_contracts.ResidualQA27BCClosureTests.test_qa27b_rejects_contradictory_owner_facility_or_shipment_in_ndr) ... ok
 test_qa27c_rejects_ambiguous_pickup_locations_sharing_name_and_pin (commerce_integrations.tests.test_h1_qa27_and_pg17_contracts.ResidualQA27BCClosureTests.test_qa27c_rejects_ambiguous_pickup_locations_sharing_name_and_pin) ... ok
 test_authority_prevents_double_counting_and_supports_reservations (commerce_integrations.tests.test_internal_inventory_and_manual_reports.InternalInventoryTests.test_authority_prevents_double_counting_and_supports_reservations) ... ok
@@ -135,7 +140,7 @@ test_self_shipping_rejects_bad_dates_and_tracking_url (commerce_integrations.tes
 test_self_shipping_valid_https_and_dates (commerce_integrations.tests.test_uniware_hardening.UniwareHardeningTests.test_self_shipping_valid_https_and_dates) ... ok
 
 ----------------------------------------------------------------------
-Ran 124 tests in 2.849s
+Ran 129 tests in 3.233s
 
 OK
 
