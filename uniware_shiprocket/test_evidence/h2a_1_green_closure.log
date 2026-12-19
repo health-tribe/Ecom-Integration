@@ -1,0 +1,23 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /Users/nirmalapanchole/health-tribe-stage3-backend/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/nirmalapanchole/health-tribe-h2a-backend
+plugins: anyio-4.16.0
+collecting ... collected 14 items
+
+tests/test_h2a1_corrective_closures_red_green.py::test_r01_r02_r03_fail_closed_unknown_bundle_secondary_warehouse_and_route_change PASSED [  7%]
+tests/test_h2a1_corrective_closures_red_green.py::test_r04_r05_idempotent_duplicate_reserve_expired_missing_and_no_package_collision PASSED [ 14%]
+tests/test_h2a1_corrective_closures_red_green.py::test_r06_manual_report_server_validation_sha256_row_effects_and_zero_applied_block PASSED [ 21%]
+tests/test_h2a1_corrective_closures_red_green.py::test_r07_worker_flag_gate_package_serialization_lease_and_review_flags PASSED [ 28%]
+tests/test_h2a1_corrective_closures_red_green.py::test_r08_nine_ix_bindings_recomputed_counts_and_zero_duplicate_routes PASSED [ 35%]
+tests/test_h2a1_corrective_closures_red_green.py::test_r02_unserviceable_pincode_and_concurrent_finalize_vs_expiry_race PASSED [ 42%]
+tests/test_h2a1_corrective_closures_red_green.py::test_r06_client_counter_rejection_storage_rollback_and_tampered_hash PASSED [ 50%]
+tests/test_h2a1_corrective_closures_red_green.py::test_r07_expired_lease_reclaim_dead_letter_and_concurrent_same_package_workers PASSED [ 57%]
+tests/test_h2a_unified_commerce.py::test_feature_flags_default_off_and_unmounted PASSED [ 64%]
+tests/test_h2a_unified_commerce.py::test_rv30_provider_domain_isolation_in_pg_repositories PASSED [ 71%]
+tests/test_h2a_unified_commerce.py::test_rbac_cross_tenant_isolation_cas_and_pickup_internal_only PASSED [ 78%]
+tests/test_h2a_unified_commerce.py::test_task7_semantic_mismatches_and_financial_tamper_red_to_green PASSED [ 85%]
+tests/test_h2a_unified_commerce.py::test_task5_checkout_physical_vs_digital_snapshots_late_payment_and_private_docs PASSED [ 92%]
+tests/test_h2a_unified_commerce.py::test_flag_off_checkout_parity_and_warehouse_exception_cas_plus_tampered_pdf PASSED [100%]
+
+============================== 14 passed in 1.92s ==============================

@@ -1,0 +1,9 @@
+=== H2A.1 Worktree ===
+4b1f63938f64488f1c1ede2de3db4f23c8161757
+4b1f639 H2A.1 corrective closures, OMS checkout/worker updates, and red/green tests
+38af5d4 Implement H2A unified commerce ops router, checkout service, worker, and tests
+a5a57cb Add initial commerce_integrations modules and unified OMS logistics migration
+=== Canonical Submodules ===
+5ab2b1927b811e09fba83ae7669d445ffc242688
+fbbffd0a53db60695bc1d663074471847f42c3e4
+13ff06d8de12b28cbc9eb1488eb3dc43adcb7733

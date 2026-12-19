@@ -582,8 +582,9 @@ class HGClosureAdminContractTests(unittest.TestCase):
         self.assertIn("/orders/labels", by_id["IX-CI09-04"]["api_route"])
         self.assertEqual(by_id["IX-CI08-06"]["http_method"], "POST")
         self.assertIn("/orders/labels", by_id["IX-CI08-06"]["api_route"])
-        self.assertEqual(by_id["IX-CI11-06"]["http_method"], "POST")
-        self.assertIn("/orders/dispatch", by_id["IX-CI11-06"]["api_route"])
+        self.assertEqual(by_id["IX-CI11-06"]["http_method"], "GET")
+        self.assertEqual(by_id["IX-CI11-06"]["interaction_classification"], "read")
+        self.assertIn("/partners/{partner_id}/monitoring", by_id["IX-CI11-06"]["api_route"])
 
 
 if __name__ == "__main__":

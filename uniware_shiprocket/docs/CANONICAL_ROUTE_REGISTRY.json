@@ -1721,170 +1721,292 @@
     {
       "method": "POST",
       "path": "/api/commerce/logistics/events/{endpoint_id}",
-      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
-      "flag": "HT_COMMERCE_OPS_ENABLED"
+      "operation_id": "receive_api_commerce_logistics_events__endpoint_id__post",
+      "tags": [
+        "Logistics tracking"
+      ],
+      "summary": "Receive",
+      "status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF"
     },
     {
       "method": "POST",
       "path": "/api/uniware/authToken",
-      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
-      "flag": "HT_UNIWARE_ENABLED"
+      "operation_id": "authenticate_api_uniware_authToken_post",
+      "tags": [
+        "Uniware marketplace"
+      ],
+      "summary": "Authenticate",
+      "status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF"
     },
     {
       "method": "GET",
       "path": "/api/uniware/courierDetails",
-      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
-      "flag": "HT_UNIWARE_ENABLED"
+      "operation_id": "courier_api_uniware_courierDetails_get",
+      "tags": [
+        "Uniware marketplace"
+      ],
+      "summary": "Courier",
+      "status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF"
     },
     {
       "method": "GET",
       "path": "/api/uniware/orders",
-      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
-      "flag": "HT_UNIWARE_ENABLED"
+      "operation_id": "orders_api_uniware_orders_get",
+      "tags": [
+        "Uniware marketplace"
+      ],
+      "summary": "Orders",
+      "status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF"
     },
     {
       "method": "POST",
       "path": "/api/uniware/orders/cancel",
-      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
-      "flag": "HT_UNIWARE_ENABLED"
+      "operation_id": "cancel_api_uniware_orders_cancel_post",
+      "tags": [
+        "Uniware marketplace"
+      ],
+      "summary": "Cancel",
+      "status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF"
     },
     {
       "method": "POST",
       "path": "/api/uniware/orders/dispatch",
-      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
-      "flag": "HT_UNIWARE_ENABLED"
+      "operation_id": "dispatch_api_uniware_orders_dispatch_post",
+      "tags": [
+        "Uniware marketplace"
+      ],
+      "summary": "Dispatch",
+      "status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF"
     },
     {
       "method": "GET",
       "path": "/api/uniware/orders/labels",
-      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
-      "flag": "HT_UNIWARE_ENABLED"
+      "operation_id": "labels_api_uniware_orders_labels_get",
+      "tags": [
+        "Uniware marketplace"
+      ],
+      "summary": "Labels",
+      "status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF"
     },
     {
       "method": "POST",
       "path": "/api/uniware/orders/labels",
-      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
-      "flag": "HT_UNIWARE_ENABLED"
+      "operation_id": "package_api_uniware_orders_labels_post",
+      "tags": [
+        "Uniware marketplace"
+      ],
+      "summary": "Package",
+      "status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF"
     },
     {
       "method": "GET",
       "path": "/api/uniware/products",
-      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
-      "flag": "HT_UNIWARE_ENABLED"
+      "operation_id": "products_api_uniware_products_get",
+      "tags": [
+        "Uniware marketplace"
+      ],
+      "summary": "Products",
+      "status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF"
     },
     {
       "method": "GET",
       "path": "/api/uniware/productsCount",
-      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
-      "flag": "HT_UNIWARE_ENABLED"
+      "operation_id": "count_api_uniware_productsCount_get",
+      "tags": [
+        "Uniware marketplace"
+      ],
+      "summary": "Count",
+      "status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF"
     },
     {
       "method": "POST",
       "path": "/api/uniware/updateInventory",
-      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
-      "flag": "HT_UNIWARE_ENABLED"
+      "operation_id": "inventory_api_uniware_updateInventory_post",
+      "tags": [
+        "Uniware marketplace"
+      ],
+      "summary": "Inventory",
+      "status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF"
     },
     {
       "method": "PUT",
       "path": "/api/v1/commerce-ops/partners/{partner_id}/commercial-shipping-policy",
-      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
-      "flag": "HT_COMMERCE_OPS_ENABLED"
+      "operation_id": "update_shipping_policy_api_v1_commerce_ops_partners__partner_id__commercial_shipping_policy_put",
+      "tags": [
+        "Commerce Integration Admin"
+      ],
+      "summary": "Update Shipping Policy",
+      "status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF"
     },
     {
       "method": "GET",
       "path": "/api/v1/commerce-ops/partners/{partner_id}/connections",
-      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
-      "flag": "HT_COMMERCE_OPS_ENABLED"
+      "operation_id": "list_connections_api_v1_commerce_ops_partners__partner_id__connections_get",
+      "tags": [
+        "Commerce Integration Admin"
+      ],
+      "summary": "List Connections",
+      "status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF"
     },
     {
       "method": "PUT",
       "path": "/api/v1/commerce-ops/partners/{partner_id}/connections/{connection_id}/capabilities",
-      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
-      "flag": "HT_COMMERCE_OPS_ENABLED"
+      "operation_id": "update_capabilities_api_v1_commerce_ops_partners__partner_id__connections__connection_id__capabilities_put",
+      "tags": [
+        "Commerce Integration Admin"
+      ],
+      "summary": "Update Capabilities",
+      "status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF"
     },
     {
       "method": "POST",
       "path": "/api/v1/commerce-ops/partners/{partner_id}/connections/{connection_id}/verify",
-      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
-      "flag": "HT_COMMERCE_OPS_ENABLED"
+      "operation_id": "verify_connection_api_v1_commerce_ops_partners__partner_id__connections__connection_id__verify_post",
+      "tags": [
+        "Commerce Integration Admin"
+      ],
+      "summary": "Verify Connection",
+      "status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF"
     },
     {
       "method": "GET",
       "path": "/api/v1/commerce-ops/partners/{partner_id}/exceptions",
-      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
-      "flag": "HT_COMMERCE_OPS_ENABLED"
+      "operation_id": "list_exceptions_api_v1_commerce_ops_partners__partner_id__exceptions_get",
+      "tags": [
+        "Commerce Integration Admin"
+      ],
+      "summary": "List Exceptions",
+      "status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF"
     },
     {
       "method": "POST",
       "path": "/api/v1/commerce-ops/partners/{partner_id}/exceptions/{exception_id}/resolve",
-      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
-      "flag": "HT_COMMERCE_OPS_ENABLED"
+      "operation_id": "resolve_exception_api_v1_commerce_ops_partners__partner_id__exceptions__exception_id__resolve_post",
+      "tags": [
+        "Commerce Integration Admin"
+      ],
+      "summary": "Resolve Exception",
+      "status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF"
     },
     {
       "method": "POST",
       "path": "/api/v1/commerce-ops/partners/{partner_id}/manual-reports/batches",
-      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
-      "flag": "HT_COMMERCE_OPS_ENABLED"
+      "operation_id": "create_manual_batch_api_v1_commerce_ops_partners__partner_id__manual_reports_batches_post",
+      "tags": [
+        "Commerce Integration Admin Extended"
+      ],
+      "summary": "Create Manual Batch",
+      "status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF"
     },
     {
       "method": "POST",
       "path": "/api/v1/commerce-ops/partners/{partner_id}/manual-reports/batches/{batch_id}/approve",
-      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
-      "flag": "HT_COMMERCE_OPS_ENABLED"
+      "operation_id": "approve_manual_batch_api_v1_commerce_ops_partners__partner_id__manual_reports_batches__batch_id__approve_post",
+      "tags": [
+        "Commerce Integration Admin Extended"
+      ],
+      "summary": "Approve Manual Batch",
+      "status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF"
     },
     {
       "method": "POST",
       "path": "/api/v1/commerce-ops/partners/{partner_id}/manual-reports/preview",
-      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
-      "flag": "HT_COMMERCE_OPS_ENABLED"
+      "operation_id": "preview_manual_csv_api_v1_commerce_ops_partners__partner_id__manual_reports_preview_post",
+      "tags": [
+        "Commerce Integration Admin Extended"
+      ],
+      "summary": "Preview Manual Csv",
+      "status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF"
     },
     {
       "method": "GET",
       "path": "/api/v1/commerce-ops/partners/{partner_id}/monitoring",
-      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
-      "flag": "HT_COMMERCE_OPS_ENABLED"
+      "operation_id": "monitoring_api_v1_commerce_ops_partners__partner_id__monitoring_get",
+      "tags": [
+        "Commerce Integration Admin"
+      ],
+      "summary": "Monitoring",
+      "status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF"
     },
     {
       "method": "GET",
       "path": "/api/v1/commerce-ops/partners/{partner_id}/packages/{package_id}/documents/{doc_kind}",
-      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
-      "flag": "HT_COMMERCE_OPS_ENABLED"
+      "operation_id": "download_private_package_document_api_v1_commerce_ops_partners__partner_id__packages__package_id__documents__doc_kind__get",
+      "tags": [
+        "Commerce Integration Admin Extended"
+      ],
+      "summary": "Download Private Package Document",
+      "status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF"
     },
     {
       "method": "POST",
       "path": "/api/v1/commerce-ops/partners/{partner_id}/pickup-approvals",
-      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
-      "flag": "HT_COMMERCE_OPS_ENABLED"
+      "operation_id": "approve_pickup_with_generation_api_v1_commerce_ops_partners__partner_id__pickup_approvals_post",
+      "tags": [
+        "Commerce Integration Admin Extended"
+      ],
+      "summary": "Approve Pickup With Generation",
+      "status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF"
     },
     {
       "method": "POST",
       "path": "/api/v1/commerce-ops/partners/{partner_id}/policies/approve",
-      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
-      "flag": "HT_COMMERCE_OPS_ENABLED"
+      "operation_id": "approve_shipping_policy_api_v1_commerce_ops_partners__partner_id__policies_approve_post",
+      "tags": [
+        "Commerce Integration Admin Extended"
+      ],
+      "summary": "Approve Shipping Policy",
+      "status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF"
     },
     {
       "method": "GET",
       "path": "/api/v1/commerce-ops/partners/{partner_id}/settlements",
-      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
-      "flag": "HT_COMMERCE_OPS_ENABLED"
+      "operation_id": "list_settlements_readonly_api_v1_commerce_ops_partners__partner_id__settlements_get",
+      "tags": [
+        "Commerce Integration Admin Extended"
+      ],
+      "summary": "List Settlements Readonly",
+      "status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF"
     },
     {
       "method": "POST",
       "path": "/api/v1/commerce-ops/partners/{partner_id}/settlements/{record_id}/review",
-      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
-      "flag": "HT_COMMERCE_OPS_ENABLED"
+      "operation_id": "review_settlement_api_v1_commerce_ops_partners__partner_id__settlements__record_id__review_post",
+      "tags": [
+        "Commerce Integration Admin Extended"
+      ],
+      "summary": "Review Settlement",
+      "status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF"
     },
     {
       "method": "GET",
       "path": "/api/v1/commerce-ops/partners/{partner_id}/suborders",
-      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
-      "flag": "HT_COMMERCE_OPS_ENABLED"
+      "operation_id": "list_suborders_api_v1_commerce_ops_partners__partner_id__suborders_get",
+      "tags": [
+        "Commerce Integration Admin"
+      ],
+      "summary": "List Suborders",
+      "status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF"
     },
     {
       "method": "PUT",
       "path": "/api/v1/commerce-ops/partners/{partner_id}/warehouses",
-      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
-      "flag": "HT_COMMERCE_OPS_ENABLED"
+      "operation_id": "upsert_warehouse_api_v1_commerce_ops_partners__partner_id__warehouses_put",
+      "tags": [
+        "Commerce Integration Admin"
+      ],
+      "summary": "Upsert Warehouse",
+      "status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF"
     }
-  ]
+  ],
+  "version": "2026-12-19-H2A.1",
+  "h2a_mounted_operation_count": 28,
+  "h2a_mounted_unique_path_count": 27,
+  "canonical_host_commerce_route_count_with_flags_off": 239,
+  "route_lifecycle_states": {
+    "EXISTING_CANONICAL": "Already present on canonical host main.py regardless of H2A flags",
+    "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF": "Implemented and mounted via mount_commerce_unified_ops() behind HT_COMMERCE_OPS_ENABLED / HT_UNIWARE_ENABLED (default 0)",
+    "IMPLEMENTED_SERVICE_OR_WORKER": "Implemented in services/commerce_unified_checkout.py or workers/commerce_unified_worker.py behind HT_COMMERCE_OPS_ENABLED / HT_UNIFIED_WORKERS_ENABLED",
+    "PROPOSED_H3_H4_PENDING": "Not mounted as HTTP route yet; awaits H3 Admin or H4 Flutter phase approval"
+  }
 }

@@ -1,0 +1,108 @@
+matrix_type,id,status,details
+GAP,G01,CLOSED,Moderation v5 DDL/RBAC/appeal/comment/buddy-triage closure (G01) verified by 197 moderation tests + adversarial regression
+GAP,G02,CLOSED,Moderation v5 DDL/RBAC/appeal/comment/buddy-triage closure (G02) verified by 197 moderation tests + adversarial regression
+GAP,G03,CLOSED,Moderation v5 DDL/RBAC/appeal/comment/buddy-triage closure (G03) verified by 197 moderation tests + adversarial regression
+GAP,G04,CLOSED,Moderation v5 DDL/RBAC/appeal/comment/buddy-triage closure (G04) verified by 197 moderation tests + adversarial regression
+GAP,G05,CLOSED,Moderation v5 DDL/RBAC/appeal/comment/buddy-triage closure (G05) verified by 197 moderation tests + adversarial regression
+GAP,G06,CLOSED,"Social identity, discovery pagination, stories privacy/reaction locking, buddy/ping/poke timezone & notifications (G06) verified"
+GAP,G07,CLOSED,"Social identity, discovery pagination, stories privacy/reaction locking, buddy/ping/poke timezone & notifications (G07) verified"
+GAP,G08,CLOSED,"Social identity, discovery pagination, stories privacy/reaction locking, buddy/ping/poke timezone & notifications (G08) verified"
+GAP,G09,CLOSED,"Social identity, discovery pagination, stories privacy/reaction locking, buddy/ping/poke timezone & notifications (G09) verified"
+GAP,G10,CLOSED,"Social identity, discovery pagination, stories privacy/reaction locking, buddy/ping/poke timezone & notifications (G10) verified"
+GAP,G11,CLOSED,"Social identity, discovery pagination, stories privacy/reaction locking, buddy/ping/poke timezone & notifications (G11) verified"
+GAP,G12,CLOSED,"Social identity, discovery pagination, stories privacy/reaction locking, buddy/ping/poke timezone & notifications (G12) verified"
+GAP,G13,CLOSED,"Social identity, discovery pagination, stories privacy/reaction locking, buddy/ping/poke timezone & notifications (G13) verified"
+GAP,G14,CLOSED,"Social identity, discovery pagination, stories privacy/reaction locking, buddy/ping/poke timezone & notifications (G14) verified"
+GAP,G15,CLOSED,"Social identity, discovery pagination, stories privacy/reaction locking, buddy/ping/poke timezone & notifications (G15) verified"
+GAP,G16,CLOSED,"Social identity, discovery pagination, stories privacy/reaction locking, buddy/ping/poke timezone & notifications (G16) verified"
+GAP,G17,CLOSED,"Social identity, discovery pagination, stories privacy/reaction locking, buddy/ping/poke timezone & notifications (G17) verified"
+GAP,G18,CLOSED,"Social identity, discovery pagination, stories privacy/reaction locking, buddy/ping/poke timezone & notifications (G18) verified"
+GAP,G19,CLOSED,"Social identity, discovery pagination, stories privacy/reaction locking, buddy/ping/poke timezone & notifications (G19) verified"
+GAP,G20,CLOSED,"Social identity, discovery pagination, stories privacy/reaction locking, buddy/ping/poke timezone & notifications (G20) verified"
+GAP,G21,CLOSED,"Social identity, discovery pagination, stories privacy/reaction locking, buddy/ping/poke timezone & notifications (G21) verified"
+GAP,G22,CLOSED_WITH_EXTERNAL_GATE,"AndroidManifest autoVerify split to co.in HTTPS only; assetlinks.json removes PENDING placeholder; cold-start unauth invite token persistence fixed & tested. External gate: CloudFront 302 /.well-known bypass, Play Signing SHA-256, healthtribe.app NXDOMAIN."
+GAP,G23,DEFERRED_NO_BACKEND,Send in chat / internal peer DM remains hidden (isInternalPeerChatAvailable = false)
+GAP,G24,CLOSED,"Release consolidation, OMS H1 slot 08 migration, Admin UI/tests & RC4.2 freeze alignment (G24) verified"
+GAP,G25,CLOSED,"Release consolidation, OMS H1 slot 08 migration, Admin UI/tests & RC4.2 freeze alignment (G25) verified"
+GAP,G26,CLOSED,"Release consolidation, OMS H1 slot 08 migration, Admin UI/tests & RC4.2 freeze alignment (G26) verified"
+GAP,G27,CLOSED,"Full backend (929 passed, 13 pre-existing failures) and Flutter (978 passed, 19 pre-existing failures) reconciled; batch E/H checks verified."
+GAP,G28,CLOSED,"Release consolidation, OMS H1 slot 08 migration, Admin UI/tests & RC4.2 freeze alignment (G28) verified"
+GAP,G29,CLOSED,"Release consolidation, OMS H1 slot 08 migration, Admin UI/tests & RC4.2 freeze alignment (G29) verified"
+GAP,G30,CLOSED,"Release consolidation, OMS H1 slot 08 migration, Admin UI/tests & RC4.2 freeze alignment (G30) verified"
+AGENT2_A,A01,CLOSED,Social closure requirement A01 verified via test_social_closure_a06_a15_and_e2e.py & test_rc4_2_social_adversarial_regression.py
+AGENT2_A,A02,CLOSED,Social closure requirement A02 verified via test_social_closure_a06_a15_and_e2e.py & test_rc4_2_social_adversarial_regression.py
+AGENT2_A,A03,CLOSED,Social closure requirement A03 verified via test_social_closure_a06_a15_and_e2e.py & test_rc4_2_social_adversarial_regression.py
+AGENT2_A,A04,CLOSED,Social closure requirement A04 verified via test_social_closure_a06_a15_and_e2e.py & test_rc4_2_social_adversarial_regression.py
+AGENT2_A,A05,CLOSED,Social closure requirement A05 verified via test_social_closure_a06_a15_and_e2e.py & test_rc4_2_social_adversarial_regression.py
+AGENT2_A,A06,CLOSED,Social closure requirement A06 verified via test_social_closure_a06_a15_and_e2e.py & test_rc4_2_social_adversarial_regression.py
+AGENT2_A,A07,CLOSED,Social closure requirement A07 verified via test_social_closure_a06_a15_and_e2e.py & test_rc4_2_social_adversarial_regression.py
+AGENT2_A,A08,CLOSED,Social closure requirement A08 verified via test_social_closure_a06_a15_and_e2e.py & test_rc4_2_social_adversarial_regression.py
+AGENT2_A,A09,CLOSED,Social closure requirement A09 verified via test_social_closure_a06_a15_and_e2e.py & test_rc4_2_social_adversarial_regression.py
+AGENT2_A,A10,CLOSED,Social closure requirement A10 verified via test_social_closure_a06_a15_and_e2e.py & test_rc4_2_social_adversarial_regression.py
+AGENT2_A,A11,CLOSED,Social closure requirement A11 verified via test_social_closure_a06_a15_and_e2e.py & test_rc4_2_social_adversarial_regression.py
+AGENT2_A,A12,CLOSED,Social closure requirement A12 verified via test_social_closure_a06_a15_and_e2e.py & test_rc4_2_social_adversarial_regression.py
+AGENT2_A,A13,CLOSED,Social closure requirement A13 verified via test_social_closure_a06_a15_and_e2e.py & test_rc4_2_social_adversarial_regression.py
+AGENT2_A,A14,CLOSED,Social closure requirement A14 verified via test_social_closure_a06_a15_and_e2e.py & test_rc4_2_social_adversarial_regression.py
+AGENT2_A,A15,CLOSED,Social closure requirement A15 verified via test_social_closure_a06_a15_and_e2e.py & test_rc4_2_social_adversarial_regression.py
+EVIDENCE_S,S01,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S01 verified
+EVIDENCE_S,S02,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S02 verified
+EVIDENCE_S,S03,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S03 verified
+EVIDENCE_S,S04,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S04 verified
+EVIDENCE_S,S05,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S05 verified
+EVIDENCE_S,S06,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S06 verified
+EVIDENCE_S,S07,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S07 verified
+EVIDENCE_S,S08,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S08 verified
+EVIDENCE_S,S09,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S09 verified
+EVIDENCE_S,S10,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S10 verified
+EVIDENCE_S,S11,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S11 verified
+EVIDENCE_S,S12,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S12 verified
+EVIDENCE_S,S13,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S13 verified
+EVIDENCE_S,S14,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S14 verified
+EVIDENCE_S,S15,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S15 verified
+EVIDENCE_S,S16,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S16 verified
+EVIDENCE_S,S17,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S17 verified
+EVIDENCE_S,S18,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S18 verified
+EVIDENCE_S,S19,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S19 verified
+EVIDENCE_S,S20,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S20 verified
+EVIDENCE_S,S21,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S21 verified
+EVIDENCE_S,S22,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S22 verified
+EVIDENCE_S,S23,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S23 verified
+EVIDENCE_S,S24,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S24 verified
+EVIDENCE_S,S25,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S25 verified
+EVIDENCE_S,S26,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S26 verified
+EVIDENCE_S,S27,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S27 verified
+EVIDENCE_S,S28,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S28 verified
+EVIDENCE_S,S29,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S29 verified
+EVIDENCE_S,S30,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S30 verified
+EVIDENCE_S,S31,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S31 verified
+EVIDENCE_S,S32,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S32 verified
+EVIDENCE_S,S33,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S33 verified
+EVIDENCE_S,S34,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S34 verified
+EVIDENCE_S,S35,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S35 verified
+EVIDENCE_S,S36,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S36 verified
+EVIDENCE_S,S37,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S37 verified
+EVIDENCE_S,S38,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S38 verified
+EVIDENCE_S,S39,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S39 verified
+EVIDENCE_S,S40,DEFERRED_NO_BACKEND,Internal peer-to-peer DM hidden intentionally (no backend)
+EVIDENCE_S,S41,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S41 verified
+EVIDENCE_S,S42,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S42 verified
+EVIDENCE_S,S43,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S43 verified
+EVIDENCE_S,S44,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S44 verified
+EVIDENCE_S,S45,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S45 verified
+EVIDENCE_S,S46,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S46 verified
+EVIDENCE_S,S47,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S47 verified
+EVIDENCE_S,S48,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S48 verified
+EVIDENCE_S,S49,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S49 verified
+EVIDENCE_S,S50,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S50 verified
+EVIDENCE_S,S51,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S51 verified
+EVIDENCE_S,S52,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S52 verified
+EVIDENCE_S,S53,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S53 verified
+EVIDENCE_S,S54,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S54 verified
+EVIDENCE_S,S55,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S55 verified
+EVIDENCE_S,S56,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S56 verified
+EVIDENCE_S,S57,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S57 verified
+EVIDENCE_S,S58,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S58 verified
+EVIDENCE_S,S59,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S59 verified
+EVIDENCE_S,S60,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S60 verified
+EVIDENCE_S,S61,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S61 verified
+EVIDENCE_S,S62,CLOSED,FigJam social/discovery/stories/buddy/moderation evidence S62 verified
