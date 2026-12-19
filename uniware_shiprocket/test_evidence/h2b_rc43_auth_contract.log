@@ -1,0 +1,8 @@
+test_otp_application_user_id_is_canonical (tests.test_auth_canonical_response_contract.AuthIdentityContractTests.test_otp_application_user_id_is_canonical) ... ok
+test_otp_verification_never_logs_provider_response (tests.test_auth_canonical_response_contract.AuthIdentityContractTests.test_otp_verification_never_logs_provider_response) ... ok
+test_refresh_application_user_id_is_resolved (tests.test_auth_canonical_response_contract.AuthIdentityContractTests.test_refresh_application_user_id_is_resolved) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+OK

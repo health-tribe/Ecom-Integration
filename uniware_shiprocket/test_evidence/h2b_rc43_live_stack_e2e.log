@@ -1,0 +1,3 @@
+[PASS] 1. Admin /api/auth/login + /api/auth/session roles & partner_ids resolved cleanly
+[PASS] 2. E2E-02 Admin CI01-CI05 CAS conflict (409) & manual PROVIDER_VERIFIED block (422)
+[PASS] 3. E2E-03/04/05 Multi-brand split order=fa8201db-db33-4618-9b4e-d728cca94a71 pkgs=2 (WH-ALPHA-BLR + WH-BETA-2), digital cancel/refund=5f0784d8-e1f9-447e-a86f-688bfd123c2f, stock conserved, maker-checker settlement batch=edb2b445-29dc-4dbc-89a2-32573f41f5e7 approved!

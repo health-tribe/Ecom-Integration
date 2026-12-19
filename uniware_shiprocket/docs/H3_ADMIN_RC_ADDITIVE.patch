@@ -249,10 +249,10 @@ index 0000000..3cbcc41
 +}
 diff --git a/src/components/commerce-ops/ConnectionsScreens.tsx b/src/components/commerce-ops/ConnectionsScreens.tsx
 new file mode 100644
-index 0000000..3e9ab8f
+index 0000000..50ce3ae
 --- /dev/null
 +++ b/src/components/commerce-ops/ConnectionsScreens.tsx
-@@ -0,0 +1,899 @@
+@@ -0,0 +1,900 @@
 +import { useCallback, useEffect, useState } from "react";
 +import { canMutateOps, canMutateTech } from "@/lib/commerce-ops-config";
 +import {
@@ -905,8 +905,10 @@ index 0000000..3e9ab8f
 +        <CardHeader>
 +          <CardTitle>Warehouse &amp; Serviceability Mapping (IX-CI05-04)</CardTitle>
 +          <CardDescription>
-+            Server sets verification timestamps automatically; client never submits{" "}
-+            <code className="font-mono">serviceability_verified_at</code>.
++            Manual configuration supports <code className="font-mono">ALLOWLIST</code>,{" "}
++            <code className="font-mono">UNRESTRICTED_VERIFIED</code>, and{" "}
++            <code className="font-mono">UNCONFIGURED</code>; <code className="font-mono">PROVIDER_VERIFIED</code>{" "}
++            provenance is server-managed only.
 +          </CardDescription>
 +        </CardHeader>
 +        <CardContent>
@@ -981,7 +983,6 @@ index 0000000..3e9ab8f
 +                    <SelectItem value="UNCONFIGURED">UNCONFIGURED</SelectItem>
 +                    <SelectItem value="ALLOWLIST">ALLOWLIST</SelectItem>
 +                    <SelectItem value="UNRESTRICTED_VERIFIED">UNRESTRICTED_VERIFIED</SelectItem>
-+                    <SelectItem value="PROVIDER_VERIFIED">PROVIDER_VERIFIED</SelectItem>
 +                  </SelectContent>
 +                </Select>
 +              </div>
@@ -4044,10 +4045,10 @@ index e68a55f..93e49f9 100644
                <ArrowLeft className="h-3.5 w-3.5 mr-1" />
 diff --git a/src/services/commerceUnifiedOps.ts b/src/services/commerceUnifiedOps.ts
 new file mode 100644
-index 0000000..7e073a8
+index 0000000..1db7960
 --- /dev/null
 +++ b/src/services/commerceUnifiedOps.ts
-@@ -0,0 +1,1038 @@
+@@ -0,0 +1,1032 @@
 +import { api, ApiError } from "@/lib/api-client";
 +
 +export type ConnectionProvider = "SHOPIFY" | "UNIWARE" | "SHIPROCKET" | "HEALTH_TRIBE";
@@ -4583,15 +4584,9 @@ index 0000000..7e073a8
 +      throw new Error("ALLOWLIST serviceability_mode requires non-empty serviceable_pincodes");
 +    }
 +  } else if (mode === "PROVIDER_VERIFIED") {
-+    if (!logisticsConn) {
-+      throw new Error("PROVIDER_VERIFIED requires an active logistics_connection_id");
-+    }
-+    if (!cleanedPins || cleanedPins.length === 0) {
-+      throw new Error("PROVIDER_VERIFIED requires non-empty serviceable_pincodes");
-+    }
-+    if (!source) {
-+      throw new Error("PROVIDER_VERIFIED requires explicit serviceability_source");
-+    }
++    throw new Error(
++      "PROVIDER_VERIFIED cannot be submitted manually; use ALLOWLIST for manual pincodes or run server-side provider serviceability verification",
++    );
 +  } else if (mode === "UNRESTRICTED_VERIFIED") {
 +    if (!source) {
 +      throw new Error("UNRESTRICTED_VERIFIED requires explicit serviceability_source");
@@ -5088,10 +5083,10 @@ index 0000000..7e073a8
 +};
 diff --git a/src/test/commerce-unified-ops-client.test.ts b/src/test/commerce-unified-ops-client.test.ts
 new file mode 100644
-index 0000000..68c61e4
+index 0000000..014dc8f
 --- /dev/null
 +++ b/src/test/commerce-unified-ops-client.test.ts
-@@ -0,0 +1,320 @@
+@@ -0,0 +1,330 @@
 +import fs from "node:fs";
 +import path from "node:path";
 +import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -5324,7 +5319,7 @@ index 0000000..68c61e4
 +      validateWarehouseMappingBody({ ...base, serviceability_mode: "ALLOWLIST", serviceable_pincodes: ["1234"] }),
 +    ).toThrow(/Invalid serviceable PIN/i);
 +
-+    // PROVIDER_VERIFIED requires logistics_connection_id, serviceable_pincodes, and serviceability_source
++    // PROVIDER_VERIFIED cannot be submitted manually even when fields are populated
 +    expect(() =>
 +      validateWarehouseMappingBody({
 +        ...base,
@@ -5332,7 +5327,7 @@ index 0000000..68c61e4
 +        serviceable_pincodes: ["560"],
 +        serviceability_source: "SHIPROCKET",
 +      }),
-+    ).toThrow(/logistics_connection_id/i);
++    ).toThrow(/PROVIDER_VERIFIED cannot be submitted manually/i);
 +    expect(() =>
 +      validateWarehouseMappingBody({
 +        ...base,
@@ -5341,7 +5336,7 @@ index 0000000..68c61e4
 +        serviceable_pincodes: null,
 +        serviceability_source: "SHIPROCKET",
 +      }),
-+    ).toThrow(/serviceable_pincodes/i);
++    ).toThrow(/PROVIDER_VERIFIED cannot be submitted manually/i);
 +    expect(() =>
 +      validateWarehouseMappingBody({
 +        ...base,
@@ -5349,7 +5344,7 @@ index 0000000..68c61e4
 +        logistics_connection_id: "conn-log-1",
 +        serviceable_pincodes: ["560001", "110"],
 +      }),
-+    ).toThrow(/serviceability_source/i);
++    ).toThrow(/PROVIDER_VERIFIED cannot be submitted manually/i);
 +
 +    // UNRESTRICTED_VERIFIED requires serviceability_source
 +    expect(() =>
@@ -5367,14 +5362,24 @@ index 0000000..68c61e4
 +      ),
 +    ).toThrow(/expected_generation/i);
 +
-+    // Strips client-supplied serviceability_verified_at
-+    const sanitized = validateWarehouseMappingBody(
-+      {
++    // Manual PROVIDER_VERIFIED assertion must be rejected by client guard
++    expect(() =>
++      validateWarehouseMappingBody({
 +        ...base,
 +        serviceability_mode: "PROVIDER_VERIFIED",
 +        logistics_connection_id: "conn-log-1",
-+        serviceable_pincodes: ["560001", "560"],
++        serviceable_pincodes: ["560001"],
 +        serviceability_source: "SHIPROCKET_AUDIT",
++      }),
++    ).toThrow(/PROVIDER_VERIFIED cannot be submitted manually/i);
++
++    // Strips client-supplied serviceability_verified_at for manual ALLOWLIST
++    const sanitized = validateWarehouseMappingBody(
++      {
++        ...base,
++        serviceability_mode: "ALLOWLIST",
++        logistics_connection_id: "conn-log-1",
++        serviceable_pincodes: ["560001", "560"],
 +        expected_generation: 3,
 +        serviceability_verified_at: "2026-12-19T00:00:00Z",
 +      },
@@ -5414,10 +5419,10 @@ index 0000000..68c61e4
 +});
 diff --git a/src/test/commerce-unified-ops-ui.test.tsx b/src/test/commerce-unified-ops-ui.test.tsx
 new file mode 100644
-index 0000000..b6a500c
+index 0000000..80afd60
 --- /dev/null
 +++ b/src/test/commerce-unified-ops-ui.test.tsx
-@@ -0,0 +1,760 @@
+@@ -0,0 +1,759 @@
 +import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 +import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 +import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -5680,24 +5685,24 @@ index 0000000..b6a500c
 +    // Client never renders a serviceability_verified_at input
 +    expect(screen.queryByLabelText(/serviceability_verified_at/i)).not.toBeInTheDocument();
 +
-+    // Switch to PROVIDER_VERIFIED via Select trigger & verify validation rejects missing fields
++    // Manual PROVIDER_VERIFIED option is intentionally absent from manual PUT controls
 +    fireEvent.click(screen.getByRole("combobox", { name: /Serviceability Mode/i }));
-+    fireEvent.click(screen.getByRole("option", { name: "PROVIDER_VERIFIED" }));
++    expect(screen.queryByRole("option", { name: "PROVIDER_VERIFIED" })).not.toBeInTheDocument();
++
++    // Switch to ALLOWLIST & verify validation rejects empty pincodes
++    fireEvent.click(screen.getByRole("option", { name: "ALLOWLIST" }));
 +
 +    fireEvent.click(screen.getByRole("button", { name: /Edit pickup mapping \/ validate/i }));
 +    await waitFor(() =>
 +      expect(screen.getByTestId("commerce-ops-error-alert")).toHaveTextContent(
-+        /logistics_connection_id/i,
++        /non-empty serviceable_pincodes/i,
 +      ),
 +    );
 +    expect(putPayloads).toHaveLength(0);
 +
-+    // Fill logistics_connection_id, source, and valid 6-digit PIN + 3-digit prefix
++    // Fill logistics_connection_id and valid 6-digit PIN + 3-digit prefix
 +    fireEvent.change(screen.getByLabelText(/Logistics Connection ID/i), {
 +      target: { value: "conn-log-1" },
-+    });
-+    fireEvent.change(screen.getByLabelText(/Serviceability Source/i), {
-+      target: { value: "SHIPROCKET_AUDIT" },
 +    });
 +    fireEvent.change(screen.getByLabelText(/Serviceable PINs or 3-Digit Prefixes/i), {
 +      target: { value: "560001, 560" },
@@ -5710,9 +5715,8 @@ index 0000000..b6a500c
 +
 +    expect(putPayloads).toHaveLength(1);
 +    expect(putPayloads[0]).toMatchObject({
-+      serviceability_mode: "PROVIDER_VERIFIED",
++      serviceability_mode: "ALLOWLIST",
 +      logistics_connection_id: "conn-log-1",
-+      serviceability_source: "SHIPROCKET_AUDIT",
 +      serviceable_pincodes: ["560001", "560"],
 +      expected_generation: 1,
 +    });

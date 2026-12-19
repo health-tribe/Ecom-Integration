@@ -1,10 +1,4 @@
 ....s................................................................... [ 45%]
 ........................................................................ [ 91%]
 ..............                                                           [100%]
-=============================== warnings summary ===============================
-tests/test_discovery_phase2_admin.py::AdminDiscoveryPhase2Tests::test_04_reorder_concurrency_and_admin_erasure_compatibility
-  /Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:2422: UnsupportedFieldAttributeWarning: The 'alias' attribute with value 'x-user-id' was provided to the `Field()` function, which has no effect in the context it was used. 'alias' is field-specific metadata, and can only be attached to a model field using `Annotated` metadata or by assignment. This may have happened because an `Annotated` type alias using the `type` statement was used, or if the `Field()` function was attached to a single member of a union type.
-    warnings.warn(
-
--- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-157 passed, 1 skipped, 1 warning in 26.83s
+157 passed, 1 skipped in 27.87s
