@@ -92,6 +92,18 @@ ALTER TABLE public.commerce_integration_api_trail
     ADD CONSTRAINT chk_ci_api_trail_provider
     CHECK (provider IN ('SHOPIFY', 'UNIWARE', 'SHIPROCKET', 'INTERNAL'));
 
+ALTER TABLE public.commerce_integration_audit_log
+    DROP CONSTRAINT IF EXISTS chk_ci_audit_log_entity_type;
+ALTER TABLE public.commerce_integration_audit_log
+    ADD CONSTRAINT chk_ci_audit_log_entity_type
+    CHECK (entity_type IN (
+        'ROLE_GRANT', 'CONNECTION', 'CREDENTIAL', 'CATALOGUE_JOB',
+        'MAPPING', 'INVENTORY', 'ORDER_ROUTE', 'OPERATION_LEDGER', 'AUTOMATION',
+        'WAREHOUSE_ROUTE', 'CAPABILITY', 'PACKAGE', 'COMMERCIAL_POLICY',
+        'POLICY_OVERRIDE', 'INTERNAL_INVENTORY', 'REPORT_BATCH',
+        'AFTER_SALES_EVIDENCE', 'SETTLEMENT_RECORD', 'LATE_PAYMENT', 'UNMAPPED_WEBHOOK'
+    ));
+
 -- 3. Connection Capabilities & Fulfilment Mode Configuration
 CREATE TABLE IF NOT EXISTS public.commerce_integration_connection_capabilities (
     connection_id uuid PRIMARY KEY,
@@ -1006,11 +1018,28 @@ BEGIN
        OR NEW.workflow_type <> OLD.workflow_type
        OR NEW.direction <> OLD.direction
        OR NEW.file_sha256 <> OLD.file_sha256
+       OR NEW.template_version <> OLD.template_version
+       OR NEW.requires_maker_checker <> OLD.requires_maker_checker
        OR NEW.created_by <> OLD.created_by THEN
         RAISE EXCEPTION 'Immutable report batch identity fields cannot change';
     END IF;
-    IF OLD.status = 'APPLIED' AND NEW.status <> 'APPLIED' THEN
-        RAISE EXCEPTION 'APPLIED report batch % is terminal', OLD.id;
+    IF OLD.status IN ('APPLIED', 'REJECTED', 'FAILED') AND NEW.status <> OLD.status THEN
+        RAISE EXCEPTION 'Report batch % in terminal status % cannot transition to %', OLD.id, OLD.status, NEW.status;
+    END IF;
+    IF OLD.status IN ('APPLIED', 'PARTIAL_APPLIED') AND (
+        NEW.total_rows <> OLD.total_rows
+        OR NEW.valid_rows <> OLD.valid_rows
+        OR NEW.failed_rows <> OLD.failed_rows
+        OR NEW.approved_by IS DISTINCT FROM OLD.approved_by
+        OR NEW.applied_at IS DISTINCT FROM OLD.applied_at
+        OR (OLD.status = 'APPLIED' AND NEW IS DISTINCT FROM OLD)
+    ) THEN
+        RAISE EXCEPTION 'Applied report batch % metrics and approval metadata are immutable', OLD.id;
+    END IF;
+    IF NEW.status IN ('APPLIED', 'PARTIAL_APPLIED') AND NEW.approved_by IS NOT NULL THEN
+        IF NEW.requires_maker_checker AND NEW.approved_by = NEW.created_by THEN
+            RAISE EXCEPTION 'Maker/checker violation: batch creator % cannot approve batch %', NEW.created_by, NEW.id;
+        END IF;
     END IF;
     RETURN NEW;
 END;
@@ -1097,14 +1126,29 @@ BEGIN
        OR NEW.source_timestamp <> OLD.source_timestamp THEN
         RAISE EXCEPTION 'Immutable manual after-sales evidence identity fields cannot change';
     END IF;
-    IF OLD.review_status IN ('REJECTED', 'RESOLVED') AND NEW.review_status <> OLD.review_status THEN
-        RAISE EXCEPTION 'Manual after-sales evidence % is in terminal status %', OLD.id, OLD.review_status;
+    IF NEW.reviewed_by IS NOT NULL AND NEW.reviewed_by = v_batch.created_by THEN
+        RAISE EXCEPTION 'Maker/checker violation: batch creator % cannot review or approve own after-sales evidence', v_batch.created_by;
     END IF;
-    IF OLD.review_status = 'APPROVED' AND NEW.review_status NOT IN ('APPROVED', 'RESOLVED', 'REJECTED') THEN
-        RAISE EXCEPTION 'Illegal manual after-sales transition % -> %', OLD.review_status, NEW.review_status;
+    IF OLD.review_status IN ('REJECTED', 'RESOLVED') THEN
+        IF NEW IS DISTINCT FROM OLD THEN
+            RAISE EXCEPTION 'Manual after-sales evidence % is immutable in terminal status %', OLD.id, OLD.review_status;
+        END IF;
     END IF;
-    IF NEW.review_status <> OLD.review_status AND NEW.reviewed_by = v_batch.created_by THEN
-        RAISE EXCEPTION 'Maker/checker violation: batch creator % cannot approve own after-sales evidence', v_batch.created_by;
+    IF OLD.review_status = 'APPROVED' THEN
+        IF NEW.review_status = 'APPROVED' AND NEW IS DISTINCT FROM OLD THEN
+            RAISE EXCEPTION 'Approved manual after-sales evidence % cannot be modified in same status', OLD.id;
+        END IF;
+        IF NEW.review_status NOT IN ('APPROVED', 'RESOLVED', 'REJECTED') THEN
+            RAISE EXCEPTION 'Illegal manual after-sales transition % -> %', OLD.review_status, NEW.review_status;
+        END IF;
+        IF NEW.reason <> OLD.reason
+           OR NEW.requires_support <> OLD.requires_support
+           OR NEW.requires_finance <> OLD.requires_finance THEN
+            RAISE EXCEPTION 'Approved manual after-sales evidence % payload fields are immutable', OLD.id;
+        END IF;
+    END IF;
+    IF OLD.review_status = 'PENDING_REVIEW' AND NEW.review_status = 'RESOLVED' THEN
+        RAISE EXCEPTION 'Approval bypass blocked: PENDING_REVIEW -> RESOLVED requires intermediate APPROVED state';
     END IF;
     RETURN NEW;
 END;
@@ -1202,19 +1246,31 @@ BEGIN
        OR NEW.seller_id <> OLD.seller_id
        OR NEW.facility_id <> OLD.facility_id
        OR NEW.order_item_id IS DISTINCT FROM OLD.order_item_id
-       OR NEW.sub_order_id <> OLD.sub_order_id THEN
-        RAISE EXCEPTION 'Immutable manual settlement identity fields cannot change';
+       OR NEW.sub_order_id <> OLD.sub_order_id
+       OR NEW.gross_paise <> OLD.gross_paise
+       OR NEW.shipping_charge_paise <> OLD.shipping_charge_paise
+       OR NEW.commission_paise <> OLD.commission_paise
+       OR NEW.approved_adjustment_paise <> OLD.approved_adjustment_paise
+       OR NEW.net_payable_paise <> OLD.net_payable_paise THEN
+        RAISE EXCEPTION 'Immutable manual settlement identity and monetary fields cannot change';
     END IF;
-    IF OLD.review_status = 'SETTLED' AND NEW.review_status <> 'SETTLED' THEN
-        RAISE EXCEPTION 'Manual settlement record % is terminal in SETTLED', OLD.id;
+    IF NEW.reviewed_by IS NOT NULL AND NEW.reviewed_by = v_batch.created_by THEN
+        RAISE EXCEPTION 'Maker/checker violation: batch creator % cannot review or approve own settlement record', v_batch.created_by;
+    END IF;
+    IF OLD.review_status = 'SETTLED' AND NEW IS DISTINCT FROM OLD THEN
+        RAISE EXCEPTION 'Manual settlement record % is immutable in terminal SETTLED state', OLD.id;
+    END IF;
+    IF OLD.review_status = 'APPROVED_FOR_PAYOUT' THEN
+        IF NEW.review_status = 'APPROVED_FOR_PAYOUT' AND NEW IS DISTINCT FROM OLD THEN
+            RAISE EXCEPTION 'Approved manual settlement record % cannot be modified in same status', OLD.id;
+        END IF;
+        IF NEW.review_status NOT IN ('APPROVED_FOR_PAYOUT', 'SETTLED') THEN
+            RAISE EXCEPTION 'Illegal manual settlement transition % -> %', OLD.review_status, NEW.review_status;
+        END IF;
     END IF;
     IF (OLD.review_status = 'RECONCILED_PENDING_PAYOUT' AND NEW.review_status NOT IN ('RECONCILED_PENDING_PAYOUT', 'APPROVED_FOR_PAYOUT', 'DISPUTED'))
-       OR (OLD.review_status = 'DISPUTED' AND NEW.review_status NOT IN ('DISPUTED', 'APPROVED_FOR_PAYOUT'))
-       OR (OLD.review_status = 'APPROVED_FOR_PAYOUT' AND NEW.review_status NOT IN ('APPROVED_FOR_PAYOUT', 'SETTLED')) THEN
+       OR (OLD.review_status = 'DISPUTED' AND NEW.review_status NOT IN ('DISPUTED', 'APPROVED_FOR_PAYOUT')) THEN
         RAISE EXCEPTION 'Illegal manual settlement transition % -> %', OLD.review_status, NEW.review_status;
-    END IF;
-    IF NEW.review_status <> OLD.review_status AND NEW.reviewed_by = v_batch.created_by THEN
-        RAISE EXCEPTION 'Maker/checker violation: batch creator % cannot approve own settlement record', v_batch.created_by;
     END IF;
     RETURN NEW;
 END;

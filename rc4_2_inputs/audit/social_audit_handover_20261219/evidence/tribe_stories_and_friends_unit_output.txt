@@ -1,0 +1,7 @@
+Command exited with code 1.
+
+Command output:
+SIG: (viewer_id: 'str', archetype_key: 'Optional[str]' = None, *, page: 'int' = 1, limit: 'int' = 20) -> 'list[dict[str, Any]]'
+Traceback (most recent call last):
+  File "<string>", line 14, in <module>
+TypeError: list_same_tribe_stories() got an unexpected keyword argument 'tribe_key'

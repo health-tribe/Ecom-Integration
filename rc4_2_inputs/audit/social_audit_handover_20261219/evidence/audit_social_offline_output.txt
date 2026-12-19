@@ -1,0 +1,23 @@
+Command exited with code 0.
+
+Command output:
+test_SOC_A01_expected_discover_search_routes (__main__.OfflineContractAudit) ... ok
+test_SOC_A02_buddy_invite_contract (__main__.OfflineContractAudit) ... ok
+test_SOC_A03_follow_never_auto_grants_buddy (__main__.OfflineContractAudit) ... ok
+test_SOC_A04_inbound_pending_actions (__main__.OfflineContractAudit) ... ok
+test_SOC_A05_story_bounds (__main__.OfflineContractAudit) ... ok
+test_SOC_A06_pagination_total_is_exact (__main__.OfflineContractAudit) ... ok
+test_SOC_A07_discover_does_not_hide_eligible_later_users (__main__.OfflineContractAudit) ... ok
+test_SOC_A08_search_does_not_hide_eligible_later_users (__main__.OfflineContractAudit) ... ok
+test_SOC_A09_cache_preserves_has_more (__main__.OfflineContractAudit) ... ok
+test_SOC_A10_ui_cta_respects_permitted_actions (__main__.OfflineContractAudit) ... ok
+test_SOC_A11_figma_reaction_contract (__main__.OfflineContractAudit) ... ok
+test_SOC_A12_search_response_typed (__main__.OfflineContractAudit) ... ok
+test_SOC_A13_picker_restores_preselected_ids_after_remote_load (__main__.OfflineContractAudit) ... ok
+test_SOC_A14_clear_query_invalidates_pending_search (__main__.OfflineContractAudit) ... ok
+test_SOC_A15_cache_inflight_session_fence (__main__.OfflineContractAudit) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.010s
+
+OK

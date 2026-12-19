@@ -107,6 +107,15 @@ BEGIN
     IF v_cnt > 0 THEN
         RAISE EXCEPTION 'Rollback blocked: % Shiprocket trail rows exist', v_cnt;
     END IF;
+    SELECT COUNT(*) INTO v_cnt
+      FROM public.commerce_integration_audit_log
+     WHERE entity_type NOT IN (
+         'ROLE_GRANT', 'CONNECTION', 'CREDENTIAL', 'CATALOGUE_JOB',
+         'MAPPING', 'INVENTORY', 'ORDER_ROUTE', 'OPERATION_LEDGER', 'AUTOMATION'
+     );
+    IF v_cnt > 0 THEN
+        RAISE EXCEPTION 'Rollback blocked: % unified commerce audit_log rows exist', v_cnt;
+    END IF;
 END $$;
 
 DROP TABLE IF EXISTS public.commerce_integration_manual_settlement_records;
@@ -179,5 +188,14 @@ ALTER TABLE public.commerce_integration_api_trail
 ALTER TABLE public.commerce_integration_api_trail
     ADD CONSTRAINT chk_ci_api_trail_provider
     CHECK (provider IN ('SHOPIFY', 'UNIWARE', 'INTERNAL'));
+
+ALTER TABLE public.commerce_integration_audit_log
+    DROP CONSTRAINT IF EXISTS chk_ci_audit_log_entity_type;
+ALTER TABLE public.commerce_integration_audit_log
+    ADD CONSTRAINT chk_ci_audit_log_entity_type
+    CHECK (entity_type IN (
+        'ROLE_GRANT', 'CONNECTION', 'CREDENTIAL', 'CATALOGUE_JOB',
+        'MAPPING', 'INVENTORY', 'ORDER_ROUTE', 'OPERATION_LEDGER', 'AUTOMATION'
+    ));
 
 COMMIT;

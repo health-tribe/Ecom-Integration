@@ -1,0 +1,294 @@
+INFO:     Started server process [21170]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8895 (Press CTRL+C to quit)
+INFO:     127.0.0.1:59740 - "GET /openapi.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59743 - "GET /api/social/people/discover HTTP/1.1" 401 Unauthorized
+/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/jwt/api_jwt.py:370: InsecureKeyLengthWarning: The HMAC key is 30 bytes long, which is below the minimum recommended length of 32 bytes for SHA256. See RFC 7518 Section 3.2.
+  decoded = self.decode_complete(
+INFO:     127.0.0.1:59744 - "GET /api/social/people/discover?page=1&limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59856 - "GET /api/social/people/discover?page=2&limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59968 - "GET /api/social/people/search?q=valcand_64a61f16_&page=1&limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60080 - "GET /api/social/people/search?q=@val_b_64a61f16&page=1&limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60093 - "GET /api/social/people/search?q=Lit+64a61f16+100%25 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60106 - "GET /api/social/people/search?q=@a HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:60110 - "GET /api/social/profiles/2578b7e8-ee1b-4828-96ef-96e80e0c6b0e HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60123 - "GET /api/social/profiles/b2399990-1b1e-481e-8bfc-f7c619bb76af HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60136 - "GET /api/social/profiles/@val_b_64a61f16 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60149 - "GET /api/social/profiles/d7d9b7d2-0dc6-4044-8077-66ecdce59ed2 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:60155 - "GET /api/social/brands/val-brand-64a61f16 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60159 - "PATCH /api/users-v2/profile HTTP/1.1" 200 OK
+2026-12-19 12:33:45,485 [INFO] healthtribe.onesignal: OneSignal push skipped: missing ONESIGNAL_APP_ID or API key
+INFO:     127.0.0.1:60164 - "POST /api/users/2578b7e8-ee1b-4828-96ef-96e80e0c6b0e/follow HTTP/1.1" 200 OK
+2026-12-19 12:33:45,519 [INFO] healthtribe.onesignal: OneSignal push skipped: missing ONESIGNAL_APP_ID or API key
+INFO:     127.0.0.1:60172 - "POST /api/users/requests/50563ffb-6a02-4f47-bc7a-57548f97432f/accept HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60185 - "GET /api/social/profiles/2578b7e8-ee1b-4828-96ef-96e80e0c6b0e HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60198 - "GET /api/users/2578b7e8-ee1b-4828-96ef-96e80e0c6b0e/followers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60213 - "POST /api/buddy/requests HTTP/1.1" 201 Created
+INFO:     127.0.0.1:60224 - "POST /api/buddy/requests HTTP/1.1" 201 Created
+INFO:     127.0.0.1:60231 - "POST /api/buddy/requests/56a93005-8d96-4e2e-a80a-d67402a895b8/respond HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:60236 - "POST /api/buddy/requests/56a93005-8d96-4e2e-a80a-d67402a895b8/respond HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60245 - "GET /api/buddy/list HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60251 - "GET /api/buddy/list HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60257 - "POST /api/buddy/invites/link HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60262 - "GET /api/buddy/invites/resolve/Vme_nS41WkSbh8hM5jS0KxxoBYEDrNsm HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60268 - "POST /api/buddy/invites/Vme_nS41WkSbh8hM5jS0KxxoBYEDrNsm/redeem HTTP/1.1" 400 Bad Request
+INFO:     127.0.0.1:60273 - "POST /api/buddy/2578b7e8-ee1b-4828-96ef-96e80e0c6b0e/sharing-request HTTP/1.1" 201 Created
+INFO:     127.0.0.1:60287 - "POST /api/buddy/sharing-requests/181d33d1-6895-4910-b055-5e33c4d32e50/respond HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60292 - "PUT /api/buddy/50563ffb-6a02-4f47-bc7a-57548f97432f/consent HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60303 - "PUT /api/buddy/2578b7e8-ee1b-4828-96ef-96e80e0c6b0e/consent HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60314 - "GET /api/social/profiles/2578b7e8-ee1b-4828-96ef-96e80e0c6b0e HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60327 - "GET /api/ping/config HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60331 - "GET /api/poke/config HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60335 - "POST /api/ping/invitations HTTP/1.1" 201 Created
+INFO:     127.0.0.1:60351 - "POST /api/ping/invitations/d4614d1c-9ba5-4085-8fea-3a131ed06c43/respond HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60364 - "POST /api/ping/invitations/d4614d1c-9ba5-4085-8fea-3a131ed06c43/respond HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "POST /api/ping/invitations/d4614d1c-9ba5-4085-8fea-3a131ed06c43/complete HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60382 - "POST /api/poke/send HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:60394 - "GET /api/poke/eligible HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60400 - "POST /api/poke/send HTTP/1.1" 201 Created
+INFO:     127.0.0.1:60414 - "POST /api/poke/2d65a1ec-628e-4f55-ad6b-ee1b4216c977/acknowledge HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60422 - "POST /api/buddy/50563ffb-6a02-4f47-bc7a-57548f97432f/revoke-sharing HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60428 - "POST /api/poke/send HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:60439 - "POST /api/ping/invitations HTTP/1.1" 201 Created
+INFO:     127.0.0.1:60453 - "POST /api/ping/invitations/0de804d8-518b-4267-b1a7-a659a52223c8/cancel HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60461 - "POST /api/stories/upload HTTP/1.1" 400 Bad Request
+INFO:     127.0.0.1:60465 - "POST /api/stories/upload HTTP/1.1" 201 Created
+INFO:     127.0.0.1:60471 - "DELETE /api/stories/upload?url=http%3A%2F%2F127.0.0.1%3A8895%2Fapi%2Fstories%2Fassets%2Ffile%2F50563ffb-6a02-4f47-bc7a-57548f97432f%2F2026%2F12%2F19%2Fb45718b6420d4e94b086436ccb0828ba.png HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60482 - "POST /api/stories/upload HTTP/1.1" 201 Created
+INFO:     127.0.0.1:60488 - "POST /api/stories/ HTTP/1.1" 201 Created
+INFO:     127.0.0.1:60548 - "POST /api/stories/ HTTP/1.1" 201 Created
+INFO:     127.0.0.1:60580 - "DELETE /api/stories/upload?url=http%3A%2F%2F127.0.0.1%3A8895%2Fapi%2Fstories%2Fassets%2Ffile%2F50563ffb-6a02-4f47-bc7a-57548f97432f%2F2026%2F12%2F19%2F3c3a206bea324640938725ed2cc31227.png HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:60587 - "POST /api/stories/405ef97e-6bbd-481a-ad64-d3e383dc48fb/reactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60608 - "POST /api/stories/405ef97e-6bbd-481a-ad64-d3e383dc48fb/reactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60629 - "POST /api/stories/405ef97e-6bbd-481a-ad64-d3e383dc48fb/reactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60650 - "POST /api/stories/405ef97e-6bbd-481a-ad64-d3e383dc48fb/reactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60671 - "POST /api/stories/405ef97e-6bbd-481a-ad64-d3e383dc48fb/reactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60692 - "POST /api/stories/405ef97e-6bbd-481a-ad64-d3e383dc48fb/reactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60713 - "POST /api/stories/405ef97e-6bbd-481a-ad64-d3e383dc48fb/reactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60734 - "POST /api/stories/405ef97e-6bbd-481a-ad64-d3e383dc48fb/reactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60756 - "POST /api/stories/405ef97e-6bbd-481a-ad64-d3e383dc48fb/comments HTTP/1.1" 201 Created
+INFO:     127.0.0.1:60780 - "PUT /api/stories/405ef97e-6bbd-481a-ad64-d3e383dc48fb/comments/5453e9ba-072e-4c36-9691-d938a0c32076/like HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60801 - "POST /api/stories/405ef97e-6bbd-481a-ad64-d3e383dc48fb/toggle-comments HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60808 - "POST /api/stories/405ef97e-6bbd-481a-ad64-d3e383dc48fb/comments HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:60826 - "PATCH /api/stories/405ef97e-6bbd-481a-ad64-d3e383dc48fb HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:60832 - "PATCH /api/stories/405ef97e-6bbd-481a-ad64-d3e383dc48fb HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60840 - "POST /api/buddy/07ee72cd-8556-4037-8853-a64d0f4b483b/report HTTP/1.1" 201 Created
+2026-12-19 12:33:47,069 [ERROR] healthtribe: Unhandled exception on POST /api/moderation/reports: relation "public.moderation_reports" does not exist
+LINE 3:                     FROM public.moderation_reports
+                                 ^
+Traceback (most recent call last):
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/telemetry/_asgi.py", line 164, in __call__
+    await self.app(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/_body_limit.py", line 80, in __call__
+    await self.app(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-social-review/backend/routers/support.py", line 21, in rewrite_support_media_host_middleware
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/gzip.py", line 79, in __call__
+    await responder(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/gzip.py", line 104, in __call__
+    await self.app(scope, receive, self.send_with_compression)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/routing.py", line 683, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 2965, in app
+    await route.handle(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 1922, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 3051, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 1951, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 1379, in handle
+    await effective_context.app(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 179, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 165, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 769, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 390, in run_endpoint_function
+    return await run_in_threadpool(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/concurrency.py", line 34, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/to_thread.py", line 65, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 2779, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 1124, in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/telemetry/_api.py", line 251, in _run_sync_endpoint
+    return function(**arguments)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-social-review/backend/routers/moderation.py", line 75, in submit_report
+    result = transactions.record_report(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-social-review/backend/services/moderation_transactions.py", line 187, in record_report
+    cur.execute("""SELECT id,case_id,subject_user_id,target_type,target_id,
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/psycopg2/extras.py", line 236, in execute
+    return super().execute(query, vars)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+psycopg2.errors.UndefinedTable: relation "public.moderation_reports" does not exist
+LINE 3:                     FROM public.moderation_reports
+                                 ^
+
+INFO:     127.0.0.1:60846 - "POST /api/moderation/reports HTTP/1.1" 500 Internal Server Error
+ERROR:    Exception in ASGI application
+Traceback (most recent call last):
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/uvicorn/protocols/http/httptools_impl.py", line 437, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/uvicorn/middleware/proxy_headers.py", line 63, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/applications.py", line 1222, in __call__
+    await super().__call__(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/applications.py", line 96, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 186, in __call__
+    raise exc
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/telemetry/_asgi.py", line 164, in __call__
+    await self.app(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/_body_limit.py", line 80, in __call__
+    await self.app(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-social-review/backend/routers/support.py", line 21, in rewrite_support_media_host_middleware
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/gzip.py", line 79, in __call__
+    await responder(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/gzip.py", line 104, in __call__
+    await self.app(scope, receive, self.send_with_compression)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/routing.py", line 683, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 2965, in app
+    await route.handle(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 1922, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 3051, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 1951, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 1379, in handle
+    await effective_context.app(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 179, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 165, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 769, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 390, in run_endpoint_function
+    return await run_in_threadpool(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/concurrency.py", line 34, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/to_thread.py", line 65, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 2779, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 1124, in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/telemetry/_api.py", line 251, in _run_sync_endpoint
+    return function(**arguments)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-social-review/backend/routers/moderation.py", line 75, in submit_report
+    result = transactions.record_report(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-social-review/backend/services/moderation_transactions.py", line 187, in record_report
+    cur.execute("""SELECT id,case_id,subject_user_id,target_type,target_id,
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/psycopg2/extras.py", line 236, in execute
+    return super().execute(query, vars)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+psycopg2.errors.UndefinedTable: relation "public.moderation_reports" does not exist
+LINE 3:                     FROM public.moderation_reports
+                                 ^
+
+INFO:     127.0.0.1:60856 - "PUT /api/moderation/blocks/07ee72cd-8556-4037-8853-a64d0f4b483b HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60864 - "GET /api/social/profiles/50563ffb-6a02-4f47-bc7a-57548f97432f HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:60871 - "GET /api/stories/405ef97e-6bbd-481a-ad64-d3e383dc48fb HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:60882 - "GET /api/stories/user/50563ffb-6a02-4f47-bc7a-57548f97432f HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:60892 - "GET /api/stories/assets/file/50563ffb-6a02-4f47-bc7a-57548f97432f/2026/12/19/3c3a206bea324640938725ed2cc31227.png HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:60905 - "GET /api/stories/discover?page=1&limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60941 - "GET /api/notifications/ HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60953 - "GET /api/social/challenges/84f399f3-3f48-43d9-a73e-f9732ccde4fc/participants HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60965 - "GET /api/social/challenges/2e80fb94-a5f2-42ff-965a-95c962918174/participants HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:60972 - "GET /api/admin/stage3/buddy-ping-poke/reports HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60978 - "GET /api/admin/stage3/buddy-ping-poke HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60984 - "POST /api/admin/stage3/buddy-ping-poke/draft HTTP/1.1" 201 Created
+INFO:     127.0.0.1:60991 - "POST /api/admin/stage3/buddy-ping-poke/0d78a146-4411-4c5c-8522-18cb18c9b532/transition HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60998 - "POST /api/admin/stage3/buddy-ping-poke/0d78a146-4411-4c5c-8522-18cb18c9b532/transition HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:61005 - "POST /api/admin/stage3/buddy-ping-poke/0d78a146-4411-4c5c-8522-18cb18c9b532/transition HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61012 - "POST /api/admin/stage3/buddy-ping-poke/0d78a146-4411-4c5c-8522-18cb18c9b532/transition HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61019 - "GET /api/social/people/search?q=valcand_64a61f16_ HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61026 - "GET /api/social/profiles/07ee72cd-8556-4037-8853-a64d0f4b483b HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61039 - "POST /api/admin/stage3/buddy-ping-poke/880ee8e4-41c9-4a19-a391-f9ac1b6d7969/transition HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61046 - "DELETE /api/buddy/2578b7e8-ee1b-4828-96ef-96e80e0c6b0e HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61052 - "GET /api/social/profiles/2578b7e8-ee1b-4828-96ef-96e80e0c6b0e HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61065 - "DELETE /api/stories/405ef97e-6bbd-481a-ad64-d3e383dc48fb HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61087 - "GET /api/stories/405ef97e-6bbd-481a-ad64-d3e383dc48fb HTTP/1.1" 404 Not Found
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [21170]

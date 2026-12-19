@@ -1,0 +1,311 @@
+Command exited with code 0.
+
+Command output:
+2026-12-19 12:53:35,529 [INFO] httpx2: HTTP Request: GET http://testserver/api/users/requests/pending "HTTP/1.1 200 OK"
+2026-12-19 12:53:35,778 [INFO] httpx2: HTTP Request: GET http://testserver/api/tribes/personal/stories "HTTP/1.1 200 OK"
+2026-12-19 12:53:35,924 [INFO] httpx2: HTTP Request: GET http://testserver/api/stories/3928368b-7a63-473e-9135-ac0dcda3f413 "HTTP/1.1 200 OK"
+2026-12-19 12:53:36,049 [INFO] httpx2: HTTP Request: POST http://testserver/api/stories/ "HTTP/1.1 201 Created"
+2026-12-19 12:53:36,318 [INFO] httpx2: HTTP Request: GET http://testserver/api/buddy/list "HTTP/1.1 200 OK"
+2026-12-19 12:53:36,402 [INFO] httpx2: HTTP Request: GET http://testserver/api/social/profiles/8d6ec818-56d2-4834-9d69-269323770e5d "HTTP/1.1 200 OK"
+2026-12-19 12:53:36,428 [ERROR] healthtribe: Unhandled exception on POST /api/moderation/reports: relation "public.moderation_categories" does not exist
+LINE 1: ...ELECT code,severity,requires_priority_review FROM public.mod...
+                                                             ^
+Traceback (most recent call last):
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/telemetry/_asgi.py", line 164, in __call__
+    await self.app(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/_body_limit.py", line 80, in __call__
+    await self.app(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-social-review/backend/routers/support.py", line 21, in rewrite_support_media_host_middleware
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/gzip.py", line 79, in __call__
+    await responder(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/gzip.py", line 104, in __call__
+    await self.app(scope, receive, self.send_with_compression)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/routing.py", line 683, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 2965, in app
+    await route.handle(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 1922, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 3051, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 1951, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 1379, in handle
+    await effective_context.app(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 179, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 165, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 769, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 390, in run_endpoint_function
+    return await run_in_threadpool(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/concurrency.py", line 34, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/to_thread.py", line 65, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 2779, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 1124, in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/telemetry/_api.py", line 251, in _run_sync_endpoint
+    return function(**arguments)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-social-review/backend/routers/moderation.py", line 75, in submit_report
+    result = transactions.record_report(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-social-review/backend/services/moderation_transactions.py", line 213, in record_report
+    cur.execute("""SELECT code,severity,requires_priority_review FROM public.moderation_categories
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/psycopg2/extras.py", line 236, in execute
+    return super().execute(query, vars)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+psycopg2.errors.UndefinedTable: relation "public.moderation_categories" does not exist
+LINE 1: ...ELECT code,severity,requires_priority_review FROM public.mod...
+                                                             ^
+
+2026-12-19 12:53:36,432 [INFO] httpx2: HTTP Request: POST http://testserver/api/moderation/reports "HTTP/1.1 500 Internal Server Error"
+2026-12-19 12:53:36,452 [ERROR] healthtribe: Unhandled exception on POST /api/moderation/reports: relation "public.moderation_categories" does not exist
+LINE 1: ...ELECT code,severity,requires_priority_review FROM public.mod...
+                                                             ^
+Traceback (most recent call last):
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/telemetry/_asgi.py", line 164, in __call__
+    await self.app(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/_body_limit.py", line 80, in __call__
+    await self.app(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-social-review/backend/routers/support.py", line 21, in rewrite_support_media_host_middleware
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/gzip.py", line 79, in __call__
+    await responder(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/gzip.py", line 104, in __call__
+    await self.app(scope, receive, self.send_with_compression)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/routing.py", line 683, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 2965, in app
+    await route.handle(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 1922, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 3051, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 1951, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 1379, in handle
+    await effective_context.app(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 179, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 165, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 769, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 390, in run_endpoint_function
+    return await run_in_threadpool(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/concurrency.py", line 34, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/to_thread.py", line 65, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 2779, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 1124, in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/telemetry/_api.py", line 251, in _run_sync_endpoint
+    return function(**arguments)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-social-review/backend/routers/moderation.py", line 75, in submit_report
+    result = transactions.record_report(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-social-review/backend/services/moderation_transactions.py", line 213, in record_report
+    cur.execute("""SELECT code,severity,requires_priority_review FROM public.moderation_categories
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/psycopg2/extras.py", line 236, in execute
+    return super().execute(query, vars)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+psycopg2.errors.UndefinedTable: relation "public.moderation_categories" does not exist
+LINE 1: ...ELECT code,severity,requires_priority_review FROM public.mod...
+                                                             ^
+
+2026-12-19 12:53:36,453 [INFO] httpx2: HTTP Request: POST http://testserver/api/moderation/reports "HTTP/1.1 500 Internal Server Error"
+2026-12-19 12:53:36,501 [INFO] httpx2: HTTP Request: POST http://testserver/api/stories/5b52772c-4723-4e4d-8cae-7ba99cf522b9/reactions "HTTP/1.1 200 OK"
+2026-12-19 12:53:36,828 [INFO] httpx2: HTTP Request: GET http://testserver/api/social/people/search?q=audpage&page=1&limit=20 "HTTP/1.1 200 OK"
+2026-12-19 12:53:37,115 [INFO] httpx2: HTTP Request: GET http://testserver/api/social/people/search?q=audpage&page=6&limit=20 "HTTP/1.1 200 OK"
+{
+  "1_pending_requests_includes_blocked": [
+    {
+      "requester_id": "9b93115d-cbf6-46c4-adc7-5fc790c4efda",
+      "created_at": "2026-12-19T12:53:35.464347+05:30",
+      "profile": {
+        "id": "9b93115d-cbf6-46c4-adc7-5fc790c4efda",
+        "full_name": "Audit B2 Blocked",
+        "avatar_url": null
+      }
+    }
+  ],
+  "2_tribe_stories_bypass": {
+    "status": 200,
+    "contains_muted_soft_hidden_story": false
+  },
+  "3_hide_likes_leaked_to_non_owner": {
+    "isLikesHidden": true,
+    "likesCount": 5,
+    "fireCount": 0,
+    "clapCount": 0,
+    "bicepsCount": 0,
+    "reactions": {
+      "like": 5,
+      "fire": 0,
+      "clap": 0,
+      "biceps": 0
+    }
+  },
+  "4_tag_consent_ignored": {
+    "status": 201,
+    "taggedUsers": [
+      {
+        "user_id": "8d6ec818-56d2-4834-9d69-269323770e5d",
+        "public_user_id": "aud2_d_8d6ec8",
+        "display_name": "Audit D2 Buddy",
+        "avatar_url": null,
+        "is_verified": false
+      }
+    ]
+  },
+  "5_buddy_list_OR_vs_poke_AND": {
+    "buddy_list_uD": [
+      {
+        "id": "8d6ec818-56d2-4834-9d69-269323770e5d",
+        "relation_id": "2b99192d-1109-4cbf-908e-beabd09e48a5",
+        "full_name": "Audit D2 Buddy",
+        "username": "aud2_d_8d6ec8",
+        "public_id": "aud2_d_8d6ec8",
+        "public_user_id": "aud2_d_8d6ec8",
+        "avatar_url": null,
+        "connected_at": "2026-12-19T12:53:35.468922+05:30",
+        "my_consent": {
+          "allow_activity_invitations": true,
+          "allow_habit_nudges": false,
+          "shared_habit_scopes": [
+            "steps"
+          ],
+          "allow_memory_tagging": false,
+          "allow_challenge_visibility": false,
+          "mute_pokes_until": null,
+          "muted_pokes_permanently": false,
+          "owner_user_id": "2353ddba-d01b-4554-aca7-81b26a4492f7",
+          "buddy_user_id": "8d6ec818-56d2-4834-9d69-269323770e5d",
+          "updated_at": "2026-12-19T12:53:35.469404+05:30"
+        },
+        "buddy_consent": {
+          "allow_activity_invitations": true,
+          "allow_habit_nudges": true,
+          "shared_habit_scopes": [
+            "steps"
+          ],
+          "allow_challenge_visibility": false
+        },
+        "mutual_habits": [
+          "steps"
+        ]
+      }
+    ],
+    "social_profile_rel": {
+      "is_self": false,
+      "is_following": false,
+      "follow_status": "NONE",
+      "is_buddy": true,
+      "buddy_status": "ACCEPTED",
+      "buddy_request_id": "2b99192d-1109-4cbf-908e-beabd09e48a5",
+      "habit_sharing_active": true,
+      "ping_eligible": true,
+      "poke_eligible": false
+    }
+  },
+  "6_moderation_500_missing_v5_ddl": {
+    "discover_story_report_status": 500,
+    "discover_story_report_body": "{\"success\":false,\"error\":{\"code\":\"INTERNAL_SERVER_ERROR\",\"message\":\"An unexpected internal error occurred.\"}}",
+    "friends_story_by_non_owner_status": 500
+  },
+  "7_canonical_alias_dup_and_concurrent_counters": {
+    "like_with_alias_row_likesCount": 3,
+    "concurrent_returned_counts": [
+      1,
+      2,
+      2
+    ],
+    "db_actual_story_reactions_clap_rows": 3,
+    "db_stories_clap_and_likes_count": [
+      2,
+      3
+    ]
+  },
+  "8_search_total_drift_with_later_aliases": {
+    "page1_total": 116,
+    "page6_total": 113,
+    "page1_has_more": true,
+    "page6_has_more": false,
+    "page6_len": 13
+  }
+}
