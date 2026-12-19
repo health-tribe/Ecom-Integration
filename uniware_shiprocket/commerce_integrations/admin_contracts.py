@@ -7,7 +7,7 @@ Aligned with canonical commerce_integration_role_grants RBAC:
 - Logistics/admin actions never directly mutate customer wallets or trigger refunds.
 """
 from dataclasses import dataclass
-from typing import Any, FrozenSet, List, Optional, Protocol
+from typing import Any, FrozenSet, List, Literal, Optional, Protocol
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, constr, field_validator, model_validator
@@ -122,6 +122,9 @@ class WarehouseMappingBody(StrictAdminModel):
     logistics_connection_id: Optional[constr(min_length=1, max_length=100)] = None
     expected_pickup_id: Optional[int] = Field(default=None, ge=1)
     approved_courier_ids: List[int] = Field(default_factory=list, max_length=50)
+    serviceability_mode: Literal["UNCONFIGURED", "ALLOWLIST", "UNRESTRICTED_VERIFIED", "PROVIDER_VERIFIED"] = "UNCONFIGURED"
+    serviceable_pincodes: Optional[List[constr(pattern=r"^([1-9][0-9]{5}|[1-9][0-9]{2})$")]] = Field(default=None, max_length=5000)
+    serviceability_source: Optional[constr(min_length=1, max_length=80)] = None
     priority: int = Field(default=0, ge=0, le=1000)
     expected_generation: Optional[int] = Field(default=None, ge=1)
 
@@ -133,6 +136,18 @@ class WarehouseMappingBody(StrictAdminModel):
         if len(value) != len(set(value)):
             raise ValueError("approved_courier_ids must not contain duplicates")
         return value
+
+    @model_validator(mode="after")
+    def _validate_serviceability(self):
+        if self.serviceability_mode == "ALLOWLIST":
+            if not self.serviceable_pincodes or len(self.serviceable_pincodes) == 0:
+                raise ValueError("ALLOWLIST serviceability_mode requires non-empty serviceable_pincodes")
+        elif self.serviceability_mode in ("UNRESTRICTED_VERIFIED", "PROVIDER_VERIFIED"):
+            if not self.serviceability_source or not self.serviceability_source.strip():
+                raise ValueError(f"{self.serviceability_mode} requires explicit serviceability_source")
+        elif self.serviceable_pincodes is not None and len(self.serviceable_pincodes) == 0:
+            raise ValueError("serviceable_pincodes cannot be an empty list")
+        return self
 
 
 class PickupApprovalBody(StrictAdminModel):

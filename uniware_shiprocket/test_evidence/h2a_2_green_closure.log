@@ -1,0 +1,11 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/nirmalapanchole/health-tribe-h2a-backend
+plugins: anyio-4.16.0
+collected 23 items
+
+tests/test_h2a_unified_commerce.py ......                                [ 26%]
+tests/test_h2a1_corrective_closures_red_green.py ........                [ 60%]
+tests/test_h2a2_red_green.py .........                                   [100%]
+
+============================== 23 passed in 2.54s ==============================

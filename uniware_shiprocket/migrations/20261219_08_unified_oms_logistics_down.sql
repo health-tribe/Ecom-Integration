@@ -66,6 +66,18 @@ BEGIN
             RAISE EXCEPTION 'Rollback blocked: commerce_integration_manual_settlement_records has % live rows', v_cnt;
         END IF;
     END IF;
+    IF to_regclass('public.commerce_integration_manual_order_acks') IS NOT NULL THEN
+        SELECT COUNT(*) INTO v_cnt FROM public.commerce_integration_manual_order_acks;
+        IF v_cnt > 0 THEN
+            RAISE EXCEPTION 'Rollback blocked: commerce_integration_manual_order_acks has % live rows', v_cnt;
+        END IF;
+    END IF;
+    IF to_regclass('public.commerce_integration_manual_portal_evidence') IS NOT NULL THEN
+        SELECT COUNT(*) INTO v_cnt FROM public.commerce_integration_manual_portal_evidence;
+        IF v_cnt > 0 THEN
+            RAISE EXCEPTION 'Rollback blocked: commerce_integration_manual_portal_evidence has % live rows', v_cnt;
+        END IF;
+    END IF;
     IF to_regclass('public.commerce_integration_connection_capabilities') IS NOT NULL THEN
         SELECT COUNT(*) INTO v_cnt FROM public.commerce_integration_connection_capabilities;
         IF v_cnt > 0 THEN
@@ -118,6 +130,8 @@ BEGIN
     END IF;
 END $$;
 
+DROP TABLE IF EXISTS public.commerce_integration_manual_portal_evidence;
+DROP TABLE IF EXISTS public.commerce_integration_manual_order_acks;
 DROP TABLE IF EXISTS public.commerce_integration_manual_settlement_records;
 DROP TABLE IF EXISTS public.commerce_integration_manual_after_sales_evidence;
 DROP TABLE IF EXISTS public.commerce_integration_report_batches;
@@ -137,6 +151,8 @@ DROP TABLE IF EXISTS public.commerce_integration_routing_authorities;
 DROP TABLE IF EXISTS public.commerce_integration_warehouse_routes;
 DROP TABLE IF EXISTS public.commerce_integration_connection_capabilities;
 
+DROP FUNCTION IF EXISTS public.fn_ci_manual_portal_evidence_guard();
+DROP FUNCTION IF EXISTS public.fn_ci_manual_order_acks_guard();
 DROP FUNCTION IF EXISTS public.fn_ci_manual_settlement_records_guard();
 DROP FUNCTION IF EXISTS public.fn_ci_manual_after_sales_evidence_guard();
 DROP FUNCTION IF EXISTS public.fn_ci_unmapped_webhooks_guard();
@@ -153,6 +169,9 @@ DROP FUNCTION IF EXISTS public.fn_ci_packages_ownership_guard();
 DROP FUNCTION IF EXISTS public.fn_ci_routing_authorities_guard();
 DROP FUNCTION IF EXISTS public.fn_ci_warehouse_routes_guard();
 DROP FUNCTION IF EXISTS public.fn_ci_check_logistics_connection_access(uuid, uuid, uuid);
+
+ALTER TABLE public.commerce_checkouts
+    DROP COLUMN IF EXISTS unified_channel_plan_json;
 
 DROP INDEX IF EXISTS public.uq_ci_connections_one_active_per_seller_role;
 CREATE UNIQUE INDEX IF NOT EXISTS uq_ci_connections_one_active_per_seller

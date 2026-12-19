@@ -30,6 +30,9 @@ BEGIN
     END IF;
 END $$;
 
+ALTER TABLE public.commerce_checkouts
+    ADD COLUMN IF NOT EXISTS unified_channel_plan_json jsonb NOT NULL DEFAULT '{}'::jsonb;
+
 -- 1. Extend commerce_integration_connections for OMS + LOGISTICS & shared central accounts
 ALTER TABLE public.commerce_integration_connections
     DROP CONSTRAINT IF EXISTS chk_ci_connections_provider;
@@ -101,7 +104,8 @@ ALTER TABLE public.commerce_integration_audit_log
         'MAPPING', 'INVENTORY', 'ORDER_ROUTE', 'OPERATION_LEDGER', 'AUTOMATION',
         'WAREHOUSE_ROUTE', 'CAPABILITY', 'PACKAGE', 'COMMERCIAL_POLICY',
         'POLICY_OVERRIDE', 'INTERNAL_INVENTORY', 'REPORT_BATCH',
-        'AFTER_SALES_EVIDENCE', 'SETTLEMENT_RECORD', 'LATE_PAYMENT', 'UNMAPPED_WEBHOOK'
+        'AFTER_SALES_EVIDENCE', 'SETTLEMENT_RECORD', 'LATE_PAYMENT', 'UNMAPPED_WEBHOOK',
+        'ORDER_ACK', 'PORTAL_EVIDENCE'
     ));
 
 -- 3. Connection Capabilities & Fulfilment Mode Configuration
@@ -166,7 +170,11 @@ CREATE TABLE IF NOT EXISTS public.commerce_integration_warehouse_routes (
     pickup_pincode char(6) NOT NULL,
     approved_pickup_id bigint NULL,
     approved_courier_ids jsonb NOT NULL DEFAULT '[]'::jsonb,
+    serviceability_mode text NOT NULL DEFAULT 'UNCONFIGURED'
+        CHECK (serviceability_mode IN ('UNCONFIGURED', 'ALLOWLIST', 'UNRESTRICTED_VERIFIED', 'PROVIDER_VERIFIED')),
     serviceable_pincodes jsonb NULL,
+    serviceability_verified_at timestamptz NULL,
+    serviceability_source text NULL,
     priority integer NOT NULL DEFAULT 0,
     cod_enabled boolean NOT NULL DEFAULT false,
     active boolean NOT NULL DEFAULT true,
@@ -184,7 +192,15 @@ CREATE TABLE IF NOT EXISTS public.commerce_integration_warehouse_routes (
     CONSTRAINT chk_ci_wh_pickup_id_requires_logistics CHECK (approved_pickup_id IS NULL OR logistics_connection_id IS NOT NULL),
     CONSTRAINT chk_ci_wh_generation_pos CHECK (generation >= 1),
     CONSTRAINT chk_ci_wh_couriers_array CHECK (jsonb_typeof(approved_courier_ids) = 'array'),
-    CONSTRAINT chk_ci_wh_serviceable_pins_array CHECK (serviceable_pincodes IS NULL OR jsonb_typeof(serviceable_pincodes) = 'array')
+    CONSTRAINT chk_ci_wh_serviceable_pins_array CHECK (serviceable_pincodes IS NULL OR jsonb_typeof(serviceable_pincodes) = 'array'),
+    CONSTRAINT chk_ci_wh_serviceability_allowlist CHECK (
+        serviceability_mode <> 'ALLOWLIST'
+        OR (serviceable_pincodes IS NOT NULL AND jsonb_typeof(serviceable_pincodes) = 'array' AND jsonb_array_length(serviceable_pincodes) > 0)
+    ),
+    CONSTRAINT chk_ci_wh_serviceability_verified CHECK (
+        serviceability_mode NOT IN ('UNRESTRICTED_VERIFIED', 'PROVIDER_VERIFIED')
+        OR (serviceability_verified_at IS NOT NULL AND serviceability_source IS NOT NULL AND char_length(btrim(serviceability_source)) >= 1)
+    )
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_ci_wh_active_seller_facility
@@ -870,6 +886,9 @@ CREATE TABLE IF NOT EXISTS public.commerce_integration_inventory_reservations (
     oms_connection_id uuid NULL,
     logistics_connection_id uuid NULL,
     delivery_pincode char(6) NULL,
+    request_fingerprint char(64) NULL,
+    fulfilment_channel text NOT NULL DEFAULT 'INTEGRATION_MANAGED'
+        CHECK (fulfilment_channel IN ('INTEGRATION_MANAGED', 'LEGACY_SHOPIFY', 'LEGACY_LOCAL')),
     allocation_plan_json jsonb NOT NULL DEFAULT '{}'::jsonb,
     created_by uuid NULL REFERENCES public.profiles(id) ON DELETE SET NULL,
     expires_at timestamptz NOT NULL,
@@ -936,6 +955,9 @@ BEGIN
        OR NEW.facility_route_generation <> OLD.facility_route_generation
        OR NEW.oms_connection_id IS DISTINCT FROM OLD.oms_connection_id
        OR NEW.logistics_connection_id IS DISTINCT FROM OLD.logistics_connection_id
+       OR NEW.delivery_pincode IS DISTINCT FROM OLD.delivery_pincode
+       OR NEW.request_fingerprint IS DISTINCT FROM OLD.request_fingerprint
+       OR NEW.fulfilment_channel <> OLD.fulfilment_channel
        OR NEW.allocation_plan_json <> OLD.allocation_plan_json
        OR NEW.expires_at <> OLD.expires_at THEN
         RAISE EXCEPTION 'Immutable reservation fields cannot change';
@@ -962,10 +984,11 @@ CREATE TRIGGER trg_ci_inventory_reservations_guard
 
 CREATE TABLE IF NOT EXISTS public.commerce_integration_late_payment_exceptions (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    reservation_id uuid NOT NULL UNIQUE REFERENCES public.commerce_integration_inventory_reservations(id) ON DELETE RESTRICT,
+    reservation_id uuid NULL REFERENCES public.commerce_integration_inventory_reservations(id) ON DELETE RESTRICT,
     seller_id uuid NOT NULL REFERENCES public.commerce_sellers(id) ON DELETE RESTRICT,
     checkout_id uuid NOT NULL REFERENCES public.commerce_checkouts(id) ON DELETE RESTRICT,
     payment_ref text NULL,
+    conflict_code text NULL,
     resolution_status text NOT NULL DEFAULT 'PENDING_REVIEW'
         CHECK (resolution_status IN ('PENDING_REVIEW', 'REALLOCATED', 'APPROVED_REFUND', 'CANCELLED')),
     resolved_by uuid NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
@@ -973,6 +996,13 @@ CREATE TABLE IF NOT EXISTS public.commerce_integration_late_payment_exceptions (
     created_at timestamptz NOT NULL DEFAULT now(),
     resolved_at timestamptz NULL
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_ci_late_pay_res
+    ON public.commerce_integration_late_payment_exceptions (reservation_id)
+    WHERE reservation_id IS NOT NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_ci_late_pay_chk_ref
+    ON public.commerce_integration_late_payment_exceptions (checkout_id, COALESCE(payment_ref, ''));
 
 -- 10. Phase 5D/6A Manual & Report-Based Batch Framework (RV-21)
 CREATE TABLE IF NOT EXISTS public.commerce_integration_report_batches (
@@ -997,6 +1027,8 @@ CREATE TABLE IF NOT EXISTS public.commerce_integration_report_batches (
     failed_rows integer NOT NULL DEFAULT 0 CHECK (failed_rows >= 0),
     row_errors_json jsonb NOT NULL DEFAULT '[]'::jsonb,
     approval_remarks text NULL,
+    export_artifact_key text NULL,
+    export_artifact_sha256 char(64) NULL,
     created_by uuid NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
     approved_by uuid NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
     created_at timestamptz NOT NULL DEFAULT now(),
@@ -1313,5 +1345,85 @@ DROP TRIGGER IF EXISTS trg_ci_manual_settlement_records_guard ON public.commerce
 CREATE TRIGGER trg_ci_manual_settlement_records_guard
     BEFORE INSERT OR UPDATE OR DELETE ON public.commerce_integration_manual_settlement_records
     FOR EACH ROW EXECUTE FUNCTION public.fn_ci_manual_settlement_records_guard();
+
+-- 12. H2A.1-R06 durable manual order acknowledgement & partner portal upload evidence
+CREATE TABLE IF NOT EXISTS public.commerce_integration_manual_order_acks (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    batch_id uuid NOT NULL REFERENCES public.commerce_integration_report_batches(id) ON DELETE RESTRICT,
+    seller_id uuid NOT NULL REFERENCES public.commerce_sellers(id) ON DELETE RESTRICT,
+    facility_id text NOT NULL,
+    order_item_id uuid NULL REFERENCES public.commerce_order_items(id) ON DELETE RESTRICT,
+    sub_order_id text NOT NULL,
+    partner_order_ref text NOT NULL,
+    accepted boolean NOT NULL,
+    source_timestamp timestamptz NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT uq_ci_manual_ack_seller_suborder UNIQUE (seller_id, sub_order_id),
+    CONSTRAINT uq_ci_manual_ack_seller_partner_ref UNIQUE (seller_id, partner_order_ref)
+);
+
+CREATE OR REPLACE FUNCTION public.fn_ci_manual_order_acks_guard()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_batch public.commerce_integration_report_batches%ROWTYPE;
+BEGIN
+    IF TG_OP <> 'INSERT' THEN
+        RAISE EXCEPTION 'commerce_integration_manual_order_acks is append-only';
+    END IF;
+    SELECT * INTO v_batch FROM public.commerce_integration_report_batches WHERE id = NEW.batch_id;
+    IF NOT FOUND OR v_batch.seller_id <> NEW.seller_id OR v_batch.facility_id <> NEW.facility_id OR v_batch.workflow_type <> 'ORDER_ACK_IMPORT' THEN
+        RAISE EXCEPTION 'Order ACK batch % ownership or workflow mismatch', NEW.batch_id;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_ci_manual_order_acks_guard ON public.commerce_integration_manual_order_acks;
+CREATE TRIGGER trg_ci_manual_order_acks_guard
+    BEFORE INSERT OR UPDATE OR DELETE ON public.commerce_integration_manual_order_acks
+    FOR EACH ROW EXECUTE FUNCTION public.fn_ci_manual_order_acks_guard();
+
+CREATE TABLE IF NOT EXISTS public.commerce_integration_manual_portal_evidence (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    batch_id uuid NOT NULL REFERENCES public.commerce_integration_report_batches(id) ON DELETE RESTRICT,
+    export_batch_id uuid NOT NULL REFERENCES public.commerce_integration_report_batches(id) ON DELETE RESTRICT,
+    seller_id uuid NOT NULL REFERENCES public.commerce_sellers(id) ON DELETE RESTRICT,
+    facility_id text NOT NULL,
+    portal_submission_ref text NOT NULL,
+    evidence_sha256 char(64) NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT uq_ci_manual_portal_seller_ref UNIQUE (seller_id, portal_submission_ref),
+    CONSTRAINT uq_ci_manual_portal_export_batch UNIQUE (export_batch_id)
+);
+
+CREATE OR REPLACE FUNCTION public.fn_ci_manual_portal_evidence_guard()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_batch public.commerce_integration_report_batches%ROWTYPE;
+    v_exp public.commerce_integration_report_batches%ROWTYPE;
+BEGIN
+    IF TG_OP <> 'INSERT' THEN
+        RAISE EXCEPTION 'commerce_integration_manual_portal_evidence is append-only';
+    END IF;
+    SELECT * INTO v_batch FROM public.commerce_integration_report_batches WHERE id = NEW.batch_id;
+    IF NOT FOUND OR v_batch.seller_id <> NEW.seller_id OR v_batch.facility_id <> NEW.facility_id OR v_batch.workflow_type <> 'PARTNER_PORTAL_UPLOAD' THEN
+        RAISE EXCEPTION 'Portal upload batch % ownership or workflow mismatch', NEW.batch_id;
+    END IF;
+    SELECT * INTO v_exp FROM public.commerce_integration_report_batches WHERE id = NEW.export_batch_id;
+    IF NOT FOUND OR v_exp.seller_id <> NEW.seller_id OR v_exp.direction <> 'EXPORT' OR v_exp.status NOT IN ('APPLIED', 'PARTIAL_APPLIED') THEN
+        RAISE EXCEPTION 'Referenced export batch % must be an applied seller EXPORT batch', NEW.export_batch_id;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_ci_manual_portal_evidence_guard ON public.commerce_integration_manual_portal_evidence;
+CREATE TRIGGER trg_ci_manual_portal_evidence_guard
+    BEFORE INSERT OR UPDATE OR DELETE ON public.commerce_integration_manual_portal_evidence
+    FOR EACH ROW EXECUTE FUNCTION public.fn_ci_manual_portal_evidence_guard();
 
 COMMIT;

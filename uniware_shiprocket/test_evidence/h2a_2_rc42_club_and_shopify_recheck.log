@@ -1,0 +1,631 @@
+=== H2A.2 worktree re-run of test_club_p0 + test_host_http ===
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /Users/nirmalapanchole/health-tribe-stage3-backend/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/nirmalapanchole/health-tribe-h2a-backend
+plugins: anyio-4.16.0
+collecting ... collected 16 items
+
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_paid_membership_payment_verification_reuse_and_webhook_lifecycle PASSED [  6%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_commerce_redemption_concurrent_overspend_expiry_and_partial_refund PASSED [ 12%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_taxonomy_draft_isolation_sku_override_precedence_and_guide_state FAILED [ 18%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_commerce_checkout_order_lifecycle_auto_settles_and_reverses_club_coins PASSED [ 25%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_commerce_checkout_order_lifecycle_auto_settles_and_reverses_club_coins ERROR [ 25%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_membership_downgrade_rules_execution PASSED [ 31%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_recommendation_catalog_over_120_not_truncated PASSED [ 37%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_durable_late_capture_refund_recovery_and_no_double_refund PASSED [ 43%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_membership_strict_plan_approval_concurrency_and_ledger_reconstruction PASSED [ 50%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_mixed_cart_multiple_partial_returns_cumulative_coin_and_cash PASSED [ 56%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_recommendation_subcategory_validity_and_large_catalog_edge_cases PASSED [ 62%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_late_capture_crash_recovery_and_admin_rbac_retry PASSED [ 68%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_commercial_approval_provenance_and_predicate_sync PASSED [ 75%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_recommendation_all_8_placements_consent_and_fallback PASSED [ 81%]
+tests/test_commerce_integration_host_http.py::TestCommerceIntegrationHostHttp::test_01_default_feature_gates_disabled_and_main_app_unmounted PASSED [ 87%]
+tests/test_commerce_integration_host_http.py::TestCommerceIntegrationHostHttp::test_02_route_contracts_auth_rbac_workflow_writes_disabled_and_monitoring FAILED [ 93%]
+tests/test_commerce_integration_host_http.py::TestCommerceIntegrationHostHttp::test_03_fail_closed_default_providers_without_live_mocks FAILED [100%]
+
+==================================== ERRORS ====================================
+_ ERROR at teardown of test_p0_commerce_checkout_order_lifecycle_auto_settles_and_reverses_club_coins _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x113d2caa0>
+
+    @pytest.fixture
+    def p0_env(monkeypatch):
+        user_id = str(uuid.uuid4())
+        user2_id = str(uuid.uuid4())
+        maker_id = str(uuid.uuid4())
+        reviewer_id = str(uuid.uuid4())
+        no_role_admin_id = str(uuid.uuid4())
+    
+        cat_id = str(uuid.uuid4())
+        brand_id = str(uuid.uuid4())
+        seller_id = str(uuid.uuid4())
+        prod_a_id = str(uuid.uuid4())
+        sku_a_id = str(uuid.uuid4())
+        listing_a_id = str(uuid.uuid4())
+        prod_b_id = str(uuid.uuid4())
+        sku_b_id = str(uuid.uuid4())
+        listing_b_id = str(uuid.uuid4())
+    
+        monkeypatch.setenv("RAZORPAY_KEY_ID", "rzp_test_p0_club_closure")
+        monkeypatch.setenv("RAZORPAY_KEY_SECRET", "club_test_secret_hmac_20261219")
+        monkeypatch.setenv("RAZORPAY_WEBHOOK_SECRET", "club_webhook_secret_hmac_20261219")
+    
+        order_seq = {"n": 0}
+        order_amounts: dict[str, int] = {}
+        mock_payments: dict[str, Any] = {}
+    
+        def _fake_create_order(*, amount_paise: int, receipt: str, notes: dict, currency: str = "INR", test_mode_only: bool = False):
+            order_seq["n"] += 1
+            oid = f"order_p0_{order_seq['n']}_{uuid.uuid4().hex[:8]}"
+            order_amounts[oid] = int(amount_paise)
+            return {
+                "order_id": oid,
+                "amount_paise": amount_paise,
+                "currency": currency,
+                "receipt": receipt,
+            }
+    
+        def _fake_fetch_payment(pid: str, **kwargs):
+            custom = mock_payments.get(pid)
+            if isinstance(custom, Exception):
+                raise custom
+            if callable(custom):
+                return custom(pid)
+            if isinstance(custom, dict):
+                return custom
+            return {"id": pid, "status": "captured", "captured": True, "currency": "INR"}
+    
+        def _fake_fetch_order_payments(oid: str, **kwargs):
+            return [
+                v
+                for v in mock_payments.values()
+                if isinstance(v, dict) and v.get("order_id") == oid
+            ]
+    
+        monkeypatch.setattr(club_pay_svc, "create_razorpay_order_paise", _fake_create_order)
+        monkeypatch.setattr(club_pay_svc, "fetch_razorpay_payment", _fake_fetch_payment)
+        monkeypatch.setattr(club_pay_svc, "fetch_razorpay_order_payments", _fake_fetch_order_payments)
+        monkeypatch.setattr(
+            rec_engine,
+            "current_utc_now",
+            lambda: datetime(2026, 12, 18, 8, 30, 0, tzinfo=timezone.utc),
+        )
+    
+        policy_ids: list[str] = []
+        conn = _get_connection()
+        try:
+            with conn:
+                with conn.cursor() as cur:
+                    cur.execute("SELECT version_number FROM public.club_ecosystem_snapshots WHERE status = 'PUBLISHED' ORDER BY version_number DESC LIMIT 1")
+                    base_club_v = int((cur.fetchone() or [1])[0])
+                    cur.execute("SELECT version_number FROM public.recommendation_taxonomy_snapshots WHERE status = 'PUBLISHED' ORDER BY version_number DESC LIMIT 1")
+                    base_tax_v = int((cur.fetchone() or [1])[0])
+    
+                    for uid, name in (
+                        (user_id, "P0 User One"),
+                        (user2_id, "P0 User Two"),
+                        (maker_id, "P0 Maker Admin"),
+                        (reviewer_id, "P0 Reviewer Admin"),
+                        (no_role_admin_id, "P0 Unassigned Admin"),
+                    ):
+                        cur.execute(
+                            "INSERT INTO auth.users (id, email) VALUES (%s::uuid, %s) ON CONFLICT (id) DO NOTHING",
+                            (uid, f"p0_{uid[:8]}@test.local"),
+                        )
+                        cur.execute(
+                            "INSERT INTO public.profiles (id, full_name, username) VALUES (%s::uuid, %s, %s) ON CONFLICT (id) DO NOTHING",
+                            (uid, name, f"p0_{uid[:8]}"),
+                        )
+                        cur.execute(
+                            """
+                            INSERT INTO public.user_identity_links (auth_user_id, canonical_user_id, identity_type, is_active)
+                            VALUES (%s::uuid, %s::uuid, 'canonical', true)
+                            ON CONFLICT DO NOTHING
+                            """,
+                            (uid, uid),
+                        )
+                    for aid in (maker_id, reviewer_id, no_role_admin_id):
+                        cur.execute(
+                            "INSERT INTO public.user_roles (user_id, role) VALUES (%s::uuid, 'admin') ON CONFLICT DO NOTHING",
+                            (aid,),
+                        )
+    
+                    cur.execute(
+                        """
+                        INSERT INTO public.nutrition_personalization_preferences (
+                            user_id, personalization_enabled, commercial_recommendations_enabled, personalization_consent_granted
+                        ) VALUES (%s::uuid, true, true, true)
+                        ON CONFLICT (user_id) DO UPDATE SET
+                            personalization_enabled = true,
+                            commercial_recommendations_enabled = true,
+                            personalization_consent_granted = true
+                        """,
+                        (user_id,),
+                    )
+                    cur.execute("INSERT INTO public.commerce_brands (id, slug, name, is_active) VALUES (%s::uuid, %s, %s, true)", (brand_id, f"p0-brand-{brand_id[:8]}", f"P0 Brand {brand_id[:8]}"))
+                    cur.execute("INSERT INTO public.commerce_sellers (id, seller_code, display_name, seller_type, status) VALUES (%s::uuid, %s, %s, 'THIRD_PARTY', 'ACTIVE')", (seller_id, f"p0-seller-{seller_id[:8]}", f"P0 Store {seller_id[:8]}"))
+                    cur.execute("INSERT INTO public.commerce_categories (id, slug, name, is_active, display_order) VALUES (%s::uuid, %s, %s, true, 5)", (cat_id, f"p0-sleep-{cat_id[:8]}", f"P0 Sleep {cat_id[:8]}"))
+                    cur.execute(
+                        """
+                        INSERT INTO public.commerce_products (id, slug, name, product_type, category_id, brand_id, status, approval_status)
+                        VALUES (%s::uuid, %s, 'P0 Excluded Product Overridden At SKU', 'PHYSICAL', %s::uuid, %s::uuid, 'ACTIVE', 'APPROVED'),
+                               (%s::uuid, %s, 'P0 Blocked Sleep Product', 'PHYSICAL', %s::uuid, %s::uuid, 'ACTIVE', 'APPROVED')
+                        """,
+                        (prod_a_id, f"p0-pa-{prod_a_id[:8]}", cat_id, brand_id, prod_b_id, f"p0-pb-{prod_b_id[:8]}", cat_id, brand_id),
+                    )
+                    cur.execute(
+                        """
+                        INSERT INTO public.commerce_skus (id, product_id, sku_code, variant_name, is_default, status)
+                        VALUES (%s::uuid, %s::uuid, %s, 'P0 Override SKU', true, 'ACTIVE'),
+                               (%s::uuid, %s::uuid, %s, 'P0 Blocked SKU', true, 'ACTIVE')
+                        """,
+                        (sku_a_id, prod_a_id, f"P0-SKUA-{sku_a_id[:8]}", sku_b_id, prod_b_id, f"P0-SKUB-{sku_b_id[:8]}"),
+                    )
+                    cur.execute(
+                        """
+                        INSERT INTO public.commerce_seller_listings (id, seller_id, sku_id, mrp_paise, selling_price_paise, currency, inventory_authority, fulfilment_mode, listing_status, is_default_offer)
+                        VALUES (%s::uuid, %s::uuid, %s::uuid, 149900, 100000, 'INR', 'LOCAL', 'HEALTH_TRIBE', 'ACTIVE', true),
+                               (%s::uuid, %s::uuid, %s::uuid, 99900, 80000, 'INR', 'LOCAL', 'HEALTH_TRIBE', 'ACTIVE', true)
+                        """,
+                        (listing_a_id, seller_id, sku_a_id, listing_b_id, seller_id, sku_b_id),
+                    )
+                    cur.execute(
+                        """
+                        INSERT INTO public.commerce_inventory_balances (listing_id, sku_id, seller_id, on_hand, reserved)
+                        VALUES (%s::uuid, %s::uuid, %s::uuid, 50, 0),
+                               (%s::uuid, %s::uuid, %s::uuid, 50, 0)
+                        """,
+                        (listing_a_id, sku_a_id, seller_id, listing_b_id, sku_b_id, seller_id),
+                    )
+                    for d_off in range(3):
+                        cur.execute(
+                            "INSERT INTO public.user_vitals (user_id, metric_type, value, unit, recorded_at, source, is_manual, day_key) VALUES (%s::uuid, 'sleep_hours', 5.0, 'hours', %s, 'apple_health', false, ('2026-12-18'::date - %s::int))",
+                            (user_id, datetime(2026, 12, 18, 6, 30, 0, tzinfo=timezone.utc), d_off),
+                        )
+        finally:
+            conn.close()
+    
+        assign_stage3_role(target_user_id=maker_id, role_code="config_admin", reason="P0 setup", actor_user_id=reviewer_id)
+        assign_stage3_role(target_user_id=reviewer_id, role_code="super_admin", reason="P0 setup", actor_user_id=maker_id)
+    
+        client = TestClient(app)
+        try:
+            yield {
+                "client": client,
+                "user_id": user_id,
+                "user2_id": user2_id,
+                "maker_id": maker_id,
+                "reviewer_id": reviewer_id,
+                "no_role_admin_id": no_role_admin_id,
+                "cat_id": cat_id,
+                "brand_id": brand_id,
+                "seller_id": seller_id,
+                "prod_a_id": prod_a_id,
+                "sku_a_id": sku_a_id,
+                "listing_a_id": listing_a_id,
+                "prod_b_id": prod_b_id,
+                "sku_b_id": sku_b_id,
+                "listing_b_id": listing_b_id,
+                "base_club_v": base_club_v,
+                "base_tax_v": base_tax_v,
+                "policy_ids": policy_ids,
+                "order_amounts": order_amounts,
+                "mock_payments": mock_payments,
+            }
+        finally:
+            app.dependency_overrides.clear()
+            conn = _get_connection()
+            try:
+                with conn:
+                    with conn.cursor() as cur:
+                        if policy_ids:
+                            cur.execute("DELETE FROM public.stage3_config_policies WHERE id = ANY(%s::uuid[])", (policy_ids,))
+                        cur.execute(
+                            "DELETE FROM public.recommendation_taxonomy_snapshots WHERE created_by = ANY(%s::uuid[])",
+                            ([maker_id, reviewer_id],),
+                        )
+                        cur.execute(
+                            """
+                            UPDATE public.recommendation_taxonomy_snapshots
+                               SET status = 'PUBLISHED'
+                             WHERE version_number = %s
+                               AND NOT EXISTS (SELECT 1 FROM public.recommendation_taxonomy_snapshots WHERE status = 'PUBLISHED')
+                            """,
+                            (base_tax_v,),
+                        )
+                        cur.execute("DELETE FROM public.recommendation_catalog_tag_mappings WHERE created_by = ANY(%s::uuid[])", ([maker_id, reviewer_id],))
+                        cur.execute("DELETE FROM public.recommendation_events WHERE user_id = %s::uuid", (user_id,))
+                        cur.execute("DELETE FROM public.recommendation_items WHERE user_id = %s::uuid", (user_id,))
+                        cur.execute("DELETE FROM public.recommendation_decisions WHERE user_id = %s::uuid", (user_id,))
+                        cur.execute("DELETE FROM public.club_payment_webhook_events WHERE intent_id IN (SELECT id FROM public.club_membership_payment_intents WHERE user_id = ANY(%s::uuid[]))", ([user_id, user2_id],))
+                        cur.execute("DELETE FROM public.club_membership_payment_intents WHERE user_id = ANY(%s::uuid[])", ([user_id, user2_id],))
+                        cur.execute("DELETE FROM public.club_membership_events WHERE user_id = ANY(%s::uuid[])", ([user_id, user2_id],))
+                        cur.execute("DELETE FROM public.club_user_memberships WHERE user_id = ANY(%s::uuid[])", ([user_id, user2_id],))
+                        cur.execute("DELETE FROM public.club_coin_reservations WHERE user_id = ANY(%s::uuid[]) OR offer_code LIKE 'p0_%%'", ([user_id, user2_id],))
+                        cur.execute("DELETE FROM public.commerce_order_returns WHERE user_id = ANY(%s::uuid[])", ([user_id, user2_id],))
+                        cur.execute("DELETE FROM public.commerce_order_refunds WHERE user_id = ANY(%s::uuid[])", ([user_id, user2_id],))
+                        cur.execute("DELETE FROM public.commerce_order_status_history WHERE order_id IN (SELECT id FROM public.commerce_orders WHERE user_id = ANY(%s::uuid[]))", ([user_id, user2_id],))
+                        cur.execute("DELETE FROM public.commerce_shipments WHERE order_id IN (SELECT id FROM public.commerce_orders WHERE user_id = ANY(%s::uuid[]))", ([user_id, user2_id],))
+                        cur.execute("DELETE FROM public.commerce_order_items WHERE order_id IN (SELECT id FROM public.commerce_orders WHERE user_id = ANY(%s::uuid[]))", ([user_id, user2_id],))
+                        cur.execute("DELETE FROM public.commerce_inventory_ledger WHERE order_id IN (SELECT id FROM public.commerce_orders WHERE user_id = ANY(%s::uuid[])) OR reservation_id IN (SELECT id FROM public.commerce_inventory_reservations WHERE listing_id = ANY(%s::uuid[]))", ([user_id, user2_id], [listing_a_id, listing_b_id]))
+                        cur.execute("SET LOCAL ht.allow_test_cleanup = 'true'")
+                        cur.execute("DELETE FROM public.commerce_late_capture_refund_events WHERE refund_id IN (SELECT id FROM public.commerce_late_capture_refunds WHERE user_id = ANY(%s::uuid[]))", ([user_id, user2_id],))
+                        cur.execute("DELETE FROM public.commerce_late_capture_refunds WHERE user_id = ANY(%s::uuid[])", ([user_id, user2_id],))
+                        cur.execute("DELETE FROM public.commerce_orders WHERE user_id = ANY(%s::uuid[])", ([user_id, user2_id],))
+>                       cur.execute("DELETE FROM public.commerce_checkouts WHERE user_id = ANY(%s::uuid[])", ([user_id, user2_id],))
+E                       psycopg2.errors.ForeignKeyViolation: update or delete on table "commerce_checkouts" violates foreign key constraint "commerce_integration_late_payment_exceptions_checkout_id_fkey" on table "commerce_integration_late_payment_exceptions"
+E                       DETAIL:  Key (id)=(a5fc947b-cebe-42aa-8210-213a94edeeef) is still referenced from table "commerce_integration_late_payment_exceptions".
+
+tests/test_club_p0_payments_commerce_governance_adversarial.py:251: ForeignKeyViolation
+=================================== FAILURES ===================================
+___ test_p0_taxonomy_draft_isolation_sku_override_precedence_and_guide_state ___
+
+p0_env = {'client': <starlette.testclient.TestClient object at 0x113d1ef30>, 'user_id': 'f4e6a7b9-e3aa-4367-a1c5-34ecc06d2fef', 'user2_id': 'a0606f31-cf52-4f40-9ea7-0220c096b1e0', 'maker_id': 'a98dc26e-c974-4955-acf0-8f64a6a9e0a9', ...}
+
+    def test_p0_taxonomy_draft_isolation_sku_override_precedence_and_guide_state(p0_env):
+        client: TestClient = p0_env["client"]
+        user_id = p0_env["user_id"]
+        maker_id = p0_env["maker_id"]
+        reviewer_id = p0_env["reviewer_id"]
+    
+        # Publish recommendation policy for user_id
+        app.dependency_overrides[require_admin_role] = lambda: maker_id
+        r_pol = client.post(
+            "/api/admin/stage3/recommendations/policies",
+            json={
+                "policy_key": "recommendation_global_policy",
+                "scope_type": "USER",
+                "scope_ref": user_id,
+                "payload": {
+                    "master_enabled": True,
+                    "allow_cold_start_fallback": False,
+                    "placements": {"DISCOVER": {"enabled": True, "session_cap": 5, "daily_cap": 10, "cooldown_hours": 0, "max_items": 5}},
+                },
+                "change_reason": "P0 Precedence test policy",
+            },
+        )
+        assert r_pol.status_code == 201, r_pol.text
+        pid = r_pol.json()["id"]
+        p0_env["policy_ids"].append(pid)
+        vl = int(r_pol.json()["version_lock"])
+        r_sub = client.post(f"/api/admin/stage3/recommendations/policies/{pid}/submit", json={"expected_version_lock": vl, "reason": "Submit"})
+        app.dependency_overrides[require_admin_role] = lambda: reviewer_id
+        r_app = client.post(f"/api/admin/stage3/recommendations/policies/{pid}/approve", json={"expected_version_lock": r_sub.json()["version_lock"], "reason": "Approve"})
+        r_pub = client.post(f"/api/admin/stage3/recommendations/policies/{pid}/publish", json={"expected_version_lock": r_app.json()["version_lock"], "reason": "Publish"})
+        assert r_pub.status_code == 200
+    
+        # Configure CATEGORY default as NEGATIVE for sleep_recovery/sleep_tracking, but SKU_A as POSITIVE override!
+        app.dependency_overrides[require_admin_role] = lambda: maker_id
+        r_bulk = client.post(
+            "/api/admin/stage3/recommendations/taxonomy/mappings/bulk",
+            json={
+                "items": [
+                    {"target_type": "CATEGORY", "target_id": p0_env["cat_id"], "tag_code": "sleep_tracking", "outcome_code": "sleep_recovery", "polarity": "NEGATIVE", "weight": 1.0},
+                    {"target_type": "SKU", "target_id": p0_env["sku_a_id"], "tag_code": "sleep_tracking", "outcome_code": "sleep_recovery", "polarity": "POSITIVE", "weight": 2.0},
+                ]
+            },
+        )
+        assert r_bulk.status_code == 201
+    
+        # DRAFT ISOLATION: live user recommendations must NOT see unpublished taxonomy mappings!
+        app.dependency_overrides[get_current_user] = lambda: user_id
+        app.dependency_overrides[core_get_current_user] = lambda: user_id
+        r_pre = client.post("/api/recommendations/context", json={"placement": "DISCOVER", "limit": 5})
+        assert r_pre.status_code == 200
+        pre_pids = {i["product_id"] for i in r_pre.json()["items"]}
+        assert p0_env["prod_a_id"] not in pre_pids
+    
+        # Maker-Checker self-approval must fail (403)
+        r_tsub = client.post("/api/admin/stage3/recommendations/taxonomy/submit", json={"change_reason": "P0 SKU override precedence", "linked_policy_id": pid})
+        assert r_tsub.status_code == 201
+        tv = r_tsub.json()["version_number"]
+        r_self_app = client.post(f"/api/admin/stage3/recommendations/taxonomy/snapshots/{tv}/approve", json={"expected_version_lock": r_tsub.json()["version_lock"]})
+        assert r_self_app.status_code == 403
+    
+        # Reviewer approves & publishes -> SKU_A POSITIVE overrides CATEGORY NEGATIVE while PROD_B inherits CATEGORY NEGATIVE exclusion!
+        app.dependency_overrides[require_admin_role] = lambda: reviewer_id
+        r_tapp = client.post(f"/api/admin/stage3/recommendations/taxonomy/snapshots/{tv}/approve", json={"expected_version_lock": r_tsub.json()["version_lock"]})
+        assert r_tapp.status_code == 200
+        r_tpub = client.post(f"/api/admin/stage3/recommendations/taxonomy/snapshots/{tv}/publish", json={"expected_version_lock": r_tapp.json()["version_lock"]})
+        assert r_tpub.status_code == 200
+    
+        r_live = client.post("/api/recommendations/context", json={"placement": "DISCOVER", "limit": 5})
+        assert r_live.status_code == 200
+        live_body = r_live.json()
+        live_pids = {i["product_id"] for i in live_body["items"]}
+        assert p0_env["prod_a_id"] in live_pids
+        assert p0_env["prod_b_id"] not in live_pids
+        # Exact taxonomy version attribution included in configuration_version + taxonomy_version!
+        assert live_body.get("taxonomy_version") == tv
+        assert f":tax-{tv}" in (live_body.get("configuration_version") or "")
+    
+        # Fail closed when NO published taxonomy snapshot exists
+        conn = _get_connection()
+        with conn:
+            with conn.cursor() as cur:
+                cur.execute("UPDATE public.recommendation_taxonomy_snapshots SET status = 'SUPERSEDED' WHERE status = 'PUBLISHED'")
+        conn.close()
+        r_fail_tax = client.post("/api/recommendations/context", json={"placement": "DISCOVER", "limit": 5})
+        assert r_fail_tax.status_code == 200
+        assert r_fail_tax.json()["items"] == []
+        assert r_fail_tax.json()["degraded_reason"] == "TAXONOMY_CONFIG_UNAVAILABLE"
+    
+        # Restore published taxonomy cleanly
+        conn = _get_connection()
+        with conn:
+            with conn.cursor() as cur:
+                cur.execute("UPDATE public.recommendation_taxonomy_snapshots SET status = 'PUBLISHED' WHERE version_number = %s", (tv,))
+        conn.close()
+    
+        # Guide state persistence (Skip + Replay + Complete) & eligibility checks
+        r_gs_web = client.get("/api/club/guide/state", params={"platform": "web", "app_build": 99999})
+        assert r_gs_web.status_code == 200
+>       klik_web = next(g for g in r_gs_web.json()["guides"] if g["guide_key"] == "klik_wheel_discovery")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       StopIteration
+
+tests/test_club_p0_payments_commerce_governance_adversarial.py:842: StopIteration
+_ TestCommerceIntegrationHostHttp.test_02_route_contracts_auth_rbac_workflow_writes_disabled_and_monitoring _
+
+self = <test_commerce_integration_host_http.TestCommerceIntegrationHostHttp testMethod=test_02_route_contracts_auth_rbac_workflow_writes_disabled_and_monitoring>
+
+    def test_02_route_contracts_auth_rbac_workflow_writes_disabled_and_monitoring(self) -> None:
+        read_mock = _RecordingMockReadProvider()
+        order_mock = _RecordingMockOrderProvider()
+        bundle = build_shopify_integration_bundle(
+            conn=self.conn,
+            user_dependency=_mock_user_dependency(),
+            read_providers={"SHOPIFY": lambda _c: read_mock},
+            order_providers={"SHOPIFY": lambda _c: order_mock},
+            writes_enabled=False,
+            webhook_ingress_enabled=False,
+        )
+        self._seed_role_grants(bundle)
+    
+        app = FastAPI(title="Shopify Host Composition Offline Test")
+        mounted = mount_shopify_integration(app, bundle=bundle, force_enable=True)
+        self.assertIs(mounted, bundle)
+        self.assertIsNone(bundle.webhook_router)
+    
+        schema = app.openapi()
+        openapi_paths = schema["paths"]
+        route_methods = sorted(
+            (m.upper(), p)
+            for p, spec in openapi_paths.items()
+            if p.startswith("/api/v1/integration")
+            for m in spec
+            if m.lower() in {"get", "post", "put", "delete", "patch"}
+        )
+        self.assertEqual(len(openapi_paths), 42)
+        self.assertEqual(len(route_methods), 49)
+        paths_only = set(openapi_paths.keys())
+        self.assertIn("/api/v1/integration/partners/{partner_id}/integrations", paths_only)
+        self.assertIn("/api/v1/integration/partners/{partner_id}/integrations/{connection_id}/catalogue/sync", paths_only)
+        self.assertIn("/api/v1/integration/partners/{partner_id}/integrations/{connection_id}/inventory/configuration", paths_only)
+        self.assertIn("/api/v1/integration/partners/{partner_id}/orders/{order_id}/dispatch", paths_only)
+        self.assertIn("/api/v1/integration/partners/{partner_id}/monitoring/transactions", paths_only)
+        self.assertNotIn("/api/commerce/webhooks/shopify", paths_only)
+    
+>       with TestClient(app) as client:
+             ^^^^^^^^^^^^^^^
+
+tests/test_commerce_integration_host_http.py:233: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/testclient.py:572: in __enter__
+    portal.call(self.wait_startup)
+../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/from_thread.py:347: in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/from_thread.py:272: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/testclient.py:602: in wait_startup
+    message = await receive()
+              ^^^^^^^^^^^^^^^
+../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/testclient.py:599: in receive
+    self.task.result()
+/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/concurrent/futures/_base.py:449: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/from_thread.py:272: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/testclient.py:589: in lifespan
+    await self.app(scope, self.stream_receive.receive, self.stream_send.send)
+../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/applications.py:1209: in __call__
+    await lifespan(
+../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/telemetry/_runtime.py:252: in lifespan
+    await app(scope, wrapped_receive, wrapped_send)
+../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/applications.py:95: in __call__
+    self.middleware_stack = self.build_middleware_stack()
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <fastapi.applications.FastAPI object at 0x115b2f260>
+
+    def build_middleware_stack(self) -> ASGIApp:
+        # Duplicate/override from Starlette to add AsyncExitStackMiddleware
+        # inside of ExceptionMiddleware, inside of custom user middlewares
+        debug = self.debug
+        error_handler = None
+        exception_handlers: dict[Any, ExceptionHandler] = {}
+    
+        for key, value in self.exception_handlers.items():
+            if key in (500, Exception):
+                error_handler = value
+            else:
+                exception_handlers[key] = value
+    
+        middleware = (
+            [
+                Middleware(ServerErrorMiddleware, handler=error_handler, debug=debug),
+                Middleware(ExceptionTelemetryMiddleware),
+                Middleware(AppBodyLimitMiddleware, max_body_size=self.max_body_size),
+            ]
+            + self.user_middleware
+            + [
+                Middleware(
+                    ExceptionMiddleware,
+                    handlers=exception_handlers,
+                    debug=debug,
+                ),
+                # Add FastAPI-specific AsyncExitStackMiddleware for closing files.
+                # Before this was also used for closing dependencies with yield but
+                # those now have their own AsyncExitStack, to properly support
+                # streaming responses while keeping compatibility with the previous
+                # versions (as of writing 0.117.1) that allowed doing
+                # except HTTPException inside a dependency with yield.
+                # This needs to happen after user middlewares because those create a
+                # new contextvars context copy by using a new AnyIO task group.
+                # This AsyncExitStack preserves the context for contextvars, not
+                # strictly necessary for closing files but it was one of the original
+                # intentions.
+                # If the AsyncExitStack lived outside of the custom middlewares and
+                # contextvars were set, for example in a dependency with 'yield'
+                # in that internal contextvars context, the values would not be
+                # available in the outer context of the AsyncExitStack.
+                # By placing the middleware and the AsyncExitStack here, inside all
+                # user middlewares, the same context is used.
+                # This is currently not needed, only for closing files, but used to be
+                # important when dependencies with yield were closed here.
+                Middleware(AsyncExitStackMiddleware),
+            ]
+        )
+    
+        app = self.router
+        for cls, args, kwargs in reversed(middleware):
+>           app = cls(app, *args, **kwargs)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^
+E           TypeError: TrailMiddleware.__init__() got an unexpected keyword argument 'oauth_callback_path'
+
+../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/applications.py:1110: TypeError
+_ TestCommerceIntegrationHostHttp.test_03_fail_closed_default_providers_without_live_mocks _
+
+self = <test_commerce_integration_host_http.TestCommerceIntegrationHostHttp testMethod=test_03_fail_closed_default_providers_without_live_mocks>
+
+    def test_03_fail_closed_default_providers_without_live_mocks(self) -> None:
+        bundle = build_shopify_integration_bundle(
+            conn=self.conn,
+            user_dependency=_mock_user_dependency(),
+        )
+        self._seed_role_grants(bundle)
+        app = FastAPI()
+        mount_shopify_integration(app, bundle=bundle, force_enable=True)
+    
+>       with TestClient(app) as client:
+             ^^^^^^^^^^^^^^^
+
+tests/test_commerce_integration_host_http.py:439: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/testclient.py:572: in __enter__
+    portal.call(self.wait_startup)
+../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/from_thread.py:347: in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/from_thread.py:272: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/testclient.py:602: in wait_startup
+    message = await receive()
+              ^^^^^^^^^^^^^^^
+../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/testclient.py:599: in receive
+    self.task.result()
+/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/concurrent/futures/_base.py:449: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/from_thread.py:272: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/testclient.py:589: in lifespan
+    await self.app(scope, self.stream_receive.receive, self.stream_send.send)
+../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/applications.py:1209: in __call__
+    await lifespan(
+../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/telemetry/_runtime.py:252: in lifespan
+    await app(scope, wrapped_receive, wrapped_send)
+../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/applications.py:95: in __call__
+    self.middleware_stack = self.build_middleware_stack()
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <fastapi.applications.FastAPI object at 0x1156c4f50>
+
+    def build_middleware_stack(self) -> ASGIApp:
+        # Duplicate/override from Starlette to add AsyncExitStackMiddleware
+        # inside of ExceptionMiddleware, inside of custom user middlewares
+        debug = self.debug
+        error_handler = None
+        exception_handlers: dict[Any, ExceptionHandler] = {}
+    
+        for key, value in self.exception_handlers.items():
+            if key in (500, Exception):
+                error_handler = value
+            else:
+                exception_handlers[key] = value
+    
+        middleware = (
+            [
+                Middleware(ServerErrorMiddleware, handler=error_handler, debug=debug),
+                Middleware(ExceptionTelemetryMiddleware),
+                Middleware(AppBodyLimitMiddleware, max_body_size=self.max_body_size),
+            ]
+            + self.user_middleware
+            + [
+                Middleware(
+                    ExceptionMiddleware,
+                    handlers=exception_handlers,
+                    debug=debug,
+                ),
+                # Add FastAPI-specific AsyncExitStackMiddleware for closing files.
+                # Before this was also used for closing dependencies with yield but
+                # those now have their own AsyncExitStack, to properly support
+                # streaming responses while keeping compatibility with the previous
+                # versions (as of writing 0.117.1) that allowed doing
+                # except HTTPException inside a dependency with yield.
+                # This needs to happen after user middlewares because those create a
+                # new contextvars context copy by using a new AnyIO task group.
+                # This AsyncExitStack preserves the context for contextvars, not
+                # strictly necessary for closing files but it was one of the original
+                # intentions.
+                # If the AsyncExitStack lived outside of the custom middlewares and
+                # contextvars were set, for example in a dependency with 'yield'
+                # in that internal contextvars context, the values would not be
+                # available in the outer context of the AsyncExitStack.
+                # By placing the middleware and the AsyncExitStack here, inside all
+                # user middlewares, the same context is used.
+                # This is currently not needed, only for closing files, but used to be
+                # important when dependencies with yield were closed here.
+                Middleware(AsyncExitStackMiddleware),
+            ]
+        )
+    
+        app = self.router
+        for cls, args, kwargs in reversed(middleware):
+>           app = cls(app, *args, **kwargs)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^
+E           TypeError: TrailMiddleware.__init__() got an unexpected keyword argument 'oauth_callback_path'
+
+../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/applications.py:1110: TypeError
+=========================== short test summary info ============================
+FAILED tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_taxonomy_draft_isolation_sku_override_precedence_and_guide_state
+FAILED tests/test_commerce_integration_host_http.py::TestCommerceIntegrationHostHttp::test_02_route_contracts_auth_rbac_workflow_writes_disabled_and_monitoring
+FAILED tests/test_commerce_integration_host_http.py::TestCommerceIntegrationHostHttp::test_03_fail_closed_default_providers_without_live_mocks
+ERROR tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_commerce_checkout_order_lifecycle_auto_settles_and_reverses_club_coins
+==================== 3 failed, 13 passed, 1 error in 7.44s =====================
+=== RC4.2 (14130ab) Read-Only File Overlap vs H2A.2 ===
+migrations/sql/20261219_08_unified_oms_logistics.sql
+migrations/sql/20261219_08_unified_oms_logistics_down.sql

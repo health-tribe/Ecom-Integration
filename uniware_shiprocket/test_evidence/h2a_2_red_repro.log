@@ -1,0 +1,613 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /Users/nirmalapanchole/health-tribe-stage3-backend/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/nirmalapanchole/health-tribe-h2a-backend
+plugins: anyio-4.16.0
+collecting ... collected 7 items
+
+tests/test_h2a2_red_green.py::test_h2a1_r01_reservation_fingerprint_changed_params_and_duplicate_sku_lines FAILED [ 14%]
+tests/test_h2a2_red_green.py::test_h2a1_r02_fail_closed_unconfigured_null_empty_and_stale_serviceability FAILED [ 28%]
+tests/test_h2a2_red_green.py::test_h2a1_r03_freeze_channel_at_checkout_and_reject_route_deletion_or_reconfig FAILED [ 42%]
+tests/test_h2a2_red_green.py::test_h2a1_r04_durable_late_payment_exception_across_finalize_rollback FAILED [ 57%]
+tests/test_h2a2_red_green.py::test_h2a1_r05_digital_only_checkout_without_address_and_mixed_bundle_gates FAILED [ 71%]
+tests/test_h2a2_red_green.py::test_h2a1_r06_ten_manual_workflows_persistence_and_authority_isolation FAILED [ 85%]
+tests/test_h2a2_red_green.py::test_h2a1_r07_real_worker_expire_overdue_vs_finalize_checkout_race_and_flag_toggle FAILED [100%]
+
+=================================== FAILURES ===================================
+_ test_h2a1_r01_reservation_fingerprint_changed_params_and_duplicate_sku_lines _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10e454a70>
+
+    def test_h2a1_r01_reservation_fingerprint_changed_params_and_duplicate_sku_lines(monkeypatch):
+        """H2A.1-R01: Retry with changed quantity/pincode must conflict; duplicate SKU lines must aggregate qty."""
+        fx = _seed_h2a_fixture()
+        monkeypatch.setenv("HT_COMMERCE_OPS_ENABLED", "1")
+        s1 = fx["seller1_id"]
+        sku = fx["phys_sku_id"]
+        buyer = fx["buyer_id"]
+    
+        # Configure explicit allowlist so allocation works cleanly
+        _configure_route_serviceability(s1, "BLR-FC-1", mode="ALLOWLIST", pincodes=["560038", "560001"])
+    
+        chk_id = str(uuid.uuid4())
+        conn = _get_connection()
+        try:
+            with conn:
+                with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                    cur.execute(
+                        """
+                        INSERT INTO public.commerce_checkouts
+                            (id, user_id, idempotency_key, status, reservation_ids_json, items_snapshot_json,
+                             subtotal_paise, payable_paise, expires_at)
+                        VALUES (%s::uuid, %s::uuid, %s, 'PENDING_PAYMENT', '[]'::jsonb, '{}'::jsonb, 1000, 1000, now() + interval '10 min')
+                        """,
+                        (chk_id, buyer, f"r01-{chk_id[:8]}"),
+                    )
+                    first = reserve_unified_pools_for_checkout_in_cur(
+                        cur,
+                        checkout_id=chk_id,
+                        user_id=buyer,
+                        snapshot_items=[{"seller_id": s1, "sku_id": sku, "quantity": 2}],
+                        delivery_pincode="560038",
+                        expires_at=datetime.now(timezone.utc) + timedelta(minutes=10),
+                    )
+                    assert len(first["allocations"]) == 1
+    
+                    # Identical retry returns exact same allocation without incrementing reserved_qty
+                    same = reserve_unified_pools_for_checkout_in_cur(
+                        cur,
+                        checkout_id=chk_id,
+                        user_id=buyer,
+                        snapshot_items=[{"seller_id": s1, "sku_id": sku, "quantity": 2}],
+                        delivery_pincode="560038",
+                        expires_at=datetime.now(timezone.utc) + timedelta(minutes=10),
+                    )
+                    assert same["allocations"][0]["facility_id"] == first["allocations"][0]["facility_id"]
+    
+                    # Retry with CHANGED quantity for same checkout_id MUST reject deterministically!
+>                   with pytest.raises(CommerceConflict):
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E                   Failed: DID NOT RAISE CommerceConflict
+
+tests/test_h2a2_red_green.py:135: Failed
+__ test_h2a1_r02_fail_closed_unconfigured_null_empty_and_stale_serviceability __
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10e40b9b0>
+
+    def test_h2a1_r02_fail_closed_unconfigured_null_empty_and_stale_serviceability(monkeypatch):
+        """H2A.1-R02: Null/UNCONFIGURED/empty/stale serviceability must NEVER imply universal availability."""
+        fx = _seed_h2a_fixture()
+        monkeypatch.setenv("HT_COMMERCE_OPS_ENABLED", "1")
+        s1 = fx["seller1_id"]
+        sku = fx["phys_sku_id"]
+        buyer = fx["buyer_id"]
+    
+        # Seed fixture route has serviceable_pincodes=NULL / UNCONFIGURED -> MUST FAIL CLOSED!
+        conn = _get_connection()
+        try:
+            with conn:
+                with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                    with pytest.raises(CommerceConflict):
+>                       reserve_unified_pools_for_checkout_in_cur(
+                            cur,
+                            checkout_id=str(uuid.uuid4()),
+                            user_id=buyer,
+                            snapshot_items=[{"seller_id": s1, "sku_id": sku, "quantity": 1}],
+                            delivery_pincode="560038",
+                            expires_at=datetime.now(timezone.utc) + timedelta(minutes=10),
+                        )
+
+tests/test_h2a2_red_green.py:201: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/commerce_unified_checkout.py:310: in reserve_unified_pools_for_checkout_in_cur
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <cursor object at 0x10e431750; closed: -1>
+query = '\n            INSERT INTO public.commerce_integration_inventory_reservations\n                (seller_id, facility_id... CONFLICT (seller_id, facility_id, sku_id, checkout_id) DO NOTHING\n            RETURNING id::text AS id\n            '
+vars = ('9afc0734-e220-4466-89c8-8ebd9b358809', 'BLR-FC-1', 'd6f13ae5-a68a-42d5-9ecb-f32b543e2416', '91e430b6-fcd1-425b-b143-b4d2523123ca', None, 'a9dda261-18b6-44db-b281-0b8558abd043', ...)
+
+    def execute(self, query, vars=None):
+        self.column_mapping = []
+        self._query_executed = True
+>       return super().execute(query, vars)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       psycopg2.errors.ForeignKeyViolation: insert or update on table "commerce_integration_inventory_reservations" violates foreign key constraint "commerce_integration_inventory_reservations_checkout_id_fkey"
+E       DETAIL:  Key (checkout_id)=(a9dda261-18b6-44db-b281-0b8558abd043) is not present in table "commerce_checkouts".
+
+../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/psycopg2/extras.py:236: ForeignKeyViolation
+_ test_h2a1_r03_freeze_channel_at_checkout_and_reject_route_deletion_or_reconfig _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10e455070>
+
+    def test_h2a1_r03_freeze_channel_at_checkout_and_reject_route_deletion_or_reconfig(monkeypatch):
+        """H2A.1-R03: Deleting/disabling route or reconfiguring seller between reserve & capture must NOT switch channel."""
+        fx = _seed_h2a_fixture()
+        monkeypatch.setenv("HT_COMMERCE_OPS_ENABLED", "1")
+        s1 = fx["seller1_id"]
+        buyer = fx["buyer_id"]
+        _configure_route_serviceability(s1, "BLR-FC-1", mode="ALLOWLIST", pincodes=["560038"])
+    
+        # Also test seller with NO legacy config & NO OMS routes: absent connection must NOT blindly assume LEGACY_LOCAL!
+        s3 = str(uuid.uuid4())
+        prod3 = str(uuid.uuid4())
+        sku3 = str(uuid.uuid4())
+        lst3 = str(uuid.uuid4())
+        bal3 = str(uuid.uuid4())
+        conn = _get_connection()
+        try:
+            with conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "INSERT INTO public.commerce_sellers (id, seller_code, display_name, seller_type) VALUES (%s::uuid, %s, 'Unconf Seller', 'THIRD_PARTY')",
+                        (s3, f"UNCONF-{s3[:6]}"),
+                    )
+                    cur.execute("SELECT id FROM public.commerce_categories LIMIT 1")
+                    cat_id = cur.fetchone()[0]
+                    cur.execute(
+                        "INSERT INTO public.commerce_products (id, category_id, slug, name, product_type, status, approval_status) VALUES (%s::uuid, %s::uuid, %s, 'Unconf Item', 'PHYSICAL', 'ACTIVE', 'APPROVED')",
+                        (prod3, cat_id, f"unconf-{prod3[:6]}"),
+                    )
+                    cur.execute(
+                        "INSERT INTO public.commerce_skus (id, product_id, sku_code, variant_name, is_default, status) VALUES (%s::uuid, %s::uuid, %s, 'Default', true, 'ACTIVE')",
+                        (sku3, prod3, f"SKU-U-{sku3[:6]}"),
+                    )
+>                   cur.execute(
+                        """
+                        INSERT INTO public.commerce_seller_listings
+                            (id, seller_id, sku_id, mrp_paise, selling_price_paise, currency,
+                             inventory_authority, fulfilment_mode, listing_status, is_default_offer)
+                        VALUES (%s::uuid, %s::uuid, %s::uuid, 1000, 900, 'INR', 'UNIWARE', 'PARTNER_DIRECT', 'ACTIVE', true)
+                        """,
+                        (lst3, s3, sku3),
+                    )
+E                   psycopg2.errors.CheckViolation: new row for relation "commerce_seller_listings" violates check constraint "chk_commerce_listings_fulfil_mode"
+E                   DETAIL:  Failing row contains (627e4162-1ecc-4fcc-ae2a-680fb19dbcf5, 6f443c0b-00aa-4f4a-b5f4-b1be9e350a31, 9b6b98a0-93ff-4eaf-91ca-0787f249bb91, null, 1000, 900, INR, f, 0, UNIWARE, PARTNER_DIRECT, 24, t, ACTIVE, 1, null, null, null, null, 2026-12-19 14:14:13.166721+05:30, 2026-12-19 14:14:13.166721+05:30).
+
+tests/test_h2a2_red_green.py:263: CheckViolation
+____ test_h2a1_r04_durable_late_payment_exception_across_finalize_rollback _____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10e457200>
+
+    def test_h2a1_r04_durable_late_payment_exception_across_finalize_rollback(monkeypatch):
+        """H2A.1-R04: Canonical Razorpay webhook/verify late-capture MUST commit durable exception even after finalize rollback."""
+        fx = _seed_h2a_fixture()
+        monkeypatch.setenv("HT_COMMERCE_OPS_ENABLED", "1")
+        monkeypatch.setenv("HT_UNIFIED_WORKERS_ENABLED", "1")
+        s1 = fx["seller1_id"]
+        buyer = fx["buyer_id"]
+        _configure_route_serviceability(s1, "BLR-FC-1", mode="ALLOWLIST", pincodes=["560038"])
+    
+        _add_cart_item(buyer, fx["phys_listing_id"], fx["phys_sku_id"], 1)
+        chk = create_checkout(buyer, f"rzp-late-{uuid.uuid4().hex[:8]}", delivery_address_id=fx["addr_id"])
+    
+        # Set Razorpay order_id on checkout and seed an already-expired reservation without mutating immutable columns
+        rzp_order_id = f"order_{uuid.uuid4().hex[:14]}"
+        rzp_pay_id = f"pay_{uuid.uuid4().hex[:14]}"
+        conn = _get_connection()
+        try:
+            with conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "UPDATE public.commerce_checkouts SET payment_order_id = %s, expires_at = now() - interval '1 min' WHERE id = %s::uuid",
+                        (rzp_order_id, chk["id"]),
+                    )
+                    cur.execute(
+                        """
+                        UPDATE public.commerce_integration_inventory_reservations
+                           SET status = 'EXPIRED'
+                         WHERE checkout_id = %s::uuid AND status = 'RESERVED'
+                        """,
+                        (chk["id"],),
+                    )
+        finally:
+            conn.close()
+    
+        # Stub automatic Razorpay gateway call so offline verification runs cleanly
+        monkeypatch.setattr(
+            "repositories.commerce_orders._issue_razorpay_refund",
+            lambda **kwargs: {"id": f"rfnd_{uuid.uuid4().hex[:10]}", "status": "processed"},
+            raising=False,
+        )
+    
+        payload = {
+            "event": "payment.captured",
+            "event_id": f"evt_{uuid.uuid4().hex[:12]}",
+            "payload": {
+                "payment": {
+                    "entity": {
+                        "id": rzp_pay_id,
+                        "order_id": rzp_order_id,
+                        "amount": int(chk["payable_paise"]),
+                        "currency": "INR",
+                        "status": "captured",
+                        "captured": True,
+                    }
+                }
+            },
+        }
+        res1 = process_razorpay_webhook(raw_body=json.dumps(payload).encode(), payload=payload)
+        assert res1["ok"] is True
+    
+        # CRITICAL INVARIANT: durable exception MUST be committed despite finalize_checkout rolling back!
+        conn = _get_connection()
+        try:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute(
+                    "SELECT id, checkout_id::text, payment_ref, resolution_status FROM public.commerce_integration_late_payment_exceptions WHERE checkout_id = %s::uuid",
+                    (chk["id"],),
+                )
+                ex_rows = cur.fetchall()
+>               assert len(ex_rows) == 1, f"Expected 1 durable committed late-payment exception, got {len(ex_rows)}"
+E               AssertionError: Expected 1 durable committed late-payment exception, got 0
+E               assert 0 == 1
+E                +  where 0 = len([])
+
+tests/test_h2a2_red_green.py:380: AssertionError
+__ test_h2a1_r05_digital_only_checkout_without_address_and_mixed_bundle_gates __
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10e4d51c0>
+
+    def test_h2a1_r05_digital_only_checkout_without_address_and_mixed_bundle_gates(monkeypatch):
+        """H2A.1-R05: Digital-only wellness service checkout succeeds WITHOUT delivery_address_id."""
+        fx = _seed_h2a_fixture()
+        monkeypatch.setenv("HT_COMMERCE_OPS_ENABLED", "1")
+        buyer = fx["buyer_id"]
+    
+        # Remove buyer default/selected address or call create_checkout with NO address at all
+        conn = _get_connection()
+        try:
+            with conn:
+                with conn.cursor() as cur:
+                    cur.execute("DELETE FROM public.commerce_user_addresses WHERE user_id = %s::uuid", (buyer,))
+        finally:
+            conn.close()
+    
+        _add_cart_item(buyer, fx["dig_listing_id"], fx["dig_sku_id"], 1)
+>       chk = create_checkout(buyer, f"dig-only-{uuid.uuid4().hex[:8]}", delivery_address_id=None)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_h2a2_red_green.py:407: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+user_id = 'e3434523-add7-4586-adc8-445b7669c8c0'
+idempotency_key = 'dig-only-a27580fb', delivery_address_id = None
+accepted_payable_paise = None, accepted_quote_hash = None, use_coins = False
+coin_type = None, max_coins = None, club_offer_code = None
+club_coins_amount = None, club_denomination = None, ttl_minutes = 10
+
+    def create_checkout(
+        user_id: str,
+        idempotency_key: str,
+        *,
+        delivery_address_id: Optional[str] = None,
+        accepted_payable_paise: Optional[int] = None,
+        accepted_quote_hash: Optional[str] = None,
+        use_coins: bool = False,
+        coin_type: Optional[str] = None,
+        max_coins: Optional[int] = None,
+        club_offer_code: Optional[str] = None,
+        club_coins_amount: Optional[int] = None,
+        club_denomination: Optional[str] = None,
+        ttl_minutes: int = 10,
+    ) -> dict[str, Any]:
+        clean_key = (idempotency_key or "").strip()
+        if not clean_key or len(clean_key) > 200:
+            raise CommerceValidationError("COMMERCE_VALIDATION_ERROR", "idempotency_key must be 1-200 characters")
+        if not use_coins and (coin_type is not None or max_coins is not None):
+            raise CommerceValidationError("COMMERCE_VALIDATION_ERROR", "coin_type and max_coins require use_coins=true")
+        if coin_type is not None and coin_type not in ("GOLD", "SILVER"):
+            raise CommerceValidationError("COMMERCE_VALIDATION_ERROR", "coin_type must be GOLD or SILVER")
+        if max_coins is not None and max_coins <= 0:
+            raise CommerceValidationError("COMMERCE_VALIDATION_ERROR", "max_coins must be > 0")
+    
+        key_hash = hashlib.sha256(clean_key.encode("utf-8")).hexdigest()[:32]
+        conn = _get_connection()
+        try:
+            with conn:
+                with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                    # Serialize concurrent checkout creation attempts for the same user.
+                    cur.execute(
+                        "SELECT pg_advisory_xact_lock(hashtext('commerce_checkout'), hashtext(%s))",
+                        (str(user_id),),
+                    )
+    
+                    cur.execute(
+                        """
+                        SELECT *, (expires_at <= NOW()) AS is_expired
+                          FROM public.commerce_checkouts
+                         WHERE idempotency_key = %s
+                           FOR UPDATE
+                        """,
+                        (clean_key,),
+                    )
+                    existing = cur.fetchone()
+                    if existing:
+                        existing = dict(existing)
+                        if str(existing["user_id"]) != str(user_id):
+                            raise CommerceConflict(
+                                "COMMERCE_CHECKOUT_CONFLICT",
+                                "Idempotency key already used for a different checkout",
+                            )
+                        if (
+                            delivery_address_id is not None
+                            and str(existing.get("delivery_address_id") or "") != str(delivery_address_id)
+                        ) or (
+                            accepted_payable_paise is not None
+                            and int(existing["payable_paise"]) != int(accepted_payable_paise)
+                        ) or (
+                            accepted_quote_hash is not None
+                            and existing.get("quote_hash")
+                            and existing["quote_hash"] != accepted_quote_hash
+                        ):
+                            raise CommerceConflict(
+                                "COMMERCE_CHECKOUT_CONFLICT",
+                                "Idempotency key already used with different checkout parameters",
+                            )
+                        if (
+                            existing["status"] == "PENDING_PAYMENT"
+                            and existing["is_expired"]
+                            and existing.get("payment_status") != "PAYMENT_PROCESSING"
+                        ):
+                            existing = _expire_checkout_in_cur(cur, existing, actor_user_id=user_id)
+                        idemp_order_id = None
+                        if existing["status"] == "COMPLETED":
+                            cur.execute(
+                                "SELECT id::text AS id FROM public.commerce_orders WHERE checkout_id = %s::uuid",
+                                (str(existing["id"]),),
+                            )
+                            ord_row = cur.fetchone()
+                            if ord_row:
+                                idemp_order_id = str(ord_row["id"])
+                        return {**_format_checkout(existing, order_id=idemp_order_id), "duplicate": True}
+    
+                    # Auto-expire any overdue PENDING_PAYMENT checkouts for this user, and block duplicate active sessions.
+                    cur.execute(
+                        """
+                        SELECT *, (expires_at <= NOW()) AS is_expired
+                          FROM public.commerce_checkouts
+                         WHERE user_id = %s::uuid
+                           AND status = 'PENDING_PAYMENT'
+                         ORDER BY created_at ASC, id ASC
+                           FOR UPDATE
+                        """,
+                        (user_id,),
+                    )
+                    for p_chk in [dict(r) for r in cur.fetchall()]:
+                        if p_chk["is_expired"] and p_chk.get("payment_status") != "PAYMENT_PROCESSING":
+                            _expire_checkout_in_cur(cur, p_chk, actor_user_id=user_id)
+                        else:
+                            raise CommerceConflict(
+                                "COMMERCE_ACTIVE_CHECKOUT_EXISTS",
+                                "An active checkout session already exists for your cart",
+                                details={"checkout": _format_checkout(p_chk)},
+                            )
+    
+                    # Lock cart items in listing_id ASC order to align with inventory lock order.
+                    cur.execute(
+                        """
+                        SELECT id, listing_id::text AS listing_id
+                          FROM public.commerce_cart_items
+                         WHERE user_id = %s::uuid
+                         ORDER BY listing_id ASC, id ASC
+                           FOR UPDATE
+                        """,
+                        (user_id,),
+                    )
+                    locked_items = [dict(r) for r in cur.fetchall()]
+                    if not locked_items:
+                        raise CommerceValidationError("COMMERCE_CART_EMPTY", "Cart is empty")
+    
+                    cur.execute(
+                        "SELECT user_id FROM public.commerce_cart_coupons WHERE user_id = %s::uuid FOR UPDATE",
+                        (user_id,),
+                    )
+                    cur.fetchone()
+    
+                    # Validate delivery address before locking inventory or reserving stock.
+                    resolved_address_id, delivery_address_snapshot = get_user_address_snapshot(
+                        user_id,
+                        address_id=delivery_address_id,
+                        cur=cur,
+                    )
+                    if resolved_address_id is None or delivery_address_snapshot is None:
+>                       raise CommerceValidationError(
+                            "COMMERCE_ADDRESS_REQUIRED",
+                            "Please select or add a delivery address before checkout",
+                        )
+E                       repositories.commerce_catalog.CommerceValidationError: Please select or add a delivery address before checkout
+
+repositories/commerce_checkout.py:1270: CommerceValidationError
+____ test_h2a1_r06_ten_manual_workflows_persistence_and_authority_isolation ____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10e9d7260>
+tmp_path = PosixPath('/private/var/folders/1j/jcz1t7ls6rn211_df789z4km0000gp/T/pytest-of-nirmalapanchole/pytest-67/test_h2a1_r06_ten_manual_workf0')
+
+    def test_h2a1_r06_ten_manual_workflows_persistence_and_authority_isolation(monkeypatch, tmp_path):
+        """H2A.1-R06: ORDER_ACK & PORTAL_UPLOAD persist evidence; INVENTORY_SNAPSHOT_IMPORT blocks INTERNAL overwrite."""
+        fx = _seed_h2a_fixture()
+        monkeypatch.setenv("APP_ENV", "local")
+        monkeypatch.setenv("LOCAL_STORAGE_ENABLED", "1")
+        monkeypatch.setattr("integrations.storage.LOCAL_STORAGE_ROOT", tmp_path)
+    
+        s1 = fx["seller1_id"]
+        maker = fx["maker_id"]
+        checker = fx["checker_id"]
+        repo = PgManualReportRepository()
+    
+        # Verify INTERNAL authority inventory CANNOT be overwritten by external INVENTORY_SNAPSHOT_IMPORT CSV!
+        inv_batch = repo.create_batch(
+            seller_id=s1,
+            facility_id="BLR-FC-1",
+            workflow_type="INVENTORY_SNAPSHOT_IMPORT",
+            direction="IMPORT",
+            template_version="1.0",
+            csv_bytes=f"sku_id,quantity,source_timestamp\n{fx['phys_sku_id']},999,2026-12-19T12:00:00Z\n".encode(),
+            created_by=maker,
+        )
+>       res_inv = repo.approve_and_apply_batch(seller_id=s1, batch_id=inv_batch["batch_id"], approved_by=checker, remarks="Try overwrite internal")
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_h2a2_red_green.py:443: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+repositories/commerce_unified_integrations.py:2604: in approve_and_apply_batch
+    with self._tx() as cur:
+         ^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <repositories.commerce_unified_integrations.PgManualReportRepository object at 0x10e9d79b0>
+conflict_exc = None
+
+    @contextmanager
+    def _tx(self, conflict_exc: Optional[type[Exception]] = None):
+        err_cls = conflict_exc or self.contracts.Conflict
+        if self._conn is not None:
+            sp = f"sp_m1_{uuid.uuid4().hex[:12]}"
+            with self._conn.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute(f"SAVEPOINT {sp}")
+                try:
+                    yield cur
+                except (psycopg2.IntegrityError, psycopg2.errors.RaiseException) as exc:
+                    cur.execute(f"ROLLBACK TO SAVEPOINT {sp}")
+                    cur.execute(f"RELEASE SAVEPOINT {sp}")
+                    raise err_cls(str(exc).splitlines()[0]) from None
+                except Exception:
+                    cur.execute(f"ROLLBACK TO SAVEPOINT {sp}")
+                    cur.execute(f"RELEASE SAVEPOINT {sp}")
+                    raise
+                else:
+                    cur.execute(f"RELEASE SAVEPOINT {sp}")
+            return
+    
+        c = self._conn_factory()
+        try:
+            with c:
+                with c.cursor(cursor_factory=RealDictCursor) as cur:
+                    try:
+                        yield cur
+                    except (psycopg2.IntegrityError, psycopg2.errors.RaiseException) as exc:
+>                       raise err_cls(str(exc).splitlines()[0]) from None
+E                       connector.phase2a.Conflict: Facility pool sum (0 + 999) exceeds canonical commerce_inventory_balances.on_hand (20)
+
+repositories/commerce_integration_m1.py:139: Conflict
+_ test_h2a1_r07_real_worker_expire_overdue_vs_finalize_checkout_race_and_flag_toggle _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10f6c0890>
+
+    def test_h2a1_r07_real_worker_expire_overdue_vs_finalize_checkout_race_and_flag_toggle(monkeypatch):
+        """H2A.1-R07: Race between real finalize_checkout() and real CommerceUnifiedWorker.sweep_expired_reservations()."""
+        fx = _seed_h2a_fixture()
+        monkeypatch.setenv("HT_COMMERCE_OPS_ENABLED", "1")
+        monkeypatch.setenv("HT_UNIFIED_WORKERS_ENABLED", "1")
+        s1 = fx["seller1_id"]
+        buyer = fx["buyer_id"]
+        _configure_route_serviceability(s1, "BLR-FC-1", mode="ALLOWLIST", pincodes=["560038"])
+    
+        _add_cart_item(buyer, fx["phys_listing_id"], fx["phys_sku_id"], 2)
+        chk = create_checkout(buyer, f"wrk-race-{uuid.uuid4().hex[:8]}", delivery_address_id=fx["addr_id"])
+    
+        # Replace reservation with a 50ms TTL row so real sweep sees it overdue without updating immutable expires_at
+        conn = _get_connection()
+        try:
+            with conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "DELETE FROM public.commerce_integration_inventory_reservations WHERE checkout_id = %s::uuid",
+                        (chk["id"],),
+                    )
+                    cur.execute(
+                        """
+                        INSERT INTO public.commerce_integration_inventory_reservations
+                            (seller_id, facility_id, sku_id, balance_id, checkout_id, quantity, status,
+                             authority_generation, facility_route_generation, oms_connection_id, logistics_connection_id,
+                             delivery_pincode, created_by, created_at, expires_at)
+                        VALUES (%s::uuid, 'BLR-FC-1', %s::uuid, %s::uuid, %s::uuid, 2, 'RESERVED',
+                                1, 1, %s::uuid, %s::uuid, '560038', %s::uuid, now(), now() + interval '50 milliseconds')
+                        """,
+                        (s1, fx["phys_sku_id"], fx["phys_balance_id"], chk["id"], fx["oms_conn1"], fx["log_conn1"], buyer),
+                    )
+        finally:
+            conn.close()
+        import time
+        time.sleep(0.08)
+    
+        barrier = threading.Barrier(2)
+        outcomes: list[tuple[str, object]] = []
+        unexpected_errors: list[tuple[str, str]] = []
+        worker = CommerceUnifiedWorker()
+    
+        def _do_finalize():
+            barrier.wait()
+            try:
+                res = finalize_checkout(
+                    chk["id"],
+                    expected_user_id=buyer,
+                    actor_user_id=buyer,
+                    payment_ref="pay_real_worker_race",
+                    payment_verified_captured=True,
+                )
+                outcomes.append(("finalize_ok", res["id"]))
+            except CommerceConflict as exc:
+                outcomes.append(("finalize_conflict", exc.code))
+            except Exception as exc:
+                unexpected_errors.append(("finalize", repr(exc)))
+    
+        def _do_worker_sweep():
+            barrier.wait()
+            try:
+                res = worker.sweep_expired_reservations()
+                outcomes.append(("worker_sweep", res))
+            except Exception as exc:
+                unexpected_errors.append(("worker", repr(exc)))
+    
+        t1 = threading.Thread(target=_do_finalize)
+        t2 = threading.Thread(target=_do_worker_sweep)
+        t1.start()
+        t2.start()
+        t1.join(timeout=15)
+        t2.join(timeout=15)
+    
+        assert unexpected_errors == [], f"Unexpected race errors: {unexpected_errors}"
+        assert len(outcomes) == 2
+        conn = _get_connection()
+        try:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute(
+                    "SELECT on_hand_qty, reserved_qty FROM public.commerce_integration_internal_inventory WHERE seller_id = %s::uuid AND facility_id = 'BLR-FC-1' AND sku_id = %s::uuid",
+                    (s1, fx["phys_sku_id"]),
+                )
+                inv = cur.fetchone()
+                cur.execute(
+                    "SELECT status FROM public.commerce_integration_inventory_reservations WHERE checkout_id = %s::uuid",
+                    (chk["id"],),
+                )
+                res_row = cur.fetchone()
+                # Invariant: either finalize committed (on_hand=13, reserved=0, status=COMMITTED),
+                # or worker expired first (on_hand=15, reserved=0, status=EXPIRED, late_payment_exception=1)!
+                if res_row["status"] == "COMMITTED":
+                    assert int(inv["on_hand_qty"]) == 13
+                    assert int(inv["reserved_qty"]) == 0
+                else:
+                    assert res_row["status"] == "EXPIRED"
+                    assert int(inv["on_hand_qty"]) == 15
+                    assert int(inv["reserved_qty"]) == 0
+                    cur.execute(
+                        "SELECT COUNT(*) AS cnt FROM public.commerce_integration_late_payment_exceptions WHERE checkout_id = %s::uuid",
+                        (chk["id"],),
+                    )
+>                   assert int(cur.fetchone()["cnt"]) == 1
+E                   assert 0 == 1
+E                    +  where 0 = int(0)
+
+tests/test_h2a2_red_green.py:605: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_h2a2_red_green.py::test_h2a1_r01_reservation_fingerprint_changed_params_and_duplicate_sku_lines
+FAILED tests/test_h2a2_red_green.py::test_h2a1_r02_fail_closed_unconfigured_null_empty_and_stale_serviceability
+FAILED tests/test_h2a2_red_green.py::test_h2a1_r03_freeze_channel_at_checkout_and_reject_route_deletion_or_reconfig
+FAILED tests/test_h2a2_red_green.py::test_h2a1_r04_durable_late_payment_exception_across_finalize_rollback
+FAILED tests/test_h2a2_red_green.py::test_h2a1_r05_digital_only_checkout_without_address_and_mixed_bundle_gates
+FAILED tests/test_h2a2_red_green.py::test_h2a1_r06_ten_manual_workflows_persistence_and_authority_isolation
+FAILED tests/test_h2a2_red_green.py::test_h2a1_r07_real_worker_expire_overdue_vs_finalize_checkout_race_and_flag_toggle
+============================== 7 failed in 0.75s ===============================
