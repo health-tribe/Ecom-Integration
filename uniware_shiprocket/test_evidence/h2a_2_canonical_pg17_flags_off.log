@@ -22,4 +22,4 @@ tests/test_club_execution_and_governance.py ...                          [ 87%]
 tests/test_ucge_phase3_wallet.py ......                                  [ 96%]
 tests/test_ucge_phase5_rewards.py ..                                     [100%]
 
-============================= 62 passed in 11.32s ==============================
+============================= 62 passed in 10.26s ==============================

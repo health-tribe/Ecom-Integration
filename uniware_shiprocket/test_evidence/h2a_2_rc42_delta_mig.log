@@ -1,0 +1,13 @@
+dropdb: error: database removal failed: ERROR:  database "healthtribe_rc42_compat_test" is being accessed by other users
+DETAIL:  There is 1 other session using the database.
+PASS RC4.2 baseline (14130ab through _08, _09, _10) applied cleanly.
+PASS RC4.2 delta 20261219_11 UP and repeat-UP succeeded cleanly.
+PASS RC4.2 delta 20261219_11 clean DOWN succeeded.
+PASS RC4.2 delta 20261219_11 RE-UP succeeded.
+PASS 100% column and trigger-function parity between H2A.2 _08 and RC4.2 (14130ab) + _11 delta.
+PASS RC4.2 delta 20261219_11 guarded DOWN refused destructive rollback when live rows exist.
+Traceback (most recent call last):
+  File "<stdin>", line 136, in <module>
+  File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/opt/homebrew/bin/dropdb', '-h', '127.0.0.1', '-p', '55433', '-U', 'postgres', '--if-exists', 'healthtribe_rc42_compat_test']' returned non-zero exit status 1.

@@ -1999,7 +1999,7 @@
       "status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF"
     }
   ],
-  "version": "2026-12-19-H2A.1",
+  "version": "2026-12-19-H2A.2",
   "h2a_mounted_operation_count": 28,
   "h2a_mounted_unique_path_count": 27,
   "canonical_host_commerce_route_count_with_flags_off": 239,
@@ -2008,5 +2008,8 @@
     "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF": "Implemented and mounted via mount_commerce_unified_ops() behind HT_COMMERCE_OPS_ENABLED / HT_UNIWARE_ENABLED (default 0)",
     "IMPLEMENTED_SERVICE_OR_WORKER": "Implemented in services/commerce_unified_checkout.py or workers/commerce_unified_worker.py behind HT_COMMERCE_OPS_ENABLED / HT_UNIFIED_WORKERS_ENABLED",
     "PROPOSED_H3_H4_PENDING": "Not mounted as HTTP route yet; awaits H3 Admin or H4 Flutter phase approval"
-  }
+  },
+  "h2a2_commit": "175ed22491ce0b111be7f8823ed84acdcd8f366f",
+  "rc41_protected_base": "5ab2b1927b811e09fba83ae7669d445ffc242688",
+  "rc42_consolidation_tag": "14130ab696d3ddb96108d947c452e7e2c2bae64d"
 }

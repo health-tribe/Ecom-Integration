@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-19-H2A.1",
+  "version": "2026-12-19-H2A.2",
   "base_canonical_commit": "5ab2b1927b811e09fba83ae7669d445ffc242688",
   "h2a_mounted_operation_count": 28,
   "h2a_mounted_unique_path_count": 27,
@@ -361,13 +361,19 @@
       "response_contract": "200 JSON / application/pdf (Cache-Control: no-store)",
       "repository_adapter": "PgManualReportRepository.create_batch",
       "db_tables": [
-        "commerce_integration_report_batches"
+        "commerce_integration_report_batches",
+        "commerce_integration_manual_order_acks",
+        "commerce_integration_manual_portal_evidence",
+        "commerce_integration_manual_after_sales_evidence",
+        "commerce_integration_manual_settlement_records",
+        "commerce_integration_internal_inventory",
+        "commerce_integration_packages"
       ],
       "conditions_and_guards": "OPS_ROLES|FINANCE_ROLES + strict CSV template schema + private storage before DB commit (rollback delete on DB failure)",
       "error_codes": "401/403 Auth/RBAC | 404 Not Found | 409 CAS/State Conflict | 422 Pydantic/Schema/UUID | 503 Flag/Storage Unavailable",
       "feature_flag": "HT_COMMERCE_OPS_ENABLED",
       "default_flag_state": "OFF (0)",
-      "test_evidence": "test_task7_semantic_mismatches_and_financial_tamper_red_to_green"
+      "test_evidence": "test_h2a2_red_green::test_h2a1_r06_manual_workflows_export_ack_portal_and_savepoint_isolation"
     },
     {
       "method": "POST",
@@ -380,13 +386,18 @@
       "repository_adapter": "PgManualReportRepository.approve_and_apply_batch",
       "db_tables": [
         "commerce_integration_report_batches",
-        "commerce_integration_audit_log"
+        "commerce_integration_manual_order_acks",
+        "commerce_integration_manual_portal_evidence",
+        "commerce_integration_manual_after_sales_evidence",
+        "commerce_integration_manual_settlement_records",
+        "commerce_integration_internal_inventory",
+        "commerce_integration_packages"
       ],
       "conditions_and_guards": "OPS_ROLES|FINANCE_ROLES + maker!=checker + stored CSV SHA-256 verification + SAVEPOINT row effects + valid_rows>0 required for APPLIED/PARTIAL_APPLIED",
       "error_codes": "401/403 Auth/RBAC | 404 Not Found | 409 CAS/State Conflict | 422 Pydantic/Schema/UUID | 503 Flag/Storage Unavailable",
       "feature_flag": "HT_COMMERCE_OPS_ENABLED",
       "default_flag_state": "OFF (0)",
-      "test_evidence": "test_task7_semantic_mismatches_and_financial_tamper_red_to_green"
+      "test_evidence": "test_h2a2_red_green::test_h2a1_r06_manual_workflows_export_ack_portal_and_savepoint_isolation"
     },
     {
       "method": "POST",
@@ -397,12 +408,20 @@
       "request_dto": "ManualCsvPreviewBody (workflow_type, csv_text)",
       "response_contract": "200 JSON / application/pdf (Cache-Control: no-store)",
       "repository_adapter": "PgManualReportRepository.preview_csv_upload",
-      "db_tables": [],
+      "db_tables": [
+        "commerce_integration_report_batches",
+        "commerce_integration_manual_order_acks",
+        "commerce_integration_manual_portal_evidence",
+        "commerce_integration_manual_after_sales_evidence",
+        "commerce_integration_manual_settlement_records",
+        "commerce_integration_internal_inventory",
+        "commerce_integration_packages"
+      ],
       "conditions_and_guards": "OPS_ROLES|FINANCE_ROLES + strictly read-only parse + formula neutralization + syntax check",
       "error_codes": "401/403 Auth/RBAC | 404 Not Found | 409 CAS/State Conflict | 422 Pydantic/Schema/UUID | 503 Flag/Storage Unavailable",
       "feature_flag": "HT_COMMERCE_OPS_ENABLED",
       "default_flag_state": "OFF (0)",
-      "test_evidence": "test_task7_semantic_mismatches_and_financial_tamper_red_to_green"
+      "test_evidence": "test_h2a2_red_green::test_h2a1_r06_manual_workflows_export_ack_portal_and_savepoint_isolation"
     },
     {
       "method": "GET",
@@ -542,7 +561,7 @@
       "operation_id": "upsert_warehouse_api_v1_commerce_ops_partners__partner_id__warehouses_put",
       "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "auth_dependency": "build_unified_admin_principal_dependency + _authorize(principal, partner_id, role_set)",
-      "request_dto": "WarehouseMappingBody",
+      "request_dto": "WarehouseMappingBody (facility_id, oms_connection_id, logistics_connection_id, pickup_location, pickup_pincode, approved_courier_ids, priority, cod_enabled, serviceability_mode, serviceable_pincodes, serviceability_source, expected_generation)",
       "response_contract": "200 JSON / application/pdf (Cache-Control: no-store)",
       "repository_adapter": "PgUnifiedAdminRepository.upsert_warehouse_mapping",
       "db_tables": [
@@ -550,11 +569,12 @@
         "commerce_integration_warehouse_routes",
         "commerce_integration_audit_log"
       ],
-      "conditions_and_guards": "Feature flag enabled; strict seller/connection/package ownership",
+      "conditions_and_guards": "OPS_ROLES + strict ownership + ACTIVE OMS/logistics connection + fail-closed serviceability policy (ALLOWLIST/UNRESTRICTED_VERIFIED/PROVIDER_VERIFIED/UNCONFIGURED) + expected_generation CAS",
       "error_codes": "401/403 Auth/RBAC | 404 Not Found | 409 CAS/State Conflict | 422 Pydantic/Schema/UUID | 503 Flag/Storage Unavailable",
       "feature_flag": "HT_COMMERCE_OPS_ENABLED",
       "default_flag_state": "OFF (0)",
-      "test_evidence": "test_flag_off_checkout_parity_and_warehouse_exception_cas_plus_tampered_pdf"
+      "test_evidence": "test_h2a_unified_commerce + test_h2a1_corrective_closures_red_green + test_h2a2_red_green"
     }
-  ]
+  ],
+  "h2a2_commit": "175ed22491ce0b111be7f8823ed84acdcd8f366f"
 }

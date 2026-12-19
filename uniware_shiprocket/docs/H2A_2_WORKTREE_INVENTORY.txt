@@ -1,0 +1,45 @@
+# H2A.2 WORKTREE & BASELINE INVENTORY (Generated 2026-12-19)
+protected_rc41_base=5ab2b1927b811e09fba83ae7669d445ffc242688
+rc42_consolidation_tag=14130ab696d3ddb96108d947c452e7e2c2bae64d
+h2a1_commit=4b1f63938f64488f1c1ede2de3db4f23c8161757
+h2a2_head_commit=175ed22491ce0b111be7f8823ed84acdcd8f366f
+h2a2_branch=review/h2a-unified-commerce-backend
+canonical_backend_head=5ab2b1927b811e09fba83ae7669d445ffc242688
+canonical_admin_head=fbbffd0a53db60695bc1d663074471847f42c3e4
+canonical_app_head=13ff06d8de12b28cbc9eb1488eb3dc43adcb7733
+
+## Files Changed in review/h2a-unified-commerce-backend (5ab2b192..HEAD)
+ commerce_integrations/__init__.py                  |    1 +
+ commerce_integrations/admin_contracts.py           |  384 +++
+ commerce_integrations/document_loader.py           |  491 ++++
+ commerce_integrations/fulfilment.py                |  184 ++
+ commerce_integrations/internal_inventory.py        | 1056 +++++++
+ commerce_integrations/local_reference.py           |  276 ++
+ commerce_integrations/manual_reports.py            | 1244 +++++++++
+ commerce_integrations/provider_contracts.py        |   78 +
+ commerce_integrations/reconciliation.py            |  708 +++++
+ commerce_integrations/reference_store.py           |  685 +++++
+ commerce_integrations/routing.py                   |  462 ++++
+ commerce_integrations/shipping_webhook.py          |   92 +
+ commerce_integrations/shiprocket.py                |  743 +++++
+ commerce_integrations/uniware.py                   |  431 +++
+ integrations/storage.py                            |  114 +
+ main.py                                            |    2 +
+ .../sql/20261219_08_unified_oms_logistics.sql      | 1429 ++++++++++
+ .../sql/20261219_08_unified_oms_logistics_down.sql |  220 ++
+ repositories/commerce_checkout.py                  |   53 +-
+ repositories/commerce_integration_m2.py            |    3 +
+ repositories/commerce_integration_m4.py            |    2 +
+ repositories/commerce_orders.py                    |   87 +-
+ repositories/commerce_unified_integrations.py      | 2912 ++++++++++++++++++++
+ routers/commerce_unified_ops.py                    |  389 +++
+ services/commerce_unified_checkout.py              |  984 +++++++
+ tests/test_h2a1_corrective_closures_red_green.py   |  826 ++++++
+ tests/test_h2a2_red_green.py                       |  974 +++++++
+ tests/test_h2a_unified_commerce.py                 |  903 ++++++
+ workers/commerce_unified_worker.py                 |  627 +++++
+ 29 files changed, 16342 insertions(+), 18 deletions(-)
+
+## Read-Only Merge Conflict Inventory vs RC4.2 (14130ab)
+migrations/sql/20261219_08_unified_oms_logistics.sql
+migrations/sql/20261219_08_unified_oms_logistics_down.sql

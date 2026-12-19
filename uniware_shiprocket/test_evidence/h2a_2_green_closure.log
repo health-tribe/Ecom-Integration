@@ -8,4 +8,4 @@ tests/test_h2a_unified_commerce.py ......                                [ 26%]
 tests/test_h2a1_corrective_closures_red_green.py ........                [ 60%]
 tests/test_h2a2_red_green.py .........                                   [100%]
 
-============================== 23 passed in 2.54s ==============================
+============================== 23 passed in 2.06s ==============================

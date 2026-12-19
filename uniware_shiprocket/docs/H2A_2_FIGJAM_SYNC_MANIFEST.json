@@ -1,0 +1,153 @@
+{
+  "version": "2026-12-19-H2A.2",
+  "board_url": "https://www.figma.com/board/coxhDtMBHHY7pvY0rfvIg9",
+  "target_nodes": {
+    "h2_master": "87-114",
+    "master_board": "41-114",
+    "gap_register": "64-114",
+    "review_findings": "71-244",
+    "test_cases": "71-398",
+    "work_packages": "72-114"
+  },
+  "h2a2_commit": "175ed22491ce0b111be7f8823ed84acdcd8f366f",
+  "protected_rc41_base": "5ab2b1927b811e09fba83ae7669d445ffc242688",
+  "rc42_consolidation_tag": "14130ab696d3ddb96108d947c452e7e2c2bae64d",
+  "remediated_h2a1_findings": [
+    {
+      "finding_id": "H2A.1-R01",
+      "status": "CLOSED_LOCALLY_RED_TO_GREEN",
+      "modules": [
+        "services/commerce_unified_checkout.py",
+        "migrations/sql/20261219_08_unified_oms_logistics.sql",
+        "migrations/rc4_2/20261219_11_unified_oms_h2a_closures.sql"
+      ],
+      "tests": [
+        "tests/test_h2a2_red_green.py::test_h2a1_r01_reservation_fingerprint_aggregation_and_conflicts"
+      ],
+      "hg_gap_refs": [
+        "HG-09",
+        "G03"
+      ]
+    },
+    {
+      "finding_id": "H2A.1-R02",
+      "status": "CLOSED_LOCALLY_RED_TO_GREEN",
+      "modules": [
+        "commerce_integrations/admin_contracts.py",
+        "repositories/commerce_unified_integrations.py",
+        "services/commerce_unified_checkout.py",
+        "migrations/sql/20261219_08_unified_oms_logistics.sql"
+      ],
+      "ix_ids": [
+        "IX-CI05-04"
+      ],
+      "tests": [
+        "tests/test_h2a2_red_green.py::test_h2a1_r02_serviceability_contracts_and_admin_cas"
+      ],
+      "hg_gap_refs": [
+        "HG-03",
+        "G03",
+        "G07"
+      ]
+    },
+    {
+      "finding_id": "H2A.1-R03",
+      "status": "CLOSED_LOCALLY_RED_TO_GREEN",
+      "modules": [
+        "services/commerce_unified_checkout.py",
+        "repositories/commerce_checkout.py",
+        "migrations/sql/20261219_08_unified_oms_logistics.sql"
+      ],
+      "tests": [
+        "tests/test_h2a2_red_green.py::test_h2a1_r03_channel_freeze_no_blind_legacy_fallback_and_replan_exception"
+      ],
+      "hg_gap_refs": [
+        "HG-03",
+        "G04",
+        "G05"
+      ]
+    },
+    {
+      "finding_id": "H2A.1-R04",
+      "status": "CLOSED_LOCALLY_RED_TO_GREEN",
+      "modules": [
+        "repositories/commerce_orders.py",
+        "migrations/sql/20261219_08_unified_oms_logistics.sql"
+      ],
+      "tests": [
+        "tests/test_h2a2_red_green.py::test_h2a1_r04_durable_late_payment_exception_across_finalize_rollback"
+      ],
+      "hg_gap_refs": [
+        "HG-06",
+        "HG-09",
+        "G05",
+        "G07"
+      ]
+    },
+    {
+      "finding_id": "H2A.1-R05",
+      "status": "CLOSED_LOCALLY_RED_TO_GREEN",
+      "modules": [
+        "services/commerce_unified_checkout.py",
+        "repositories/commerce_checkout.py"
+      ],
+      "tests": [
+        "tests/test_h2a2_red_green.py::test_h2a1_r05_digital_only_mixed_and_bundle_preservation"
+      ],
+      "hg_gap_refs": [
+        "HG-10",
+        "G06",
+        "G25"
+      ]
+    },
+    {
+      "finding_id": "H2A.1-R06",
+      "status": "CLOSED_LOCALLY_RED_TO_GREEN",
+      "modules": [
+        "repositories/commerce_unified_integrations.py",
+        "migrations/sql/20261219_08_unified_oms_logistics.sql",
+        "migrations/rc4_2/20261219_11_unified_oms_h2a_closures.sql"
+      ],
+      "tests": [
+        "tests/test_h2a2_red_green.py::test_h2a1_r06_manual_workflows_export_ack_portal_and_savepoint_isolation"
+      ],
+      "hg_gap_refs": [
+        "HG-08",
+        "G24",
+        "G28",
+        "G29"
+      ]
+    },
+    {
+      "finding_id": "H2A.1-R07",
+      "status": "CLOSED_LOCALLY_RED_TO_GREEN",
+      "modules": [
+        "repositories/commerce_orders.py",
+        "repositories/commerce_unified_integrations.py",
+        "workers/commerce_unified_worker.py"
+      ],
+      "tests": [
+        "tests/test_h2a2_red_green.py::test_h2a1_r07_real_finalize_vs_real_worker_expiry_race",
+        "tests/test_h2a2_red_green.py::test_h2a1_r07_inflight_reservation_protected_when_flags_off"
+      ],
+      "hg_gap_refs": [
+        "HG-05",
+        "HG-07",
+        "G18",
+        "G23"
+      ]
+    }
+  ],
+  "rc42_reconciliation": {
+    "base_slot_migration_conflict": [
+      "migrations/sql/20261219_08_unified_oms_logistics.sql",
+      "migrations/sql/20261219_08_unified_oms_logistics_down.sql"
+    ],
+    "rc42_delta_slot": "20261219_11_unified_oms_h2a_closures.sql",
+    "preexisting_rc41_rc42_baseline_failures_unmodified": [
+      "tests/test_club_p0_gates.py::test_p0_taxonomy_and_eligibility_gate (missing klik_wheel_discovery)",
+      "tests/test_commerce_integration_host_http.py (TrailMiddleware.__init__ oauth_callback_path)",
+      "tests/test_commerce_integration_m1_m3 (requires healthtribe_test DB name by guard)"
+    ]
+  }
+}

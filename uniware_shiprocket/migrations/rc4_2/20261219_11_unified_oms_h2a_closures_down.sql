@@ -14,6 +14,10 @@ BEGIN
     END IF;
 END $$;
 
+DROP TRIGGER IF EXISTS trg_ci_manual_portal_evidence_guard ON public.commerce_integration_manual_portal_evidence;
+DROP FUNCTION IF EXISTS public.fn_ci_manual_portal_evidence_guard();
+DROP TRIGGER IF EXISTS trg_ci_manual_order_acks_guard ON public.commerce_integration_manual_order_acks;
+DROP FUNCTION IF EXISTS public.fn_ci_manual_order_acks_guard();
 DROP TABLE IF EXISTS public.commerce_integration_manual_portal_evidence;
 DROP TABLE IF EXISTS public.commerce_integration_manual_order_acks;
 DROP INDEX IF EXISTS public.uq_ci_late_pay_chk_ref;
