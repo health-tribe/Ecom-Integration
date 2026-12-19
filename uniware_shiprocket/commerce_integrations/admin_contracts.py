@@ -168,6 +168,7 @@ class CommercialShippingPolicyBody(StrictAdminModel):
     return_window_days: Optional[int] = Field(default=None, ge=0, le=90)
     settlement_cycle_days: Optional[int] = Field(default=None, ge=1, le=90)
     sku_id: Optional[constr(min_length=1, max_length=100)] = None
+    expected_version: Optional[int] = Field(default=None, ge=1)
     remarks: constr(min_length=1, max_length=500)
 
     @model_validator(mode="after")
