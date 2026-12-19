@@ -1,16 +1,12 @@
 
  RUN  v3.2.7 /Users/nirmalapanchole/health-tribe-h3-rc-admin
 
+ ✓ src/test/commerce-unified-ops-client.test.ts (5 tests) 12ms
 stderr | src/test/seller-portal.test.tsx > Auth signup mode > registers a company representative via email signup and stores session
 ⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
 ⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
 
- ✓ src/test/trek-admin.test.tsx (2 tests) 707ms
-   ✓ TrekAdminPanel > supports Place Photography gallery, mobile preview, optional GPS waypoints, and GPX controls in editor  483ms
- ✓ src/test/stage3-admin.test.tsx (6 tests) 790ms
- ✓ src/test/discovery-phase-b.test.tsx (7 tests) 1410ms
-   ✓ Discovery Phase B > CuratedItemsPanel adds, swaps pins, syncs parent version, and preserves input on 409  352ms
-   ✓ Curated Mappings request lifecycle > debounces typing and queues only the latest search behind a pending request  388ms
+ ✓ src/test/trek-admin.test.tsx (2 tests) 436ms
 stderr | src/test/ucge-admin.test.tsx > WalletAdminManager reconciliation > reports a Gold discrepancy independently of the combined check
 Warning: A component is changing a controlled input to be uncontrolled. This is likely caused by the value changing from a defined to undefined, which should not happen. Decide between using a controlled or uncontrolled input element for the lifetime of the component. More info: https://reactjs.org/link/controlled-components
     at input
@@ -22,16 +18,15 @@ Warning: A component is changing a controlled input to be uncontrolled. This is 
     at div
     at WalletAdminManager (/Users/nirmalapanchole/health-tribe-h3-rc-admin/src/components/admin/ucge/WalletAdminManager.tsx:26:45)
 
- ✓ src/test/delivery-policy-approval.test.tsx (2 tests) 1407ms
-   ✓ DeliveryPolicyEditor & ProductApprovalsManager > displays validation checklist, resolved delivery policy, and requires confirmation before approving  1217ms
- ✓ src/test/seller-portal.test.tsx (12 tests) 2056ms
-   ✓ CompanyRegistration portal > renders dynamic form sections, conditional fields, saves draft, and uploads documents  336ms
-   ✓ CompanyRegistration portal > shows blocked submission reason when can_submit is false  359ms
-   ✓ CompanyRegistration portal > REG-006 & REG-007: hides 'Submission blocked' when SUBMITTED and allows downloading ACTIVE unscanned local-dev docs  469ms
- ✓ src/test/seller-admin.test.tsx (10 tests) 2484ms
-   ✓ Admin Seller UI Modules > renders SellerApplicationsManager queue, masked answers, reveal, and LOCAL+PARTNER approval  823ms
-   ✓ Admin Seller UI Modules > REG-002: opens Visual Form Preview with live rule toggling without creating applications or uploading files  893ms
-   ✓ Admin Seller UI Modules > REG-008: keeps cloned form display titles free of accumulating (vN Draft) suffixes  342ms
+ ✓ src/test/discovery-phase-b.test.tsx (7 tests) 955ms
+   ✓ Curated Mappings request lifecycle > debounces typing and queues only the latest search behind a pending request  384ms
+ ✓ src/test/delivery-policy-approval.test.tsx (2 tests) 841ms
+   ✓ DeliveryPolicyEditor & ProductApprovalsManager > displays validation checklist, resolved delivery policy, and requires confirmation before approving  784ms
+ ✓ src/test/seller-portal.test.tsx (12 tests) 1231ms
+ ✓ src/test/stage3-admin.test.tsx (6 tests) 579ms
+ ✓ src/test/seller-admin.test.tsx (10 tests) 1331ms
+   ✓ Admin Seller UI Modules > renders SellerApplicationsManager queue, masked answers, reveal, and LOCAL+PARTNER approval  471ms
+   ✓ Admin Seller UI Modules > REG-002: opens Visual Form Preview with live rule toggling without creating applications or uploading files  515ms
 stderr | src/test/support-admin-host.test.tsx > Web Admin Host Integration (/support-admin/*) > redirects unauthenticated direct URL access to /auth?next=...
 ⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
 ⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
@@ -166,182 +161,172 @@ This ensures that you're testing the behavior the user would see in the browser.
     at MemoryRouter (/Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
     at QueryClientProvider (file:///Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/@tanstack/react-query/build/modern/QueryClientProvider.js:42:32)
 
+stderr | src/test/support-admin-host.test.tsx > Web Admin Host Integration (/support-admin/*) > enforces VITE_SUPPORT_API_BASE_URL origin allowlist, host-wide downloadBlob/stream cancellation, same-session delayed 401 reuse, and React adapter swap without cross-account leakage
+Warning: An update to AuthProvider inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at AuthProvider (/Users/nirmalapanchole/health-tribe-h3-rc-admin/src/contexts/AuthContext.tsx:26:25)
+    at Router (/Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+    at QueryClientProvider (file:///Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/@tanstack/react-query/build/modern/QueryClientProvider.js:42:32)
+Warning: An update to AuthProvider inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at AuthProvider (/Users/nirmalapanchole/health-tribe-h3-rc-admin/src/contexts/AuthContext.tsx:26:25)
+    at Router (/Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+    at QueryClientProvider (file:///Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/@tanstack/react-query/build/modern/QueryClientProvider.js:42:32)
+
+stderr | src/test/support-admin-host.test.tsx > Web Admin Host Integration (/support-admin/*) > enforces VITE_SUPPORT_API_BASE_URL origin allowlist, host-wide downloadBlob/stream cancellation, same-session delayed 401 reuse, and React adapter swap without cross-account leakage
+Warning: An update to AuthProvider inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at AuthProvider (/Users/nirmalapanchole/health-tribe-h3-rc-admin/src/contexts/AuthContext.tsx:26:25)
+    at Router (/Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+    at QueryClientProvider (file:///Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/@tanstack/react-query/build/modern/QueryClientProvider.js:42:32)
+Warning: An update to AuthProvider inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at AuthProvider (/Users/nirmalapanchole/health-tribe-h3-rc-admin/src/contexts/AuthContext.tsx:26:25)
+    at Router (/Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+    at QueryClientProvider (file:///Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/@tanstack/react-query/build/modern/QueryClientProvider.js:42:32)
+Warning: An update to AuthProvider inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at AuthProvider (/Users/nirmalapanchole/health-tribe-h3-rc-admin/src/contexts/AuthContext.tsx:26:25)
+    at Router (/Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+    at QueryClientProvider (file:///Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/@tanstack/react-query/build/modern/QueryClientProvider.js:42:32)
+Warning: An update to AuthProvider inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at AuthProvider (/Users/nirmalapanchole/health-tribe-h3-rc-admin/src/contexts/AuthContext.tsx:26:25)
+    at Router (/Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+    at QueryClientProvider (file:///Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/@tanstack/react-query/build/modern/QueryClientProvider.js:42:32)
+Warning: An update to AuthProvider inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at AuthProvider (/Users/nirmalapanchole/health-tribe-h3-rc-admin/src/contexts/AuthContext.tsx:26:25)
+    at Router (/Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+    at QueryClientProvider (file:///Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/@tanstack/react-query/build/modern/QueryClientProvider.js:42:32)
+Warning: An update to AuthProvider inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at AuthProvider (/Users/nirmalapanchole/health-tribe-h3-rc-admin/src/contexts/AuthContext.tsx:26:25)
+    at Router (/Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+    at QueryClientProvider (file:///Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/@tanstack/react-query/build/modern/QueryClientProvider.js:42:32)
+
+ ✓ src/test/support-admin-host.test.tsx (5 tests) 644ms
+   ✓ Web Admin Host Integration (/support-admin/*) > mounts CustomerSupportAdminPlugin under /support-admin/* with token refresh, single-flight deduplication, and deep section routing  497ms
 stderr | src/test/recommendations-admin.test.tsx > Phase 6C Live Backend Contract — UI Integration Flows > loads actual /overview, preserves edits on 409 conflict, and disables unsupported Reject & Export buttons
 The width(0) and height(0) of chart should be greater than 0,
        please check the style of container, or the props width(100%) and height(100%),
        or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
        height and width.
 
- ✓ src/test/discovery-phase-a.test.tsx (3 tests) 1071ms
-   ✓ DiscoveryManager Phase A > preserves unsaved form edits on 409 conflict and syncs latest version  654ms
-stderr | src/test/support-admin-host.test.tsx > Web Admin Host Integration (/support-admin/*) > enforces VITE_SUPPORT_API_BASE_URL origin allowlist, host-wide downloadBlob/stream cancellation, same-session delayed 401 reuse, and React adapter swap without cross-account leakage
-Warning: An update to AuthProvider inside a test was not wrapped in act(...).
-
-When testing, code that causes React state updates should be wrapped into act(...):
-
-act(() => {
-  /* fire events that update state */
-});
-/* assert on the output */
-
-This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
-    at AuthProvider (/Users/nirmalapanchole/health-tribe-h3-rc-admin/src/contexts/AuthContext.tsx:26:25)
-    at Router (/Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
-    at MemoryRouter (/Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
-    at QueryClientProvider (file:///Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/@tanstack/react-query/build/modern/QueryClientProvider.js:42:32)
-Warning: An update to AuthProvider inside a test was not wrapped in act(...).
-
-When testing, code that causes React state updates should be wrapped into act(...):
-
-act(() => {
-  /* fire events that update state */
-});
-/* assert on the output */
-
-This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
-    at AuthProvider (/Users/nirmalapanchole/health-tribe-h3-rc-admin/src/contexts/AuthContext.tsx:26:25)
-    at Router (/Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
-    at MemoryRouter (/Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
-    at QueryClientProvider (file:///Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/@tanstack/react-query/build/modern/QueryClientProvider.js:42:32)
-
-stderr | src/test/support-admin-host.test.tsx > Web Admin Host Integration (/support-admin/*) > enforces VITE_SUPPORT_API_BASE_URL origin allowlist, host-wide downloadBlob/stream cancellation, same-session delayed 401 reuse, and React adapter swap without cross-account leakage
-Warning: An update to AuthProvider inside a test was not wrapped in act(...).
-
-When testing, code that causes React state updates should be wrapped into act(...):
-
-act(() => {
-  /* fire events that update state */
-});
-/* assert on the output */
-
-This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
-    at AuthProvider (/Users/nirmalapanchole/health-tribe-h3-rc-admin/src/contexts/AuthContext.tsx:26:25)
-    at Router (/Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
-    at MemoryRouter (/Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
-    at QueryClientProvider (file:///Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/@tanstack/react-query/build/modern/QueryClientProvider.js:42:32)
-Warning: An update to AuthProvider inside a test was not wrapped in act(...).
-
-When testing, code that causes React state updates should be wrapped into act(...):
-
-act(() => {
-  /* fire events that update state */
-});
-/* assert on the output */
-
-This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
-    at AuthProvider (/Users/nirmalapanchole/health-tribe-h3-rc-admin/src/contexts/AuthContext.tsx:26:25)
-    at Router (/Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
-    at MemoryRouter (/Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
-    at QueryClientProvider (file:///Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/@tanstack/react-query/build/modern/QueryClientProvider.js:42:32)
-Warning: An update to AuthProvider inside a test was not wrapped in act(...).
-
-When testing, code that causes React state updates should be wrapped into act(...):
-
-act(() => {
-  /* fire events that update state */
-});
-/* assert on the output */
-
-This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
-    at AuthProvider (/Users/nirmalapanchole/health-tribe-h3-rc-admin/src/contexts/AuthContext.tsx:26:25)
-    at Router (/Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
-    at MemoryRouter (/Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
-    at QueryClientProvider (file:///Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/@tanstack/react-query/build/modern/QueryClientProvider.js:42:32)
-Warning: An update to AuthProvider inside a test was not wrapped in act(...).
-
-When testing, code that causes React state updates should be wrapped into act(...):
-
-act(() => {
-  /* fire events that update state */
-});
-/* assert on the output */
-
-This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
-    at AuthProvider (/Users/nirmalapanchole/health-tribe-h3-rc-admin/src/contexts/AuthContext.tsx:26:25)
-    at Router (/Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
-    at MemoryRouter (/Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
-    at QueryClientProvider (file:///Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/@tanstack/react-query/build/modern/QueryClientProvider.js:42:32)
-Warning: An update to AuthProvider inside a test was not wrapped in act(...).
-
-When testing, code that causes React state updates should be wrapped into act(...):
-
-act(() => {
-  /* fire events that update state */
-});
-/* assert on the output */
-
-This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
-    at AuthProvider (/Users/nirmalapanchole/health-tribe-h3-rc-admin/src/contexts/AuthContext.tsx:26:25)
-    at Router (/Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
-    at MemoryRouter (/Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
-    at QueryClientProvider (file:///Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/@tanstack/react-query/build/modern/QueryClientProvider.js:42:32)
-Warning: An update to AuthProvider inside a test was not wrapped in act(...).
-
-When testing, code that causes React state updates should be wrapped into act(...):
-
-act(() => {
-  /* fire events that update state */
-});
-/* assert on the output */
-
-This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
-    at AuthProvider (/Users/nirmalapanchole/health-tribe-h3-rc-admin/src/contexts/AuthContext.tsx:26:25)
-    at Router (/Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
-    at MemoryRouter (/Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
-    at QueryClientProvider (file:///Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/admin/node_modules/@tanstack/react-query/build/modern/QueryClientProvider.js:42:32)
-
- ✓ src/test/support-admin-host.test.tsx (5 tests) 1183ms
-   ✓ Web Admin Host Integration (/support-admin/*) > mounts CustomerSupportAdminPlugin under /support-admin/* with token refresh, single-flight deduplication, and deep section routing  819ms
- ✓ src/test/commerce-coupons.test.tsx (1 test) 494ms
-   ✓ DiscountManager & CommerceCouponsSection > renders commerce coupons with funding split and switches cleanly to program discounts  492ms
- ✓ src/test/club-ecosystem-admin.test.tsx (3 tests) 1787ms
-   ✓ ClubEcosystemPanel > renders tiers, tasks, assets and publishes live Club snapshot  491ms
-   ✓ ClubEcosystemPanel > supports commercial redemption offers, eligibility simulation and draft submission  971ms
-   ✓ ClubEcosystemPanel > displays unresolved late-capture refunds and dispatches authorized retry  323ms
- ✓ src/test/buddy-ping-poke-admin.test.tsx (1 test) 627ms
-   ✓ Stage3BuddyPingPokePanel > renders Buddy, Ping & Poke controls, locked rewards invariant, and aggregate reporting  625ms
- ✓ src/test/discovery-phase-c.test.tsx (4 tests) 1533ms
-   ✓ Discovery Phase C > FilterPreviewPanel runs draft preview with pagination and story hide_likes rendering  551ms
-   ✓ Discovery Phase C > CuratedItemsPanel recovers cleanly from partial pin-reorder failure and paginates stories  664ms
- ✓ src/test/gulp-admin.test.tsx (1 test) 471ms
-   ✓ Stage3GulpRewardsPanel > renders Figma 4-task reward configuration, preserves 1 Gold = 1000 Silver, and shows dashboard  470ms
- ✓ src/test/frontend-isolation.test.ts (1 test) 7ms
- ✓ src/test/commerce-unified-ops-client.test.ts (5 tests) 36ms
+ ✓ src/test/discovery-phase-a.test.tsx (3 tests) 599ms
+   ✓ DiscoveryManager Phase A > preserves unsaved form edits on 409 conflict and syncs latest version  442ms
+ ✓ src/test/gulp-admin.test.tsx (1 test) 296ms
+ ✓ src/test/buddy-ping-poke-admin.test.tsx (1 test) 404ms
+   ✓ Stage3BuddyPingPokePanel > renders Buddy, Ping & Poke controls, locked rewards invariant, and aggregate reporting  403ms
+ ✓ src/test/club-ecosystem-admin.test.tsx (3 tests) 1135ms
+   ✓ ClubEcosystemPanel > supports commercial redemption offers, eligibility simulation and draft submission  624ms
+ ✓ src/test/discovery-phase-c.test.tsx (4 tests) 1007ms
+   ✓ Discovery Phase C > CuratedItemsPanel recovers cleanly from partial pin-reorder failure and paginates stories  386ms
+ ✓ src/test/commerce-coupons.test.tsx (1 test) 239ms
+ ✓ src/test/frontend-isolation.test.ts (1 test) 3ms
  ✓ src/test/example.test.ts (1 test) 2ms
- ✓ src/test/tribe-archetypes-admin.test.tsx (1 test) 180ms
- ✓ src/test/recommendations-admin.test.tsx (15 tests) 5825ms
-   ✓ Phase 6C Live Backend Contract — UI Integration Flows > loads actual /overview, preserves edits on 409 conflict, and disables unsupported Reject & Export buttons  2422ms
-   ✓ Phase 6C Live Backend Contract — UI Integration Flows > executes synthetic /simulate without side effects and displays server decision cards  1111ms
-   ✓ Phase 6C Live Backend Contract — UI Integration Flows > invokes per-policy /policies/{id}/kill-switch with expected_version_lock and mandatory reason  772ms
-   ✓ Phase 6C Live Backend Contract — UI Integration Flows > allows independent checker to approve IN_REVIEW policy and rollback SUPERSEDED policy  888ms
-   ✓ Phase 6C Live Backend Contract — UI Integration Flows > includes effective_from schedule when creating a scheduled draft and omits extra keys  334ms
+ ✓ src/test/tribe-archetypes-admin.test.tsx (1 test) 99ms
+ ✓ src/test/recommendations-admin.test.tsx (15 tests) 3151ms
+   ✓ Phase 6C Live Backend Contract — UI Integration Flows > loads actual /overview, preserves edits on 409 conflict, and disables unsupported Reject & Export buttons  1128ms
+   ✓ Phase 6C Live Backend Contract — UI Integration Flows > executes synthetic /simulate without side effects and displays server decision cards  673ms
+   ✓ Phase 6C Live Backend Contract — UI Integration Flows > invokes per-policy /policies/{id}/kill-switch with expected_version_lock and mandatory reason  575ms
+   ✓ Phase 6C Live Backend Contract — UI Integration Flows > allows independent checker to approve IN_REVIEW policy and rollback SUPERSEDED policy  449ms
 stderr | src/test/commerce-unified-ops-ui.test.tsx > H3 Unified Commerce Web Admin (CI01-CI15, INV, MAN, POLICY, SUPPORT) > honors isCommerceOpsUiEnabled() feature gate cleanly and fails closed for unauthenticated or unauthorized users
 ⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
 ⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
 
- ✓ src/test/ucge-admin.test.tsx (32 tests) 11756ms
-   ✓ WalletAdminManager reconciliation > reports a Gold discrepancy independently of the combined check  632ms
-   ✓ WalletAdminManager currency proposals > validates, previews, and updates a paise-only proposal  616ms
-   ✓ ChallengeFormDialog card image create/edit & retry flows > creates draft without image without calling uploadChallengeCardImage  1022ms
-   ✓ ChallengeFormDialog card image create/edit & retry flows > creates draft with image, handles upload failure, and retries without creating a duplicate draft  1175ms
-   ✓ ChallengeFormDialog card image create/edit & retry flows > extracts challenge_id from backend create response and never duplicates draft when pending image is removed after failure  908ms
-   ✓ Official Challenges draft-to-publish flow > saves and edits KLiK event rewards, previews optional selfies, and publishes the draft  3428ms
-   ✓ Official Challenges draft-to-publish flow > creates a draft with a named user and publishes it from the list  947ms
-   ✓ Official Challenges (UCGE) Section 1 bug fixes > disables Manage and Edit buttons for SOCIAL challenges and resets page to 1 on search  400ms
-   ✓ Official Challenges (UCGE) Section 1 bug fixes > supports RUNNING_DISTANCE m/km conversion, reward publish guard, achievements, leaderboards & session invalidation  366ms
- ✓ src/test/commerce-unified-ops-ui.test.tsx (8 tests) 12202ms
-   ✓ H3 Unified Commerce Web Admin (CI01-CI15, INV, MAN, POLICY, SUPPORT) > gates Unified Commerce Ops link in Admin.tsx safely without breaking existing Admin tabs  2033ms
-   ✓ H3 Unified Commerce Web Admin (CI01-CI15, INV, MAN, POLICY, SUPPORT) > renders and navigates cleanly across all 19 screens (CI01-CI15, INV, MAN, POLICY, SUPPORT)  5293ms
-   ✓ H3 Unified Commerce Web Admin (CI01-CI15, INV, MAN, POLICY, SUPPORT) > enforces IX-CI05-04 warehouse serviceability rules, expected_generation CAS, and never sends serviceability_verified_at  954ms
-   ✓ H3 Unified Commerce Web Admin (CI01-CI15, INV, MAN, POLICY, SUPPORT) > enforces IX-CI09-05 expected_generation >= 1, internal-only pickup messaging, and private PDF blob download  691ms
-   ✓ H3 Unified Commerce Web Admin (CI01-CI15, INV, MAN, POLICY, SUPPORT) > keeps CI10 (IX-CI10-04), CI11 (IX-CI11-06), CI14, and MAN-SCREEN (IX-MAN-SCREEN-08) strictly non-mutating on read and enforces maker!=checker & zero valid_rows overrides  1368ms
-   ✓ H3 Unified Commerce Web Admin (CI01-CI15, INV, MAN, POLICY, SUPPORT) > enforces CUSTOMER_CARE read-only posture and SUPPORT-SCREEN read-only canonical return inspection  481ms
-   ✓ H3 Unified Commerce Web Admin (CI01-CI15, INV, MAN, POLICY, SUPPORT) > enforces POLICY-SCREEN base vs SKU override, maker!=checker guard, CI11 BIND_EXISTING validation, and SupportAdmin gated entry  1325ms
+ ✓ src/test/ucge-admin.test.tsx (32 tests) 7278ms
+   ✓ WalletAdminManager currency proposals > validates, previews, and updates a paise-only proposal  337ms
+   ✓ ChallengeFormDialog card image create/edit & retry flows > creates draft without image without calling uploadChallengeCardImage  549ms
+   ✓ ChallengeFormDialog card image create/edit & retry flows > creates draft with image, handles upload failure, and retries without creating a duplicate draft  527ms
+   ✓ ChallengeFormDialog card image create/edit & retry flows > extracts challenge_id from backend create response and never duplicates draft when pending image is removed after failure  593ms
+   ✓ Official Challenges draft-to-publish flow > saves and edits KLiK event rewards, previews optional selfies, and publishes the draft  2360ms
+   ✓ Official Challenges draft-to-publish flow > creates a draft with a named user and publishes it from the list  542ms
+ ✓ src/test/commerce-unified-ops-ui.test.tsx (8 tests) 8620ms
+   ✓ H3 Unified Commerce Web Admin (CI01-CI15, INV, MAN, POLICY, SUPPORT) > gates Unified Commerce Ops link in Admin.tsx safely without breaking existing Admin tabs  1361ms
+   ✓ H3 Unified Commerce Web Admin (CI01-CI15, INV, MAN, POLICY, SUPPORT) > renders and navigates cleanly across all 19 screens (CI01-CI15, INV, MAN, POLICY, SUPPORT)  3544ms
+   ✓ H3 Unified Commerce Web Admin (CI01-CI15, INV, MAN, POLICY, SUPPORT) > enforces IX-CI05-04 warehouse serviceability rules, expected_generation CAS, and never sends serviceability_verified_at  758ms
+   ✓ H3 Unified Commerce Web Admin (CI01-CI15, INV, MAN, POLICY, SUPPORT) > enforces IX-CI09-05 expected_generation >= 1, internal-only pickup messaging, and private PDF blob download  530ms
+   ✓ H3 Unified Commerce Web Admin (CI01-CI15, INV, MAN, POLICY, SUPPORT) > keeps CI10 (IX-CI10-04), CI11 (IX-CI11-06), CI14, and MAN-SCREEN (IX-MAN-SCREEN-08) strictly non-mutating on read and enforces maker!=checker & zero valid_rows overrides  1122ms
+   ✓ H3 Unified Commerce Web Admin (CI01-CI15, INV, MAN, POLICY, SUPPORT) > enforces CUSTOMER_CARE read-only posture and SUPPORT-SCREEN read-only canonical return inspection  331ms
+   ✓ H3 Unified Commerce Web Admin (CI01-CI15, INV, MAN, POLICY, SUPPORT) > enforces POLICY-SCREEN base vs SKU override, maker!=checker guard, CI11 BIND_EXISTING validation, and SupportAdmin gated entry  939ms
 
  Test Files  20 passed (20)
       Tests  120 passed (120)
-   Start at  15:19:28
-   Duration  22.49s (transform 10.34s, setup 2.92s, collect 30.17s, tests 46.03s, environment 16.38s, prepare 2.22s)
+   Start at  15:47:11
+   Duration  15.18s (transform 7.27s, setup 1.45s, collect 20.28s, tests 28.86s, environment 8.57s, prepare 1.65s)
 
 
 > vite_react_shadcn_ts@0.0.0 build
@@ -357,170 +342,170 @@ dist/manifest.webmanifest                                 0.48 kB
 dist/index.html                                           7.93 kB │ gzip:   2.73 kB
 dist/assets/Admin-BnuhLJ6X.css                           15.87 kB │ gzip:   2.67 kB
 dist/assets/index-QUxNeluV.css                          185.44 kB │ gzip:  28.78 kB
-dist/assets/constructNow-CAYiBvbr.js                      0.09 kB │ gzip:   0.11 kB
+dist/assets/constructNow-Z5JPj-0p.js                      0.09 kB │ gzip:   0.11 kB
 dist/assets/collapsible-Cw8pzLc0.js                       0.10 kB │ gzip:   0.11 kB
-dist/assets/channel-DNTPWHXF.js                           0.11 kB │ gzip:   0.12 kB
+dist/assets/channel-BfVBSFP8.js                           0.11 kB │ gzip:   0.12 kB
 dist/assets/index-D17hSi50.js                             0.15 kB │ gzip:   0.15 kB
-dist/assets/setMinutes--4Qaf0Jf.js                        0.17 kB │ gzip:   0.14 kB
-dist/assets/addDays-BNQUcbfq.js                           0.18 kB │ gzip:   0.16 kB
-dist/assets/chunk-2Q5K7J3B-CkO-j_EX.js                    0.19 kB │ gzip:   0.16 kB
-dist/assets/skeleton-Dx7jHAoE.js                          0.21 kB │ gzip:   0.18 kB
-dist/assets/chunk-XXDRQBXY-BHhfnKRn.js                    0.22 kB │ gzip:   0.20 kB
-dist/assets/chunk-JWPE2WC7-DqurfEAi.js                    0.29 kB │ gzip:   0.20 kB
-dist/assets/events-C--aoNB0.js                            0.33 kB │ gzip:   0.21 kB
-dist/assets/chunk-5VM5RSS4-oweLNQgW.js                    0.36 kB │ gzip:   0.27 kB
-dist/assets/platform-B2ikM98c.js                          0.41 kB │ gzip:   0.23 kB
-dist/assets/wellness-BopuZUXl.js                          0.43 kB │ gzip:   0.25 kB
-dist/assets/textarea-DcV9uzag.js                          0.52 kB │ gzip:   0.34 kB
-dist/assets/chunk-POPQ4Y6H-BB9GsrBI.js                    0.53 kB │ gzip:   0.37 kB
-dist/assets/masterclass-CkEW-SCU.js                       0.60 kB │ gzip:   0.26 kB
-dist/assets/input-CMZCORu6.js                             0.62 kB │ gzip:   0.37 kB
-dist/assets/label-CMGdH86p.js                             0.66 kB │ gzip:   0.45 kB
+dist/assets/setMinutes-CKt7mDxS.js                        0.17 kB │ gzip:   0.14 kB
+dist/assets/addDays-DamWN0WM.js                           0.18 kB │ gzip:   0.16 kB
+dist/assets/chunk-2Q5K7J3B-BFXWwjKM.js                    0.19 kB │ gzip:   0.16 kB
+dist/assets/skeleton-CE-uZ9xM.js                          0.21 kB │ gzip:   0.18 kB
+dist/assets/chunk-XXDRQBXY-s0uSL9uR.js                    0.22 kB │ gzip:   0.20 kB
+dist/assets/chunk-JWPE2WC7-DtRPBe39.js                    0.29 kB │ gzip:   0.20 kB
+dist/assets/events-BtuMhoB7.js                            0.33 kB │ gzip:   0.21 kB
+dist/assets/chunk-5VM5RSS4-BzE-msCF.js                    0.36 kB │ gzip:   0.27 kB
+dist/assets/platform-Cj54a-O8.js                          0.41 kB │ gzip:   0.24 kB
+dist/assets/wellness-Ck-kUst9.js                          0.43 kB │ gzip:   0.25 kB
+dist/assets/textarea-DHAuXcr4.js                          0.52 kB │ gzip:   0.34 kB
+dist/assets/chunk-POPQ4Y6H-o9Cpj34W.js                    0.53 kB │ gzip:   0.37 kB
+dist/assets/masterclass-BCe5wHOE.js                       0.60 kB │ gzip:   0.26 kB
+dist/assets/input-DSuIkZUv.js                             0.62 kB │ gzip:   0.38 kB
+dist/assets/label-BSFNZ2h6.js                             0.66 kB │ gzip:   0.45 kB
 dist/assets/NotFound-Of-U0d5_.js                          0.67 kB │ gzip:   0.40 kB
-dist/assets/badge-DCBGmasu.js                             0.75 kB │ gzip:   0.39 kB
-dist/assets/careers-D9d_YsYg.js                           0.84 kB │ gzip:   0.34 kB
-dist/assets/AttentionHighlight-DKzk9eOu.js                0.87 kB │ gzip:   0.53 kB
-dist/assets/virtual_pwa-register-mc-v2bTS.js              0.92 kB │ gzip:   0.54 kB
-dist/assets/card-98fWL9zk.js                              1.03 kB │ gzip:   0.40 kB
+dist/assets/badge-D6Ja9ifq.js                             0.75 kB │ gzip:   0.39 kB
+dist/assets/careers-Df_Snb4s.js                           0.84 kB │ gzip:   0.34 kB
+dist/assets/AttentionHighlight-B7YHeJmT.js                0.87 kB │ gzip:   0.53 kB
+dist/assets/virtual_pwa-register-cgrQ48Pg.js              0.92 kB │ gzip:   0.54 kB
+dist/assets/card-Cs8msDBe.js                              1.03 kB │ gzip:   0.40 kB
 dist/assets/error-boundary-WfVEHV_q.js                    1.07 kB │ gzip:   0.58 kB
-dist/assets/PolicyTemplate-BAaKUC8G.js                    1.08 kB │ gzip:   0.52 kB
-dist/assets/programs-DrI2TBYS.js                          1.38 kB │ gzip:   0.44 kB
-dist/assets/ResetPassword-Dj7SQaIc.js                     1.42 kB │ gzip:   0.79 kB
-dist/assets/table-C53W92y9.js                             1.53 kB │ gzip:   0.54 kB
-dist/assets/stateDiagram-v2-MP3YSRHH-UMn24sLc.js          1.71 kB │ gzip:   0.86 kB
-dist/assets/classDiagram-ZZMXUADV-pUd7xip-.js             1.75 kB │ gzip:   0.87 kB
-dist/assets/classDiagram-v2-VYDZK3BY-pUd7xip-.js          1.75 kB │ gzip:   0.87 kB
-dist/assets/HelpHeader-BydsD1uQ.js                        1.82 kB │ gzip:   0.75 kB
-dist/assets/swimlanesDiagram-VR7AAH4N-D3Qrz8X-.js         1.83 kB │ gzip:   0.93 kB
-dist/assets/chunk-F27PBJKO-CDemI1_P.js                    1.85 kB │ gzip:   0.82 kB
-dist/assets/infoDiagram-27XIBGKW-DyxvBDl6.js              1.87 kB │ gzip:   0.98 kB
-dist/assets/ContactSupportCard-CPb7jfeD.js                1.91 kB │ gzip:   0.81 kB
-dist/assets/SupportAdmin-B4XkWjXB.js                      2.10 kB │ gzip:   1.05 kB
-dist/assets/progress-CY304Lju.js                          2.20 kB │ gzip:   1.08 kB
-dist/assets/dialog-CJ7K144k.js                            2.20 kB │ gzip:   0.86 kB
-dist/assets/sizeCapture-INFHLROL-H7bgJaYw.js              2.28 kB │ gzip:   1.13 kB
+dist/assets/PolicyTemplate-Co2k1Ehy.js                    1.08 kB │ gzip:   0.52 kB
+dist/assets/programs-CUM5x5Rf.js                          1.38 kB │ gzip:   0.44 kB
+dist/assets/ResetPassword-BALLfdB1.js                     1.42 kB │ gzip:   0.78 kB
+dist/assets/table-PVKWVF-0.js                             1.53 kB │ gzip:   0.54 kB
+dist/assets/stateDiagram-v2-MP3YSRHH-C5xEQ0sw.js          1.71 kB │ gzip:   0.86 kB
+dist/assets/classDiagram-ZZMXUADV-h4ZR55pX.js             1.75 kB │ gzip:   0.88 kB
+dist/assets/classDiagram-v2-VYDZK3BY-h4ZR55pX.js          1.75 kB │ gzip:   0.88 kB
+dist/assets/HelpHeader-DPKjrXSa.js                        1.82 kB │ gzip:   0.75 kB
+dist/assets/swimlanesDiagram-VR7AAH4N-Djm3oaeF.js         1.83 kB │ gzip:   0.93 kB
+dist/assets/chunk-F27PBJKO-D95CSNv3.js                    1.85 kB │ gzip:   0.81 kB
+dist/assets/infoDiagram-27XIBGKW-CvW2bnOX.js              1.87 kB │ gzip:   0.98 kB
+dist/assets/ContactSupportCard-Dg-Hb7Nh.js                1.91 kB │ gzip:   0.81 kB
+dist/assets/SupportAdmin-BQuVmWcW.js                      2.10 kB │ gzip:   1.05 kB
+dist/assets/progress-CsNC534R.js                          2.20 kB │ gzip:   1.08 kB
+dist/assets/dialog-CUTdQVPH.js                            2.20 kB │ gzip:   0.86 kB
+dist/assets/sizeCapture-INFHLROL-n91ETesg.js              2.28 kB │ gzip:   1.13 kB
 dist/assets/index-BwaziZtO.js                             2.33 kB │ gzip:   1.03 kB
-dist/assets/ShippingPolicy-C2sPd-_h.js                    2.42 kB │ gzip:   1.12 kB
+dist/assets/ShippingPolicy-DwGpbWr2.js                    2.42 kB │ gzip:   1.12 kB
 dist/assets/MediaRenderer-5rtFd6Ci.js                     2.85 kB │ gzip:   1.45 kB
-dist/assets/railroadDiagram-O6MQD6OU-E4xHiAsx.js          2.89 kB │ gzip:   1.33 kB
-dist/assets/abnfDiagram-VCTEODGH--wDM_w0a.js              3.09 kB │ gzip:   1.46 kB
-dist/assets/parseISO-BvOZ9nDQ.js                          3.15 kB │ gzip:   1.36 kB
-dist/assets/pegDiagram-XKGWAZYB-C7bwev-n.js               3.24 kB │ gzip:   1.50 kB
-dist/assets/ebnfDiagram-PWID7BFC-Cg8-ceNK.js              3.29 kB │ gzip:   1.46 kB
-dist/assets/tabs-Cb7xh2Oy.js                              3.38 kB │ gzip:   1.45 kB
+dist/assets/railroadDiagram-O6MQD6OU-DDpFQCmF.js          2.89 kB │ gzip:   1.33 kB
+dist/assets/abnfDiagram-VCTEODGH-eX7dC11F.js              3.09 kB │ gzip:   1.46 kB
+dist/assets/parseISO-2iMjCj_6.js                          3.15 kB │ gzip:   1.36 kB
+dist/assets/pegDiagram-XKGWAZYB-BbMk8lEe.js               3.24 kB │ gzip:   1.50 kB
+dist/assets/ebnfDiagram-PWID7BFC-sav3asAY.js              3.29 kB │ gzip:   1.46 kB
+dist/assets/tabs-C8ZftxUN.js                              3.38 kB │ gzip:   1.45 kB
 dist/assets/arc-BvA766YP.js                               3.42 kB │ gzip:   1.45 kB
-dist/assets/Install-BFtP-Q83.js                           3.57 kB │ gzip:   1.32 kB
-dist/assets/seller-admin-CzCWSOEX.js                      3.76 kB │ gzip:   1.36 kB
-dist/assets/TermsAndConditions-yOoN0dhG.js                4.09 kB │ gzip:   1.95 kB
-dist/assets/switch-IIOgeCZZ.js                            4.22 kB │ gzip:   1.82 kB
-dist/assets/ProgramCard-r-l0Na_O.js                       4.38 kB │ gzip:   1.49 kB
-dist/assets/checkbox-CGI7xqLV.js                          4.42 kB │ gzip:   1.93 kB
-dist/assets/Footer-BG0vILh2.js                            4.55 kB │ gzip:   1.43 kB
-dist/assets/Programs-BVbQf56r.js                          4.91 kB │ gzip:   1.90 kB
-dist/assets/accordion-CGVvphsJ.js                         4.92 kB │ gzip:   1.94 kB
-dist/assets/diagram-Z3DM3KII-BW0kFKZo.js                  5.52 kB │ gzip:   2.43 kB
-dist/assets/PrivacyAccountHub-7vRlvKB-.js                 5.56 kB │ gzip:   1.41 kB
-dist/assets/FaqsPage-C6HYh0vd.js                          5.64 kB │ gzip:   2.13 kB
+dist/assets/Install-gSN1fWzb.js                           3.57 kB │ gzip:   1.32 kB
+dist/assets/seller-admin-gxWwADG-.js                      3.76 kB │ gzip:   1.36 kB
+dist/assets/TermsAndConditions-Btr7WzO9.js                4.09 kB │ gzip:   1.95 kB
+dist/assets/switch-CIr15yLC.js                            4.22 kB │ gzip:   1.82 kB
+dist/assets/ProgramCard-C7SCS9Yn.js                       4.38 kB │ gzip:   1.50 kB
+dist/assets/checkbox-ijgyYJ1H.js                          4.42 kB │ gzip:   1.93 kB
+dist/assets/Footer-BGlUsPBN.js                            4.55 kB │ gzip:   1.43 kB
+dist/assets/Programs-DyhptjOw.js                          4.91 kB │ gzip:   1.90 kB
+dist/assets/accordion-Ca6a49Q-.js                         4.92 kB │ gzip:   1.94 kB
+dist/assets/diagram-Z3DM3KII-Cqw3Z6Vq.js                  5.52 kB │ gzip:   2.43 kB
+dist/assets/PrivacyAccountHub-B9hNFMGp.js                 5.56 kB │ gzip:   1.41 kB
+dist/assets/FaqsPage-XZ40-RAC.js                          5.64 kB │ gzip:   2.13 kB
 dist/assets/workbox-window.prod.es5-BqEJf4Xk.js           5.71 kB │ gzip:   2.34 kB
-dist/assets/ManagePermissionsPage-CtFvOWQo.js             5.72 kB │ gzip:   1.98 kB
-dist/assets/seller-registration-BagwhPJG.js               5.73 kB │ gzip:   2.22 kB
-dist/assets/HelpLayout-B7tijfV8.js                        5.81 kB │ gzip:   1.86 kB
-dist/assets/Contact-BOGHyz-d.js                           5.84 kB │ gzip:   2.14 kB
-dist/assets/MasterclassDetail-DS107d0o.js                 5.90 kB │ gzip:   1.99 kB
-dist/assets/Dashboard-DJD2AVaM.js                         6.10 kB │ gzip:   2.13 kB
-dist/assets/Index-gZm0k7Dt.js                             6.17 kB │ gzip:   2.23 kB
-dist/assets/prescription-pdf-DPKG4l_0.js                  6.29 kB │ gzip:   2.37 kB
-dist/assets/company-commerce-FbpiWqgX.js                  6.38 kB │ gzip:   1.71 kB
-dist/assets/Careers-DwYjiJjJ.js                           6.71 kB │ gzip:   2.20 kB
-dist/assets/RequestDataPage-BV3w2vDm.js                   6.73 kB │ gzip:   2.63 kB
-dist/assets/PrivacyQuestionsPage-BnPfwsvH.js              6.77 kB │ gzip:   2.69 kB
-dist/assets/Certificate-CDaiyOop.js                       6.89 kB │ gzip:   2.45 kB
-dist/assets/ConsultationDialog-CxxOzugz.js                6.95 kB │ gzip:   2.79 kB
-dist/assets/diagram-UQ7AKVKN-_F3zKn9F.js                  7.50 kB │ gzip:   3.25 kB
-dist/assets/pieDiagram-E7YTZNPT-CY2x6zqj.js               7.57 kB │ gzip:   3.21 kB
-dist/assets/HelpHub-D_yIErcL.js                           7.64 kB │ gzip:   2.31 kB
-dist/assets/Register-GhRwCJBt.js                          8.51 kB │ gzip:   2.70 kB
-dist/assets/PrivacyPolicy-CaGYnqvS.js                     8.55 kB │ gzip:   3.67 kB
-dist/assets/CareerApply-Cat2l9u9.js                       9.50 kB │ gzip:   3.00 kB
-dist/assets/diagram-S7CK7UJ4-CowxIuwR.js                  9.57 kB │ gzip:   4.31 kB
-dist/assets/PaymentConfirmation-YQtVTnHQ.js               9.84 kB │ gzip:   2.89 kB
-dist/assets/Player-Dpc9OUXD.js                            9.86 kB │ gzip:   3.13 kB
-dist/assets/Landing-CKBYW_6z.js                          11.14 kB │ gzip:   3.53 kB
-dist/assets/Profile-TzM5-ELl.js                          11.32 kB │ gzip:   3.47 kB
-dist/assets/cynefinDiagram-5FMLGOSQ-Sb-cS355.js          11.36 kB │ gzip:   4.19 kB
-dist/assets/Auth-CSnnEwZu.js                             11.42 kB │ gzip:   2.83 kB
-dist/assets/stateDiagram-D77RDMKH-BnDk_7Gs.js            11.64 kB │ gzip:   4.21 kB
-dist/assets/diagram-VSXAHHWV-BXv4oJuA.js                 12.10 kB │ gzip:   4.77 kB
-dist/assets/CompanyPortal-CShAOtVH.js                    12.34 kB │ gzip:   3.57 kB
-dist/assets/dagre-GXQ25YYZ-CD-YpP1s.js                   12.41 kB │ gzip:   4.78 kB
-dist/assets/scroll-area-D9pHRBpg.js                      13.67 kB │ gzip:   4.31 kB
-dist/assets/Moderation-BKaxmsWQ.js                       14.10 kB │ gzip:   4.48 kB
-dist/assets/HealthCommentsSection-2tlreKZL.js            14.54 kB │ gzip:   4.16 kB
-dist/assets/DynamicFieldInput-BzDBAlvl.js                14.70 kB │ gzip:   4.44 kB
-dist/assets/chunk-SVP7TREG-BGz6d3WW.js                   15.75 kB │ gzip:   4.41 kB
+dist/assets/ManagePermissionsPage-OXQqs1uS.js             5.72 kB │ gzip:   1.98 kB
+dist/assets/seller-registration-DMzM-VoW.js               5.73 kB │ gzip:   2.22 kB
+dist/assets/HelpLayout-Bi1bSKCd.js                        5.81 kB │ gzip:   1.86 kB
+dist/assets/Contact-CrdqzPxO.js                           5.84 kB │ gzip:   2.14 kB
+dist/assets/MasterclassDetail-2IwLzJoP.js                 5.90 kB │ gzip:   1.98 kB
+dist/assets/Dashboard-Dsavxn-K.js                         6.10 kB │ gzip:   2.13 kB
+dist/assets/Index-tW68fFwF.js                             6.17 kB │ gzip:   2.23 kB
+dist/assets/prescription-pdf-BN9mDC1E.js                  6.29 kB │ gzip:   2.37 kB
+dist/assets/company-commerce-Dxq3yeuS.js                  6.38 kB │ gzip:   1.70 kB
+dist/assets/Careers-rErN6SCw.js                           6.71 kB │ gzip:   2.20 kB
+dist/assets/RequestDataPage-DSYFMGVX.js                   6.73 kB │ gzip:   2.63 kB
+dist/assets/PrivacyQuestionsPage-Bi_t25HK.js              6.77 kB │ gzip:   2.69 kB
+dist/assets/Certificate-CgGOCdp1.js                       6.89 kB │ gzip:   2.45 kB
+dist/assets/ConsultationDialog-CDNk_kqz.js                6.95 kB │ gzip:   2.79 kB
+dist/assets/diagram-UQ7AKVKN-DxVN7NKz.js                  7.50 kB │ gzip:   3.25 kB
+dist/assets/pieDiagram-E7YTZNPT-B--LORjG.js               7.57 kB │ gzip:   3.21 kB
+dist/assets/HelpHub-BjF_OnUH.js                           7.64 kB │ gzip:   2.31 kB
+dist/assets/Register-t8u8lZNA.js                          8.51 kB │ gzip:   2.70 kB
+dist/assets/PrivacyPolicy-BRdzQqMN.js                     8.55 kB │ gzip:   3.66 kB
+dist/assets/CareerApply-BlfBMvSg.js                       9.50 kB │ gzip:   3.00 kB
+dist/assets/diagram-S7CK7UJ4-DYGrzCzQ.js                  9.57 kB │ gzip:   4.31 kB
+dist/assets/PaymentConfirmation-Bd16x1AA.js               9.84 kB │ gzip:   2.89 kB
+dist/assets/Player-DGiQv-Ys.js                            9.86 kB │ gzip:   3.13 kB
+dist/assets/Landing-DN5JZ1T0.js                          11.14 kB │ gzip:   3.53 kB
+dist/assets/Profile-6mAf4BTt.js                          11.32 kB │ gzip:   3.47 kB
+dist/assets/cynefinDiagram-5FMLGOSQ-D03tGkyv.js          11.36 kB │ gzip:   4.19 kB
+dist/assets/Auth-CUvSdAOQ.js                             11.42 kB │ gzip:   2.83 kB
+dist/assets/stateDiagram-D77RDMKH-Qnnjwwbo.js            11.64 kB │ gzip:   4.21 kB
+dist/assets/diagram-VSXAHHWV-Cypnsfqy.js                 12.10 kB │ gzip:   4.77 kB
+dist/assets/CompanyPortal-Dw7S7YGg.js                    12.34 kB │ gzip:   3.57 kB
+dist/assets/dagre-GXQ25YYZ-DGBTEctf.js                   12.41 kB │ gzip:   4.78 kB
+dist/assets/scroll-area-BEFtdJ-e.js                      13.67 kB │ gzip:   4.31 kB
+dist/assets/Moderation-CQLPqovv.js                       14.10 kB │ gzip:   4.48 kB
+dist/assets/HealthCommentsSection-BguPilnY.js            14.54 kB │ gzip:   4.16 kB
+dist/assets/DynamicFieldInput-DZrrBFBS.js                14.70 kB │ gzip:   4.44 kB
+dist/assets/chunk-SVP7TREG-D918e6cH.js                   15.75 kB │ gzip:   4.41 kB
 dist/assets/helpData-DtEumylG.js                         17.24 kB │ gzip:   5.78 kB
-dist/assets/diagram-VX7I27RA-CVk3pILv.js                 17.25 kB │ gzip:   6.28 kB
-dist/assets/BlockRenderer-B4EWJrwk.js                    18.61 kB │ gzip:   5.33 kB
-dist/assets/EventRsvp-KK0hE93g.js                        18.69 kB │ gzip:   5.96 kB
-dist/assets/ishikawaDiagram-5VMMS53U-CDx2ravD.js         18.84 kB │ gzip:   7.23 kB
-dist/assets/CustomerProductPreview-BaaeVUP3.js           19.67 kB │ gzip:   5.95 kB
-dist/assets/Experts-CDDV13_7.js                          19.89 kB │ gzip:   5.93 kB
-dist/assets/format-Bmhwy_o5.js                           20.12 kB │ gzip:   5.74 kB
+dist/assets/diagram-VX7I27RA-Ck2U3z8b.js                 17.25 kB │ gzip:   6.28 kB
+dist/assets/BlockRenderer-FItINj1f.js                    18.61 kB │ gzip:   5.33 kB
+dist/assets/EventRsvp-CuTmclvG.js                        18.69 kB │ gzip:   5.97 kB
+dist/assets/ishikawaDiagram-5VMMS53U-BSuwX1mn.js         18.84 kB │ gzip:   7.23 kB
+dist/assets/CustomerProductPreview-CUKq63Ld.js           19.67 kB │ gzip:   5.95 kB
+dist/assets/Experts-CKMlAF-b.js                          19.89 kB │ gzip:   5.93 kB
+dist/assets/format-Cy9mj2AB.js                           20.12 kB │ gzip:   5.74 kB
 dist/assets/react-vendor-C_J9Fkge.js                     21.33 kB │ gzip:   7.93 kB
-dist/assets/kanban-definition-UXKFOSKX-vP6B8fna.js       21.97 kB │ gzip:   7.82 kB
-dist/assets/select-Bq7xdkk4.js                           22.35 kB │ gzip:   7.68 kB
-dist/assets/sankeyDiagram-P5KCCOFB-DDN56GAq.js           24.61 kB │ gzip:   9.11 kB
-dist/assets/mindmap-definition-YA3MSWOX-DQph-5WP.js      24.63 kB │ gzip:   8.41 kB
-dist/assets/journeyDiagram-3NMN7TZE-DPMUPRNg.js          24.86 kB │ gzip:   8.91 kB
-dist/assets/DeleteAccountPage-CNv0F8O7.js                26.45 kB │ gzip:   6.70 kB
-dist/assets/wardleyDiagram-VM6X3IG4-CngPZhmg.js          27.38 kB │ gzip:   7.50 kB
+dist/assets/kanban-definition-UXKFOSKX-BMp8JEkl.js       21.97 kB │ gzip:   7.82 kB
+dist/assets/select-BazRVTSs.js                           22.35 kB │ gzip:   7.68 kB
+dist/assets/sankeyDiagram-P5KCCOFB-86qGOtul.js           24.61 kB │ gzip:   9.11 kB
+dist/assets/mindmap-definition-YA3MSWOX-CwPtHZ4h.js      24.63 kB │ gzip:   8.41 kB
+dist/assets/journeyDiagram-3NMN7TZE-doBdoPdW.js          24.86 kB │ gzip:   8.91 kB
+dist/assets/DeleteAccountPage-_HgYR5FM.js                26.45 kB │ gzip:   6.71 kB
+dist/assets/wardleyDiagram-VM6X3IG4-5-vbY6b8.js          27.38 kB │ gzip:   7.50 kB
 dist/assets/query-vendor-DnlMvdLX.js                     28.53 kB │ gzip:   8.67 kB
-dist/assets/CompanyRegistration-DYYLhvIY.js              29.17 kB │ gzip:   8.00 kB
-dist/assets/gitGraphDiagram-WWUBYQGX-CNjEA8Up.js         31.21 kB │ gzip:   9.45 kB
-dist/assets/erDiagram-RLTQ6QDP-DvUZokO5.js               32.20 kB │ gzip:  11.12 kB
-dist/assets/ProgramDetail-DPVNBsGQ.js                    32.48 kB │ gzip:   8.58 kB
-dist/assets/requirementDiagram-BXWQKSXE-CFer83L-.js      32.48 kB │ gzip:  10.29 kB
-dist/assets/timeline-definition-24CTP7MA-Bu9GqwOq.js     32.63 kB │ gzip:  10.98 kB
-dist/assets/layout-DHjaqBtT.js                           35.43 kB │ gzip:  12.71 kB
-dist/assets/quadrantDiagram-AXDQQJYC-BYeD0IOI.js         35.67 kB │ gzip:  10.57 kB
-dist/assets/chunk-IMKFNOWR-4-UNcAQV.js                   38.55 kB │ gzip:  12.52 kB
-dist/assets/vennDiagram-4TSXK5OY-DuhQvvVA.js             43.64 kB │ gzip:  16.27 kB
-dist/assets/xychartDiagram-S5SC5T6Z-B8Oa2h99.js          44.40 kB │ gzip:  12.57 kB
-dist/assets/blockDiagram-I7D4REHJ-CViHCM8_.js            44.43 kB │ gzip:  14.37 kB
-dist/assets/CompanyProductEditor-BsF9llxn.js             46.15 kB │ gzip:  12.51 kB
-dist/assets/EventWellness-DFBA5dEe.js                    47.15 kB │ gzip:  12.20 kB
-dist/assets/chunk-TICWLB2K-B7b3qUih.js                   49.29 kB │ gzip:  15.59 kB
-dist/assets/ganttDiagram-EL5Y4UJY-CrxTrKN-.js            55.74 kB │ gzip:  19.28 kB
-dist/assets/flowDiagram-HODETNUW-Bej-UG6U.js             62.60 kB │ gzip:  19.77 kB
-dist/assets/c4Diagram-7LVT6UL2-DvUkgDI7.js               66.83 kB │ gzip:  19.25 kB
-dist/assets/HomePage-CZbj9gbW.js                         69.61 kB │ gzip:  17.34 kB
-dist/assets/cose-bilkent-JH36ORCC-DJNDB9Jj.js            82.82 kB │ gzip:  22.97 kB
-dist/assets/CommerceOps-D1RqEjpj.js                      88.46 kB │ gzip:  20.52 kB
-dist/assets/HealthDashboard-B-d_Wyyn.js                 114.12 kB │ gzip:  24.85 kB
+dist/assets/CompanyRegistration-DUfm_P6Q.js              29.17 kB │ gzip:   8.00 kB
+dist/assets/gitGraphDiagram-WWUBYQGX-R5Bhwhlw.js         31.21 kB │ gzip:   9.45 kB
+dist/assets/erDiagram-RLTQ6QDP-CnNEZQOn.js               32.20 kB │ gzip:  11.12 kB
+dist/assets/ProgramDetail-CO6f4sHy.js                    32.48 kB │ gzip:   8.58 kB
+dist/assets/requirementDiagram-BXWQKSXE-D58tVLUp.js      32.48 kB │ gzip:  10.30 kB
+dist/assets/timeline-definition-24CTP7MA-BqHx5PSu.js     32.63 kB │ gzip:  10.99 kB
+dist/assets/layout-BB_TtcTV.js                           35.43 kB │ gzip:  12.71 kB
+dist/assets/quadrantDiagram-AXDQQJYC-4GN4fVId.js         35.67 kB │ gzip:  10.57 kB
+dist/assets/chunk-IMKFNOWR-DH1WVpHz.js                   38.55 kB │ gzip:  12.52 kB
+dist/assets/vennDiagram-4TSXK5OY-o1nzLeBT.js             43.64 kB │ gzip:  16.27 kB
+dist/assets/xychartDiagram-S5SC5T6Z-DKmPgzxc.js          44.40 kB │ gzip:  12.57 kB
+dist/assets/blockDiagram-I7D4REHJ-B4tYeV__.js            44.43 kB │ gzip:  14.37 kB
+dist/assets/CompanyProductEditor-DaSgcTUX.js             46.15 kB │ gzip:  12.50 kB
+dist/assets/EventWellness-B7Hh3gp9.js                    47.15 kB │ gzip:  12.20 kB
+dist/assets/chunk-TICWLB2K-CFllyo0K.js                   49.29 kB │ gzip:  15.59 kB
+dist/assets/ganttDiagram-EL5Y4UJY-Bf_xZeUa.js            55.74 kB │ gzip:  19.28 kB
+dist/assets/flowDiagram-HODETNUW-DhL0iG8J.js             62.60 kB │ gzip:  19.76 kB
+dist/assets/c4Diagram-7LVT6UL2-D5g1nUo8.js               66.83 kB │ gzip:  19.25 kB
+dist/assets/HomePage-DXoSMPGF.js                         69.61 kB │ gzip:  17.34 kB
+dist/assets/cose-bilkent-JH36ORCC-DYguHzoS.js            82.82 kB │ gzip:  22.97 kB
+dist/assets/CommerceOps-z59A8_dB.js                      88.48 kB │ gzip:  20.54 kB
+dist/assets/HealthDashboard-KAOBBQe5.js                 114.12 kB │ gzip:  24.85 kB
 dist/assets/index-DDzDRR-n.js                           118.04 kB │ gzip:  36.19 kB
-dist/assets/swimlanes-42K2YHIH-DqFDNBwF.js              118.40 kB │ gzip:  43.09 kB
-dist/assets/sequenceDiagram-WJ2MYXX4-jAyyYSB2.js        118.69 kB │ gzip:  31.60 kB
-dist/assets/ExpertDashboard-DUMhQozU.js                 135.21 kB │ gzip:  32.35 kB
-dist/assets/architectureDiagram-5GKGNRK7-BZTIjHqf.js    153.08 kB │ gzip:  43.47 kB
-dist/assets/index-EhMiTTv9.js                           230.22 kB │ gzip:  62.10 kB
+dist/assets/swimlanes-42K2YHIH-BIvwfOR2.js              118.40 kB │ gzip:  43.09 kB
+dist/assets/sequenceDiagram-WJ2MYXX4-C1lX_NNN.js        118.69 kB │ gzip:  31.61 kB
+dist/assets/ExpertDashboard-Dgq8_T91.js                 135.21 kB │ gzip:  32.35 kB
+dist/assets/architectureDiagram-5GKGNRK7-e6QJ7ds0.js    153.08 kB │ gzip:  43.47 kB
+dist/assets/index-DOPukOAL.js                           230.22 kB │ gzip:  62.11 kB
 dist/assets/radix-vendor-D5tozK5t.js                    254.04 kB │ gzip:  81.11 kB
 dist/assets/katex-C5jXJg4s.js                           258.49 kB │ gzip:  77.25 kB
 dist/assets/index.es-BKGKMFCD.js                        317.07 kB │ gzip:  81.86 kB
 dist/assets/LineChart-CbMYD9n4.js                       384.46 kB │ gzip: 105.55 kB
 dist/assets/cytoscape.esm-C5JX3QLV.js                   443.80 kB │ gzip: 141.77 kB
-dist/assets/cynefin-OW5HDTMX-BfKvm34-.js                690.59 kB │ gzip: 154.58 kB
+dist/assets/cynefin-OW5HDTMX-BNK-mnpZ.js                690.59 kB │ gzip: 154.58 kB
 dist/assets/ui-vendor-Dpvm8Lm6.js                       837.66 kB │ gzip: 165.10 kB
-dist/assets/Admin-ih9NW2bN.js                         2,614.70 kB │ gzip: 664.98 kB
+dist/assets/Admin-BdnN5nIg.js                         2,614.70 kB │ gzip: 664.98 kB
 
 (!) Some chunks are larger than 500 kB after minification. Consider:
 - Using dynamic import() to code-split the application
 - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-✓ built in 17.37s
+✓ built in 12.35s
 
 PWA v1.3.0
 mode      generateSW
-precache  171 entries (11502.98 KiB)
+precache  171 entries (11503.00 KiB)
 files generated
   dist/sw.js
   dist/workbox-9c191d2f.js

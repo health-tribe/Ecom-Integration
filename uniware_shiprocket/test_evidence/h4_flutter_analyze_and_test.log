@@ -217,7 +217,7 @@ Got dependencies!
 211 packages have newer versions incompatible with dependency constraints.
 Try `flutter pub outdated` for more information.
 Analyzing 2 items...                                            
-No issues found! (ran in 2.8s)
+No issues found! (ran in 3.8s)
 Resolving dependencies...
 Downloading packages...
   _fe_analyzer_shared 93.0.0 (112.0.0 available)
@@ -441,78 +441,79 @@ Try `flutter pub outdated` for more information.
 00:00 +1: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/features/commerce/h4_unified_commerce_widget_test.dart: (setUpAll)
 00:00 +2: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/features/commerce/h4_unified_commerce_widget_test.dart: (setUpAll)
 00:00 +3: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/features/commerce/h4_unified_commerce_widget_test.dart: (setUpAll)
-00:00 +4: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/features/commerce/h4_unified_commerce_widget_test.dart: (setUpAll)
-00:00 +4: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/features/commerce/h4_unified_commerce_test.dart: CM04/CM05 Multi-Package & CM06/CM07 Two-Step Return/Cancel Models parses UnifiedPackageSummary forward & reverse RTO packages and return policy snapshot
+00:00 +3: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/features/commerce/h4_unified_commerce_test.dart: CM03/CM09 Idempotency, 409 Reservation Conflicts & Authorized Payment Timeline CM09 paymentRefundTimeline reads GET /orders/{id} and GET /orders/{id}/refund, NEVER webhook
+00:00 +4: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/features/commerce/h4_unified_commerce_widget_test.dart: CM01/CM02/CM08: digital-only cart skips address & proceeds; unserviceable PIN shows recovery CTA
 00:00 +5: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/features/commerce/h4_unified_commerce_widget_test.dart: CM01/CM02/CM08: digital-only cart skips address & proceeds; unserviceable PIN shows recovery CTA
 00:00 +6: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/features/commerce/h4_unified_commerce_widget_test.dart: CM01/CM02/CM08: digital-only cart skips address & proceeds; unserviceable PIN shows recovery CTA
-00:00 +7: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/features/commerce/h4_unified_commerce_widget_test.dart: CM01/CM02/CM08: digital-only cart skips address & proceeds; unserviceable PIN shows recovery CTA
-00:01 +7: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/commerce_flow_test.dart: cart renders member card, line items, and address prompt
-[DemoCommerceRepository] Live QA backend failure: LateInitializationError: Field 'dio' has not been initialized.
-00:01 +8: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/commerce_flow_test.dart: cart renders member card, line items, and address prompt
-00:01 +9: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/commerce_flow_test.dart: cart renders member card, line items, and address prompt
-00:01 +10: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/commerce_flow_test.dart: cart renders member card, line items, and address prompt
+00:00 +7: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/features/commerce/h4_unified_commerce_widget_test.dart: CM04/CM05/CM09: OrderDetailScreen renders multi-package cards, AWB, reverse RTO & late-payment escalation timeline
+00:00 +8: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/features/commerce/h4_unified_commerce_widget_test.dart: CM03: CheckoutScreen displays 409 reservation expired recovery CTA without double-charging
+00:00 +9: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/features/commerce/h4_unified_commerce_widget_test.dart: CM03: CheckoutScreen displays 409 reservation expired recovery CTA without double-charging
+00:00 +10: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/features/commerce/h4_unified_commerce_widget_test.dart: CM06/CM07: Two-step return reads GET /orders/{id} policy before enabling explicit POST /returns submit
+00:01 +11: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/commerce_flow_test.dart: (setUpAll)
 00:01 +11: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/commerce_flow_test.dart: cart renders member card, line items, and address prompt
 00:01 +12: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/commerce_flow_test.dart: cart renders member card, line items, and address prompt
-00:02 +13: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/features/commerce/h4_unified_commerce_widget_test.dart: CM06/CM07: Two-step return reads GET /orders/{id} policy before enabling explicit POST /returns submit
+00:02 +13: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/commerce_flow_test.dart: cart renders member card, line items, and address prompt
 00:02 +14: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/commerce_flow_test.dart: checkout address picker adds, saves, and selects address
 00:02 +15: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/commerce_flow_test.dart: checkout address picker adds, saves, and selects address
-00:03 +16: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/commerce_flow_test.dart: checkout address picker adds, saves, and selects address
-00:03 +17: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/commerce_flow_test.dart: checkout address picker adds, saves, and selects address
+00:02 +16: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/commerce_flow_test.dart: checkout address picker adds, saves, and selects address
+00:02 +17: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/commerce_flow_test.dart: checkout address picker adds, saves, and selects address
 00:03 +18: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/commerce_flow_test.dart: checkout address picker adds, saves, and selects address
 00:03 +19: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/commerce_flow_test.dart: checkout address picker adds, saves, and selects address
-00:03 +20: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/commerce_flow_test.dart: checkout address picker adds, saves, and selects address
-00:04 +21: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/commerce_flow_test.dart: checkout address picker deletes saved address with undo
-00:04 +22: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/phase1_real_cart_test.dart: (setUpAll)
-00:04 +22: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/commerce_flow_test.dart: address form auto-fills profile mobile and city/state by PIN
-00:04 +23: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/commerce_flow_test.dart: address form auto-fills profile mobile and city/state by PIN
-00:04 +24: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/commerce_flow_test.dart: address form auto-fills profile mobile and city/state by PIN
-00:04 +25: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/phase1_real_cart_test.dart: cart UI hides mock member/offers/wallet and enables checkout button for ApiCommerceRepository
-00:04 +26: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/phase1_real_cart_test.dart: cart UI hides mock member/offers/wallet and enables checkout button for ApiCommerceRepository
-00:04 +27: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/phase1_real_cart_test.dart: cart UI hides mock member/offers/wallet and enables checkout button for ApiCommerceRepository
-00:04 +28: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/phase1_real_cart_test.dart: cart UI hides mock member/offers/wallet and enables checkout button for ApiCommerceRepository
-00:04 +29: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/phase1_real_cart_test.dart: cart UI hides mock member/offers/wallet and enables checkout button for ApiCommerceRepository
-00:04 +30: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/phase1_real_cart_test.dart: cart UI hides mock member/offers/wallet and enables checkout button for ApiCommerceRepository
-00:05 +31: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/phase1_real_cart_test.dart: cart UI hides mock member/offers/wallet and enables checkout button for ApiCommerceRepository
-00:05 +32: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/phase1_real_cart_test.dart: cart UI hides mock member/offers/wallet and enables checkout button for ApiCommerceRepository
-00:05 +33: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/phase1_real_cart_test.dart: cart UI hides mock member/offers/wallet and enables checkout button for ApiCommerceRepository
-00:05 +34: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/phase1_real_cart_test.dart: cart UI hides mock member/offers/wallet and enables checkout button for ApiCommerceRepository
-00:05 +35: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/phase1_real_cart_test.dart: cart UI hides mock member/offers/wallet and enables checkout button for ApiCommerceRepository
-00:05 +36: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/phase1_real_cart_test.dart: cart UI hides mock member/offers/wallet and enables checkout button for ApiCommerceRepository
-00:05 +37: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/phase1_real_cart_test.dart: cart UI hides mock member/offers/wallet and enables checkout button for ApiCommerceRepository
-00:05 +38: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/phase1_real_cart_test.dart: cart UI hides mock member/offers/wallet and enables checkout button for ApiCommerceRepository
-00:05 +39: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/phase1_real_cart_test.dart: cart UI hides mock member/offers/wallet and enables checkout button for ApiCommerceRepository
-00:05 +40: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/phase1_real_cart_test.dart: cart UI hides mock member/offers/wallet and enables checkout button for ApiCommerceRepository
-00:05 +41: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/phase1_real_cart_test.dart: cart UI hides mock member/offers/wallet and enables checkout button for ApiCommerceRepository
-00:05 +42: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/phase1_real_cart_test.dart: cart UI hides mock member/offers/wallet and enables checkout button for ApiCommerceRepository
-00:05 +43: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/discover_product_journey_test.dart: Discover Product Journey — Functional & Dynamic Catalogue DiscoverPage exposes Products chip and navigates to ProductCatalogueHubScreen
-00:06 +44: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/discover_product_journey_test.dart: Discover Product Journey — Functional & Dynamic Catalogue DiscoverPage exposes Products chip and navigates to ProductCatalogueHubScreen
-00:06 +45: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/discover_product_journey_test.dart: Discover Product Journey — Functional & Dynamic Catalogue DiscoverPage exposes Products chip and navigates to ProductCatalogueHubScreen
-00:06 +46: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/discover_product_journey_test.dart: Discover Product Journey — Functional & Dynamic Catalogue DiscoverPage exposes Products chip and navigates to ProductCatalogueHubScreen
-00:06 +46: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/customer_support_host_integration_test.dart: Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug
+00:03 +20: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/phase1_real_cart_repo_test.dart: ApiCommerceRepository maps catalog, product, real backend cart, stock errors, delete on 0, and checkout reservation
+00:03 +21: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/commerce_flow_test.dart: checkout address picker deletes saved address with undo
+00:03 +22: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/phase1_real_cart_test.dart: (setUpAll)
+00:03 +22: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/commerce_flow_test.dart: address form auto-fills profile mobile and city/state by PIN
+00:03 +23: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/commerce_flow_test.dart: address form auto-fills profile mobile and city/state by PIN
+00:03 +24: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/commerce_flow_test.dart: address form auto-fills profile mobile and city/state by PIN
+00:03 +25: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/phase1_real_cart_test.dart: cart UI hides mock member/offers/wallet and enables checkout button for ApiCommerceRepository
+00:03 +26: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/phase1_real_cart_test.dart: cart UI hides mock member/offers/wallet and enables checkout button for ApiCommerceRepository
+00:03 +27: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/phase1_real_cart_test.dart: cart UI hides mock member/offers/wallet and enables checkout button for ApiCommerceRepository
+00:03 +28: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/phase1_real_cart_test.dart: (tearDownAll)
+00:03 +28: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/customer_support_host_integration_test.dart: HostCareTransport enforces explicit HTTP method & OpenAPI route templates and blocks traversal (CARE-03)
+00:03 +29: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/customer_support_host_integration_test.dart: HostCareSignedUploader enforces trusted origins, disables redirects, checks object_key & strips Auth (CARE-02)
+00:03 +30: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/customer_support_host_integration_test.dart: customerCareScopeProvider fails closed without authenticated user & rotates on account switch
+00:04 +31: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/customer_support_host_integration_test.dart: All 17 contextual entry surfaces are connected and wired to host screens (CARE-04)
+00:04 +32: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/customer_support_host_integration_test.dart: customerCareVerifiedContactProvider never synthesizes client cref fallback (CARE-01)
+00:04 +33: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/discover_product_journey_test.dart: (setUpAll)
+00:04 +33: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/customer_support_host_integration_test.dart: CareTheme enforces Figma brand tokens without mutating base theme (CARE-06)
+00:04 +34: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/customer_support_host_integration_test.dart: CareTheme enforces Figma brand tokens without mutating base theme (CARE-06)
+00:04 +35: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/discover_product_journey_test.dart: Discover Product Journey — Functional & Dynamic Catalogue DiscoverPage exposes Products chip and navigates to ProductCatalogueHubScreen
+00:04 +36: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/discover_product_journey_test.dart: Discover Product Journey — Functional & Dynamic Catalogue DiscoverPage exposes Products chip and navigates to ProductCatalogueHubScreen
+00:04 +37: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/discover_product_journey_test.dart: Discover Product Journey — Functional & Dynamic Catalogue DiscoverPage exposes Products chip and navigates to ProductCatalogueHubScreen
+00:04 +38: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/discover_product_journey_test.dart: Discover Product Journey — Functional & Dynamic Catalogue DiscoverPage exposes Products chip and navigates to ProductCatalogueHubScreen
+00:04 +39: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/discover_product_journey_test.dart: Discover Product Journey — Functional & Dynamic Catalogue DiscoverPage exposes Products chip and navigates to ProductCatalogueHubScreen
+00:04 +40: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/discover_product_journey_test.dart: Discover Product Journey — Functional & Dynamic Catalogue DiscoverPage exposes Products chip and navigates to ProductCatalogueHubScreen
+00:04 +41: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/discover_product_journey_test.dart: Discover Product Journey — Functional & Dynamic Catalogue DiscoverPage exposes Products chip and navigates to ProductCatalogueHubScreen
+00:04 +42: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/discover_product_journey_test.dart: Discover Product Journey — Functional & Dynamic Catalogue DiscoverPage exposes Products chip and navigates to ProductCatalogueHubScreen
+00:04 +43: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/discover_product_journey_test.dart: Discover Product Journey — Functional & Dynamic Catalogue DiscoverPage exposes Products chip and navigates to ProductCatalogueHubScreen
+00:04 +44: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/discover_product_journey_test.dart: Discover Product Journey — Functional & Dynamic Catalogue DiscoverPage exposes Products chip and navigates to ProductCatalogueHubScreen
+00:04 +45: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/discover_product_journey_test.dart: Discover Product Journey — Functional & Dynamic Catalogue DiscoverPage exposes Products chip and navigates to ProductCatalogueHubScreen
+00:04 +46: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/discover_product_journey_test.dart: Discover Product Journey — Functional & Dynamic Catalogue DiscoverPage exposes Products chip and navigates to ProductCatalogueHubScreen
+00:05 +46: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/customer_support_host_integration_test.dart: Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug
 [API REQUEST] GET http://localhost:8000/api/bug-reports/error-pages/random attempt=1
 [API ERROR] GET http://localhost:8000/api/bug-reports/error-pages/random attempt=1 status=400
-00:06 +47: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/customer_support_care_test.dart: UI renders Figma brand tokens, callback flows, disabled live-agent, session guard & captures screenshots
-00:06 +48: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/customer_support_care_test.dart: UI renders Figma brand tokens, callback flows, disabled live-agent, session guard & captures screenshots
-00:06 +49: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/customer_support_care_test.dart: UI renders Figma brand tokens, callback flows, disabled live-agent, session guard & captures screenshots
-00:07 +50: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/customer_support_host_integration_test.dart: Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug
-00:07 +51: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/customer_support_host_integration_test.dart: Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug
-00:08 +52: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/customer_support_host_integration_test.dart: Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug
-00:08 +53: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/customer_support_host_integration_test.dart: Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug
-00:08 +54: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/release_blockers_regression_test.dart: Catalogue empty search actions standalone Shop shows Show all products and resets filters
-00:08 +55: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/release_blockers_regression_test.dart: Catalogue empty search actions standalone Shop shows Show all products and resets filters
-00:08 +56: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/release_blockers_regression_test.dart: Catalogue empty search actions standalone Shop shows Show all products and resets filters
-00:08 +57: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/release_blockers_regression_test.dart: Catalogue empty search actions standalone Shop shows Show all products and resets filters
-00:08 +58: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/customer_support_host_integration_test.dart: OrderHistoryScreen explicit multi-order/line selection avoids silent latest binding & general vs challenge run attribution
-00:08 +59: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/customer_support_host_integration_test.dart: OrderHistoryScreen explicit multi-order/line selection avoids silent latest binding & general vs challenge run attribution
-00:08 +60: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/customer_support_host_integration_test.dart: OrderHistoryScreen explicit multi-order/line selection avoids silent latest binding & general vs challenge run attribution
-00:08 +61: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/customer_support_host_integration_test.dart: OrderHistoryScreen explicit multi-order/line selection avoids silent latest binding & general vs challenge run attribution
-00:08 +62: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/customer_support_host_integration_test.dart: OrderHistoryScreen explicit multi-order/line selection avoids silent latest binding & general vs challenge run attribution
-00:09 +63: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/customer_support_host_integration_test.dart: OrderHistoryScreen explicit multi-order/line selection avoids silent latest binding & general vs challenge run attribution
-00:09 +64: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/customer_support_host_integration_test.dart: OrderHistoryScreen explicit multi-order/line selection avoids silent latest binding & general vs challenge run attribution
-00:09 +65: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/discover_product_journey_test.dart: Discover Product Journey — Hardening Guarantees DiscoverPage hides unpublished Products tab when backend omits PRODUCT & flag is false, shows when feature flag is enabled
-00:09 +66: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/discover_product_journey_test.dart: Discover Product Journey — Hardening Guarantees CommerceController: stale response rejection, duplicate suppression, facet preservation & cart preservation
-00:09 +67: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/discover_product_journey_test.dart: Discover Product Journey — Hardening Guarantees Debounced search forwards single q parameter & preserves cart state cleanly
-00:09 +68: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/discover_product_journey_test.dart: Discover Product Journey — Hardening Guarantees Canonical category & brand IDs are forwarded and filter reset restores full catalogue
-00:09 +69: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/discover_product_journey_test.dart: Discover Product Journey — Hardening Guarantees DemoCommerceRepository respects explicit QaCatalogMode without silent fixture substitution
-00:09 +70: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/discover_product_journey_test.dart: (tearDownAll)
-00:10 +70: All tests passed!
+00:05 +47: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/customer_support_care_test.dart: UI renders Figma brand tokens, callback flows, disabled live-agent, session guard & captures screenshots
+00:05 +48: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/customer_support_care_test.dart: UI renders Figma brand tokens, callback flows, disabled live-agent, session guard & captures screenshots
+00:05 +49: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/customer_support_care_test.dart: UI renders Figma brand tokens, callback flows, disabled live-agent, session guard & captures screenshots
+00:05 +50: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/customer_support_host_integration_test.dart: Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug
+00:05 +51: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/customer_support_host_integration_test.dart: Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug
+00:06 +52: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/customer_support_host_integration_test.dart: Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug
+00:06 +53: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/customer_support_host_integration_test.dart: Host screens expose non-intrusive Customer Support entry points & preserve Report a Bug
+00:06 +54: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/release_blockers_regression_test.dart: Catalogue empty search actions standalone Shop shows Show all products and resets filters
+00:06 +55: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/release_blockers_regression_test.dart: Catalogue empty search actions standalone Shop shows Show all products and resets filters
+00:06 +56: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/release_blockers_regression_test.dart: Catalogue empty search actions standalone Shop shows Show all products and resets filters
+00:06 +57: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/release_blockers_regression_test.dart: Catalogue empty search actions standalone Shop shows Show all products and resets filters
+00:06 +58: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/release_blockers_regression_test.dart: Catalogue empty search actions standalone Shop shows Show all products and resets filters
+00:06 +59: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/customer_support_host_integration_test.dart: OrderHistoryScreen explicit multi-order/line selection avoids silent latest binding & general vs challenge run attribution
+00:06 +60: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/customer_support_host_integration_test.dart: OrderHistoryScreen explicit multi-order/line selection avoids silent latest binding & general vs challenge run attribution
+00:06 +61: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/customer_support_host_integration_test.dart: OrderHistoryScreen explicit multi-order/line selection avoids silent latest binding & general vs challenge run attribution
+00:06 +62: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/customer_support_host_integration_test.dart: OrderHistoryScreen explicit multi-order/line selection avoids silent latest binding & general vs challenge run attribution
+00:06 +63: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/customer_support_host_integration_test.dart: OrderHistoryScreen explicit multi-order/line selection avoids silent latest binding & general vs challenge run attribution
+00:06 +64: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/customer_support_host_integration_test.dart: OrderHistoryScreen explicit multi-order/line selection avoids silent latest binding & general vs challenge run attribution
+00:06 +65: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/discover_product_journey_test.dart: Discover Product Journey — Hardening Guarantees DiscoverPage hides unpublished Products tab when backend omits PRODUCT & flag is false, shows when feature flag is enabled
+00:06 +66: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/discover_product_journey_test.dart: Discover Product Journey — Hardening Guarantees CommerceController: stale response rejection, duplicate suppression, facet preservation & cart preservation
+00:06 +67: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/discover_product_journey_test.dart: Discover Product Journey — Hardening Guarantees Debounced search forwards single q parameter & preserves cart state cleanly
+00:07 +68: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/discover_product_journey_test.dart: Discover Product Journey — Hardening Guarantees Canonical category & brand IDs are forwarded and filter reset restores full catalogue
+00:07 +69: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/discover_product_journey_test.dart: Discover Product Journey — Hardening Guarantees DemoCommerceRepository respects explicit QaCatalogMode without silent fixture substitution
+00:07 +70: /Users/nirmalapanchole/health-tribe-h4-rc-app/test/discover_product_journey_test.dart: (tearDownAll)
+00:07 +70: All tests passed!
