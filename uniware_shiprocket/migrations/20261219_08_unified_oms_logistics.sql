@@ -1065,8 +1065,12 @@ BEGIN
     ) THEN
         RAISE EXCEPTION 'Applied report batch % metrics and approval metadata are immutable', OLD.id;
     END IF;
-    IF NEW.status IN ('APPLIED', 'PARTIAL_APPLIED') AND NEW.approved_by IS NOT NULL THEN
-        IF NEW.requires_maker_checker AND NEW.approved_by = NEW.created_by THEN
+    IF NEW.status IN ('APPLIED', 'PARTIAL_APPLIED') THEN
+        IF NEW.valid_rows <= 0 OR (NEW.valid_rows + NEW.failed_rows) > NEW.total_rows THEN
+            RAISE EXCEPTION 'Report batch % cannot mark % with valid_rows=%, failed_rows=%, total_rows=%',
+                NEW.id, NEW.status, NEW.valid_rows, NEW.failed_rows, NEW.total_rows;
+        END IF;
+        IF NEW.approved_by IS NOT NULL AND NEW.requires_maker_checker AND NEW.approved_by = NEW.created_by THEN
             RAISE EXCEPTION 'Maker/checker violation: batch creator % cannot approve batch %', NEW.created_by, NEW.id;
         END IF;
     END IF;
