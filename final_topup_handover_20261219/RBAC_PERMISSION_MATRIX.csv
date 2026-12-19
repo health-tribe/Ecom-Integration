@@ -1,0 +1,9 @@
+surface_domain,endpoint_or_operation,required_stage3_role,required_permission,fail_closed_behavior,verified_in_tests
+Club Admin Read,/api/admin/club/ecosystem,config_admin|super_admin|engagement_admin|read_only_analyst,stage3.club.view,HTTP 403 STAGE3_ROLE_UNASSIGNED_OR_REVOKED when unassigned,test_club_p0_payments_commerce_governance_adversarial.py
+Club Draft Edits,/api/admin/club/tiers|tasks|assets|redemption-offers|guides|invitations,config_admin|engagement_admin|super_admin,stage3.club.draft,HTTP 403 for unassigned/read_only_analyst,test_club_execution_and_governance.py
+Club Approval,/api/admin/club/snapshots/{v}/approve,super_admin|clinical_reviewer|engagement_approver,stage3.club.approve,HTTP 403 on self-approval or missing role,test_club_execution_and_governance.py
+Club Publish/Reconcile,/api/admin/club/publish|reconcile,super_admin|engagement_approver,stage3.club.publish,HTTP 403 if lacking publish role,test_club_p0_payments_commerce_governance_adversarial.py
+Club Kill Switch,/api/admin/club/kill-switch,super_admin,stage3.club.kill_switch,HTTP 403 for unauthorized actor,test_club_execution_and_governance.py
+Customer Coin Settlement,/api/club/redemption/reservations/{id}/action (CONFIRM/REVERSE),N/A (Internal Commerce Only),FORBIDDEN_FOR_CUSTOMER,HTTP 403 always for customers; only RELEASE allowed on HELD,test_club_execution_and_governance.py
+Customer Paid Self-Activation,/api/club/memberships/activate (source=PAID),N/A (Requires Intent+Verify),PAYMENT_VERIFICATION_REQUIRED,HTTP 403 always unless server Razorpay verify-payment / webhook,test_club_p0_payments_commerce_governance_adversarial.py
+Taxonomy Governance,/api/admin/stage3/recommendations/taxonomy/*,config_admin -> reviewer -> publisher,stage3.recommendation.draft|approve|publish,Strict draft isolation + Maker-Checker HTTP 403 on self-approve,test_club_p0_payments_commerce_governance_adversarial.py

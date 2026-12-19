@@ -1,0 +1,8 @@
+item_type,key,commercial_status,current_db_value,governance_requirement
+Membership Tier,silver,APPROVED_FREE,price_paise=0 plan_options=[],Earned via published silver tasks only
+Membership Tier,consistent,APPROVED_EARNED,price_paise=0 plan_options=[],Earned via consistent tasks while Silver active
+Membership Tier,premium,PENDING_FOUNDER_COMMERCIAL_APPROVAL,price_paise=0 plan_options=[] downgrade=silver,Previously unapproved 49900/129900 removed; requires Admin draft + Maker-Checker publish
+Membership Tier,black,PENDING_FOUNDER_COMMERCIAL_APPROVAL,price_paise=0 plan_options=[],Previously unapproved 99900 removed; invitation-only unless Admin publishes approved plan
+Currency Valuation,silver_gold_inr,LOCKED_APPROVED,1 Gold = 1000 Silver = INR 1,Immutable system invariant
+Official Running Rewards,running_rewards_enabled,LOCKED_DISABLED,false,Remains disabled in local and release candidates
+Recommendation Master Switch,master_enabled,ADMIN_CONTROLLED_DEFAULT_OFF,false,Controlled via Stage 3 Maker-Checker published policy

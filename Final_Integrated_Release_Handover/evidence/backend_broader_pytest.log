@@ -1,0 +1,131 @@
+........................................................................ [ 60%]
+F...................................sss........                          [100%]
+=================================== FAILURES ===================================
+_ DiscoveryPhase3ClosureTests.test_05_explain_analyze_synthetic_scale_and_deep_rules _
+
+self = <test_discovery_phase3_security_concurrency.DiscoveryPhase3ClosureTests testMethod=test_05_explain_analyze_synthetic_scale_and_deep_rules>
+
+    def test_05_explain_analyze_synthetic_scale_and_deep_rules(self) -> None:
+        """Verify 3.8 nested depth=2 / 20 conditions & EXPLAIN ANALYZE timing on synthetic rows."""
+        deep_rule = {
+            "match": "ANY",
+            "conditions": [
+                {
+                    "match": "ALL",
+                    "conditions": [{"field": "fitness_goal", "op": "eq", "value": "endurance"} for _ in range(10)],
+                },
+                {
+                    "match": "ALL",
+                    "conditions": [{"field": "wo_freq", "op": "neq", "value": "0_days"} for _ in range(10)],
+                },
+            ],
+        }
+        rule_sql, params = engine_repo.compile_rules_to_sql(
+            deep_rule, content_type="PROFILE", selection_mode="AUTOMATIC", mode="PREVIEW", viewer_id=None
+        )
+        self.assertEqual(len(params), 20)
+    
+        # Synthetic scale benchmark inside rolled-back transaction (500 profiles + 500 stories + 100 challenges)
+        conn = _get_connection()
+        try:
+            conn.autocommit = False
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    WITH gen AS (
+                        SELECT gen_random_uuid() AS uid, i
+                        FROM generate_series(1, 500) AS s(i)
+                    ),
+                    ins_auth AS (
+                        INSERT INTO auth.users (id, email)
+                        SELECT uid, 'scale-' || uid::text || '@example.test' FROM gen
+                    ),
+                    ins_prof AS (
+                        INSERT INTO public.profiles (id, email, full_name, fitness_goal, followers_count)
+                        SELECT uid, 'scale-' || uid::text || '@example.test', 'Scale User ' || i,
+                               CASE WHEN i % 2 = 0 THEN 'endurance' ELSE 'weight_loss' END, i
+                        FROM gen
+                    ),
+                    ins_lc AS (
+                        INSERT INTO public.account_lifecycle (user_id, status)
+                        SELECT uid, 'active' FROM gen
+                    ),
+                    ins_uil AS (
+                        INSERT INTO public.user_identity_links (auth_user_id, canonical_user_id, identity_type, is_verified, is_active)
+                        SELECT uid, uid, 'canonical', true, true FROM gen
+                    )
+                    INSERT INTO public.stories (id, user_id, caption, audience, image_urls, likes_count, created_at, expires_at)
+                    SELECT gen_random_uuid(), uid, 'Scale story', 'discover', '["https://example.test/s.jpg"]'::jsonb,
+                           i, NOW() - INTERVAL '1 hour', NOW() + INTERVAL '24 hours'
+                    FROM gen
+                    """
+                )
+    
+                t0 = time.perf_counter()
+                cur.execute(
+                    """
+                    EXPLAIN ANALYZE
+                    SELECT p.id::text, p.full_name, ls.latest_story_id
+                    FROM public.profiles p
+                    LEFT JOIN public.account_lifecycle al ON al.user_id = p.id
+                    LEFT JOIN LATERAL (
+                        SELECT hs.id::text AS latest_story_id
+                        FROM public.stories hs
+                        JOIN public.user_identity_links hs_uil ON hs_uil.auth_user_id = hs.user_id
+                        WHERE hs_uil.canonical_user_id = p.id
+                          AND hs.deleted_at IS NULL
+                          AND (hs.expires_at IS NULL OR hs.expires_at > NOW())
+                          AND hs.audience IN ('discover', 'challenges')
+                        ORDER BY hs.created_at DESC, hs.id DESC
+                        LIMIT 1
+                    ) ls ON TRUE
+                    WHERE NOT p.is_deleted
+                      AND NOT p.is_deactivated
+                      AND NOT p.is_hidden_from_search
+                      AND NOT p.is_private
+                      AND COALESCE(al.status::text, 'active') = 'active'
+                      AND p.fitness_goal = 'endurance'
+                    ORDER BY p.followers_count DESC NULLS LAST, p.id ASC
+                    LIMIT 21
+                    """
+                )
+                plan_lines = [r[0] for r in cur.fetchall()]
+                elapsed_ms = (time.perf_counter() - t0) * 1000
+                self.assertTrue(any("Execution Time:" in line for line in plan_lines))
+>               self.assertLess(elapsed_ms, 500.0, "\n".join(plan_lines))
+E               AssertionError: 813.9010000013513 not less than 500.0 : Limit  (cost=42.79..42.80 rows=1 width=100) (actual time=811.624..811.626 rows=21 loops=1)
+E                 ->  Sort  (cost=42.79..42.80 rows=1 width=100) (actual time=811.624..811.625 rows=21 loops=1)
+E                       Sort Key: p.followers_count DESC NULLS LAST, p.id
+E                       Sort Method: top-N heapsort  Memory: 30kB
+E                       ->  Nested Loop Left Join  (cost=20.85..42.78 rows=1 width=100) (actual time=6.163..811.568 rows=250 loops=1)
+E                             ->  Hash Right Join  (cost=20.60..26.17 rows=1 width=36) (actual time=0.082..0.228 rows=250 loops=1)
+E                                   Hash Cond: (al.user_id = p.id)
+E                                   Filter: (COALESCE((al.status)::text, 'active'::text) = 'active'::text)
+E                                   ->  Seq Scan on account_lifecycle al  (cost=0.00..5.45 rows=45 width=20) (actual time=0.004..0.024 rows=509 loops=1)
+E                                   ->  Hash  (cost=20.59..20.59 rows=1 width=36) (actual time=0.068..0.068 rows=250 loops=1)
+E                                         Buckets: 1024  Batches: 1  Memory Usage: 25kB
+E                                         ->  Seq Scan on profiles p  (cost=0.00..20.59 rows=1 width=36) (actual time=0.014..0.053 rows=250 loops=1)
+E                                               Filter: ((NOT is_deleted) AND (NOT is_deactivated) AND (NOT is_hidden_from_search) AND (NOT is_private) AND (fitness_goal = 'endurance'::text))
+E                                               Rows Removed by Filter: 390
+E                             ->  Limit  (cost=0.25..16.59 rows=1 width=56) (actual time=3.245..3.245 rows=1 loops=250)
+E                                   ->  Nested Loop  (cost=0.25..16.59 rows=1 width=56) (actual time=3.245..3.245 rows=1 loops=250)
+E                                         Join Filter: (hs_uil.auth_user_id = hs.user_id)
+E                                         Rows Removed by Join Filter: 243
+E                                         ->  Index Scan using idx_stories_discovery_active_created on stories hs  (cost=0.25..8.27 rows=1 width=40) (actual time=0.001..0.042 rows=244 loops=250)
+E                                               Filter: ((expires_at IS NULL) OR (expires_at > now()))
+E                                         ->  Seq Scan on user_identity_links hs_uil  (cost=0.00..8.30 rows=1 width=16) (actual time=0.007..0.013 rows=1 loops=61071)
+E                                               Filter: (canonical_user_id = p.id)
+E                                               Rows Removed by Filter: 501
+E               Planning Time: 0.380 ms
+E               Execution Time: 811.641 ms
+
+tests/test_discovery_phase3_security_concurrency.py:714: AssertionError
+=============================== warnings summary ===============================
+tests/test_discovery_phase2_admin.py::AdminDiscoveryPhase2Tests::test_04_reorder_concurrency_and_admin_erasure_compatibility
+  /Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:2422: UnsupportedFieldAttributeWarning: The 'alias' attribute with value 'x-user-id' was provided to the `Field()` function, which has no effect in the context it was used. 'alias' is field-specific metadata, and can only be attached to a model field using `Annotated` metadata or by assignment. This may have happened because an `Annotated` type alias using the `type` statement was used, or if the `Field()` function was attached to a single member of a union type.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_discovery_phase3_security_concurrency.py::DiscoveryPhase3ClosureTests::test_05_explain_analyze_synthetic_scale_and_deep_rules
+1 failed, 115 passed, 3 skipped, 1 warning in 19.19s

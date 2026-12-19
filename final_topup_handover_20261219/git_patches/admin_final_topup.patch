@@ -1,0 +1,479 @@
+diff --git a/memory.md b/memory.md
+index b9c6d39..87e1358 100644
+--- a/memory.md
++++ b/memory.md
+@@ -133,4 +133,9 @@
+ - **Recommendation Outcomes & Product Tags (`src/services/recommendations-admin.ts`, `src/components/admin/recommendations/RecTaxonomyTagsPanel.tsx`, `RecommendationsManager.tsx`, `RecAnalyticsPanel.tsx`, `src/test/recommendations-admin.test.tsx`):** Added `Outcomes & Tags` section for Outcomes CRUD, Product Tags CRUD, Category/Product/SKU positive & negative tag assignment, unmapped catalog audit, configurable Signal->Outcome rule builder (`sleep_hours_avg`, `hydration_goal_pct`, `protein_ratio`, `fiber_ratio`, `workout_sessions_7d`), non-backfill toggle, and `by_outcome` / `by_tag` analytics tables.
+ - **Verification Results:** `npx tsc --noEmit` (`0` errors), Vitest **`18 files / 106 tests passed`**, and `vite build` (`dist/` built cleanly in `8.16s`, PWA precache `167` entries).
+ 
++### Final Top-Up Closure — Guide Configurator, Extended Offers & Taxonomy Snapshot Governance (Completed 2026-12-19)
++- **`src/services/club-ecosystem.ts` & `src/components/admin/ClubEcosystemPanel.tsx`:** Added `Feature Discovery & Wheel Guide Configurator` (ordered sequence JSON editor, skippable/replayable toggles, `Save Guide Draft`), extended `ClubMembershipTier` with `plan_options_json` & `downgrade_rules_json`, and extended Redemption Offers editor with `category_slug`, `product_id`, `sku_id`, and `eligible_tiers_json` CSV.
++- **`src/services/recommendations-admin.ts` & `src/components/admin/recommendations/RecTaxonomyTagsPanel.tsx`:** Added Draft-Isolated Taxonomy Maker-Checker governance (`listTaxonomySnapshots`, `submitTaxonomyDraft`, `approveTaxonomySnapshot`, `publishTaxonomySnapshot`, `rollbackTaxonomySnapshot`).
++- **Verification Results:** Updated `src/test/club-ecosystem-admin.test.tsx`; re-verified `npx tsc --noEmit` (`0` errors), Vitest **`18 files / 106 tests passed`**, and `vite build` (`16.27s`, PWA precache `167` entries).
++
+ 
+diff --git a/src/components/admin/ClubEcosystemPanel.tsx b/src/components/admin/ClubEcosystemPanel.tsx
+index eacdcdd..a8164de 100644
+--- a/src/components/admin/ClubEcosystemPanel.tsx
++++ b/src/components/admin/ClubEcosystemPanel.tsx
+@@ -10,6 +10,7 @@ import {
+   clubEcosystemService,
+   type ClubAssetCategory,
+   type ClubEcosystemAdminResponse,
++  type ClubFeatureDiscoveryGuide,
+   type ClubInvitation,
+   type ClubMembershipTier,
+   type ClubQualificationTask,
+@@ -131,6 +132,18 @@ export function ClubEcosystemPanel() {
+   const [simSyncedDays, setSimSyncedDays] = useState(2);
+   const [simMeals, setSimMeals] = useState(1);
+ 
++  // Feature Discovery Guide Editor
++  const [guideForm, setGuideForm] = useState<Partial<ClubFeatureDiscoveryGuide>>({
++    guide_key: "klik_wheel_discovery",
++    title: "KliK Feature Wheel Discovery",
++    description: "Guided walkthrough of KliK wheel actions in approved sequence.",
++    sequence_steps_json: [],
++    is_skippable: true,
++    is_replayable: true,
++    status: "ACTIVE",
++  });
++  const [guideStepsJson, setGuideStepsJson] = useState("");
++
+   const loadAll = useCallback(async () => {
+     setLoading(true);
+     setErrorMsg(null);
+@@ -148,6 +161,10 @@ export function ClubEcosystemPanel() {
+       if (res.redemption_offers?.length) {
+         setOfferForm(res.redemption_offers[0]);
+       }
++      if (res.guides?.length) {
++        setGuideForm(res.guides[0]);
++        setGuideStepsJson(JSON.stringify(res.guides[0].sequence_steps_json ?? [], null, 2));
++      }
+       try {
+         const inv = await clubEcosystemService.listInvitations?.();
+         if (inv?.invitations) setInvitations(inv.invitations);
+@@ -339,6 +356,31 @@ export function ClubEcosystemPanel() {
+     }
+   };
+ 
++  const handleSaveGuide = async () => {
++    const key = (guideForm.guide_key || "").trim().toLowerCase();
++    if (!key) return;
++    setSaving(true);
++    try {
++      let steps = guideForm.sequence_steps_json ?? [];
++      if (guideStepsJson.trim()) {
++        try {
++          steps = JSON.parse(guideStepsJson);
++        } catch {
++          toast({ variant: "destructive", title: "Invalid Guide Steps JSON" });
++          setSaving(false);
++          return;
++        }
++      }
++      await clubEcosystemService.upsertGuide(key, { ...guideForm, sequence_steps_json: steps });
++      toast({ title: `Feature discovery guide '${key}' saved in draft` });
++      await loadAll();
++    } catch (err) {
++      toast({ variant: "destructive", title: "Failed to save guide", description: err instanceof Error ? err.message : "Failed" });
++    } finally {
++      setSaving(false);
++    }
++  };
++
+   const handleCreateInvitation = async () => {
+     setSaving(true);
+     try {
+@@ -906,6 +948,31 @@ export function ClubEcosystemPanel() {
+                 <Label>Campaign Cap</Label>
+                 <Input type="number" value={offerForm.campaign_cap ?? 500} onChange={(e) => setOfferForm((p) => ({ ...p, campaign_cap: Number(e.target.value) || 1 }))} />
+               </div>
++              <div>
++                <Label>Category Slug (optional)</Label>
++                <Input placeholder="e.g. protein-powders" value={offerForm.category_slug ?? ""} onChange={(e) => setOfferForm((p) => ({ ...p, category_slug: e.target.value || null }))} />
++              </div>
++              <div>
++                <Label>Product UUID (optional)</Label>
++                <Input placeholder="Product UUID" value={offerForm.product_id ?? ""} onChange={(e) => setOfferForm((p) => ({ ...p, product_id: e.target.value || null }))} />
++              </div>
++              <div>
++                <Label>SKU UUID (optional)</Label>
++                <Input placeholder="SKU UUID" value={offerForm.sku_id ?? ""} onChange={(e) => setOfferForm((p) => ({ ...p, sku_id: e.target.value || null }))} />
++              </div>
++              <div>
++                <Label>Eligible Tiers (CSV)</Label>
++                <Input
++                  placeholder="silver, consistent, premium"
++                  value={(offerForm.eligible_tiers_json ?? []).join(", ")}
++                  onChange={(e) =>
++                    setOfferForm((p) => ({
++                      ...p,
++                      eligible_tiers_json: e.target.value.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean),
++                    }))
++                  }
++                />
++              </div>
+             </div>
+             <div className="flex items-center justify-between pt-2">
+               <label className="flex items-center gap-2 text-xs">
+@@ -963,6 +1030,63 @@ export function ClubEcosystemPanel() {
+         </Card>
+       </div>
+ 
++      {/* C3. Feature Discovery Guide Configuration */}
++      <Card>
++        <CardHeader>
++          <CardTitle className="text-base">Feature Discovery &amp; Wheel Guide Configurator</CardTitle>
++        </CardHeader>
++        <CardContent className="space-y-3 text-xs">
++          <div className="flex flex-wrap gap-2">
++            {(data?.guides ?? []).map((g) => (
++              <Button
++                key={g.guide_key}
++                size="sm"
++                variant={guideForm.guide_key === g.guide_key ? "default" : "outline"}
++                onClick={() => {
++                  setGuideForm(g);
++                  setGuideStepsJson(JSON.stringify(g.sequence_steps_json ?? [], null, 2));
++                }}
++              >
++                {g.title} ({g.sequence_steps_json.length} steps)
++              </Button>
++            ))}
++          </div>
++          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
++            <div>
++              <Label>Guide Key</Label>
++              <Input value={guideForm.guide_key ?? ""} onChange={(e) => setGuideForm((p) => ({ ...p, guide_key: e.target.value }))} />
++            </div>
++            <div>
++              <Label>Guide Title</Label>
++              <Input value={guideForm.title ?? ""} onChange={(e) => setGuideForm((p) => ({ ...p, title: e.target.value }))} />
++            </div>
++            <div className="flex items-end gap-4 pb-2">
++              <label className="flex items-center gap-1.5">
++                <Switch checked={Boolean(guideForm.is_skippable)} onCheckedChange={(v) => setGuideForm((p) => ({ ...p, is_skippable: v }))} />
++                Skippable
++              </label>
++              <label className="flex items-center gap-1.5">
++                <Switch checked={Boolean(guideForm.is_replayable)} onCheckedChange={(v) => setGuideForm((p) => ({ ...p, is_replayable: v }))} />
++                Replayable
++              </label>
++            </div>
++          </div>
++          <div>
++            <Label>Ordered Guide Sequence JSON</Label>
++            <textarea
++              className="w-full min-h-[110px] rounded-md border border-input bg-background p-2 font-mono text-[11px]"
++              value={guideStepsJson}
++              onChange={(e) => setGuideStepsJson(e.target.value)}
++            />
++          </div>
++          <div className="flex justify-end">
++            <Button size="sm" variant="outline" onClick={() => void handleSaveGuide()} disabled={saving}>
++              Save Guide Draft
++            </Button>
++          </div>
++        </CardContent>
++      </Card>
++
+       {/* D. Publish Snapshot, Stage 3 Maker-Checker & Rollback History */}
+       <Card>
+         <CardHeader className="flex flex-row items-center justify-between">
+diff --git a/src/components/admin/recommendations/RecTaxonomyTagsPanel.tsx b/src/components/admin/recommendations/RecTaxonomyTagsPanel.tsx
+index 1c05d38..f4f49d5 100644
+--- a/src/components/admin/recommendations/RecTaxonomyTagsPanel.tsx
++++ b/src/components/admin/recommendations/RecTaxonomyTagsPanel.tsx
+@@ -44,6 +44,17 @@ export function RecTaxonomyTagsPanel({
+   const [tags, setTags] = useState<RecommendationProductTagItem[]>([]);
+   const [mappings, setMappings] = useState<RecommendationCatalogTagMapping[]>([]);
+   const [unmapped, setUnmapped] = useState<UnmappedCatalogReport | null>(null);
++  const [taxSnapshots, setTaxSnapshots] = useState<Array<{
++    id: string;
++    version_number: number;
++    status: string;
++    outcomes_count: number;
++    tags_count: number;
++    mappings_count: number;
++    change_reason: string;
++    version_lock: number;
++  }>>([]);
++  const [taxChangeReason, setTaxChangeReason] = useState("Publish curated outcome-tag taxonomy");
+ 
+   // Outcome Form
+   const [ocCode, setOcCode] = useState("sleep_recovery");
+@@ -86,6 +97,12 @@ export function RecTaxonomyTagsPanel({
+       setTags(tagRes.items || []);
+       setMappings(mapRes.items || []);
+       setUnmapped(unRes);
++      try {
++        const snapRes = await recommendationsAdminService.listTaxonomySnapshots?.();
++        if (snapRes?.items) setTaxSnapshots(snapRes.items);
++      } catch {
++        // Optional when older test fixture mocks omit taxonomy snapshots endpoint
++      }
+       if (!targetId && catalogue.products.length > 0) {
+         setTargetId(catalogue.products[0].id);
+       }
+@@ -178,6 +195,45 @@ export function RecTaxonomyTagsPanel({
+     }
+   };
+ 
++  const handleSubmitTaxonomy = async () => {
++    setSaving(true);
++    try {
++      const res = await recommendationsAdminService.submitTaxonomyDraft(taxChangeReason || "Taxonomy update");
++      toast({ title: `Submitted taxonomy v${res.version_number} for review` });
++      await loadTaxonomy();
++    } catch (err) {
++      toast({ variant: "destructive", title: "Submit failed", description: extractRecErrorMessage(err) });
++    } finally {
++      setSaving(false);
++    }
++  };
++
++  const handleApproveTaxonomy = async (v: number, lock: number) => {
++    setSaving(true);
++    try {
++      await recommendationsAdminService.approveTaxonomySnapshot(v, lock);
++      toast({ title: `Approved taxonomy v${v}` });
++      await loadTaxonomy();
++    } catch (err) {
++      toast({ variant: "destructive", title: "Approval failed", description: extractRecErrorMessage(err) });
++    } finally {
++      setSaving(false);
++    }
++  };
++
++  const handlePublishTaxonomy = async (v: number, lock: number) => {
++    setSaving(true);
++    try {
++      await recommendationsAdminService.publishTaxonomySnapshot(v, lock);
++      toast({ title: `Published taxonomy v${v} live` });
++      await loadTaxonomy();
++    } catch (err) {
++      toast({ variant: "destructive", title: "Publish failed", description: extractRecErrorMessage(err) });
++    } finally {
++      setSaving(false);
++    }
++  };
++
+   const handleAddOutcomeRule = () => {
+     if (!ruleId.trim() || !ruleOutcome.trim()) return;
+     const nextRule: OutcomeRuleConfig = {
+@@ -445,6 +501,55 @@ export function RecTaxonomyTagsPanel({
+           )}
+         </CardContent>
+       </Card>
++
++      {/* Draft-Isolated Taxonomy Governance */}
++      <Card>
++        <CardHeader>
++          <CardTitle className="text-base">Draft-Isolated Taxonomy Publication &amp; Versioning</CardTitle>
++          <CardDescription className="text-xs">
++            Changes above stay strictly in draft until submitted, independently approved, and published live.
++          </CardDescription>
++        </CardHeader>
++        <CardContent className="space-y-3 text-xs">
++          <div className="flex gap-2">
++            <Input
++              value={taxChangeReason}
++              onChange={(e) => setTaxChangeReason(e.target.value)}
++              placeholder="Change reason for taxonomy snapshot"
++            />
++            <Button size="sm" disabled={saving || !canEdit} onClick={() => void handleSubmitTaxonomy()}>
++              Submit Taxonomy Draft
++            </Button>
++          </div>
++          {taxSnapshots.length > 0 && (
++            <div className="space-y-1.5">
++              {taxSnapshots.map((s) => (
++                <div key={s.id} className="flex items-center justify-between border rounded px-2.5 py-1.5">
++                  <div>
++                    <span className="font-semibold mr-2">v{s.version_number}</span>
++                    <Badge variant="secondary" className="mr-2">{s.status}</Badge>
++                    <span className="text-muted-foreground">
++                      {s.outcomes_count} outcomes · {s.tags_count} tags · {s.mappings_count} mappings — {s.change_reason}
++                    </span>
++                  </div>
++                  <div className="flex gap-1">
++                    {s.status === "IN_REVIEW" && (
++                      <Button size="sm" variant="outline" disabled={saving} onClick={() => void handleApproveTaxonomy(s.version_number, s.version_lock)}>
++                        Approve
++                      </Button>
++                    )}
++                    {s.status === "APPROVED" && (
++                      <Button size="sm" disabled={saving} onClick={() => void handlePublishTaxonomy(s.version_number, s.version_lock)}>
++                        Publish
++                      </Button>
++                    )}
++                  </div>
++                </div>
++              ))}
++            </div>
++          )}
++        </CardContent>
++      </Card>
+     </div>
+   );
+ }
+diff --git a/src/services/club-ecosystem.ts b/src/services/club-ecosystem.ts
+index 14b3584..92c722e 100644
+--- a/src/services/club-ecosystem.ts
++++ b/src/services/club-ecosystem.ts
+@@ -35,11 +35,38 @@ export interface ClubMembershipTier {
+   auto_renew_allowed: boolean;
+   entitlements_json: string[];
+   upgrade_rules_json: Record<string, unknown>;
++  downgrade_rules_json?: Record<string, unknown>;
++  plan_options_json?: Array<{
++    plan_code: string;
++    label: string;
++    duration_days: number;
++    price_paise: number;
++  }>;
+   visual_theme_json: Record<string, unknown>;
+   status: ClubTierStatus;
+   published_version?: number;
+ }
+ 
++export interface ClubFeatureDiscoveryStep {
++  step_key: string;
++  title: string;
++  subtitle: string;
++  cta_label: string;
++  cta_route: string;
++  order: number;
++}
++
++export interface ClubFeatureDiscoveryGuide {
++  guide_key: string;
++  title: string;
++  description: string;
++  sequence_steps_json: ClubFeatureDiscoveryStep[];
++  eligibility_rules_json?: Record<string, unknown>;
++  is_skippable: boolean;
++  is_replayable: boolean;
++  status: "DRAFT" | "ACTIVE" | "RETIRED";
++}
++
+ export interface ClubQualificationTask {
+   task_code: string;
+   tier_code: string;
+@@ -104,6 +131,11 @@ export interface ClubRedemptionOffer {
+   product_id?: string | null;
+   sku_id?: string | null;
+   category_id?: string | null;
++  category_slug?: string | null;
++  brand_id?: string | null;
++  excluded_offer_codes_json?: string[];
++  effective_from?: string | null;
++  effective_until?: string | null;
+   funding_source?: string;
+   settlement_account?: string;
+   is_active: boolean;
+@@ -128,6 +160,7 @@ export interface ClubEcosystemAdminResponse {
+   tasks: ClubQualificationTask[];
+   assets: ClubVisualAsset[];
+   redemption_offers?: ClubRedemptionOffer[];
++  guides?: ClubFeatureDiscoveryGuide[];
+   snapshots: ClubSnapshotSummary[];
+   audit_log?: Array<{
+     id: string;
+@@ -246,6 +279,17 @@ export const clubEcosystemService = {
+     return api.post("/api/admin/club/simulate", params);
+   },
+ 
++  listGuides(): Promise<{ items: ClubFeatureDiscoveryGuide[] }> {
++    return api.get("/api/admin/club/guides");
++  },
++
++  upsertGuide(
++    guideKey: string,
++    payload: Partial<ClubFeatureDiscoveryGuide>,
++  ): Promise<ClubFeatureDiscoveryGuide> {
++    return api.put(`/api/admin/club/guides/${encodeURIComponent(guideKey)}`, payload);
++  },
++
+   rollback(
+     versionNumber: number,
+     changeReason: string
+diff --git a/src/services/recommendations-admin.ts b/src/services/recommendations-admin.ts
+index a89c7a2..da8553f 100644
+--- a/src/services/recommendations-admin.ts
++++ b/src/services/recommendations-admin.ts
+@@ -1069,6 +1069,48 @@ export const recommendationsAdminService = {
+       `${RECOMMENDATIONS_ADMIN_API_BASE}/taxonomy/mappings/${mappingId}`,
+     ),
+ 
++  listTaxonomySnapshots: () =>
++    api.get<{
++      items: Array<{
++        id: string;
++        version_number: number;
++        status: string;
++        linked_policy_id?: string | null;
++        outcomes_count: number;
++        tags_count: number;
++        mappings_count: number;
++        change_reason: string;
++        version_lock: number;
++      }>;
++    }>(`${RECOMMENDATIONS_ADMIN_API_BASE}/taxonomy/snapshots`),
++
++  submitTaxonomyDraft: (changeReason: string, linkedPolicyId?: string | null) =>
++    api.post<{ version_number: number; status: string; version_lock: number }>(
++      `${RECOMMENDATIONS_ADMIN_API_BASE}/taxonomy/submit`,
++      { change_reason: changeReason, ...(linkedPolicyId ? { linked_policy_id: linkedPolicyId } : {}) },
++    ),
++
++  approveTaxonomySnapshot: (versionNumber: number, expectedVersionLock?: number) =>
++    api.post<{ version_number: number; status: string; version_lock: number }>(
++      `${RECOMMENDATIONS_ADMIN_API_BASE}/taxonomy/snapshots/${versionNumber}/approve`,
++      expectedVersionLock !== undefined ? { expected_version_lock: expectedVersionLock } : {},
++    ),
++
++  publishTaxonomySnapshot: (versionNumber: number, expectedVersionLock?: number, linkedPolicyId?: string | null) =>
++    api.post<{ version_number: number; status: string; version_lock: number }>(
++      `${RECOMMENDATIONS_ADMIN_API_BASE}/taxonomy/snapshots/${versionNumber}/publish`,
++      {
++        ...(expectedVersionLock !== undefined ? { expected_version_lock: expectedVersionLock } : {}),
++        ...(linkedPolicyId ? { linked_policy_id: linkedPolicyId } : {}),
++      },
++    ),
++
++  rollbackTaxonomySnapshot: (versionNumber: number, reason: string) =>
++    api.post<{ version_number: number; status: string }>(
++      `${RECOMMENDATIONS_ADMIN_API_BASE}/taxonomy/snapshots/${versionNumber}/rollback`,
++      { reason },
++    ),
++
+   getUnmappedCatalogReport: (limit = 100) =>
+     api.get<UnmappedCatalogReport>(
+       `${RECOMMENDATIONS_ADMIN_API_BASE}/taxonomy/unmapped-catalog`,
+diff --git a/src/test/club-ecosystem-admin.test.tsx b/src/test/club-ecosystem-admin.test.tsx
+index 21dfdea..31091cc 100644
+--- a/src/test/club-ecosystem-admin.test.tsx
++++ b/src/test/club-ecosystem-admin.test.tsx
+@@ -163,5 +163,19 @@ describe("ClubEcosystemPanel", () => {
+     });
+     fireEvent.click(screen.getByText(/Submit for Review/i));
+     await waitFor(() => expect(submitSpy).toHaveBeenCalledWith("Add Gold welcome offer"));
++
++    const guideSpy = vi
++      .spyOn(clubEcosystemService, "upsertGuide")
++      .mockResolvedValue({
++        guide_key: "klik_wheel_discovery",
++        title: "KliK Feature Wheel Discovery",
++        description: "Updated guide",
++        sequence_steps_json: [],
++        is_skippable: true,
++        is_replayable: true,
++        status: "ACTIVE",
++      });
++    fireEvent.click(screen.getByText(/Save Guide Draft/i));
++    await waitFor(() => expect(guideSpy).toHaveBeenCalled());
+   });
+ });

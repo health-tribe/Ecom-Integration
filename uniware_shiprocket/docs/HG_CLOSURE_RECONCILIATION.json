@@ -1,0 +1,113 @@
+{
+  "version": "2026-12-19-HG-RECONCILED",
+  "figjam_spec_sha256": "398f48f46af0d2ec8e6656478c4d6c6b40ee02e5e8ac1d5c00dd93111f9cd7af",
+  "figjam_spec_source_sha256": "11ca75fc0ab58f512eb388ad8520232149177651c4d772597fa30d5301c2d3b4",
+  "coverage": {
+    "screen_workflow_groups": 36,
+    "interaction_records_mapped": 177,
+    "interaction_records_total": 177,
+    "contract_families_mapped": 29,
+    "contract_families_total": 29,
+    "db_tables_documented": 27,
+    "manual_workflows_documented": 10,
+    "pre_h2_checks_total": 12
+  },
+  "pre_h2_check_statuses": [
+    {
+      "id": "HG-01",
+      "title": "Canonical H1 schema and route registry",
+      "figjam_node": "86:754",
+      "state": "VERIFIED_LOCALLY_GATED_H1_LANDING",
+      "mismatch_found": false,
+      "summary": "Already verified on disposable PG 17.11 (20261219_06 + UP/DOWN/RE-UP + 18/18 tables) against canonical backend HEAD 883420d; canonical landing remains gated on user approval."
+    },
+    {
+      "id": "HG-02",
+      "title": "Capabilities generation and safe update",
+      "figjam_node": "86:766",
+      "state": "MISMATCH_FIXED_AND_TESTED",
+      "mismatch_found": true,
+      "summary": "Fixed ConnectionCapabilityBody in admin_contracts.py: partial-update Optional booleans + validator (>=1 field), added third_party_shipping, split_across_warehouses, expected_generation; router uses exclude_none=True. Tested in HGClosureAdminContractTests."
+    },
+    {
+      "id": "HG-03",
+      "title": "Warehouse mapping and route identity",
+      "figjam_node": "86:778",
+      "state": "MISMATCH_FIXED_AND_TESTED",
+      "mismatch_found": true,
+      "summary": "QA27-C in shiprocket.py was already closed; fixed WarehouseMappingBody in admin_contracts.py adding oms_connection_id, expected_pickup_id, expected_generation, and positive unique approved_courier_ids validator. Tested in HGClosureAdminContractTests."
+    },
+    {
+      "id": "HG-04",
+      "title": "Pickup approval \u2260 provider command",
+      "figjam_node": "86:790",
+      "state": "MISMATCH_FIXED_AND_PG17_VERIFIED",
+      "mismatch_found": true,
+      "summary": "Added pickup_approved_by/at/remarks, manifest_storage_key/sha256, invoice_storage_key/sha256 + chk_ci_packages_pickup_approval_audit & chk_ci_packages_manifest_ready_requires_file to 20261219_06_unified_oms_logistics.sql (+02) and verified positive/negative constraints on PG 17.11."
+    },
+    {
+      "id": "HG-05",
+      "title": "Reconciliation action-specific gate",
+      "figjam_node": "86:802",
+      "state": "MISMATCH_FIXED_AND_TESTED",
+      "mismatch_found": true,
+      "summary": "QA27-B in shiprocket.py was already closed; fixed ReconciliationResolutionBody in admin_contracts.py adding expected_version, requiring external_order_id for BIND_EXISTING, and restricting BIND_EXISTING to OPS_ROLES. Tested in HGClosureAdminContractTests."
+    },
+    {
+      "id": "HG-06",
+      "title": "Policy overrides and financial snapshots",
+      "figjam_node": "86:814",
+      "state": "MISMATCH_FIXED_AND_TESTED",
+      "mismatch_found": true,
+      "summary": "Fixed CommercialShippingPolicyBody in admin_contracts.py to reject base-only fields when sku_id is set while preserving 0 vs None. Tested in HGClosureAdminContractTests."
+    },
+    {
+      "id": "HG-07",
+      "title": "Safe typed read responses and role parity",
+      "figjam_node": "86:826",
+      "state": "MISMATCH_FIXED_AND_TESTED",
+      "mismatch_found": true,
+      "summary": "Added ALLOWED_SUBORDER_STATUSES, ALLOWED_EXCEPTION_STATUSES Query validation and REPORT_ROLE_TO_CANONICAL_ROLE / map_canonical_role parity helper in admin_contracts.py. Tested in HGClosureAdminContractTests."
+    },
+    {
+      "id": "HG-08",
+      "title": "Manual workflows and SQL parity",
+      "figjam_node": "86:838",
+      "state": "MISMATCH_FIXED_AND_PG17_VERIFIED",
+      "mismatch_found": true,
+      "summary": "Added PARTNER_PORTAL_UPLOAD / PORTAL_EVIDENCE to commerce_integration_report_batches + PostgreSQL tables commerce_integration_manual_after_sales_evidence & commerce_integration_manual_settlement_records (18 total tables) in 20261219_06 (+02) & _down.sql, verified on PG 17.11."
+    },
+    {
+      "id": "HG-09",
+      "title": "Payment and inventory compensation",
+      "figjam_node": "86:850",
+      "state": "GATED_H2_IMPLEMENTATION_AND_PRODUCT_DECISION",
+      "mismatch_found": false,
+      "summary": "PG17 reservation expiry + late_payment_exceptions closed locally; canonical checkout/Razorpay webhook H2 wiring and multi-brand split UX decision await H2 approval."
+    },
+    {
+      "id": "HG-10",
+      "title": "Physical product vs booked service",
+      "figjam_node": "86:862",
+      "state": "CANONICAL_SCHEMA_VERIFIED_GATED_H2_H4",
+      "mismatch_found": false,
+      "summary": "Canonical commerce_products.product_type ('PHYSICAL', 'DIGITAL', 'BUNDLE') verified in 20261203_03 & canonical routers; Flutter/Admin H2-H4 booking vs physical separation awaits H2-H4 approval."
+    },
+    {
+      "id": "HG-11",
+      "title": "Missing and non-hit-target screen controls",
+      "figjam_node": "86:874",
+      "state": "GATED_H3_H4_IMPLEMENTATION",
+      "mismatch_found": false,
+      "summary": "Figma CI01-15 & CM01-09 screens mapped (177/177 IX-* reconciled); live Flutter/Admin control wiring awaits H3/H4 approval."
+    },
+    {
+      "id": "HG-12",
+      "title": "Provider proof and release gate",
+      "figjam_node": "86:886",
+      "state": "GATED_H2_CANONICAL_AND_LIVE_UAT",
+      "mismatch_found": false,
+      "summary": "Standalone mock/synthetic tests pass (129/129 + PG17); canonical routers and live sandbox/production Uniware/Shiprocket UAT remain gated pending user approval."
+    }
+  ]
+}

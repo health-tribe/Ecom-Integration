@@ -1,0 +1,7 @@
+test_qa27b_rejects_contradictory_owner_facility_or_shipment_in_ndr (commerce_integrations.tests.test_h1_qa27_and_pg17_contracts.ResidualQA27BCClosureTests.test_qa27b_rejects_contradictory_owner_facility_or_shipment_in_ndr) ... ok
+test_qa27c_rejects_ambiguous_pickup_locations_sharing_name_and_pin (commerce_integrations.tests.test_h1_qa27_and_pg17_contracts.ResidualQA27BCClosureTests.test_qa27c_rejects_ambiguous_pickup_locations_sharing_name_and_pin) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.008s
+
+OK

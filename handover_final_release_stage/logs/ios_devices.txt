@@ -1,0 +1,5 @@
+Name                Hostname                            Identifier                             State         Model                 
+-----------------   ---------------------------------   ------------------------------------   -----------   ----------------------
+Admin’s iPhone      Admins-iPhone.coredevice.local      43922FE0-1D3C-56AE-921E-F9B285256AD8   unavailable   iPhone 15 (iPhone15,4)
+Swaroopa’s iPhone   Swaroopas-iPhone.coredevice.local   286DED1A-BE1C-5DD0-9D55-5EE99050EB70   unavailable   iPhone 13 (iPhone14,5)
+iPhone              iPhone.coredevice.local             37557C90-9FD9-5153-9240-067779B3081F   unavailable   iPhone 14 (iPhone14,7)

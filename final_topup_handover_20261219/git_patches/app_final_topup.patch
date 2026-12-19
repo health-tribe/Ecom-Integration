@@ -1,0 +1,991 @@
+diff --git a/lib/features/challenges/presentation/screens/run_v2_screens.dart b/lib/features/challenges/presentation/screens/run_v2_screens.dart
+index 4c72ac1..dec5706 100644
+--- a/lib/features/challenges/presentation/screens/run_v2_screens.dart
++++ b/lib/features/challenges/presentation/screens/run_v2_screens.dart
+@@ -311,6 +311,7 @@ class RunV2DetailScreen extends StatefulWidget {
+     required this.onShare,
+     required this.onViewChallengeStatus,
+     this.isOnline = true,
++    this.now,
+   });
+ 
+   final RecordedRun run;
+@@ -319,6 +320,7 @@ class RunV2DetailScreen extends StatefulWidget {
+   final Future<RecordedRun?> Function(RecordedRun run) onShare;
+   final VoidCallback onViewChallengeStatus;
+   final bool isOnline;
++  final DateTime Function()? now;
+ 
+   @override
+   State<RunV2DetailScreen> createState() => _RunV2DetailScreenState();
+@@ -340,7 +342,7 @@ class _RunV2DetailScreenState extends State<RunV2DetailScreen> {
+       key: const ValueKey('run_v2_detail_screen'),
+       title: 'Run detail',
+       subtitle:
+-          '${runV2FriendlyDayLabel(_run)} · ${runV2TimeOfDayTitle(_run)}',
++          '${runV2FriendlyDayLabel(_run, now: (widget.now ?? DateTime.now)())} · ${runV2TimeOfDayTitle(_run)}',
+       bottom: RunV2PrimaryButton(
+         _run.photoPath == null ? 'Add selfie / Share' : 'Share run',
+         () async {
+diff --git a/lib/features/health_vitals/presentation/screens/klik_insight_page.dart b/lib/features/health_vitals/presentation/screens/klik_insight_page.dart
+index 7cee179..8759e91 100644
+--- a/lib/features/health_vitals/presentation/screens/klik_insight_page.dart
++++ b/lib/features/health_vitals/presentation/screens/klik_insight_page.dart
+@@ -30,6 +30,7 @@ import 'package:health_tribe_app/features/nutrition/presentation/widgets/saved_n
+ import 'package:health_tribe_app/core/services/recommendations/recommendation_models.dart';
+ import 'package:health_tribe_app/features/recommendations/presentation/widgets/contextual_recommendation_slot.dart';
+ import 'package:health_tribe_app/features/rewards/providers/wallet_provider.dart';
++import 'package:health_tribe_app/features/rewards/services/club_ecosystem_service.dart';
+ import 'package:health_tribe_app/features/hydration/presentation/screens/gulp_tracker_screen.dart';
+ import 'package:health_tribe_app/features/buddy_ping_poke/presentation/screens/ping_screens.dart';
+ import 'package:health_tribe_app/features/buddy_ping_poke/presentation/screens/poke_screens.dart';
+@@ -142,16 +143,44 @@ class _KlikInsightPageState extends ConsumerState<KlikInsightPage>
+     } catch (_) {}
+   }
+ 
+-  Future<void> _markGuideSeen() async {
++  Future<void> _markGuideSeen({
++    String status = 'COMPLETED',
++    String? lastStepKey,
++    bool replayed = false,
++  }) async {
+     final accountId = (ref.read(walletAccountProvider) ?? '').trim();
+-    if (accountId.isEmpty) return;
++    if (accountId.isNotEmpty) {
++      try {
++        final prefs = await SharedPreferences.getInstance();
++        await prefs.setBool(_guidePrefKey(accountId), true);
++      } catch (_) {}
++    }
+     try {
+-      final prefs = await SharedPreferences.getInstance();
+-      await prefs.setBool(_guidePrefKey(accountId), true);
++      await ClubEcosystemService.instance.updateGuideState(
++        guideKey: 'klik_wheel_discovery',
++        status: status,
++        lastStepKey: lastStepKey,
++        replayed: replayed,
++      );
+     } catch (_) {}
+   }
+ 
+-  void _startCircularGuide() {
++  Future<void> _syncRemoteGuideState() async {
++    try {
++      final res = await ClubEcosystemService.instance.fetchGuideState();
++      final states = res['states_by_key'];
++      if (states is Map && states['klik_wheel_discovery'] is Map) {
++        final st = (states['klik_wheel_discovery']['status'] ?? '')
++            .toString()
++            .toUpperCase();
++        if ((st == 'SKIPPED' || st == 'COMPLETED') && mounted && _guideActive) {
++          setState(() => _guideActive = false);
++        }
++      }
++    } catch (_) {}
++  }
++
++  void _startCircularGuide({bool replayed = false}) {
+     setState(() {
+       _innerTabIndex = 1;
+       _guideActive = true;
+@@ -159,6 +188,15 @@ class _KlikInsightPageState extends ConsumerState<KlikInsightPage>
+       _guideFeatureIndex = 0;
+     });
+     _dockKey.currentState?.focusOptionForGuide(0);
++    if (replayed) {
++      unawaited(
++        _markGuideSeen(
++          status: 'IN_PROGRESS',
++          lastStepKey: kKlikCircularWheelFeatures.first.label.toLowerCase(),
++          replayed: true,
++        ),
++      );
++    }
+   }
+ 
+   void _advanceGuide() {
+@@ -178,7 +216,11 @@ class _KlikInsightPageState extends ConsumerState<KlikInsightPage>
+           setState(() => _guideFeatureIndex = next);
+           _dockKey.currentState?.focusOptionForGuide(next);
+         } else {
+-          _skipGuide();
++          final lastStep =
++              kKlikCircularWheelFeatures[_guideFeatureIndex].label.toLowerCase();
++          setState(() => _guideActive = false);
++          _dockKey.currentState?.collapseForGuide();
++          unawaited(_markGuideSeen(status: 'COMPLETED', lastStepKey: lastStep));
+         }
+         break;
+       case KlikGuidePhase.activityTip:
+@@ -204,14 +246,20 @@ class _KlikInsightPageState extends ConsumerState<KlikInsightPage>
+   }
+ 
+   void _skipGuide() {
++    final stepKey = kKlikCircularWheelFeatures[
++      _guideFeatureIndex.clamp(0, kKlikCircularWheelFeatures.length - 1)
++    ].label.toLowerCase();
+     setState(() => _guideActive = false);
+     _dockKey.currentState?.collapseForGuide();
+-    unawaited(_markGuideSeen());
++    unawaited(_markGuideSeen(status: 'SKIPPED', lastStepKey: stepKey));
+   }
+ 
+   void _openGuidedFeature(int idx) {
++    final stepKey = kKlikCircularWheelFeatures[
++      idx.clamp(0, kKlikCircularWheelFeatures.length - 1)
++    ].label.toLowerCase();
+     setState(() => _guideActive = false);
+-    unawaited(_markGuideSeen());
++    unawaited(_markGuideSeen(status: 'COMPLETED', lastStepKey: stepKey));
+     _dockKey.currentState?.triggerOptionExternally(idx);
+   }
+ 
+@@ -223,6 +271,7 @@ class _KlikInsightPageState extends ConsumerState<KlikInsightPage>
+     NutritionService.diaryRevision.addListener(_onDiaryRevisionChanged);
+     SavedMealsService.revision.addListener(_onSavedMealsRevisionChanged);
+     unawaited(_refreshNutritionData());
++    unawaited(_syncRemoteGuideState());
+     WidgetsBinding.instance.addPostFrameCallback((_) {
+       if (mounted) {
+         if (_guideActive && _innerTabIndex == 1) {
+@@ -259,6 +308,7 @@ class _KlikInsightPageState extends ConsumerState<KlikInsightPage>
+     if (rev == _lastObservedGoalsRevision) return;
+     _lastObservedGoalsRevision = rev;
+     unawaited(_refreshNutritionData());
++    unawaited(_syncRemoteGuideState());
+   }
+ 
+   void _onDiaryRevisionChanged() {
+@@ -267,6 +317,7 @@ class _KlikInsightPageState extends ConsumerState<KlikInsightPage>
+     if (rev == _lastObservedDiaryRevision) return;
+     _lastObservedDiaryRevision = rev;
+     unawaited(_refreshNutritionData());
++    unawaited(_syncRemoteGuideState());
+   }
+ 
+   void _onSavedMealsRevisionChanged() {
+@@ -275,6 +326,7 @@ class _KlikInsightPageState extends ConsumerState<KlikInsightPage>
+     if (rev == _lastObservedSavedMealsRevision) return;
+     _lastObservedSavedMealsRevision = rev;
+     unawaited(_refreshNutritionData());
++    unawaited(_syncRemoteGuideState());
+   }
+ 
+   @override
+@@ -303,6 +355,7 @@ class _KlikInsightPageState extends ConsumerState<KlikInsightPage>
+ 
+     if (!mounted) return;
+     unawaited(_refreshNutritionData());
++    unawaited(_syncRemoteGuideState());
+     unawaited(
+       ref.read(homeOrchestratorProvider).loadHomeSections(
+             isLoggedIn: ref.read(authProvider).isLoggedIn,
+@@ -745,6 +798,7 @@ class _KlikInsightPageState extends ConsumerState<KlikInsightPage>
+                                   onWindowDaysChanged: (days) {
+                                     setState(() => _selectedTrendWindowDays = days);
+                                     unawaited(_refreshNutritionData());
++    unawaited(_syncRemoteGuideState());
+                                   },
+                                   onOpenChatPrompt: (prompt) {
+                                     showModalBottomSheet<void>(
+@@ -781,6 +835,7 @@ class _KlikInsightPageState extends ConsumerState<KlikInsightPage>
+                                         KlikSessionGuard.isStillValid(actionSession)) {
+                                       setState(() => _patternSuggestion = null);
+                                       unawaited(_refreshNutritionData());
++    unawaited(_syncRemoteGuideState());
+                                     }
+                                   },
+                                   onDismissPatternToday: (suggestion) async {
+diff --git a/lib/features/profile/presentation/screens/health_tribe_club_page.dart b/lib/features/profile/presentation/screens/health_tribe_club_page.dart
+index 93512f5..f054d3f 100644
+--- a/lib/features/profile/presentation/screens/health_tribe_club_page.dart
++++ b/lib/features/profile/presentation/screens/health_tribe_club_page.dart
+@@ -431,7 +431,7 @@ class _HealthTribeClubPageState extends ConsumerState<HealthTribeClubPage>
+             ),
+           ),
+           icon: const Icon(Icons.card_giftcard_rounded, size: 18),
+-          label: const Text('Rewards Store & Membership Hub (R00–R12 · M01–M14)'),
++          label: const Text('Club Rewards & Membership Tiers'),
+         ),
+         const SizedBox(height: 6),
+         Align(
+diff --git a/lib/features/profile/presentation/screens/silver_club_profile_screen.dart b/lib/features/profile/presentation/screens/silver_club_profile_screen.dart
+index d3fdcf2..71b5e9c 100644
+--- a/lib/features/profile/presentation/screens/silver_club_profile_screen.dart
++++ b/lib/features/profile/presentation/screens/silver_club_profile_screen.dart
+@@ -290,7 +290,7 @@ class _SilverClubProfileScreenState
+                             ),
+                           ),
+                           icon: const Icon(Icons.card_giftcard_rounded, size: 18),
+-                          label: const Text('Rewards Store & Membership Hub (R00–R12 · M01–M14)'),
++                          label: const Text('Club Rewards & Membership Tiers'),
+                         ),
+                         const SizedBox(height: 20),
+                         _BadgesCard(
+diff --git a/lib/features/rewards/screens/club_redemption_store_screen.dart b/lib/features/rewards/screens/club_redemption_store_screen.dart
+index 7501926..9378f21 100644
+--- a/lib/features/rewards/screens/club_redemption_store_screen.dart
++++ b/lib/features/rewards/screens/club_redemption_store_screen.dart
+@@ -7,11 +7,11 @@ import 'package:health_tribe_app/features/commerce/presentation/commerce_routes.
+ import 'package:health_tribe_app/features/rewards/providers/wallet_provider.dart';
+ import 'package:health_tribe_app/features/rewards/services/club_ecosystem_service.dart';
+ 
+-/// Club Rewards Store, Coin Redemption & Tier Activation Hub (M01-M14 · W00-W02 · R00-R12).
++/// Club Rewards Store, Coin Redemption & Membership Tiers Hub.
+ ///
+-/// Enforces immutable `1 Gold = 1,000 Silver = INR 1` valuation, server-verified
+-/// invitation / payment activation, atomic coin reservation with order-cancel
+-/// release, and a truthful "Shop without Coins" fallback.
++/// Enforces immutable `1 Gold = 1,000 Silver = INR 1` valuation, server-generated
++/// purchase intent + Razorpay verification, server-quoted Commerce coin
++/// reservations (no client settlement confirm), and Shop without Coins.
+ class ClubRedemptionStoreScreen extends ConsumerStatefulWidget {
+   const ClubRedemptionStoreScreen({
+     super.key,
+@@ -33,8 +33,8 @@ class _ClubRedemptionStoreScreenState
+   List<ClubRedemptionOfferConfig> _offers = const [];
+   List<ClubTierRemoteConfig> _tiers = const [];
+   Map<String, dynamic>? _activeReservation;
++  Map<String, dynamic>? _latestQuote;
+   final TextEditingController _inviteController = TextEditingController();
+-  final TextEditingController _paymentRefController = TextEditingController();
+ 
+   @override
+   void initState() {
+@@ -45,7 +45,6 @@ class _ClubRedemptionStoreScreenState
+   @override
+   void dispose() {
+     _inviteController.dispose();
+-    _paymentRefController.dispose();
+     super.dispose();
+   }
+ 
+@@ -76,22 +75,45 @@ class _ClubRedemptionStoreScreenState
+     }
+   }
+ 
+-  Future<void> _reserveOffer(ClubRedemptionOfferConfig offer, int coins) async {
++  Future<void> _quoteAndReserveOffer(
++    ClubRedemptionOfferConfig offer,
++    int coins,
++  ) async {
+     setState(() => _busy = true);
+     try {
+       final denom = offer.allowedDenomination == 'SILVER' ? 'SILVER' : 'GOLD';
+-      final minPaise = offer.minPurchasePaise > 0 ? offer.minPurchasePaise : 50000;
++      if (offer.productId == null && offer.skuId == null) {
++        if (!mounted) return;
++        ScaffoldMessenger.of(context).showSnackBar(
++          const SnackBar(
++            content: Text(
++              'Select an eligible item from the Wellness Shop to apply this offer at checkout.',
++            ),
++          ),
++        );
++        openCommerceShop(context);
++        return;
++      }
++      final quote = await ClubEcosystemService.instance.quoteRedemption(
++        offerCode: offer.offerCode,
++        coinsAmount: coins,
++        denomination: denom,
++        productId: offer.productId,
++        skuId: offer.skuId,
++      );
+       final res = await ClubEcosystemService.instance.reserveCoins(
+         offerCode: offer.offerCode,
+         coinsAmount: coins,
+         denomination: denom,
+-        orderSubtotalPaise: minPaise,
+-        orderReference: 'ORD-${DateTime.now().millisecondsSinceEpoch}',
+-        idempotencyKey: 'idem-${offer.offerCode}-${DateTime.now().microsecondsSinceEpoch}',
++        productId: offer.productId,
++        skuId: offer.skuId,
++        idempotencyKey:
++            'idem-${offer.offerCode}-${DateTime.now().microsecondsSinceEpoch}',
+       );
+       ref.invalidate(walletBalanceProvider);
+       if (!mounted) return;
+       setState(() {
++        _latestQuote = quote;
+         _activeReservation = res['reservation'] is Map
+             ? Map<String, dynamic>.from(res['reservation'] as Map)
+             : null;
+@@ -99,64 +121,147 @@ class _ClubRedemptionStoreScreenState
+       ScaffoldMessenger.of(context).showSnackBar(
+         SnackBar(
+           content: Text(
+-            'Held $coins $denom coin(s) on ${offer.title}. Confirm or cancel reservation below.',
++            'Quoted ₹${((quote['payable_paise'] as num? ?? 0) / 100).toStringAsFixed(2)} payable and held $coins $denom coin(s). Complete checkout to settle.',
+           ),
+         ),
+       );
+     } catch (err) {
+       if (!mounted) return;
+       ScaffoldMessenger.of(context).showSnackBar(
+-        SnackBar(content: Text('Reservation failed: $err')),
++        SnackBar(content: Text('Could not reserve offer: $err')),
+       );
+     } finally {
+       if (mounted) setState(() => _busy = false);
+     }
+   }
+ 
+-  Future<void> _actReservation(String action) async {
++  Future<void> _releaseReservation() async {
+     final resId = (_activeReservation?['id'] ?? '').toString();
+     if (resId.isEmpty) return;
+     setState(() => _busy = true);
+     try {
+-      await ClubEcosystemService.instance.actOnReservation(
++      await ClubEcosystemService.instance.releaseReservation(
+         reservationId: resId,
+-        action: action,
+-        reason: action == 'RELEASE' ? 'User cancelled order' : 'Order completed',
++        reason: 'Customer cancelled unconfirmed hold',
+       );
+       ref.invalidate(walletBalanceProvider);
+       if (!mounted) return;
+-      setState(() => _activeReservation = null);
++      setState(() {
++        _activeReservation = null;
++        _latestQuote = null;
++      });
+       ScaffoldMessenger.of(context).showSnackBar(
+-        SnackBar(
+-          content: Text(
+-            action == 'RELEASE'
+-                ? 'Coins safely restored to your wallet.'
+-                : 'Order coin redemption confirmed.',
++        const SnackBar(content: Text('Coins safely restored to your wallet.')),
++      );
++    } catch (err) {
++      if (!mounted) return;
++      ScaffoldMessenger.of(context).showSnackBar(
++        SnackBar(content: Text('Release failed: $err')),
++      );
++    } finally {
++      if (mounted) setState(() => _busy = false);
++    }
++  }
++
++  Future<void> _startPaidUpgradeIntent(ClubTierRemoteConfig tier) async {
++    setState(() => _busy = true);
++    try {
++      final res = await ClubEcosystemService.instance.createPurchaseIntent(
++        tierCode: tier.tierCode,
++        planCode: tier.billingPeriod.isNotEmpty ? tier.billingPeriod : 'monthly',
++        idempotencyKey:
++            'club-${tier.tierCode}-${DateTime.now().microsecondsSinceEpoch}',
++      );
++      final intent = res['intent'] is Map
++          ? Map<String, dynamic>.from(res['intent'] as Map)
++          : <String, dynamic>{};
++      if (!mounted) return;
++      final amtRupees = (((intent['amount_paise'] as num?) ?? 0) / 100)
++          .toStringAsFixed(0);
++      await showModalBottomSheet<void>(
++        context: context,
++        backgroundColor: const Color(0xFF171920),
++        shape: const RoundedRectangleBorder(
++          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
++        ),
++        builder: (ctx) => Padding(
++          padding: const EdgeInsets.fromLTRB(22, 20, 22, 28),
++          child: Column(
++            mainAxisSize: MainAxisSize.min,
++            crossAxisAlignment: CrossAxisAlignment.start,
++            children: [
++              Row(
++                children: [
++                  SvgPicture.asset(
++                    'assets/images/figma/club/gold_crown_emblem.svg',
++                    width: 26,
++                    height: 26,
++                  ),
++                  const SizedBox(width: 10),
++                  Expanded(
++                    child: Text(
++                      '${tier.name} Membership Checkout',
++                      style: const TextStyle(
++                        color: Colors.white,
++                        fontSize: 18,
++                        fontWeight: FontWeight.w800,
++                      ),
++                    ),
++                  ),
++                ],
++              ),
++              const SizedBox(height: 12),
++              Text(
++                'Order reference: ${intent['razorpay_order_id'] ?? 'Pending gateway'}\n'
++                'Payable: ₹$amtRupees · Valid ${intent['duration_days'] ?? tier.durationDays} days',
++                style: const TextStyle(
++                  color: Color(0xFFD5D9E0),
++                  fontSize: 13,
++                  height: 1.45,
++                ),
++              ),
++              const SizedBox(height: 10),
++              const Text(
++                'Membership activates automatically once Razorpay confirms captured payment signature and webhook.',
++                style: TextStyle(color: Color(0xFF9CA3AF), fontSize: 12),
++              ),
++              const SizedBox(height: 16),
++              SizedBox(
++                width: double.infinity,
++                child: ElevatedButton(
++                  style: ElevatedButton.styleFrom(
++                    backgroundColor: const Color(0xFFE6C26E),
++                    foregroundColor: const Color(0xFF15161A),
++                  ),
++                  onPressed: () => Navigator.of(ctx).pop(),
++                  child: const Text('Done'),
++                ),
++              ),
++            ],
+           ),
+         ),
+       );
+     } catch (err) {
+       if (!mounted) return;
+       ScaffoldMessenger.of(context).showSnackBar(
+-        SnackBar(content: Text('Action failed: $err')),
++        SnackBar(content: Text('Purchase intent unavailable: $err')),
+       );
+     } finally {
+       if (mounted) setState(() => _busy = false);
+     }
+   }
+ 
+-  Future<void> _activateTier(String tierCode, String source) async {
++  Future<void> _activateInvitationTier(String tierCode) async {
+     setState(() => _busy = true);
+     try {
+       await ClubEcosystemService.instance.activateMembership(
+         tierCode: tierCode,
+-        source: source,
+-        invitationCode: source == 'INVITATION' ? _inviteController.text.trim() : null,
+-        paymentReference: source == 'PAID' ? _paymentRefController.text.trim() : null,
++        source: 'INVITATION',
++        invitationCode: _inviteController.text.trim(),
+       );
+       if (!mounted) return;
+       ScaffoldMessenger.of(context).showSnackBar(
+-        SnackBar(content: Text('Activated $tierCode membership via $source.')),
++        SnackBar(content: Text('Activated $tierCode membership via invitation.')),
+       );
+     } catch (err) {
+       if (!mounted) return;
+@@ -283,22 +388,24 @@ class _ClubRedemptionStoreScreenState
+                     crossAxisAlignment: CrossAxisAlignment.start,
+                     children: [
+                       Text(
+-                        'Active Coin Hold: ${_activeReservation!['coins_amount']} ${_activeReservation!['denomination']}',
++                        'Active Coin Hold: ${_activeReservation!['coins_amount']} ${_activeReservation!['denomination']}'
++                        '${_latestQuote != null ? ' · Subtotal ₹${(((_latestQuote!['subtotal_paise'] as num?) ?? 0) / 100).toStringAsFixed(0)}' : ''}',
+                         style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                       ),
+                       const SizedBox(height: 8),
+-                      Row(
++                      Wrap(
++                        spacing: 10,
++                        runSpacing: 8,
+                         children: [
+                           ElevatedButton(
+                             style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF14AE5C)),
+-                            onPressed: _busy ? null : () => _actReservation('CONFIRM'),
+-                            child: const Text('Confirm Order'),
++                            onPressed: _busy ? null : () => openCommerceShop(context),
++                            child: const Text('Proceed to Checkout'),
+                           ),
+-                          const SizedBox(width: 10),
+                           OutlinedButton(
+                             style: OutlinedButton.styleFrom(foregroundColor: Colors.white),
+-                            onPressed: _busy ? null : () => _actReservation('RELEASE'),
+-                            child: const Text('Cancel & Release Coins'),
++                            onPressed: _busy ? null : _releaseReservation,
++                            child: const Text('Release Hold'),
+                           ),
+                         ],
+                       ),
+@@ -359,21 +466,20 @@ class _ClubRedemptionStoreScreenState
+                           Text(offer.description, style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 12.5)),
+                         ],
+                         const SizedBox(height: 10),
+-                        Row(
++                        Wrap(
++                          spacing: 8,
++                          runSpacing: 8,
+                           children: [
+-                            Expanded(
+-                              child: ElevatedButton(
+-                                style: ElevatedButton.styleFrom(
+-                                  backgroundColor: const Color(0xFFE6C26E),
+-                                  foregroundColor: const Color(0xFF15161A),
+-                                ),
+-                                onPressed: _busy || !offer.userEligible ? null : () => _reserveOffer(offer, 1),
+-                                child: Text(
+-                                  offer.userEligible ? 'Apply Coin Offer (1 ${offer.allowedDenomination})' : 'Not Eligible',
+-                                ),
++                            ElevatedButton(
++                              style: ElevatedButton.styleFrom(
++                                backgroundColor: const Color(0xFFE6C26E),
++                                foregroundColor: const Color(0xFF15161A),
++                              ),
++                              onPressed: _busy || !offer.userEligible ? null : () => _quoteAndReserveOffer(offer, 1),
++                              child: Text(
++                                offer.userEligible ? 'Quote & Hold 1 ${offer.allowedDenomination}' : 'Not Eligible',
+                               ),
+                             ),
+-                            const SizedBox(width: 8),
+                             OutlinedButton(
+                               style: OutlinedButton.styleFrom(foregroundColor: Colors.white70),
+                               onPressed: () => openCommerceShop(context),
+@@ -408,18 +514,43 @@ class _ClubRedemptionStoreScreenState
+                           height: 28,
+                         ),
+                         const SizedBox(width: 10),
+-                        const Text(
+-                          'Consistent · Premium · Black (M01–M14)',
+-                          style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800),
++                        const Expanded(
++                          child: Text(
++                            'Consistent · Premium · Black',
++                            style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800),
++                          ),
+                         ),
+                       ],
+                     ),
+                     const SizedBox(height: 10),
+                     Text(
+-                      '${_tiers.length} published tier(s) · Invite code or verified payment required.',
++                      '${_tiers.length} published tier(s) · Verified payment intent or invitation code required.',
+                       style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 12),
+                     ),
+-                    const SizedBox(height: 10),
++                    if (_tiers.any((t) => t.tierType == 'PAID')) ...[
++                      const SizedBox(height: 12),
++                      Wrap(
++                        spacing: 8,
++                        runSpacing: 8,
++                        children: _tiers
++                            .where((t) => t.tierType == 'PAID')
++                            .map(
++                              (tier) => ElevatedButton.icon(
++                                style: ElevatedButton.styleFrom(
++                                  backgroundColor: const Color(0xFFE6C26E),
++                                  foregroundColor: const Color(0xFF15161A),
++                                ),
++                                onPressed: _busy ? null : () => _startPaidUpgradeIntent(tier),
++                                icon: const Icon(Icons.verified_user_outlined, size: 16),
++                                label: Text(
++                                  'Upgrade to ${tier.name}${tier.pricePaise > 0 ? ' (₹${(tier.pricePaise / 100).toStringAsFixed(0)})' : ''}',
++                                ),
++                              ),
++                            )
++                            .toList(),
++                      ),
++                    ],
++                    const SizedBox(height: 12),
+                     TextField(
+                       controller: _inviteController,
+                       style: const TextStyle(color: Colors.white, fontSize: 13),
+@@ -436,7 +567,7 @@ class _ClubRedemptionStoreScreenState
+                         backgroundColor: const Color(0xFFF3F5F8),
+                         foregroundColor: const Color(0xFF15161A),
+                       ),
+-                      onPressed: _busy ? null : () => _activateTier('black', 'INVITATION'),
++                      onPressed: _busy ? null : () => _activateInvitationTier('black'),
+                       child: const Text('Redeem Black Membership Invitation'),
+                     ),
+                   ],
+diff --git a/lib/features/rewards/services/club_ecosystem_service.dart b/lib/features/rewards/services/club_ecosystem_service.dart
+index 2abc25c..ce7adde 100644
+--- a/lib/features/rewards/services/club_ecosystem_service.dart
++++ b/lib/features/rewards/services/club_ecosystem_service.dart
+@@ -15,7 +15,9 @@ class ClubTierRemoteConfig {
+     required this.subtitle,
+     required this.description,
+     required this.tierType,
++    this.billingPeriod = 'monthly',
+     required this.durationDays,
++    this.pricePaise = 0,
+     required this.visualTheme,
+   });
+ 
+@@ -24,7 +26,9 @@ class ClubTierRemoteConfig {
+   final String subtitle;
+   final String description;
+   final String tierType;
++  final String billingPeriod;
+   final int durationDays;
++  final int pricePaise;
+   final Map<String, dynamic> visualTheme;
+ 
+   factory ClubTierRemoteConfig.fromJson(Map<String, dynamic> json) {
+@@ -34,7 +38,9 @@ class ClubTierRemoteConfig {
+       subtitle: (json['subtitle'] ?? '').toString(),
+       description: (json['description'] ?? '').toString(),
+       tierType: (json['tier_type'] ?? 'FREE').toString().toUpperCase(),
++      billingPeriod: (json['billing_period'] ?? 'monthly').toString().toLowerCase(),
+       durationDays: (json['duration_days'] as num?)?.toInt() ?? 30,
++      pricePaise: (json['price_paise'] as num?)?.toInt() ?? 0,
+       visualTheme: json['visual_theme_json'] is Map
+           ? Map<String, dynamic>.from(json['visual_theme_json'] as Map)
+           : const {},
+@@ -86,6 +92,8 @@ class ClubRedemptionOfferConfig {
+     required this.perUserLimit,
+     required this.isActive,
+     this.userEligible = true,
++    this.productId,
++    this.skuId,
+   });
+ 
+   final String offerCode;
+@@ -98,20 +106,36 @@ class ClubRedemptionOfferConfig {
+   final int perUserLimit;
+   final bool isActive;
+   final bool userEligible;
++  final String? productId;
++  final String? skuId;
+ 
+   factory ClubRedemptionOfferConfig.fromJson(Map<String, dynamic> json) {
+     return ClubRedemptionOfferConfig(
+       offerCode: (json['offer_code'] ?? '').toString(),
+       title: (json['title'] ?? '').toString(),
+       description: (json['description'] ?? '').toString(),
+-      rewardKind: (json['reward_kind'] ?? 'DISCOUNT').toString().toUpperCase(),
+-      allowedDenomination:
+-          (json['allowed_denomination'] ?? 'GOLD').toString().toUpperCase(),
+-      minPurchasePaise: (json['min_purchase_paise'] as num?)?.toInt() ?? 0,
++      rewardKind: (json['offer_type'] ?? json['reward_kind'] ?? 'DISCOUNT')
++          .toString()
++          .toUpperCase(),
++      allowedDenomination: (json['denomination'] ??
++              json['allowed_denomination'] ??
++              'GOLD')
++          .toString()
++          .toUpperCase(),
++      minPurchasePaise: (json['min_order_paise'] as num?)?.toInt() ??
++          (json['min_purchase_paise'] as num?)?.toInt() ??
++          0,
+       maxCoinsPerOrder: (json['max_coins_per_order'] as num?)?.toInt() ?? 1,
+-      perUserLimit: (json['per_user_limit'] as num?)?.toInt() ?? 1,
+-      isActive: json['is_active'] != false,
+-      userEligible: json['user_eligible'] != false,
++      perUserLimit: (json['per_user_quota'] as num?)?.toInt() ??
++          (json['per_user_limit'] as num?)?.toInt() ??
++          1,
++      isActive: json['status'] != null
++          ? json['status'].toString().toUpperCase() == 'ACTIVE'
++          : json['is_active'] != false,
++      userEligible:
++          json['is_eligible'] != null ? json['is_eligible'] == true : json['user_eligible'] != false,
++      productId: json['product_id']?.toString(),
++      skuId: json['sku_id']?.toString(),
+     );
+   }
+ }
+@@ -233,18 +257,20 @@ class ClubEcosystemService {
+   Future<Map<String, dynamic>> activateMembership({
+     required String tierCode,
+     required String source,
+-    String? paymentReference,
+     String? invitationCode,
+     bool? autoRenew,
+   }) async {
++    if (source.trim().toUpperCase() == 'PAID') {
++      throw Exception(
++        'Paid memberships require server purchase intent + verified Razorpay payment.',
++      );
++    }
+     final res = await ApiService.post(
+       '/api/club/memberships/activate',
+       auth: true,
+       body: {
+         'tier_code': tierCode,
+         'source': source,
+-        if (paymentReference != null && paymentReference.isNotEmpty)
+-          'payment_reference': paymentReference,
+         if (invitationCode != null && invitationCode.isNotEmpty)
+           'invitation_code': invitationCode,
+         if (autoRenew != null) 'auto_renew': autoRenew,
+@@ -253,6 +279,47 @@ class ClubEcosystemService {
+     return _extractMap(res);
+   }
+ 
++  Future<Map<String, dynamic>> createPurchaseIntent({
++    required String tierCode,
++    String planCode = 'monthly',
++    required String idempotencyKey,
++    bool? autoRenew,
++  }) async {
++    final res = await ApiService.post(
++      '/api/club/memberships/purchase-intent',
++      auth: true,
++      body: {
++        'tier_code': tierCode,
++        'plan_code': planCode,
++        'idempotency_key': idempotencyKey,
++        if (autoRenew != null) 'auto_renew': autoRenew,
++      },
++    );
++    return _extractMap(res);
++  }
++
++  Future<Map<String, dynamic>> verifyMembershipPayment({
++    required String intentId,
++    required String razorpayOrderId,
++    required String razorpayPaymentId,
++    required String razorpaySignature,
++    int? amountPaise,
++  }) async {
++    final res = await ApiService.post(
++      '/api/club/memberships/verify-payment',
++      auth: true,
++      body: {
++        'intent_id': intentId,
++        'razorpay_order_id': razorpayOrderId,
++        'razorpay_payment_id': razorpayPaymentId,
++        'razorpay_signature': razorpaySignature,
++        if (amountPaise != null) 'amount_paise': amountPaise,
++        'currency': 'INR',
++      },
++    );
++    return _extractMap(res);
++  }
++
+   Future<Map<String, dynamic>> cancelMembership(String tierCode) async {
+     final res = await ApiService.post(
+       '/api/club/memberships/$tierCode/cancel',
+@@ -267,15 +334,41 @@ class ClubEcosystemService {
+     return _extractMap(res);
+   }
+ 
++  Future<Map<String, dynamic>> quoteRedemption({
++    required String offerCode,
++    required int coinsAmount,
++    required String denomination,
++    String? listingId,
++    String? productId,
++    String? skuId,
++    int quantity = 1,
++  }) async {
++    final res = await ApiService.post(
++      '/api/club/redemption/quote',
++      auth: true,
++      body: {
++        'offer_code': offerCode,
++        'coins_amount': coinsAmount,
++        'denomination': denomination,
++        'quantity': quantity,
++        if (listingId != null && listingId.isNotEmpty) 'listing_id': listingId,
++        if (productId != null && productId.isNotEmpty) 'product_id': productId,
++        if (skuId != null && skuId.isNotEmpty) 'sku_id': skuId,
++      },
++    );
++    return _extractMap(res);
++  }
++
+   Future<Map<String, dynamic>> reserveCoins({
+     required String offerCode,
+     required int coinsAmount,
+     required String denomination,
+-    required int orderSubtotalPaise,
+-    required String orderReference,
+     required String idempotencyKey,
++    String? listingId,
+     String? productId,
+     String? skuId,
++    String? checkoutId,
++    int quantity = 1,
+   }) async {
+     final res = await ApiService.post(
+       '/api/club/redemption/reserve',
+@@ -284,25 +377,50 @@ class ClubEcosystemService {
+         'offer_code': offerCode,
+         'coins_amount': coinsAmount,
+         'denomination': denomination,
+-        'order_subtotal_paise': orderSubtotalPaise,
+-        'order_reference': orderReference,
+         'idempotency_key': idempotencyKey,
++        'quantity': quantity,
++        if (listingId != null && listingId.isNotEmpty) 'listing_id': listingId,
+         if (productId != null && productId.isNotEmpty) 'product_id': productId,
+         if (skuId != null && skuId.isNotEmpty) 'sku_id': skuId,
++        if (checkoutId != null && checkoutId.isNotEmpty) 'checkout_id': checkoutId,
+       },
+     );
+     return _extractMap(res);
+   }
+ 
+-  Future<Map<String, dynamic>> actOnReservation({
++  Future<Map<String, dynamic>> releaseReservation({
+     required String reservationId,
+-    required String action,
+-    String reason = '',
++    String reason = 'User released unconfirmed coin hold',
+   }) async {
+     final res = await ApiService.post(
+       '/api/club/redemption/reservations/$reservationId/action',
+       auth: true,
+-      body: {'action': action, 'reason': reason},
++      body: {'action': 'RELEASE', 'reason': reason},
++    );
++    return _extractMap(res);
++  }
++
++  Future<Map<String, dynamic>> fetchGuideState() async {
++    final res = await ApiService.get('/api/club/guide/state', auth: true);
++    return _extractMap(res);
++  }
++
++  Future<Map<String, dynamic>> updateGuideState({
++    required String guideKey,
++    required String status,
++    String? lastStepKey,
++    bool replayed = false,
++  }) async {
++    final res = await ApiService.post(
++      '/api/club/guide/state',
++      auth: true,
++      body: {
++        'guide_key': guideKey,
++        'status': status,
++        if (lastStepKey != null && lastStepKey.isNotEmpty)
++          'last_step_key': lastStepKey,
++        'replayed': replayed,
++      },
+     );
+     return _extractMap(res);
+   }
+diff --git a/test/club_p0_closure_widget_test.dart b/test/club_p0_closure_widget_test.dart
+new file mode 100644
+index 0000000..f2510b0
+--- /dev/null
++++ b/test/club_p0_closure_widget_test.dart
+@@ -0,0 +1,93 @@
++import 'package:flutter/material.dart';
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:health_tribe_app/features/health_vitals/presentation/widgets/klik_circular_guide_overlay.dart';
++import 'package:health_tribe_app/features/rewards/models/wallet_balance.dart';
++import 'package:health_tribe_app/features/rewards/providers/wallet_provider.dart';
++import 'package:health_tribe_app/features/rewards/screens/club_redemption_store_screen.dart';
++import 'package:health_tribe_app/features/rewards/services/club_ecosystem_service.dart';
++
++void main() {
++  testWidgets(
++    'ClubRedemptionStoreScreen enforces coin invariant, removes client CONFIRM & strips internal Figma codes',
++    (tester) async {
++      tester.view.physicalSize = const Size(393, 852);
++      tester.view.devicePixelRatio = 1.0;
++      addTearDown(tester.view.resetPhysicalSize);
++
++      await tester.pumpWidget(
++        ProviderScope(
++          overrides: [
++            walletBalanceProvider.overrideWith(
++              (ref) async => const WalletBalance(
++                gold: 12,
++                silver: 2500,
++                hasSeparateBalances: true,
++                lifetimeEarnedSilver: 14500,
++                silverPerGold: 1000,
++                paisePerGold: 100,
++                walletValuePaise: 1450,
++                walletValueInr: '14.50',
++              ),
++            ),
++          ],
++          child: MaterialApp(
++            debugShowCheckedModeBanner: false,
++            home: ClubRedemptionStoreScreen(
++              storeLoaderOverride: () async => {
++                'offers': [
++                  {
++                    'offer_code': 'whey_gold_credit',
++                    'title': 'Whey Gold Store Discount',
++                    'description': 'Redeem 1 Gold coin on verified Health Tribe Whey.',
++                    'offer_type': 'DIRECT_DISCOUNT',
++                    'denomination': 'GOLD',
++                    'min_order_paise': 50000,
++                    'max_coins_per_order': 10,
++                    'per_user_quota': 2,
++                    'status': 'ACTIVE',
++                    'is_eligible': true,
++                    'product_id': '00000000-0000-0000-0000-000000000001',
++                  },
++                ],
++              },
++            ),
++          ),
++        ),
++      );
++      await tester.pump(const Duration(milliseconds: 200));
++
++      expect(find.textContaining('1 Gold = 1,000 Silver = ₹1'), findsOneWidget);
++      expect(find.text('Whey Gold Store Discount'), findsOneWidget);
++      expect(find.text('Shop without Coins'), findsOneWidget);
++      // Security & UI contract checks:
++      expect(find.text('Confirm Order'), findsNothing);
++      expect(find.textContaining('M01'), findsNothing);
++      expect(find.textContaining('M14'), findsNothing);
++      expect(find.textContaining('R00'), findsNothing);
++      expect(find.textContaining('R12'), findsNothing);
++      expect(tester.takeException(), isNull);
++      await expectLater(
++        find.byType(MaterialApp),
++        matchesGoldenFile('goldens/club_p0/01_club_redemption_store.png'),
++      );
++    },
++  );
++
++  test('ClubEcosystemService blocks client-side PAID self-activation without purchase intent', () async {
++    await expectLater(
++      ClubEcosystemService.instance.activateMembership(
++        tierCode: 'premium',
++        source: 'PAID',
++      ),
++      throwsException,
++    );
++  });
++
++  test('KlikCircularGuide preserves exact Figma Run -> Poke -> Gulp -> Ping -> Trek sequence', () {
++    expect(
++      kKlikCircularWheelFeatures.map((e) => e.label).toList(),
++      ['Run', 'Poke', 'Gulp', 'Ping', 'Trek'],
++    );
++  });
++}
+diff --git a/test/final_closure_screens_test.dart b/test/final_closure_screens_test.dart
+index b9dad94..f8dc14f 100644
+--- a/test/final_closure_screens_test.dart
++++ b/test/final_closure_screens_test.dart
+@@ -60,7 +60,7 @@ void main() {
+     expect(find.text('1 Gold = 1,000 Silver = ₹1 (Locked)'), findsOneWidget);
+     expect(find.text('Pure Whey Trial Pack'), findsOneWidget);
+     expect(find.text('Shop without Coins'), findsOneWidget);
+-    expect(find.text('Apply Coin Offer (1 GOLD)'), findsOneWidget);
++    expect(find.text('Quote & Hold 1 GOLD'), findsOneWidget);
+   });
+ 
+   testWidgets('RecommendationCard renders matchedTags and discoveryFallback cleanly', (
+diff --git a/test/goldens/club_p0/01_club_redemption_store.png b/test/goldens/club_p0/01_club_redemption_store.png
+new file mode 100644
+index 0000000..f4fc1e8
+Binary files /dev/null and b/test/goldens/club_p0/01_club_redemption_store.png differ
+diff --git a/test/run_v2_closure_and_screenshots_test.dart b/test/run_v2_closure_and_screenshots_test.dart
+index 31efeb8..f884944 100644
+--- a/test/run_v2_closure_and_screenshots_test.dart
++++ b/test/run_v2_closure_and_screenshots_test.dart
+@@ -571,6 +571,7 @@ void main() {
+             run: sampleRun,
+             zones: const [],
+             hiveHeader: null,
++            now: () => now,
+             onShare: (_) async => null,
+             onViewChallengeStatus: () {},
+           ),

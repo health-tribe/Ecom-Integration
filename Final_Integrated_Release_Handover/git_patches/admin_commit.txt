@@ -1,0 +1,5 @@
+commit ae812ead998a8576f76bd1a29cc0fa3abf17cdb0
+Author: Nirmala Panchole <tech.healthtribe@gmail.com>
+Date:   Sat Dec 19 01:31:11 2026 +0530
+
+    feat(admin): expose plan_options_json and downgrade_rules_json, remove unapproved pricing defaults

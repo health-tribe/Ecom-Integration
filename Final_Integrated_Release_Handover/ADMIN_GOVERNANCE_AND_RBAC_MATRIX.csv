@@ -1,0 +1,6 @@
+surface,role_or_gate,enforcement_layer,verification_status
+Admin Club Configurator (/api/admin/club/*),Stage 3 RBAC (no fail-open empty role bypass) + Maker-Checker 2-person approval,routers/club_config.py + club_config_service.py,CLOSED (9/9 Club pytest + 106/106 Admin Vitest)
+Admin Tier Plans & Downgrades (plan_options_json / downgrade_rules_json),Approved+Published filter on purchase-intent; fallback_tier_code executed on expiry past grace,ClubEcosystemPanel.tsx + club_payment_service.py + club_execution_service.py,CLOSED
+Club Offer Draft Isolation,Unpublished PAUSED or edited offers cannot affect live PUBLISHED /store or checkout arithmetic,club_payment_service.py + club_execution_service.py,CLOSED
+Recommendation Taxonomy Maker-Checker,Draft mappings invisible until Approve+Publish; linked_policy_id validated; TAXONOMY_CONFIG_UNAVAILABLE fails closed,recommendation_taxonomy_service.py + recommendation_engine.py,CLOSED
+Feature Discovery Guide Eligibility,Published snapshot platforms / min_app_build / eligible_tiers checked before marking eligible,club_payment_service.py + klik_insight_page.dart,CLOSED

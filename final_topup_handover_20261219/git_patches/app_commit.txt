@@ -1,0 +1,45 @@
+commit e625bba4aedd4770e6b3f1d8d523b1b07c6a72fe
+Author: Nirmala Panchole <tech.healthtribe@gmail.com>
+Date:   Sat Dec 19 00:54:55 2026 +0530
+
+    chore(closure): final top-up closure — payment/commerce security, RBAC, draft isolation & clock determinism
+
+ .../presentation/screens/run_v2_screens.dart       |   4 +-
+ .../presentation/screens/klik_insight_page.dart    |  71 +++++-
+ .../screens/health_tribe_club_page.dart            |   2 +-
+ .../screens/silver_club_profile_screen.dart        |   2 +-
+ .../screens/club_redemption_store_screen.dart      | 239 ++++++++++++++++-----
+ .../rewards/services/club_ecosystem_service.dart   | 154 +++++++++++--
+ test/club_p0_closure_widget_test.dart              |  93 ++++++++
+ test/final_closure_screens_test.dart               |   2 +-
+ test/goldens/club_p0/01_club_redemption_store.png  | Bin 0 -> 77476 bytes
+ test/run_v2_closure_and_screenshots_test.dart      |   1 +
+ 10 files changed, 484 insertions(+), 84 deletions(-)
+
+commit cbbff246b466e4d616bad88958a05a1f243a4eb6
+Author: Nirmala Panchole <tech.healthtribe@gmail.com>
+Date:   Sat Dec 19 00:20:14 2026 +0530
+
+    feat(app-closure): figma fitness/club store/redemption alignment, tag chips & test closure
+
+ assets/images/figma/club/black_tier_emblem.svg     |   6 +
+ assets/images/figma/club/black_tier_gold_crown.svg |   6 +
+ assets/images/figma/club/gold_crown_emblem.svg     |  18 +
+ assets/images/figma/club/gold_gift_box_3d.png      | Bin 0 -> 1351541 bytes
+ assets/images/figma/club/silver_gift_box_3d.png    | Bin 0 -> 1215455 bytes
+ assets/images/figma/club/whey_protein_hero.png     | Bin 0 -> 982240 bytes
+ .../figma/fitness/workout_character_12881_9537.svg |  27 ++
+ .../recommendations/recommendation_models.dart     |  15 +
+ .../screens/klik_fitness_combined_screen.dart      | 172 +++++++-
+ .../screens/health_tribe_club_page.dart            |  18 +
+ .../screens/silver_club_profile_screen.dart        |  18 +
+ .../presentation/widgets/recommendation_card.dart  |  38 ++
+ .../screens/club_redemption_store_screen.dart      | 483 +++++++++++++++++++++
+ .../rewards/services/club_ecosystem_service.dart   | 158 ++++++-
+ .../emotionscreen/trigger_thought_picker_page.dart |   3 +-
+ pubspec.yaml                                       |   1 +
+ test/bottomnavigation_test.dart                    | 107 ++++-
+ test/challenge_hub_dynamic_test.dart               |  12 +-
+ test/final_closure_screens_test.dart               | 104 +++++
+ test/flutter_test_config.dart                      |  79 ++++
+ 20 files changed, 1241 insertions(+), 24 deletions(-)

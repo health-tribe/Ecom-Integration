@@ -1,0 +1,30 @@
+commit 9db734083692935629d74f98fd3eb099eac554a5
+Author: Nirmala Panchole <tech.healthtribe@gmail.com>
+Date:   Sat Dec 19 00:54:55 2026 +0530
+
+    chore(closure): final top-up closure — payment/commerce security, RBAC, draft isolation & clock determinism
+
+ memory.md                                          |   5 +
+ src/components/admin/ClubEcosystemPanel.tsx        | 124 +++++++++++++++++++++
+ .../admin/recommendations/RecTaxonomyTagsPanel.tsx | 105 +++++++++++++++++
+ src/services/club-ecosystem.ts                     |  44 ++++++++
+ src/services/recommendations-admin.ts              |  42 +++++++
+ src/test/club-ecosystem-admin.test.tsx             |  14 +++
+ 6 files changed, 334 insertions(+)
+
+commit 1edf91bb2f1cd63e9bf2e0cb1bb6ad6a2c8b9158
+Author: Nirmala Panchole <tech.healthtribe@gmail.com>
+Date:   Sat Dec 19 00:20:14 2026 +0530
+
+    feat(admin-closure): club commercial/governance builder & recommendation outcomes/tag taxonomy UI
+
+ memory.md                                          |   5 +
+ src/components/admin/ClubEcosystemPanel.tsx        | 427 ++++++++++++++++++-
+ .../admin/recommendations/RecAnalyticsPanel.tsx    |  61 +++
+ .../admin/recommendations/RecTaxonomyTagsPanel.tsx | 450 +++++++++++++++++++++
+ .../recommendations/RecommendationsManager.tsx     |  20 +
+ src/services/club-ecosystem.ts                     | 113 +++++-
+ src/services/recommendations-admin.ts              | 151 +++++++
+ src/test/club-ecosystem-admin.test.tsx             |  47 +++
+ src/test/recommendations-admin.test.tsx            |  81 ++++
+ 9 files changed, 1334 insertions(+), 21 deletions(-)

@@ -1,0 +1,18 @@
+Limit  (cost=23.49..23.49 rows=1 width=49) (actual time=0.249..0.251 rows=25 loops=1)
+  Buffers: shared hit=14
+  ->  Sort  (cost=23.49..23.49 rows=1 width=49) (actual time=0.249..0.250 rows=25 loops=1)
+        Sort Key: full_name
+        Sort Method: top-N heapsort  Memory: 28kB
+        Buffers: shared hit=14
+        ->  Bitmap Heap Scan on profiles  (cost=9.12..23.48 rows=1 width=49) (actual time=0.107..0.176 rows=100 loops=1)
+              Recheck Cond: ((NOT COALESCE(is_deleted, false)) AND (NOT COALESCE(is_deactivated, false)))
+              Filter: ((NOT COALESCE(is_hidden_from_search, false)) AND ((lower(username) ~~ 'rc3_bench_02%'::text) OR (lower(full_name) ~~ 'rc3 bench user 02%'::text)))
+              Rows Removed by Filter: 570
+              Heap Blocks: exact=11
+              Buffers: shared hit=14
+              ->  Bitmap Index Scan on idx_profiles_public_discovery_filter  (cost=0.00..9.12 rows=168 width=0) (actual time=0.009..0.009 rows=670 loops=1)
+                    Buffers: shared hit=3
+Planning:
+  Buffers: shared hit=85
+Planning Time: 0.220 ms
+Execution Time: 0.261 ms

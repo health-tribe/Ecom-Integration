@@ -1,0 +1,13 @@
+HEALTH TRIBE FINAL TOP-UP CLOSURE — MIGRATION & ROLLBACK PROOF
+Database verified (UP -> DOWN -> UP): postgresql://nirmalapanchole@localhost:5432/healthtribe_m20261219_scratch (cloned via TEMPLATE healthtribe_phase6_final_integration_test, then dropped cleanly).
+Migration applied to local QA DB: postgresql://nirmalapanchole@localhost:5432/healthtribe_phase6_final_integration_test
+File UP: canonical_repositories/backend/migrations/sql/20261219_01_club_payments_commerce_governance_closure.sql
+File DOWN: canonical_repositories/backend/migrations/sql/20261219_01_club_payments_commerce_governance_closure_down.sql
+
+Verified schema objects created on UP & removed cleanly on DOWN & restored on RE-UP:
+1. public.club_membership_payment_intents + idx_club_membership_intents_user_status
+2. public.club_payment_webhook_events
+3. public.club_coin_reservations extensions (checkout_id, order_id, listing_id, seller_id, expires_at, confirmed_at, reversed_at, refunded_paise, refunded_coins, partial_reversals_json + status check incl. PARTIALLY_REVERSED/EXPIRED)
+4. public.club_feature_discovery_guides (seeded klik_wheel_discovery, fitness_hike_discovery) + public.club_user_guide_state
+5. public.recommendation_taxonomy_snapshots + uq_rec_taxonomy_single_published (seeded v1 PUBLISHED baseline from active outcomes/tags/mappings)
+6. public.club_membership_tiers extensions (plan_options_json, downgrade_rules_json) + default pricing seeded for premium/black when 0.
