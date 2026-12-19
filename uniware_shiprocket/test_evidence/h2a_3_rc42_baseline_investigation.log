@@ -1,0 +1,1133 @@
+NOTICE:  database "healthtribe_phase6_final_integration_test" does not exist, skipping
+=== Untouched RC4.2 (14130ab) Baseline Run: test_club_p0 + test_commerce_integration_host_http ===
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /Users/nirmalapanchole/health-tribe-stage3-backend/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/nirmalapanchole/health-tribe-rc4-2-consolidation/backend
+plugins: anyio-4.16.0
+collecting ... collected 16 items
+
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_paid_membership_payment_verification_reuse_and_webhook_lifecycle FAILED [  6%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_commerce_redemption_concurrent_overspend_expiry_and_partial_refund PASSED [ 12%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_taxonomy_draft_isolation_sku_override_precedence_and_guide_state FAILED [ 18%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_commerce_checkout_order_lifecycle_auto_settles_and_reverses_club_coins PASSED [ 25%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_membership_downgrade_rules_execution FAILED [ 31%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_recommendation_catalog_over_120_not_truncated PASSED [ 37%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_durable_late_capture_refund_recovery_and_no_double_refund PASSED [ 43%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_membership_strict_plan_approval_concurrency_and_ledger_reconstruction FAILED [ 50%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_mixed_cart_multiple_partial_returns_cumulative_coin_and_cash PASSED [ 56%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_recommendation_subcategory_validity_and_large_catalog_edge_cases PASSED [ 62%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_late_capture_crash_recovery_and_admin_rbac_retry PASSED [ 68%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_commercial_approval_provenance_and_predicate_sync PASSED [ 75%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_recommendation_all_8_placements_consent_and_fallback PASSED [ 81%]
+tests/test_commerce_integration_host_http.py::TestCommerceIntegrationHostHttp::test_01_default_feature_gates_disabled_and_main_app_unmounted FAILED [ 87%]
+tests/test_commerce_integration_host_http.py::TestCommerceIntegrationHostHttp::test_02_route_contracts_auth_rbac_workflow_writes_disabled_and_monitoring FAILED [ 93%]
+tests/test_commerce_integration_host_http.py::TestCommerceIntegrationHostHttp::test_03_fail_closed_default_providers_without_live_mocks FAILED [100%]
+
+=================================== FAILURES ===================================
+___ test_p0_paid_membership_payment_verification_reuse_and_webhook_lifecycle ___
+
+p0_env = {'client': <starlette.testclient.TestClient object at 0x1105f51f0>, 'user_id': 'fa71fa45-ac09-46bf-81c9-546ad293a5e9', 'user2_id': 'e8699bb9-8115-42a1-a073-749ed3fe5f30', 'maker_id': '045f6a73-506a-4a3f-a3b7-9de3bff90317', ...}
+
+    def test_p0_paid_membership_payment_verification_reuse_and_webhook_lifecycle(p0_env):
+        client: TestClient = p0_env["client"]
+        user_id = p0_env["user_id"]
+        user2_id = p0_env["user2_id"]
+        maker_id = p0_env["maker_id"]
+        reviewer_id = p0_env["reviewer_id"]
+        mock_payments: dict[str, Any] = p0_env["mock_payments"]
+        app.dependency_overrides[get_current_user] = lambda: user_id
+        app.dependency_overrides[core_get_current_user] = lambda: user_id
+    
+        # 1. Direct client-supplied payment_reference PAID activation MUST be rejected (403)
+        r_bypass = client.post(
+            "/api/club/memberships/activate",
+            json={"tier_code": "premium", "source": "PAID", "payment_reference": "fake_ref_12345"},
+        )
+        assert r_bypass.status_code == 403, r_bypass.text
+    
+        # 1b. Unapproved commercial pricing defaults removed -> unpriced/unpublished paid plan MUST be rejected (422)
+        r_unpub = client.post(
+            "/api/club/memberships/purchase-intent",
+            json={"tier_code": "premium", "plan_code": "monthly", "idempotency_key": f"p0-unpub-{uuid.uuid4().hex[:10]}"},
+        )
+        assert r_unpub.status_code == 422, r_unpub.text
+    
+        # 1c. Publish Admin-configured test plan (10000 paise) via Maker-Checker so test flow runs without hardcoded defaults
+        app.dependency_overrides[require_admin_role] = lambda: maker_id
+        r_tier = client.put(
+            "/api/admin/club/tiers/premium",
+            json={
+                "name": "Premium Test Tier",
+                "tier_type": "PAID",
+                "display_order": 2,
+                "status": "ACTIVE",
+                "billing_period": "monthly",
+                "price_paise": 10000,
+                "duration_days": 30,
+                "grace_period_days": 5,
+                "auto_renew_allowed": True,
+                "plan_options_json": [
+                    {
+                        "plan_code": "monthly",
+                        "label": "QA Monthly Test",
+                        "price_paise": 10000,
+                        "duration_days": 30,
+                        "grace_period_days": 5,
+                        "auto_renew_allowed": True,
+                        "status": "APPROVED",
+                        "is_published": True,
+                    }
+                ],
+                "downgrade_rules_json": {"fallback_tier_code": "base"},
+            },
+        )
+        assert r_tier.status_code == 200, r_tier.text
+        r_sub_t = client.post("/api/admin/club/drafts/submit", json={"change_reason": "Publish QA premium test plan"})
+        assert r_sub_t.status_code == 200, r_sub_t.text
+        sv_t = r_sub_t.json()["snapshot"]["version_number"]
+        app.dependency_overrides[require_admin_role] = lambda: reviewer_id
+        r_app_t = client.post(f"/api/admin/club/snapshots/{sv_t}/approve", json={"expected_version_lock": r_sub_t.json()["snapshot"]["version_lock"]})
+        assert r_app_t.status_code == 200, r_app_t.text
+        r_pub_t = client.post("/api/admin/club/publish", json={"snapshot_version": sv_t, "expected_version_lock": r_app_t.json()["snapshot"]["version_lock"], "change_reason": "Publish test tier"})
+        assert r_pub_t.status_code == 200, r_pub_t.text
+    
+        # 2. Server-generated purchase intent for Admin-published Premium test plan (10000 paise)
+        r_intent = client.post(
+            "/api/club/memberships/purchase-intent",
+            json={"tier_code": "premium", "plan_code": "monthly", "idempotency_key": f"p0-int-{uuid.uuid4().hex[:10]}"},
+        )
+        assert r_intent.status_code == 200, r_intent.text
+        intent = r_intent.json()["intent"]
+        assert int(intent["amount_paise"]) == 10000
+        assert intent["status"] == "PENDING"
+        order_id = intent["razorpay_order_id"]
+    
+        # 3. Wrong HMAC signature rejected (403) and durably persists PAYMENT_FAILED
+        r_bad_sig = client.post(
+            "/api/club/memberships/verify-payment",
+            json={
+                "intent_id": intent["id"],
+                "razorpay_order_id": order_id,
+                "razorpay_payment_id": "pay_bad_1",
+                "razorpay_signature": "forged_signature",
+            },
+        )
+        assert r_bad_sig.status_code == 403
+        conn = _get_connection()
+        with conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT status FROM public.club_membership_payment_intents WHERE id = %s::uuid", (intent["id"],))
+                assert cur.fetchone()[0] == "FAILED"
+        conn.close()
+    
+        # Fresh intent for fail-closed gateway + authorized pending + captured verify checks
+        r_intent = client.post(
+            "/api/club/memberships/purchase-intent",
+            json={"tier_code": "premium", "plan_code": "monthly", "idempotency_key": f"p0-int-live-{uuid.uuid4().hex[:10]}"},
+        )
+        assert r_intent.status_code == 200, r_intent.text
+        intent = r_intent.json()["intent"]
+        order_id = intent["razorpay_order_id"]
+        valid_pid = f"pay_ok_{uuid.uuid4().hex[:8]}"
+        valid_sig = _sign_rzp(order_id, valid_pid)
+    
+        # 3b. Fail closed (502) when fetch_razorpay_payment is unavailable + persists PAYMENT_PENDING_CAPTURE
+        mock_payments[valid_pid] = RuntimeError("Razorpay timeout")
+        r_gw_down = client.post(
+            "/api/club/memberships/verify-payment",
+            json={"intent_id": intent["id"], "razorpay_order_id": order_id, "razorpay_payment_id": valid_pid, "razorpay_signature": valid_sig},
+        )
+        assert r_gw_down.status_code == 502
+    
+        # 3c. Fail closed (422) when remote payment evidence is incomplete (missing order_id/amount)
+        mock_payments[valid_pid] = {"id": valid_pid, "status": "captured", "currency": "INR"}
+        r_incomp = client.post(
+            "/api/club/memberships/verify-payment",
+            json={"intent_id": intent["id"], "razorpay_order_id": order_id, "razorpay_payment_id": valid_pid, "razorpay_signature": valid_sig},
+        )
+        assert r_incomp.status_code == 422
+    
+        # 3d. Authorized-but-uncaptured payment remains PENDING_CAPTURE without granting membership!
+        mock_payments[valid_pid] = {"id": valid_pid, "order_id": order_id, "amount": 10000, "currency": "INR", "status": "authorized", "captured": False}
+        r_auth = client.post(
+            "/api/club/memberships/verify-payment",
+            json={"intent_id": intent["id"], "razorpay_order_id": order_id, "razorpay_payment_id": valid_pid, "razorpay_signature": valid_sig},
+        )
+        assert r_auth.status_code == 200, r_auth.text
+        assert r_auth.json()["payment_pending"] is True
+        assert r_auth.json()["intent"]["status"] == "PENDING_CAPTURE"
+        assert r_auth.json()["membership"] is None
+    
+        # 3e. Gateway later captures payment -> restart recovery endpoint activates membership cleanly!
+        mock_payments[valid_pid] = {"id": valid_pid, "order_id": order_id, "amount": 10000, "currency": "INR", "status": "captured", "captured": True}
+        r_rec = client.post(f"/api/club/memberships/payment-intents/{intent['id']}/recover")
+        assert r_rec.status_code == 200, r_rec.text
+        assert r_rec.json()["recovered"] is True
+        assert r_rec.json()["intent"]["status"] == "CAPTURED"
+        assert r_rec.json()["membership"]["status"] == "ACTIVE"
+    
+        # 4. Wrong client amount rejected (422) on fresh intent
+        r_intent_amt = client.post(
+            "/api/club/memberships/purchase-intent",
+            json={"tier_code": "premium", "plan_code": "monthly", "idempotency_key": f"p0-int-amt-{uuid.uuid4().hex[:10]}"},
+        )
+        i_amt = r_intent_amt.json()["intent"]
+        p_amt = f"pay_amt_{uuid.uuid4().hex[:8]}"
+        mock_payments[p_amt] = {"id": p_amt, "order_id": i_amt["razorpay_order_id"], "amount": 10000, "currency": "INR", "status": "captured", "captured": True}
+        r_bad_amt = client.post(
+            "/api/club/memberships/verify-payment",
+            json={
+                "intent_id": i_amt["id"],
+                "razorpay_order_id": i_amt["razorpay_order_id"],
+                "razorpay_payment_id": p_amt,
+                "razorpay_signature": _sign_rzp(i_amt["razorpay_order_id"], p_amt),
+                "amount_paise": 100,
+                "currency": "INR",
+            },
+        )
+        assert r_bad_amt.status_code == 422
+    
+        # 5. Replay on already-CAPTURED intent is idempotent
+        r_replay = client.post(
+            "/api/club/memberships/verify-payment",
+            json={
+                "intent_id": intent["id"],
+                "razorpay_order_id": order_id,
+                "razorpay_payment_id": valid_pid,
+                "razorpay_signature": valid_sig,
+            },
+        )
+        assert r_replay.status_code == 200 and r_replay.json()["idempotent_replay"] is True
+    
+        # 6. Payment reference reuse across another user/intent blocked (409)
+        app.dependency_overrides[get_current_user] = lambda: user2_id
+        r_int2 = client.post(
+            "/api/club/memberships/purchase-intent",
+            json={"tier_code": "premium", "plan_code": "monthly", "idempotency_key": f"p0-int2-{uuid.uuid4().hex[:10]}"},
+        )
+        assert r_int2.status_code == 200
+        i2 = r_int2.json()["intent"]
+        r_reuse = client.post(
+            "/api/club/memberships/verify-payment",
+            json={
+                "intent_id": i2["id"],
+                "razorpay_order_id": i2["razorpay_order_id"],
+                "razorpay_payment_id": valid_pid,
+                "razorpay_signature": _sign_rzp(i2["razorpay_order_id"], valid_pid),
+            },
+        )
+        assert r_reuse.status_code == 409
+    
+        # 6b. Renewal payment + partial refund validity trim + full renewal refund rollback
+        app.dependency_overrides[get_current_user] = lambda: user_id
+        app.dependency_overrides[core_get_current_user] = lambda: user_id
+>       exp_before = datetime.fromisoformat(client.get("/api/club/me").json()["memberships"][0]["expires_at"])
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_club_p0_payments_commerce_governance_adversarial.py:493: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/httpx2/_client.py:1113: in get
+    return self.request(
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/testclient.py:518: in request
+    return super().request(
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/httpx2/_client.py:794: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/httpx2/_client.py:991: in send
+    raise exc
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/httpx2/_client.py:985: in send
+    response.read()
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/httpx2/_models.py:891: in read
+    self._content = b"".join(self.iter_bytes())
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/httpx2/_models.py:907: in iter_bytes
+    for raw_bytes in self.iter_raw():
+                     ^^^^^^^^^^^^^^^
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/httpx2/_models.py:962: in iter_raw
+    for raw_stream_bytes in self.stream:
+                            ^^^^^^^^^^^
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/httpx2/_client.py:138: in __iter__
+    yield from self._stream
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/testclient.py:384: in iter_body
+    exit_stack.close()
+/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/contextlib.py:618: in close
+    self.__exit__(None, None, None)
+/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/contextlib.py:610: in __exit__
+    raise exc_details[1]
+/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/contextlib.py:595: in __exit__
+    if cb(*exc_details):
+       ^^^^^^^^^^^^^^^^
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/testclient.py:399: in close_app
+    raise exception
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/from_thread.py:272: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/testclient.py:366: in run_app
+    await self.app(scope, receive, send)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/applications.py:1222: in __call__
+    await super().__call__(scope, receive, send)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/telemetry/_asgi.py:164: in __call__
+    await self.app(scope, receive, send)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/_body_limit.py:80: in __call__
+    await self.app(scope, receive, send)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py:203: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+routers/support.py:21: in rewrite_support_media_host_middleware
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py:179: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py:149: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/cors.py:91: in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/cors.py:149: in simple_response
+    await self.app(scope, receive, send)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/gzip.py:79: in __call__
+    await responder(scope, receive, send)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/gzip.py:104: in __call__
+    await self.app(scope, receive, self.send_with_compression)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/routing.py:683: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:2965: in app
+    await route.handle(scope, receive, send)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:1922: in handle
+    await self.original_router.handle(scope, receive, send)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:3051: in handle
+    await included_router._handle_selected(scope, receive, send)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:1951: in _handle_selected
+    await original_route.handle(scope, receive, send)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:1379: in handle
+    await effective_context.app(scope, receive, send)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:179: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:165: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:769: in app
+    raw_response = await run_endpoint_function(
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:390: in run_endpoint_function
+    return await run_in_threadpool(
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/concurrency.py:34: in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/to_thread.py:65: in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:2779: in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:1124: in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/telemetry/_api.py:251: in _run_sync_endpoint
+    return function(**arguments)
+           ^^^^^^^^^^^^^^^^^^^^^
+routers/club_config.py:55: in read_my_club_ecosystem_state
+    return svc.get_user_club_me(str(user_id))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+services/club_config_service.py:354: in get_user_club_me
+    progress = get_silver_club_progress(canonical_id)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+user_id = 'fa71fa45-ac09-46bf-81c9-546ad293a5e9'
+
+    def get_silver_club_progress(user_id: str) -> dict:
+        linked = get_linked_user_ids(user_id)
+        conn = _get_connection()
+        try:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT date FROM public.nutrition_diary WHERE user_id = ANY(%s::uuid[])
+                    UNION
+                    SELECT activity_date FROM public.user_daily_steps
+                     WHERE user_id = ANY(%s::uuid[]) AND step_count > 0
+                    """,
+                    (linked, linked),
+                )
+                progress = summarize_active_days([row[0] for row in cur.fetchall()], date.today())
+>               cur.execute(
+                    """
+                    SELECT COALESCE(MAX(qualified.days), 0)
+                    FROM public.challenge_participants p
+                    JOIN public.challenges c ON c.id = p.challenge_id
+                    JOIN public.challenge_config_versions v
+                      ON v.id = p.config_version_id AND v.challenge_id = c.id
+                    CROSS JOIN LATERAL (
+                        SELECT COUNT(*) AS days
+                        FROM (
+                            SELECT d.date
+                            FROM public.nutrition_diary d
+                            WHERE d.user_id = ANY(%s::uuid[])
+                              AND d.date >= (COALESCE(p.cycle_started_at, p.joined_at)
+                                             AT TIME ZONE COALESCE(NULLIF(p.timezone, ''), 'UTC'))::date
+                              AND d.date < (COALESCE(p.cycle_started_at, p.joined_at)
+                                            AT TIME ZONE COALESCE(NULLIF(p.timezone, ''), 'UTC'))::date + 7
+                              AND d.date <= (CURRENT_TIMESTAMP
+                                             AT TIME ZONE COALESCE(NULLIF(p.timezone, ''), 'UTC'))::date
+                            GROUP BY d.date
+                            HAVING COUNT(DISTINCT d.meal_type) >= 2
+                        ) logged_days
+                    ) qualified
+                    WHERE p.user_id = ANY(%s::uuid[])
+                      AND p.status IN ('ACTIVE', 'COMPLETED')
+                      AND c.challenge_kind = 'OFFICIAL'
+                      AND v.duration_days = 7
+                      AND position('meal' in lower(c.title)) > 0
+                    """,
+                    (linked, linked),
+                )
+E               psycopg2.errors.UndefinedColumn: column p.joined_at does not exist
+E               LINE 13: ...      AND d.date >= (COALESCE(p.cycle_started_at, p.joined_a...
+E                                                                             ^
+
+services/silver_club_progress.py:45: UndefinedColumn
+------------------------------ Captured log call -------------------------------
+ERROR    healthtribe:main.py:189 Unhandled exception on GET /api/club/me: column p.joined_at does not exist
+LINE 13: ...      AND d.date >= (COALESCE(p.cycle_started_at, p.joined_a...
+                                                              ^
+Traceback (most recent call last):
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/telemetry/_asgi.py", line 164, in __call__
+    await self.app(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/_body_limit.py", line 80, in __call__
+    await self.app(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-rc4-2-consolidation/backend/routers/support.py", line 21, in rewrite_support_media_host_middleware
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/gzip.py", line 79, in __call__
+    await responder(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/gzip.py", line 104, in __call__
+    await self.app(scope, receive, self.send_with_compression)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/routing.py", line 683, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 2965, in app
+    await route.handle(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 1922, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 3051, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 1951, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 1379, in handle
+    await effective_context.app(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 179, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 165, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 769, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 390, in run_endpoint_function
+    return await run_in_threadpool(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/concurrency.py", line 34, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/to_thread.py", line 65, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 2779, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 1124, in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/telemetry/_api.py", line 251, in _run_sync_endpoint
+    return function(**arguments)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-rc4-2-consolidation/backend/routers/club_config.py", line 55, in read_my_club_ecosystem_state
+    return svc.get_user_club_me(str(user_id))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-rc4-2-consolidation/backend/services/club_config_service.py", line 354, in get_user_club_me
+    progress = get_silver_club_progress(canonical_id)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-rc4-2-consolidation/backend/services/silver_club_progress.py", line 45, in get_silver_club_progress
+    cur.execute(
+psycopg2.errors.UndefinedColumn: column p.joined_at does not exist
+LINE 13: ...      AND d.date >= (COALESCE(p.cycle_started_at, p.joined_a...
+                                                              ^
+___ test_p0_taxonomy_draft_isolation_sku_override_precedence_and_guide_state ___
+
+p0_env = {'client': <starlette.testclient.TestClient object at 0x111b2ae10>, 'user_id': 'fba18f70-a56a-44b3-93e6-33a873cb0f84', 'user2_id': 'dd04b8c3-52b4-4cd5-afe2-7a381982dc66', 'maker_id': '9a6768b8-cd58-4fa7-9fc9-1a9eeaeff0db', ...}
+
+    def test_p0_taxonomy_draft_isolation_sku_override_precedence_and_guide_state(p0_env):
+        client: TestClient = p0_env["client"]
+        user_id = p0_env["user_id"]
+        maker_id = p0_env["maker_id"]
+        reviewer_id = p0_env["reviewer_id"]
+    
+        # Publish recommendation policy for user_id
+        app.dependency_overrides[require_admin_role] = lambda: maker_id
+        r_pol = client.post(
+            "/api/admin/stage3/recommendations/policies",
+            json={
+                "policy_key": "recommendation_global_policy",
+                "scope_type": "USER",
+                "scope_ref": user_id,
+                "payload": {
+                    "master_enabled": True,
+                    "allow_cold_start_fallback": False,
+                    "placements": {"DISCOVER": {"enabled": True, "session_cap": 5, "daily_cap": 10, "cooldown_hours": 0, "max_items": 5}},
+                },
+                "change_reason": "P0 Precedence test policy",
+            },
+        )
+        assert r_pol.status_code == 201, r_pol.text
+        pid = r_pol.json()["id"]
+        p0_env["policy_ids"].append(pid)
+        vl = int(r_pol.json()["version_lock"])
+        r_sub = client.post(f"/api/admin/stage3/recommendations/policies/{pid}/submit", json={"expected_version_lock": vl, "reason": "Submit"})
+        app.dependency_overrides[require_admin_role] = lambda: reviewer_id
+        r_app = client.post(f"/api/admin/stage3/recommendations/policies/{pid}/approve", json={"expected_version_lock": r_sub.json()["version_lock"], "reason": "Approve"})
+        r_pub = client.post(f"/api/admin/stage3/recommendations/policies/{pid}/publish", json={"expected_version_lock": r_app.json()["version_lock"], "reason": "Publish"})
+        assert r_pub.status_code == 200
+    
+        # Configure CATEGORY default as NEGATIVE for sleep_recovery/sleep_tracking, but SKU_A as POSITIVE override!
+        app.dependency_overrides[require_admin_role] = lambda: maker_id
+        r_bulk = client.post(
+            "/api/admin/stage3/recommendations/taxonomy/mappings/bulk",
+            json={
+                "items": [
+                    {"target_type": "CATEGORY", "target_id": p0_env["cat_id"], "tag_code": "sleep_tracking", "outcome_code": "sleep_recovery", "polarity": "NEGATIVE", "weight": 1.0},
+                    {"target_type": "SKU", "target_id": p0_env["sku_a_id"], "tag_code": "sleep_tracking", "outcome_code": "sleep_recovery", "polarity": "POSITIVE", "weight": 2.0},
+                ]
+            },
+        )
+        assert r_bulk.status_code == 201
+    
+        # DRAFT ISOLATION: live user recommendations must NOT see unpublished taxonomy mappings!
+        app.dependency_overrides[get_current_user] = lambda: user_id
+        app.dependency_overrides[core_get_current_user] = lambda: user_id
+        r_pre = client.post("/api/recommendations/context", json={"placement": "DISCOVER", "limit": 5})
+        assert r_pre.status_code == 200
+        pre_pids = {i["product_id"] for i in r_pre.json()["items"]}
+        assert p0_env["prod_a_id"] not in pre_pids
+    
+        # Maker-Checker self-approval must fail (403)
+        r_tsub = client.post("/api/admin/stage3/recommendations/taxonomy/submit", json={"change_reason": "P0 SKU override precedence", "linked_policy_id": pid})
+        assert r_tsub.status_code == 201
+        tv = r_tsub.json()["version_number"]
+        r_self_app = client.post(f"/api/admin/stage3/recommendations/taxonomy/snapshots/{tv}/approve", json={"expected_version_lock": r_tsub.json()["version_lock"]})
+        assert r_self_app.status_code == 403
+    
+        # Reviewer approves & publishes -> SKU_A POSITIVE overrides CATEGORY NEGATIVE while PROD_B inherits CATEGORY NEGATIVE exclusion!
+        app.dependency_overrides[require_admin_role] = lambda: reviewer_id
+        r_tapp = client.post(f"/api/admin/stage3/recommendations/taxonomy/snapshots/{tv}/approve", json={"expected_version_lock": r_tsub.json()["version_lock"]})
+        assert r_tapp.status_code == 200
+        r_tpub = client.post(f"/api/admin/stage3/recommendations/taxonomy/snapshots/{tv}/publish", json={"expected_version_lock": r_tapp.json()["version_lock"]})
+        assert r_tpub.status_code == 200
+    
+        r_live = client.post("/api/recommendations/context", json={"placement": "DISCOVER", "limit": 5})
+        assert r_live.status_code == 200
+        live_body = r_live.json()
+        live_pids = {i["product_id"] for i in live_body["items"]}
+        assert p0_env["prod_a_id"] in live_pids
+        assert p0_env["prod_b_id"] not in live_pids
+        # Exact taxonomy version attribution included in configuration_version + taxonomy_version!
+        assert live_body.get("taxonomy_version") == tv
+        assert f":tax-{tv}" in (live_body.get("configuration_version") or "")
+    
+        # Fail closed when NO published taxonomy snapshot exists
+        conn = _get_connection()
+        with conn:
+            with conn.cursor() as cur:
+                cur.execute("UPDATE public.recommendation_taxonomy_snapshots SET status = 'SUPERSEDED' WHERE status = 'PUBLISHED'")
+        conn.close()
+        r_fail_tax = client.post("/api/recommendations/context", json={"placement": "DISCOVER", "limit": 5})
+        assert r_fail_tax.status_code == 200
+        assert r_fail_tax.json()["items"] == []
+        assert r_fail_tax.json()["degraded_reason"] == "TAXONOMY_CONFIG_UNAVAILABLE"
+    
+        # Restore published taxonomy cleanly
+        conn = _get_connection()
+        with conn:
+            with conn.cursor() as cur:
+                cur.execute("UPDATE public.recommendation_taxonomy_snapshots SET status = 'PUBLISHED' WHERE version_number = %s", (tv,))
+        conn.close()
+    
+        # Guide state persistence (Skip + Replay + Complete) & eligibility checks
+        r_gs_web = client.get("/api/club/guide/state", params={"platform": "web", "app_build": 99999})
+        assert r_gs_web.status_code == 200
+>       klik_web = next(g for g in r_gs_web.json()["guides"] if g["guide_key"] == "klik_wheel_discovery")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       StopIteration
+
+tests/test_club_p0_payments_commerce_governance_adversarial.py:842: StopIteration
+_________________ test_p0_membership_downgrade_rules_execution _________________
+
+p0_env = {'client': <starlette.testclient.TestClient object at 0x111b37650>, 'user_id': 'df967448-6193-4daf-a153-8e86bee8d896', 'user2_id': '75bb4143-757e-4527-a681-5f64d7d5275a', 'maker_id': 'fd8f2128-fe44-4fe5-a0fd-fa9dfb5d2015', ...}
+
+    def test_p0_membership_downgrade_rules_execution(p0_env):
+        """Expired membership past grace period executes downgrade_rules_json.fallback_tier_code without wiping wallet."""
+        from services import club_execution_service as club_exec
+    
+        client: TestClient = p0_env["client"]
+        user_id = p0_env["user_id"]
+        maker_id = p0_env["maker_id"]
+        reviewer_id = p0_env["reviewer_id"]
+    
+        app.dependency_overrides[require_admin_role] = lambda: maker_id
+        r_t = client.put(
+            "/api/admin/club/tiers/premium",
+            json={
+                "name": "Premium Downgrade Test",
+                "tier_type": "FREE",
+                "display_order": 2,
+                "status": "ACTIVE",
+                "price_paise": 0,
+                "duration_days": 30,
+                "grace_period_days": 2,
+                "downgrade_rules_json": {"fallback_tier_code": "silver"},
+            },
+        )
+        assert r_t.status_code == 200
+        r_sub = client.post("/api/admin/club/drafts/submit", json={"change_reason": "Configure downgrade fallback"})
+        sv = r_sub.json()["snapshot"]["version_number"]
+        app.dependency_overrides[require_admin_role] = lambda: reviewer_id
+        r_app = client.post(f"/api/admin/club/snapshots/{sv}/approve", json={"expected_version_lock": r_sub.json()["snapshot"]["version_lock"]})
+        r_pub = client.post("/api/admin/club/publish", json={"snapshot_version": sv, "expected_version_lock": r_app.json()["snapshot"]["version_lock"], "change_reason": "Publish"})
+        assert r_pub.status_code == 200
+    
+        credit_gold(user_id=user_id, amount=7, source_type="TEST_SEED", source_reference="dg", idempotency_key=f"dg-{user_id}", description="Wallet preserve check")
+    
+        conn = _get_connection()
+        with conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO public.club_user_memberships (
+                        user_id, tier_code, status, source, started_at, expires_at, grace_until, published_version_pinned
+                    ) VALUES (
+                        %s::uuid, 'premium', 'GRACE', 'ADMIN', now() - interval '40 days', now() - interval '5 days', now() - interval '1 hour', %s
+                    )
+                    ON CONFLICT (user_id, tier_code) DO UPDATE SET
+                        status = 'GRACE',
+                        expires_at = EXCLUDED.expires_at,
+                        grace_until = EXCLUDED.grace_until,
+                        published_version_pinned = EXCLUDED.published_version_pinned
+                    """,
+                    (user_id, sv),
+                )
+        conn.close()
+    
+>       res = club_exec.evaluate_user_club_ecosystem(user_id)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_club_p0_payments_commerce_governance_adversarial.py:1079: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/club_execution_service.py:602: in evaluate_user_club_ecosystem
+    signals = collect_verified_user_club_signals(cur, linked_ids, now_utc=ref_utc)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+services/club_execution_service.py:308: in collect_verified_user_club_signals
+    cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <cursor object at 0x11060bc50; closed: -1>
+query = "\n        SELECT p.challenge_id::text AS challenge_id,\n               p.status,\n               c.title,\n          ...(%s::uuid[])\n          AND p.status IN ('ACTIVE', 'COMPLETED')\n          AND c.challenge_kind = 'OFFICIAL'\n        "
+vars = (['df967448-6193-4daf-a153-8e86bee8d896'],)
+
+    def execute(self, query, vars=None):
+        self.column_mapping = []
+        self._query_executed = True
+>       return super().execute(query, vars)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       psycopg2.errors.UndefinedColumn: column c.duration_days does not exist
+E       LINE 5:                COALESCE(v.duration_days, c.duration_days, 7)...
+E                                                        ^
+E       HINT:  Perhaps you meant to reference the column "v.duration_days".
+
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/psycopg2/extras.py:236: UndefinedColumn
+_ test_p0_membership_strict_plan_approval_concurrency_and_ledger_reconstruction _
+
+p0_env = {'client': <starlette.testclient.TestClient object at 0x111b28aa0>, 'user_id': 'eedd65e1-5221-4da4-8600-5a68a0d73041', 'user2_id': '02eed98f-2b57-4aba-bcf9-cde5f48f76f6', 'maker_id': 'fa27704c-e844-4808-9975-c6206b68d16f', ...}
+
+    def test_p0_membership_strict_plan_approval_concurrency_and_ledger_reconstruction(p0_env):
+        """Strict explicit plan approval, concurrent verify+webhook single extension, conflicting payment_id 409, cumulative partial refunds, and multi-purchase reconstruction."""
+        client: TestClient = p0_env["client"]
+        user_id = p0_env["user_id"]
+        maker_id = p0_env["maker_id"]
+        reviewer_id = p0_env["reviewer_id"]
+        mock_payments = p0_env["mock_payments"]
+    
+        # 1. Tier with ambiguous/unapproved plan variants MUST reject purchase intent (422)
+        app.dependency_overrides[require_admin_role] = lambda: maker_id
+        r_bad_tier = client.put(
+            "/api/admin/club/tiers/premium",
+            json={
+                "name": "Premium Ambiguous Test",
+                "tier_type": "PAID",
+                "display_order": 2,
+                "status": "ACTIVE",
+                "billing_period": "monthly",
+                "price_paise": 49900,
+                "duration_days": 30,
+                "plan_options_json": [
+                    {"plan_code": "draft_only", "label": "Draft", "price_paise": 49900, "duration_days": 30, "status": "APPROVED", "is_published": False},
+                    {"plan_code": "missing_status", "label": "No Status", "price_paise": 49900, "duration_days": 30},
+                ],
+            },
+        )
+        assert r_bad_tier.status_code == 200
+        r_sub = client.post("/api/admin/club/drafts/submit", json={"change_reason": "Publish ambiguous test"})
+        sv = r_sub.json()["snapshot"]["version_number"]
+        app.dependency_overrides[require_admin_role] = lambda: reviewer_id
+        r_app = client.post(f"/api/admin/club/snapshots/{sv}/approve", json={"expected_version_lock": r_sub.json()["snapshot"]["version_lock"]})
+        r_pub = client.post("/api/admin/club/publish", json={"snapshot_version": sv, "expected_version_lock": r_app.json()["snapshot"]["version_lock"], "change_reason": "Pub ambiguous"})
+        assert r_pub.status_code == 200
+    
+        app.dependency_overrides[get_current_user] = lambda: user_id
+        app.dependency_overrides[core_get_current_user] = lambda: user_id
+        assert client.post("/api/club/memberships/purchase-intent", json={"tier_code": "premium", "plan_code": "draft_only", "idempotency_key": f"amb1-{uuid.uuid4().hex[:8]}"}).status_code == 422
+        assert client.post("/api/club/memberships/purchase-intent", json={"tier_code": "premium", "plan_code": "missing_status", "idempotency_key": f"amb2-{uuid.uuid4().hex[:8]}"}).status_code == 422
+        assert client.post("/api/club/memberships/purchase-intent", json={"tier_code": "premium", "plan_code": "unknown_annual", "idempotency_key": f"amb3-{uuid.uuid4().hex[:8]}"}).status_code == 422
+    
+        # 2. Publish explicitly APPROVED + is_published=True tier -> concurrent verify + webhook extends EXACTLY once
+        app.dependency_overrides[require_admin_role] = lambda: maker_id
+        r_ok_tier = client.put(
+            "/api/admin/club/tiers/premium",
+            json={
+                "name": "Premium Approved Test",
+                "tier_type": "PAID",
+                "display_order": 2,
+                "status": "ACTIVE",
+                "billing_period": "monthly",
+                "price_paise": 10000,
+                "duration_days": 30,
+                "plan_options_json": [
+                    {"plan_code": "monthly", "label": "Approved Monthly", "price_paise": 10000, "duration_days": 30, "status": "APPROVED", "is_published": True},
+                ],
+            },
+        )
+        assert r_ok_tier.status_code == 200
+        r_sub2 = client.post("/api/admin/club/drafts/submit", json={"change_reason": "Publish approved monthly"})
+        sv2 = r_sub2.json()["snapshot"]["version_number"]
+        app.dependency_overrides[require_admin_role] = lambda: reviewer_id
+        r_app2 = client.post(f"/api/admin/club/snapshots/{sv2}/approve", json={"expected_version_lock": r_sub2.json()["snapshot"]["version_lock"]})
+        r_pub2 = client.post("/api/admin/club/publish", json={"snapshot_version": sv2, "expected_version_lock": r_app2.json()["snapshot"]["version_lock"], "change_reason": "Pub approved"})
+        assert r_pub2.status_code == 200
+    
+        int1 = client.post("/api/club/memberships/purchase-intent", json={"tier_code": "premium", "plan_code": "monthly", "idempotency_key": f"race1-{uuid.uuid4().hex[:8]}"}).json()["intent"]
+        pid1 = f"pay_race1_{uuid.uuid4().hex[:8]}"
+        mock_payments[pid1] = {"id": pid1, "order_id": int1["razorpay_order_id"], "amount": 10000, "currency": "INR", "status": "captured", "captured": True, "notes": {"user_id": user_id}}
+    
+        wh1_bytes = json.dumps({
+            "event_id": f"evt_cap1_{uuid.uuid4().hex[:8]}",
+            "event": "payment.captured",
+            "payload": {"payment": {"entity": {"id": pid1, "order_id": int1["razorpay_order_id"], "amount": 10000, "currency": "INR", "status": "captured", "captured": True}}},
+        }).encode("utf-8")
+    
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            f_v = pool.submit(
+                club_pay_svc.verify_membership_payment,
+                user_id,
+                intent_id=int1["id"],
+                razorpay_order_id=int1["razorpay_order_id"],
+                razorpay_payment_id=pid1,
+                razorpay_signature=_sign_rzp(int1["razorpay_order_id"], pid1),
+            )
+            f_w = pool.submit(
+                club_pay_svc.handle_club_razorpay_webhook,
+                raw_body=wh1_bytes,
+                signature=_sign_webhook(wh1_bytes),
+                payload=json.loads(wh1_bytes),
+            )
+            res_v = f_v.result()
+            res_w = f_w.result()
+        assert res_v["verified"] is True and res_w["ok"] is True
+    
+        # Must be ~30 days active, NOT 60!
+>       m1 = next(m for m in client.get("/api/club/me").json()["memberships"] if m["tier_code"] == "premium")
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_club_p0_payments_commerce_governance_adversarial.py:1331: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/httpx2/_client.py:1113: in get
+    return self.request(
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/testclient.py:518: in request
+    return super().request(
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/httpx2/_client.py:794: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/httpx2/_client.py:991: in send
+    raise exc
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/httpx2/_client.py:985: in send
+    response.read()
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/httpx2/_models.py:891: in read
+    self._content = b"".join(self.iter_bytes())
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/httpx2/_models.py:907: in iter_bytes
+    for raw_bytes in self.iter_raw():
+                     ^^^^^^^^^^^^^^^
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/httpx2/_models.py:962: in iter_raw
+    for raw_stream_bytes in self.stream:
+                            ^^^^^^^^^^^
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/httpx2/_client.py:138: in __iter__
+    yield from self._stream
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/testclient.py:384: in iter_body
+    exit_stack.close()
+/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/contextlib.py:618: in close
+    self.__exit__(None, None, None)
+/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/contextlib.py:610: in __exit__
+    raise exc_details[1]
+/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/contextlib.py:595: in __exit__
+    if cb(*exc_details):
+       ^^^^^^^^^^^^^^^^
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/testclient.py:399: in close_app
+    raise exception
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/from_thread.py:272: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/testclient.py:366: in run_app
+    await self.app(scope, receive, send)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/applications.py:1222: in __call__
+    await super().__call__(scope, receive, send)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/telemetry/_asgi.py:164: in __call__
+    await self.app(scope, receive, send)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/_body_limit.py:80: in __call__
+    await self.app(scope, receive, send)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py:203: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+routers/support.py:21: in rewrite_support_media_host_middleware
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py:179: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py:149: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/cors.py:91: in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/cors.py:149: in simple_response
+    await self.app(scope, receive, send)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/gzip.py:79: in __call__
+    await responder(scope, receive, send)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/gzip.py:104: in __call__
+    await self.app(scope, receive, self.send_with_compression)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/routing.py:683: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:2965: in app
+    await route.handle(scope, receive, send)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:1922: in handle
+    await self.original_router.handle(scope, receive, send)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:3051: in handle
+    await included_router._handle_selected(scope, receive, send)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:1951: in _handle_selected
+    await original_route.handle(scope, receive, send)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:1379: in handle
+    await effective_context.app(scope, receive, send)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:179: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:165: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:769: in app
+    raw_response = await run_endpoint_function(
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py:390: in run_endpoint_function
+    return await run_in_threadpool(
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/concurrency.py:34: in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/to_thread.py:65: in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:2779: in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:1124: in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+../../health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/telemetry/_api.py:251: in _run_sync_endpoint
+    return function(**arguments)
+           ^^^^^^^^^^^^^^^^^^^^^
+routers/club_config.py:55: in read_my_club_ecosystem_state
+    return svc.get_user_club_me(str(user_id))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+services/club_config_service.py:354: in get_user_club_me
+    progress = get_silver_club_progress(canonical_id)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+user_id = 'eedd65e1-5221-4da4-8600-5a68a0d73041'
+
+    def get_silver_club_progress(user_id: str) -> dict:
+        linked = get_linked_user_ids(user_id)
+        conn = _get_connection()
+        try:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT date FROM public.nutrition_diary WHERE user_id = ANY(%s::uuid[])
+                    UNION
+                    SELECT activity_date FROM public.user_daily_steps
+                     WHERE user_id = ANY(%s::uuid[]) AND step_count > 0
+                    """,
+                    (linked, linked),
+                )
+                progress = summarize_active_days([row[0] for row in cur.fetchall()], date.today())
+>               cur.execute(
+                    """
+                    SELECT COALESCE(MAX(qualified.days), 0)
+                    FROM public.challenge_participants p
+                    JOIN public.challenges c ON c.id = p.challenge_id
+                    JOIN public.challenge_config_versions v
+                      ON v.id = p.config_version_id AND v.challenge_id = c.id
+                    CROSS JOIN LATERAL (
+                        SELECT COUNT(*) AS days
+                        FROM (
+                            SELECT d.date
+                            FROM public.nutrition_diary d
+                            WHERE d.user_id = ANY(%s::uuid[])
+                              AND d.date >= (COALESCE(p.cycle_started_at, p.joined_at)
+                                             AT TIME ZONE COALESCE(NULLIF(p.timezone, ''), 'UTC'))::date
+                              AND d.date < (COALESCE(p.cycle_started_at, p.joined_at)
+                                            AT TIME ZONE COALESCE(NULLIF(p.timezone, ''), 'UTC'))::date + 7
+                              AND d.date <= (CURRENT_TIMESTAMP
+                                             AT TIME ZONE COALESCE(NULLIF(p.timezone, ''), 'UTC'))::date
+                            GROUP BY d.date
+                            HAVING COUNT(DISTINCT d.meal_type) >= 2
+                        ) logged_days
+                    ) qualified
+                    WHERE p.user_id = ANY(%s::uuid[])
+                      AND p.status IN ('ACTIVE', 'COMPLETED')
+                      AND c.challenge_kind = 'OFFICIAL'
+                      AND v.duration_days = 7
+                      AND position('meal' in lower(c.title)) > 0
+                    """,
+                    (linked, linked),
+                )
+E               psycopg2.errors.UndefinedColumn: column p.joined_at does not exist
+E               LINE 13: ...      AND d.date >= (COALESCE(p.cycle_started_at, p.joined_a...
+E                                                                             ^
+
+services/silver_club_progress.py:45: UndefinedColumn
+------------------------------ Captured log call -------------------------------
+ERROR    healthtribe:main.py:189 Unhandled exception on GET /api/club/me: column p.joined_at does not exist
+LINE 13: ...      AND d.date >= (COALESCE(p.cycle_started_at, p.joined_a...
+                                                              ^
+Traceback (most recent call last):
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/telemetry/_asgi.py", line 164, in __call__
+    await self.app(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/_body_limit.py", line 80, in __call__
+    await self.app(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-rc4-2-consolidation/backend/routers/support.py", line 21, in rewrite_support_media_host_middleware
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/gzip.py", line 79, in __call__
+    await responder(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/gzip.py", line 104, in __call__
+    await self.app(scope, receive, self.send_with_compression)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/routing.py", line 683, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 2965, in app
+    await route.handle(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 1922, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 3051, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 1951, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 1379, in handle
+    await effective_context.app(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 179, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 165, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 769, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 390, in run_endpoint_function
+    return await run_in_threadpool(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/starlette/concurrency.py", line 34, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/to_thread.py", line 65, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 2779, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 1124, in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/fastapi/telemetry/_api.py", line 251, in _run_sync_endpoint
+    return function(**arguments)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-rc4-2-consolidation/backend/routers/club_config.py", line 55, in read_my_club_ecosystem_state
+    return svc.get_user_club_me(str(user_id))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-rc4-2-consolidation/backend/services/club_config_service.py", line 354, in get_user_club_me
+    progress = get_silver_club_progress(canonical_id)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nirmalapanchole/health-tribe-rc4-2-consolidation/backend/services/silver_club_progress.py", line 45, in get_silver_club_progress
+    cur.execute(
+psycopg2.errors.UndefinedColumn: column p.joined_at does not exist
+LINE 13: ...      AND d.date >= (COALESCE(p.cycle_started_at, p.joined_a...
+                                                              ^
+_ TestCommerceIntegrationHostHttp.test_01_default_feature_gates_disabled_and_main_app_unmounted _
+
+self = <test_commerce_integration_host_http.TestCommerceIntegrationHostHttp testMethod=test_01_default_feature_gates_disabled_and_main_app_unmounted>
+
+    def setUp(self) -> None:
+        self.conn = _get_connection()
+        self.conn.autocommit = False
+        with self.conn.cursor() as cur:
+            cur.execute("SELECT current_database(), inet_server_addr()::text")
+            db_name, srv_addr = cur.fetchone()
+            self.assertIn(db_name, {"healthtribe", "healthtribe_test", "healthtribe_canonical_final_test", "healthtribe_buddy_test", "healthtribe_phase6_backend_test", "healthtribe_phase6_final_integration_test", "healthtribe_rc4_2_consolidation_test"})
+            self.assertIn(srv_addr, ("127.0.0.1/32", "::1/128"))
+    
+            cur.execute(
+                "SELECT id::text FROM public.commerce_sellers "
+                "WHERE status = 'ACTIVE' AND deleted_at IS NULL ORDER BY created_at ASC LIMIT 2"
+            )
+            sellers = [r[0] for r in cur.fetchall()]
+>           self.assertEqual(len(sellers), 2)
+E           AssertionError: 0 != 2
+
+tests/test_commerce_integration_host_http.py:122: AssertionError
+_ TestCommerceIntegrationHostHttp.test_02_route_contracts_auth_rbac_workflow_writes_disabled_and_monitoring _
+
+self = <test_commerce_integration_host_http.TestCommerceIntegrationHostHttp testMethod=test_02_route_contracts_auth_rbac_workflow_writes_disabled_and_monitoring>
+
+    def setUp(self) -> None:
+        self.conn = _get_connection()
+        self.conn.autocommit = False
+        with self.conn.cursor() as cur:
+            cur.execute("SELECT current_database(), inet_server_addr()::text")
+            db_name, srv_addr = cur.fetchone()
+            self.assertIn(db_name, {"healthtribe", "healthtribe_test", "healthtribe_canonical_final_test", "healthtribe_buddy_test", "healthtribe_phase6_backend_test", "healthtribe_phase6_final_integration_test", "healthtribe_rc4_2_consolidation_test"})
+            self.assertIn(srv_addr, ("127.0.0.1/32", "::1/128"))
+    
+            cur.execute(
+                "SELECT id::text FROM public.commerce_sellers "
+                "WHERE status = 'ACTIVE' AND deleted_at IS NULL ORDER BY created_at ASC LIMIT 2"
+            )
+            sellers = [r[0] for r in cur.fetchall()]
+>           self.assertEqual(len(sellers), 2)
+E           AssertionError: 0 != 2
+
+tests/test_commerce_integration_host_http.py:122: AssertionError
+_ TestCommerceIntegrationHostHttp.test_03_fail_closed_default_providers_without_live_mocks _
+
+self = <test_commerce_integration_host_http.TestCommerceIntegrationHostHttp testMethod=test_03_fail_closed_default_providers_without_live_mocks>
+
+    def setUp(self) -> None:
+        self.conn = _get_connection()
+        self.conn.autocommit = False
+        with self.conn.cursor() as cur:
+            cur.execute("SELECT current_database(), inet_server_addr()::text")
+            db_name, srv_addr = cur.fetchone()
+            self.assertIn(db_name, {"healthtribe", "healthtribe_test", "healthtribe_canonical_final_test", "healthtribe_buddy_test", "healthtribe_phase6_backend_test", "healthtribe_phase6_final_integration_test", "healthtribe_rc4_2_consolidation_test"})
+            self.assertIn(srv_addr, ("127.0.0.1/32", "::1/128"))
+    
+            cur.execute(
+                "SELECT id::text FROM public.commerce_sellers "
+                "WHERE status = 'ACTIVE' AND deleted_at IS NULL ORDER BY created_at ASC LIMIT 2"
+            )
+            sellers = [r[0] for r in cur.fetchall()]
+>           self.assertEqual(len(sellers), 2)
+E           AssertionError: 0 != 2
+
+tests/test_commerce_integration_host_http.py:122: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_paid_membership_payment_verification_reuse_and_webhook_lifecycle
+FAILED tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_taxonomy_draft_isolation_sku_override_precedence_and_guide_state
+FAILED tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_membership_downgrade_rules_execution
+FAILED tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_membership_strict_plan_approval_concurrency_and_ledger_reconstruction
+FAILED tests/test_commerce_integration_host_http.py::TestCommerceIntegrationHostHttp::test_01_default_feature_gates_disabled_and_main_app_unmounted
+FAILED tests/test_commerce_integration_host_http.py::TestCommerceIntegrationHostHttp::test_02_route_contracts_auth_rbac_workflow_writes_disabled_and_monitoring
+FAILED tests/test_commerce_integration_host_http.py::TestCommerceIntegrationHostHttp::test_03_fail_closed_default_providers_without_live_mocks
+========================= 7 failed, 9 passed in 4.38s ==========================
+
+Cleanly dropped temporary DB healthtribe_phase6_final_integration_test

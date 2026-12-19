@@ -31,6 +31,7 @@ ALTER TABLE public.commerce_integration_report_batches
     DROP COLUMN IF EXISTS storage_key;
 
 ALTER TABLE public.commerce_integration_warehouse_routes
+    DROP CONSTRAINT IF EXISTS chk_ci_wh_serviceability_provider_conn,
     DROP CONSTRAINT IF EXISTS chk_ci_wh_serviceability_verified,
     DROP CONSTRAINT IF EXISTS chk_ci_wh_serviceability_allowlist,
     DROP CONSTRAINT IF EXISTS chk_ci_wh_serviceability_mode,

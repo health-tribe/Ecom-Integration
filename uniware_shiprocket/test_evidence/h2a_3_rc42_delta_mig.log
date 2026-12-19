@@ -1,0 +1,8 @@
+NOTICE:  database "healthtribe_rc42_compat_test" does not exist, skipping
+PASS RC4.2 baseline (14130ab through _08, _09, _10) applied cleanly.
+PASS RC4.2 delta 20261219_11 UP and repeat-UP succeeded cleanly.
+PASS RC4.2 delta 20261219_11 clean DOWN succeeded.
+PASS RC4.2 delta 20261219_11 RE-UP succeeded.
+PASS 100% column, constraint and trigger-function parity between H2A.3 _08 and RC4.2 (14130ab) + _11 delta.
+PASS RC4.2 delta 20261219_11 guarded DOWN refused destructive rollback when live rows exist.
+PASS cleanly dropped temporary DB healthtribe_rc42_compat_test without lingering sessions.

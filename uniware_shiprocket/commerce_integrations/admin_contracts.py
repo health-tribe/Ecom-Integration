@@ -142,9 +142,16 @@ class WarehouseMappingBody(StrictAdminModel):
         if self.serviceability_mode == "ALLOWLIST":
             if not self.serviceable_pincodes or len(self.serviceable_pincodes) == 0:
                 raise ValueError("ALLOWLIST serviceability_mode requires non-empty serviceable_pincodes")
-        elif self.serviceability_mode in ("UNRESTRICTED_VERIFIED", "PROVIDER_VERIFIED"):
+        elif self.serviceability_mode == "PROVIDER_VERIFIED":
+            if not self.logistics_connection_id or not str(self.logistics_connection_id).strip():
+                raise ValueError("PROVIDER_VERIFIED requires an active logistics_connection_id")
+            if not self.serviceable_pincodes or len(self.serviceable_pincodes) == 0:
+                raise ValueError("PROVIDER_VERIFIED serviceability_mode requires non-empty verified serviceable_pincodes")
             if not self.serviceability_source or not self.serviceability_source.strip():
-                raise ValueError(f"{self.serviceability_mode} requires explicit serviceability_source")
+                raise ValueError("PROVIDER_VERIFIED requires explicit serviceability_source")
+        elif self.serviceability_mode == "UNRESTRICTED_VERIFIED":
+            if not self.serviceability_source or not self.serviceability_source.strip():
+                raise ValueError("UNRESTRICTED_VERIFIED requires explicit serviceability_source")
         elif self.serviceable_pincodes is not None and len(self.serviceable_pincodes) == 0:
             raise ValueError("serviceable_pincodes cannot be an empty list")
         return self

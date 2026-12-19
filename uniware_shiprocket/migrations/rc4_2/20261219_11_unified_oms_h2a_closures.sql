@@ -35,8 +35,12 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'public.commerce_integration_warehouse_routes'::regclass AND conname = 'chk_ci_wh_serviceability_mode') THEN
         ALTER TABLE public.commerce_integration_warehouse_routes ADD CONSTRAINT chk_ci_wh_serviceability_mode CHECK (serviceability_mode IN ('UNCONFIGURED', 'ALLOWLIST', 'UNRESTRICTED_VERIFIED', 'PROVIDER_VERIFIED'));
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'public.commerce_integration_warehouse_routes'::regclass AND conname = 'chk_ci_wh_serviceability_allowlist') THEN
-        ALTER TABLE public.commerce_integration_warehouse_routes ADD CONSTRAINT chk_ci_wh_serviceability_allowlist CHECK (serviceability_mode <> 'ALLOWLIST' OR (serviceable_pincodes IS NOT NULL AND jsonb_typeof(serviceable_pincodes) = 'array' AND jsonb_array_length(serviceable_pincodes) > 0));
+    IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'public.commerce_integration_warehouse_routes'::regclass AND conname = 'chk_ci_wh_serviceability_allowlist') THEN
+        ALTER TABLE public.commerce_integration_warehouse_routes DROP CONSTRAINT chk_ci_wh_serviceability_allowlist;
+    END IF;
+    ALTER TABLE public.commerce_integration_warehouse_routes ADD CONSTRAINT chk_ci_wh_serviceability_allowlist CHECK (serviceability_mode NOT IN ('ALLOWLIST', 'PROVIDER_VERIFIED') OR (serviceable_pincodes IS NOT NULL AND jsonb_typeof(serviceable_pincodes) = 'array' AND jsonb_array_length(serviceable_pincodes) > 0));
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'public.commerce_integration_warehouse_routes'::regclass AND conname = 'chk_ci_wh_serviceability_provider_conn') THEN
+        ALTER TABLE public.commerce_integration_warehouse_routes ADD CONSTRAINT chk_ci_wh_serviceability_provider_conn CHECK (serviceability_mode <> 'PROVIDER_VERIFIED' OR logistics_connection_id IS NOT NULL);
     END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'public.commerce_integration_warehouse_routes'::regclass AND conname = 'chk_ci_wh_serviceability_verified') THEN
         ALTER TABLE public.commerce_integration_warehouse_routes ADD CONSTRAINT chk_ci_wh_serviceability_verified CHECK (serviceability_mode NOT IN ('UNRESTRICTED_VERIFIED', 'PROVIDER_VERIFIED') OR (serviceability_verified_at IS NOT NULL AND serviceability_source IS NOT NULL AND char_length(btrim(serviceability_source)) >= 1));

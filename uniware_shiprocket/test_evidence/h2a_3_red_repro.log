@@ -1,0 +1,189 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /Users/nirmalapanchole/health-tribe-stage3-backend/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/nirmalapanchole/health-tribe-h2a-backend
+plugins: anyio-4.16.0
+collecting ... collected 4 items
+
+tests/test_h2a3_red_green.py::test_h2a3_r01_provider_verified_serviceability_fails_closed_and_server_provenance FAILED [ 25%]
+tests/test_h2a3_red_green.py::test_h2a3_r02_elapsed_reservation_expiry_rejects_replay_and_races_safely FAILED [ 50%]
+tests/test_h2a3_red_green.py::test_h2a3_r03_frozen_oms_logistics_connection_replacement_and_drift_rejected FAILED [ 75%]
+tests/test_h2a3_red_green.py::test_h2a3_r04_digital_mixed_fingerprint_and_flags_off_no_legacy_fallback FAILED [100%]
+
+=================================== FAILURES ===================================
+_ test_h2a3_r01_provider_verified_serviceability_fails_closed_and_server_provenance _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10c00e6c0>
+
+    def test_h2a3_r01_provider_verified_serviceability_fails_closed_and_server_provenance(monkeypatch):
+        """T-H2A.3-R01: PROVIDER_VERIFIED with empty/null pins or future timestamp MUST fail closed; server controls provenance."""
+        now = datetime.now(timezone.utc)
+        # 1. PROVIDER_VERIFIED with empty or null pincodes MUST NOT fail open
+        ok_empty, code_empty = _is_pincode_serviceable(
+            {
+                "serviceability_mode": "PROVIDER_VERIFIED",
+                "serviceable_pincodes": [],
+                "serviceability_verified_at": now,
+                "serviceability_source": "SHIPROCKET_SERVICEABILITY_API",
+                "logistics_connection_id": str(uuid.uuid4()),
+                "logistics_status": "ACTIVE",
+                "shipping_enabled": True,
+            },
+            "560038",
+        )
+>       assert not ok_empty and code_empty == "COMMERCE_SERVICEABILITY_UNCONFIGURED"
+E       assert (not True)
+
+tests/test_h2a3_red_green.py:53: AssertionError
+___ test_h2a3_r02_elapsed_reservation_expiry_rejects_replay_and_races_safely ___
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10c00ed80>
+
+    def test_h2a3_r02_elapsed_reservation_expiry_rejects_replay_and_races_safely(monkeypatch):
+        """T-H2A.3-R02: RESERVED row with elapsed expires_at must fail replay before worker runs & handle capture race safely."""
+        fx = _seed_h2a_fixture()
+        monkeypatch.setenv("HT_COMMERCE_OPS_ENABLED", "1")
+        monkeypatch.setenv("HT_UNIFIED_WORKERS_ENABLED", "1")
+        s1 = fx["seller1_id"]
+        buyer = fx["buyer_id"]
+        _configure_route_serviceability(s1, "BLR-FC-1", mode="ALLOWLIST", pincodes=["560038"])
+    
+        # Seed tight 1-second TTL reservation whose DB clock expires without worker running!
+        import time
+        conn = _get_connection()
+        try:
+            with conn:
+                with conn.cursor() as cur:
+                    chk_tight_id = str(uuid.uuid4())
+                    cur.execute(
+                        "INSERT INTO public.commerce_checkouts (id, user_id, idempotency_key, status, reservation_ids_json, items_snapshot_json, subtotal_paise, payable_paise, expires_at) VALUES (%s::uuid, %s::uuid, %s, 'PENDING_PAYMENT', '[]'::jsonb, '{}'::jsonb, 1000, 1000, now() + interval '10 min')",
+                        (chk_tight_id, buyer, f"tight-{uuid.uuid4().hex[:8]}"),
+                    )
+                    reserve_unified_pools_for_checkout_in_cur(
+                        cur,
+                        checkout_id=chk_tight_id,
+                        user_id=buyer,
+                        snapshot_items=[{"seller_id": s1, "sku_id": fx["phys_sku_id"], "quantity": 2}],
+                        delivery_pincode="560038",
+                        expires_at=datetime.now(timezone.utc) + timedelta(seconds=1),
+                    )
+            time.sleep(1.3)
+            with conn:
+                with conn.cursor() as cur:
+                    # Replay after elapsed expires_at BEFORE worker runs MUST raise COMMERCE_RESERVATION_EXPIRED!
+>                   with pytest.raises(CommerceConflict) as exc_info:
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E                   Failed: DID NOT RAISE CommerceConflict
+
+tests/test_h2a3_red_green.py:238: Failed
+_ test_h2a3_r03_frozen_oms_logistics_connection_replacement_and_drift_rejected _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10c00efc0>
+
+    def test_h2a3_r03_frozen_oms_logistics_connection_replacement_and_drift_rejected(monkeypatch):
+        """T-H2A.3-R03: Route replacement of OMS/logistics connections after checkout MUST raise COMMERCE_ALLOCATION_REPLAN_REQUIRED."""
+        fx = _seed_h2a_fixture()
+        monkeypatch.setenv("HT_COMMERCE_OPS_ENABLED", "1")
+        s1 = fx["seller1_id"]
+        buyer = fx["buyer_id"]
+        _configure_route_serviceability(s1, "BLR-FC-1", mode="ALLOWLIST", pincodes=["560038"])
+    
+        _add_cart_item(buyer, fx["phys_listing_id"], fx["phys_sku_id"], 1)
+        chk = create_checkout(buyer, f"conn-swap-{uuid.uuid4().hex[:8]}", delivery_address_id=fx["addr_id"])
+    
+        # Replace logistics_connection_id on BLR-FC-1 with a DIFFERENT ACTIVE shared logistics connection (both stay ACTIVE!) & bump generation!
+        alt_seller = str(uuid.uuid4())
+        alt_log_conn = str(uuid.uuid4())
+        conn = _get_connection()
+        try:
+            with conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "INSERT INTO public.commerce_sellers (id, seller_code, display_name, seller_type) VALUES (%s::uuid, %s, 'Alt Shared Logistics', 'FIRST_PARTY')",
+                        (alt_seller, f"ALTLOG-{alt_seller[:6]}"),
+                    )
+                    cur.execute(
+                        """
+                        INSERT INTO public.commerce_integration_connections
+                            (id, seller_id, domain_role, provider, store_id, status, credential_reference, shared_account)
+                        VALUES (%s::uuid, %s::uuid, 'LOGISTICS', 'SHIPROCKET', %s, 'ACTIVE', 'kms:sr-alt', true)
+                        """,
+                        (alt_log_conn, alt_seller, f"sr-alt-{alt_log_conn[:8]}"),
+                    )
+                    cur.execute(
+                        """
+                        UPDATE public.commerce_integration_warehouse_routes
+                           SET logistics_connection_id = %s::uuid,
+                               generation = generation + 1
+                         WHERE seller_id = %s::uuid AND facility_id = 'BLR-FC-1'
+                        """,
+                        (alt_log_conn, s1),
+                    )
+        finally:
+            conn.close()
+    
+>       with pytest.raises(CommerceConflict) as exc_info:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE CommerceConflict
+
+tests/test_h2a3_red_green.py:313: Failed
+___ test_h2a3_r04_digital_mixed_fingerprint_and_flags_off_no_legacy_fallback ___
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10c291a30>
+
+    def test_h2a3_r04_digital_mixed_fingerprint_and_flags_off_no_legacy_fallback(monkeypatch):
+        """T-H2A.3-R04: Digital checkout fingerprint MUST cover digital quantities & transitions; flags-OFF must not silently fall back to LEGACY_LOCAL for integration sellers."""
+        fx = _seed_h2a_fixture()
+        monkeypatch.setenv("HT_COMMERCE_OPS_ENABLED", "1")
+        s1 = fx["seller1_id"]
+        buyer = fx["buyer_id"]
+    
+        # Seed digital SKU on s1
+        dig_prod = str(uuid.uuid4())
+        dig_sku = str(uuid.uuid4())
+        dig_lst = str(uuid.uuid4())
+        conn = _get_connection()
+        try:
+            with conn:
+                with conn.cursor() as cur:
+                    cur.execute("SELECT id FROM public.commerce_categories LIMIT 1")
+                    cat_id = cur.fetchone()[0]
+                    cur.execute(
+                        "INSERT INTO public.commerce_products (id, category_id, slug, name, product_type, status, approval_status) VALUES (%s::uuid, %s::uuid, %s, 'Consult R04', 'DIGITAL', 'ACTIVE', 'APPROVED')",
+                        (dig_prod, cat_id, f"dig-r04-{dig_prod[:6]}"),
+                    )
+                    cur.execute(
+                        "INSERT INTO public.commerce_skus (id, product_id, sku_code, is_default, status) VALUES (%s::uuid, %s::uuid, %s, true, 'ACTIVE')",
+                        (dig_sku, dig_prod, f"DIG-R04-{dig_sku[:6]}"),
+                    )
+                    cur.execute(
+                        "INSERT INTO public.commerce_seller_listings (id, seller_id, sku_id, mrp_paise, selling_price_paise, inventory_authority, fulfilment_mode, is_default_offer, listing_status) VALUES (%s::uuid, %s::uuid, %s::uuid, 500, 500, 'LOCAL', 'HEALTH_TRIBE', true, 'ACTIVE')",
+                        (dig_lst, s1, dig_sku),
+                    )
+                    cur.execute(
+                        "INSERT INTO public.commerce_inventory_balances (id, listing_id, sku_id, seller_id, on_hand, reserved) VALUES (%s::uuid, %s::uuid, %s::uuid, %s::uuid, 10, 0)",
+                        (str(uuid.uuid4()), dig_lst, dig_sku, s1),
+                    )
+        finally:
+            conn.close()
+    
+        _add_cart_item(buyer, dig_lst, dig_sku, 1)
+        chk_d1 = create_checkout(buyer, f"dig1-{uuid.uuid4().hex[:8]}", delivery_address_id=None)
+        fp1 = (chk_d1.get("unified_channel_plan_json") or {}).get("request_fingerprint")
+    
+        # Replay on SAME checkout with changed digital qty MUST reject instead of overwriting plan!
+        conn = _get_connection()
+        try:
+            with conn:
+                with conn.cursor() as cur:
+>                   with pytest.raises(CommerceConflict):
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E                   Failed: DID NOT RAISE CommerceConflict
+
+tests/test_h2a3_red_green.py:390: Failed
+=========================== short test summary info ============================
+FAILED tests/test_h2a3_red_green.py::test_h2a3_r01_provider_verified_serviceability_fails_closed_and_server_provenance
+FAILED tests/test_h2a3_red_green.py::test_h2a3_r02_elapsed_reservation_expiry_rejects_replay_and_races_safely
+FAILED tests/test_h2a3_red_green.py::test_h2a3_r03_frozen_oms_logistics_connection_replacement_and_drift_rejected
+FAILED tests/test_h2a3_red_green.py::test_h2a3_r04_digital_mixed_fingerprint_and_flags_off_no_legacy_fallback
+============================== 4 failed in 2.05s ===============================

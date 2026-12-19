@@ -1,0 +1,36 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /Users/nirmalapanchole/health-tribe-stage3-backend/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/nirmalapanchole/health-tribe-h2a-backend
+plugins: anyio-4.16.0
+collecting ... collected 27 items
+
+tests/test_h2a_unified_commerce.py::test_feature_flags_default_off_and_unmounted PASSED [  3%]
+tests/test_h2a_unified_commerce.py::test_rv30_provider_domain_isolation_in_pg_repositories PASSED [  7%]
+tests/test_h2a_unified_commerce.py::test_rbac_cross_tenant_isolation_cas_and_pickup_internal_only PASSED [ 11%]
+tests/test_h2a_unified_commerce.py::test_task7_semantic_mismatches_and_financial_tamper_red_to_green PASSED [ 14%]
+tests/test_h2a_unified_commerce.py::test_task5_checkout_physical_vs_digital_snapshots_late_payment_and_private_docs PASSED [ 18%]
+tests/test_h2a_unified_commerce.py::test_flag_off_checkout_parity_and_warehouse_exception_cas_plus_tampered_pdf PASSED [ 22%]
+tests/test_h2a1_corrective_closures_red_green.py::test_r01_r02_r03_fail_closed_unknown_bundle_secondary_warehouse_and_route_change PASSED [ 25%]
+tests/test_h2a1_corrective_closures_red_green.py::test_r04_r05_idempotent_duplicate_reserve_expired_missing_and_no_package_collision PASSED [ 29%]
+tests/test_h2a1_corrective_closures_red_green.py::test_r06_manual_report_server_validation_sha256_row_effects_and_zero_applied_block PASSED [ 33%]
+tests/test_h2a1_corrective_closures_red_green.py::test_r07_worker_flag_gate_package_serialization_lease_and_review_flags PASSED [ 37%]
+tests/test_h2a1_corrective_closures_red_green.py::test_r08_nine_ix_bindings_recomputed_counts_and_zero_duplicate_routes PASSED [ 40%]
+tests/test_h2a1_corrective_closures_red_green.py::test_r02_unserviceable_pincode_and_concurrent_finalize_vs_expiry_race PASSED [ 44%]
+tests/test_h2a1_corrective_closures_red_green.py::test_r06_client_counter_rejection_storage_rollback_and_tampered_hash PASSED [ 48%]
+tests/test_h2a1_corrective_closures_red_green.py::test_r07_expired_lease_reclaim_dead_letter_and_concurrent_same_package_workers PASSED [ 51%]
+tests/test_h2a2_red_green.py::test_h2a1_r01_reservation_fingerprint_changed_params_and_duplicate_sku_lines PASSED [ 55%]
+tests/test_h2a2_red_green.py::test_h2a1_r02_fail_closed_unconfigured_null_empty_and_stale_serviceability PASSED [ 59%]
+tests/test_h2a2_red_green.py::test_h2a1_r03_freeze_channel_at_checkout_and_reject_route_deletion_or_reconfig PASSED [ 62%]
+tests/test_h2a2_red_green.py::test_h2a1_r04_durable_late_payment_exception_across_finalize_rollback PASSED [ 66%]
+tests/test_h2a2_red_green.py::test_h2a1_r05_digital_only_checkout_without_address_and_mixed_bundle_gates PASSED [ 70%]
+tests/test_h2a2_red_green.py::test_h2a1_r06_ten_manual_workflows_persistence_and_authority_isolation PASSED [ 74%]
+tests/test_h2a2_red_green.py::test_h2a1_r07_real_worker_expire_overdue_vs_finalize_checkout_race_and_flag_toggle PASSED [ 77%]
+tests/test_h2a2_red_green.py::test_h2a2_manual_workflows_all_ten_and_savepoint_quarantine PASSED [ 81%]
+tests/test_h2a2_red_green.py::test_h2a2_e2e_cart_to_settlement_plus_mixed_and_digital_journeys PASSED [ 85%]
+tests/test_h2a3_red_green.py::test_h2a3_r01_provider_verified_serviceability_fails_closed_and_server_provenance PASSED [ 88%]
+tests/test_h2a3_red_green.py::test_h2a3_r02_elapsed_reservation_expiry_rejects_replay_and_races_safely PASSED [ 92%]
+tests/test_h2a3_red_green.py::test_h2a3_r03_frozen_oms_logistics_connection_replacement_and_drift_rejected PASSED [ 96%]
+tests/test_h2a3_red_green.py::test_h2a3_r04_digital_mixed_fingerprint_and_flags_off_no_legacy_fallback PASSED [100%]
+
+============================== 27 passed in 3.64s ==============================

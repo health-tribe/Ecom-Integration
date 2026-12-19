@@ -1,0 +1,35 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/nirmalapanchole/health-tribe-h2a-backend
+plugins: anyio-4.16.0
+collected 89 items
+
+tests/test_commerce_integration_m4_repository.py ....                    [  4%]
+tests/test_commerce_integration_after_sales.py .....                     [ 10%]
+tests/test_commerce_integration_order_dispatch.py .....                  [ 15%]
+tests/test_commerce_phase1a.py .....                                     [ 21%]
+tests/test_commerce_phase1b.py ....                                      [ 25%]
+tests/test_commerce_phase1c.py ....                                      [ 30%]
+tests/test_commerce_phase1d.py ...                                       [ 33%]
+tests/test_commerce_phase1e.py ..                                        [ 35%]
+tests/test_commerce_phase1f.py ....                                      [ 40%]
+tests/test_commerce_phase1g.py ..                                        [ 42%]
+tests/test_rc3_p0_refund_and_provenance_hardening.py ....                [ 47%]
+tests/test_rc4_assurance_closure.py .....                                [ 52%]
+tests/test_club_ecosystem_admin_config.py .                              [ 53%]
+tests/test_club_ecosystem_config.py ...                                  [ 57%]
+tests/test_club_execution_and_governance.py ...                          [ 60%]
+tests/test_ucge_phase3_wallet.py ......                                  [ 67%]
+tests/test_ucge_phase5_rewards.py ..                                     [ 69%]
+tests/test_h2a_unified_commerce.py ......                                [ 76%]
+tests/test_h2a1_corrective_closures_red_green.py ........                [ 85%]
+tests/test_h2a2_red_green.py .........                                   [ 95%]
+tests/test_h2a3_red_green.py ....                                        [100%]
+
+=============================== warnings summary ===============================
+tests/test_h2a_unified_commerce.py::test_rbac_cross_tenant_isolation_cas_and_pickup_internal_only
+  /Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:2422: UnsupportedFieldAttributeWarning: The 'alias' attribute with value 'partner_id' was provided to the `Field()` function, which has no effect in the context it was used. 'alias' is field-specific metadata, and can only be attached to a model field using `Annotated` metadata or by assignment. This may have happened because an `Annotated` type alias using the `type` statement was used, or if the `Field()` function was attached to a single member of a union type.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 89 passed, 1 warning in 20.96s ========================

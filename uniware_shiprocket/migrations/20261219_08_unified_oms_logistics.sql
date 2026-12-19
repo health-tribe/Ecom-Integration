@@ -194,8 +194,12 @@ CREATE TABLE IF NOT EXISTS public.commerce_integration_warehouse_routes (
     CONSTRAINT chk_ci_wh_couriers_array CHECK (jsonb_typeof(approved_courier_ids) = 'array'),
     CONSTRAINT chk_ci_wh_serviceable_pins_array CHECK (serviceable_pincodes IS NULL OR jsonb_typeof(serviceable_pincodes) = 'array'),
     CONSTRAINT chk_ci_wh_serviceability_allowlist CHECK (
-        serviceability_mode <> 'ALLOWLIST'
+        serviceability_mode NOT IN ('ALLOWLIST', 'PROVIDER_VERIFIED')
         OR (serviceable_pincodes IS NOT NULL AND jsonb_typeof(serviceable_pincodes) = 'array' AND jsonb_array_length(serviceable_pincodes) > 0)
+    ),
+    CONSTRAINT chk_ci_wh_serviceability_provider_conn CHECK (
+        serviceability_mode <> 'PROVIDER_VERIFIED'
+        OR logistics_connection_id IS NOT NULL
     ),
     CONSTRAINT chk_ci_wh_serviceability_verified CHECK (
         serviceability_mode NOT IN ('UNRESTRICTED_VERIFIED', 'PROVIDER_VERIFIED')

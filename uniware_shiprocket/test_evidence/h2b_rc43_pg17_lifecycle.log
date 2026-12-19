@@ -1,0 +1,6 @@
+NOTICE:  database "healthtribe_phase6_final_integration_test" does not exist, skipping
+PASS RC4.3 baseline (fb1f9d7 through _08, _09, _10, _11) applied cleanly.
+PASS RC4.3 delta 20261219_12 UP and repeat-UP succeeded cleanly.
+PASS RC4.3 delta 20261219_12 clean DOWN succeeded.
+PASS RC4.3 delta 20261219_12 RE-UP succeeded.
+PASS 100% column and trigger-function parity between H2A.3 _08 and RC4.3 (fb1f9d7) + _12!

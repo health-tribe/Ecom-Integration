@@ -1,0 +1,25 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/nirmalapanchole/health-tribe-h2a-backend
+plugins: anyio-4.16.0
+collected 62 items
+
+tests/test_commerce_integration_m4_repository.py ....                    [  6%]
+tests/test_commerce_integration_after_sales.py .....                     [ 14%]
+tests/test_commerce_integration_order_dispatch.py .....                  [ 22%]
+tests/test_commerce_phase1a.py .....                                     [ 30%]
+tests/test_commerce_phase1b.py ....                                      [ 37%]
+tests/test_commerce_phase1c.py ....                                      [ 43%]
+tests/test_commerce_phase1d.py ...                                       [ 48%]
+tests/test_commerce_phase1e.py ..                                        [ 51%]
+tests/test_commerce_phase1f.py ....                                      [ 58%]
+tests/test_commerce_phase1g.py ..                                        [ 61%]
+tests/test_rc3_p0_refund_and_provenance_hardening.py ....                [ 67%]
+tests/test_rc4_assurance_closure.py .....                                [ 75%]
+tests/test_club_ecosystem_admin_config.py .                              [ 77%]
+tests/test_club_ecosystem_config.py ...                                  [ 82%]
+tests/test_club_execution_and_governance.py ...                          [ 87%]
+tests/test_ucge_phase3_wallet.py ......                                  [ 96%]
+tests/test_ucge_phase5_rewards.py ..                                     [100%]
+
+============================= 62 passed in 18.32s ==============================
