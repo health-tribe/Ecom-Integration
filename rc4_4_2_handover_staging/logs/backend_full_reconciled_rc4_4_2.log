@@ -1,0 +1,38 @@
+..................................................................... [  7%]
+........................................................................ [ 15%]
+..........................................sssss.s.....ssssssssss......ss [ 22%]
+ssssss.....s....s.....s................................................. [ 30%]
+........................................................................ [ 38%]
+........................................................................ [ 46%]
+........................................................................ [ 54%]
+.................................................................... [ 61%]
+.................................................................. [ 68%]
+.sss.................................................................... [ 76%]
+........................................................................................................................................... [ 91%]
+...ssss................................................................. [ 99%]
+.........                                                                [100%]
+=============================== warnings summary ===============================
+tests/integration/test_otp_auth.py::test_auth_send_otp
+  /Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/_pytest/python.py:191: PytestReturnNotNoneWarning: Test functions should return None, but tests/integration/test_otp_auth.py::test_auth_send_otp returned <class 'bool'>.
+  Did you mean to use `assert` instead of `return`?
+  See https://docs.pytest.org/en/stable/how-to/assert.html#return-not-none for more information.
+    warnings.warn(
+
+tests/integration/test_otp_auth.py::test_messaging_send_otp
+  /Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/_pytest/python.py:191: PytestReturnNotNoneWarning: Test functions should return None, but tests/integration/test_otp_auth.py::test_messaging_send_otp returned <class 'bool'>.
+  Did you mean to use `assert` instead of `return`?
+  See https://docs.pytest.org/en/stable/how-to/assert.html#return-not-none for more information.
+    warnings.warn(
+
+tests/test_discovery_phase2_admin.py::AdminDiscoveryPhase2Tests::test_04_reorder_concurrency_and_admin_erasure_compatibility
+tests/test_klik_your_meal_challenge.py::KlikYourMealIntegrationTests::test_05_concurrent_submissions_complete_challenge_rewards_and_restart
+  /Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:2422: UnsupportedFieldAttributeWarning: The 'alias' attribute with value 'authorization' was provided to the `Field()` function, which has no effect in the context it was used. 'alias' is field-specific metadata, and can only be attached to a model field using `Annotated` metadata or by assignment. This may have happened because an `Annotated` type alias using the `type` statement was used, or if the `Field()` function was attached to a single member of a union type.
+    warnings.warn(
+
+tests/test_klik_your_meal_challenge.py::KlikYourMealIntegrationTests::test_05_concurrent_submissions_complete_challenge_rewards_and_restart
+tests/test_step_challenges.py::StepChallengeIntegrationTests::test_02_sync_idempotency_stale_identical_ts_conflict_multi_source_and_concurrency
+  /Users/nirmalapanchole/health-tribe-stage3-backend/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:2422: UnsupportedFieldAttributeWarning: The 'alias' attribute with value 'x-user-id' was provided to the `Field()` function, which has no effect in the context it was used. 'alias' is field-specific metadata, and can only be attached to a model field using `Annotated` metadata or by assignment. This may have happened because an `Annotated` type alias using the `type` statement was used, or if the `Field()` function was attached to a single member of a union type.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+893 passed, 34 skipped, 6 warnings, 18 subtests passed in 83.36s (0:01:23)

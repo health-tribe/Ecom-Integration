@@ -1,0 +1,30 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /Users/nirmalapanchole/health-tribe-stage3-backend/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/nirmalapanchole/health-tribe-rc4-4-consolidation/backend
+plugins: anyio-4.16.0
+collecting ... collected 21 items
+
+tests/test_commerce_integration_order_dispatch.py::TestCommerceIntegrationOrderDispatch::test_01_disabled_integration_preserves_existing_checkout_flow PASSED [  4%]
+tests/test_commerce_integration_order_dispatch.py::TestCommerceIntegrationOrderDispatch::test_02_unresolved_pricing_fails_closed_even_when_enabled PASSED [  9%]
+tests/test_commerce_integration_order_dispatch.py::TestCommerceIntegrationOrderDispatch::test_03_multi_seller_split_idempotency_and_controlled_offline_dispatch PASSED [ 14%]
+tests/test_commerce_integration_order_dispatch.py::TestCommerceIntegrationOrderDispatch::test_04_uncertain_outcome_halts_retries_respects_active_claim_and_reconciles PASSED [ 19%]
+tests/test_commerce_integration_order_dispatch.py::TestCommerceIntegrationOrderDispatch::test_05_atomic_rollback_with_checkout_finalization PASSED [ 23%]
+tests/test_commerce_integration_after_sales.py::TestCommerceIntegrationAfterSales::test_01_multi_seller_partial_fulfilment_and_shipment_projection_sync PASSED [ 28%]
+tests/test_commerce_integration_after_sales.py::TestCommerceIntegrationAfterSales::test_02_cancellation_predispatch_and_historical_draining_route_refund_authority PASSED [ 33%]
+tests/test_commerce_integration_after_sales.py::TestCommerceIntegrationAfterSales::test_03_return_approval_refund_isolation_and_duplicate_protection PASSED [ 38%]
+tests/test_commerce_integration_after_sales.py::TestCommerceIntegrationAfterSales::test_04_uncertain_after_sales_outcome_halts_retries_and_preserves_canonical_refund PASSED [ 42%]
+tests/test_commerce_integration_after_sales.py::TestCommerceIntegrationAfterSales::test_05_disabled_integration_preserves_cancel_and_return_behavior PASSED [ 47%]
+tests/test_commerce_integration_offline_acceptance.py::TestCommerceIntegrationOfflineAcceptance::test_01_env_gated_factories_mock_transport_and_disabled_defaults PASSED [ 52%]
+tests/test_commerce_integration_offline_acceptance.py::TestCommerceIntegrationOfflineAcceptance::test_02_safe_supersede_approval_and_external_line_ownership PASSED [ 57%]
+tests/test_commerce_integration_offline_acceptance.py::TestCommerceIntegrationOfflineAcceptance::test_03_explicit_return_refund_dependency_regardless_of_timing PASSED [ 61%]
+tests/test_commerce_integration_offline_acceptance.py::TestCommerceIntegrationOfflineAcceptance::test_04_webhook_ingress_fail_closed_hmac_tenant_isolation_and_dedupe PASSED [ 66%]
+tests/test_commerce_integration_offline_acceptance.py::TestCommerceIntegrationOfflineAcceptance::test_05_end_to_end_host_http_checkout_tracking_partial_fulfilment_return_and_cancel PASSED [ 71%]
+tests/test_commerce_integration_offline_acceptance.py::TestCommerceIntegrationOfflineAcceptance::test_06_disabled_integration_host_http_preserves_checkout_cancel_return PASSED [ 76%]
+tests/test_commerce_integration_offline_acceptance.py::TestCommerceIntegrationOfflineAcceptance::test_07_controlled_ht_test_order_wiring_and_dry_run_readiness PASSED [ 80%]
+tests/test_commerce_integration_offline_acceptance.py::TestCommerceIntegrationOfflineAcceptance::test_08_oauth_callback_path_env_parsing_and_full_flow PASSED [ 85%]
+tests/test_commerce_integration_offline_acceptance.py::TestCommerceIntegrationOfflineAcceptance::test_09_oauth_only_app_restricts_routes_strictly PASSED [ 90%]
+tests/test_commerce_integration_offline_acceptance.py::TestCommerceIntegrationOfflineAcceptance::test_10_client_credentials_standalone_ht_test_order_preparation_and_idempotency PASSED [ 95%]
+tests/test_commerce_integration_offline_acceptance.py::TestCommerceIntegrationOfflineAcceptance::test_11_external_earthed_soul_seeded_store_acceptance SKIPPED [100%]
+
+======================== 20 passed, 1 skipped in 2.62s =========================

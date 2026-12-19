@@ -1,0 +1,13 @@
+[PASS] Admin Browser 1: tech@healthtribe.test logged in via Chrome UI -> CI01 Control Centre
+[PASS] Admin Browser 2: CI02 connections rendered without raw credentials
+[PASS] Admin Browser 3: CI03 capabilities rendered with generation CAS
+[PASS] Admin Browser 4: CI05 UI excludes PROVIDER_VERIFIED & UNRESTRICTED_VERIFIED; saved ALLOWLIST [400001, 560001] HTTP 200 + screenshot
+[PASS] Admin Browser 5: INV-SCREEN renders inventory & Uniware marketplace ops cleanly
+[PASS] PG17 Assertion: WH-ALPHA-BLR persisted ALLOWLIST [400001, 560001] with incremented CAS generation
+[PASS] Security API Gate: Both manual PROVIDER_VERIFIED and arbitrary UNRESTRICTED_VERIFIED rejected HTTP 422
+[INFO] Flutter Web Chrome Probe: PhoneLoginPage rendered & phone entered (sem={'semanticsCount': 16, 'labels': []}, net_calls=0, console_errors=['{"exceptionId": 1, "text": "Uncaught", "lineNumber": 8071, "columnNumber": 18, "scriptId": "6", "url": "http://127.0.0.1:8088/main.dart.js", "stackTrace": {"callFrames": [{"functionName": "evT", "scriptId": "6", "url": "http://127.0.0.1:8088/main.dart.js", "lineNumber": 8071, "columnNumber": 18}, {"', '{"exceptionId": 2, "text": "Uncaught", "lineNumber": 8071, "columnNumber": 18, "scriptId": "6", "url": "http://127.0.0.1:8088/main.dart.js", "stackTrace": {"callFrames": [{"functionName": "evT", "scriptId": "6", "url": "http://127.0.0.1:8088/main.dart.js", "lineNumber": 8071, "columnNumber": 18}, {"']); see live-HTTP Flutter widget E2E on macOS runner for full Discover->Cart->Checkout->Orders UI verification
+[PASS] E2E-03 Live Purchase order=afe80eed-0f7d-4ae1-b113-fcca5063a6df split_pkgs=2 ['WH-ALPHA-BLR', 'WH-BETA-2'] ci_policy_snapshots=1 max_comm_paise=12750
+[PASS] E2E-05 Digital Cancel & Refund order=6da16f8f-74c9-43b7-b456-471afb907dc2 HTTP 200 verified
+[PASS] Admin Browser 6: CI09 private label PDF streamed & internal pickup approved (pickup_approved=True, pickup_requested=False)
+[PASS] Admin Browser 7: MAN-SCREEN Read-Only Preview (0 DB rows) + Maker batch f03f4fe8-62ea-4892-a088-4107ee936b73 created; self-approve blocked by Maker/Checker guard
+[PASS] Admin Browser 8: Checker committed batch f03f4fe8-62ea-4892-a088-4107ee936b73; CI14 Settlements shows SO-E2E-C34886; POLICY-SCREEN captured cleanly

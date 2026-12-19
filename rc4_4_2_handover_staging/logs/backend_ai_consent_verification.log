@@ -1,0 +1,144 @@
+EE.........................                                              [100%]
+==================================== ERRORS ====================================
+_ ERROR at setup of TestServerAiConsentEnforcement.test_01_absent_or_declined_consent_blocks_all_ai_boundaries_with_zero_provider_calls _
+
+cls = <class 'test_rc4_4_2_ai_consent_enforcement.TestServerAiConsentEnforcement'>
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.client = TestClient(app)
+        cls.user_a = str(uuid.uuid4())
+        cls.user_b = str(uuid.uuid4())
+        cls.alias_a = str(uuid.uuid4())
+        cls.admin_id = str(uuid.uuid4())
+        cls.doc_id = str(uuid.uuid4())
+        cls.vital_id = str(uuid.uuid4())
+        cls.inf_id = str(uuid.uuid4())
+        cls.conv_id = str(uuid.uuid4())
+        cls.food_name = f"rc442-quinoa-bowl-{uuid.uuid4().hex[:6]}"
+        cls.food_id = str(uuid.uuid4())
+    
+        conn = _get_connection()
+        try:
+            with conn, conn.cursor() as cur:
+                for uid, label in (
+                    (cls.user_a, "Consent User A"),
+                    (cls.user_b, "Consent User B"),
+                    (cls.alias_a, "Consent Alias A"),
+                    (cls.admin_id, "Consent Admin"),
+                ):
+                    cur.execute(
+                        "INSERT INTO auth.users (id, email) VALUES (%s::uuid, %s) ON CONFLICT (id) DO NOTHING",
+                        (uid, f"{uid}@consent.test"),
+                    )
+                    cur.execute(
+                        "INSERT INTO public.profiles (id, email, full_name, is_deleted, is_deactivated) VALUES (%s::uuid, %s, %s, false, false) ON CONFLICT (id) DO NOTHING",
+                        (uid, f"{uid}@consent.test", label),
+                    )
+                    cur.execute(
+                        "INSERT INTO public.account_lifecycle (user_id, status) VALUES (%s::uuid, 'active') ON CONFLICT (user_id) DO UPDATE SET status = 'active'",
+                        (uid,),
+                    )
+                for auth_id, canon_id, itype in (
+                    (cls.user_a, cls.user_a, "canonical"),
+                    (cls.alias_a, cls.user_a, "other"),
+                    (cls.user_b, cls.user_b, "canonical"),
+                    (cls.admin_id, cls.admin_id, "canonical"),
+                ):
+                    cur.execute(
+                        """
+                        INSERT INTO public.user_identity_links (auth_user_id, canonical_user_id, identity_type, is_verified, is_active)
+                        VALUES (%s::uuid, %s::uuid, %s, true, true)
+                        ON CONFLICT (auth_user_id) DO NOTHING
+                        """,
+                        (auth_id, canon_id, itype),
+                    )
+                cur.execute(
+                    "INSERT INTO public.user_roles (user_id, role) VALUES (%s::uuid, 'admin') ON CONFLICT DO NOTHING",
+                    (cls.admin_id,),
+                )
+>               cur.execute(
+                    """
+                    INSERT INTO public.user_vitals (id, user_id, metric_type, value, unit, measured_at, source)
+                    VALUES (%s::uuid, %s::uuid, 'glucose_fasting', 98.0, 'mg/dL', now(), 'manual')
+                    """,
+                    (cls.vital_id, cls.user_a),
+                )
+E               psycopg2.errors.UndefinedColumn: column "measured_at" of relation "user_vitals" does not exist
+E               LINE 2: ...er_vitals (id, user_id, metric_type, value, unit, measured_a...
+E                                                                            ^
+
+tests/test_rc4_4_2_ai_consent_enforcement.py:75: UndefinedColumn
+_ ERROR at setup of TestServerAiConsentEnforcement.test_02_strict_purpose_separation_revocation_account_isolation_and_db_unavailability _
+
+cls = <class 'test_rc4_4_2_ai_consent_enforcement.TestServerAiConsentEnforcement'>
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.client = TestClient(app)
+        cls.user_a = str(uuid.uuid4())
+        cls.user_b = str(uuid.uuid4())
+        cls.alias_a = str(uuid.uuid4())
+        cls.admin_id = str(uuid.uuid4())
+        cls.doc_id = str(uuid.uuid4())
+        cls.vital_id = str(uuid.uuid4())
+        cls.inf_id = str(uuid.uuid4())
+        cls.conv_id = str(uuid.uuid4())
+        cls.food_name = f"rc442-quinoa-bowl-{uuid.uuid4().hex[:6]}"
+        cls.food_id = str(uuid.uuid4())
+    
+        conn = _get_connection()
+        try:
+            with conn, conn.cursor() as cur:
+                for uid, label in (
+                    (cls.user_a, "Consent User A"),
+                    (cls.user_b, "Consent User B"),
+                    (cls.alias_a, "Consent Alias A"),
+                    (cls.admin_id, "Consent Admin"),
+                ):
+                    cur.execute(
+                        "INSERT INTO auth.users (id, email) VALUES (%s::uuid, %s) ON CONFLICT (id) DO NOTHING",
+                        (uid, f"{uid}@consent.test"),
+                    )
+                    cur.execute(
+                        "INSERT INTO public.profiles (id, email, full_name, is_deleted, is_deactivated) VALUES (%s::uuid, %s, %s, false, false) ON CONFLICT (id) DO NOTHING",
+                        (uid, f"{uid}@consent.test", label),
+                    )
+                    cur.execute(
+                        "INSERT INTO public.account_lifecycle (user_id, status) VALUES (%s::uuid, 'active') ON CONFLICT (user_id) DO UPDATE SET status = 'active'",
+                        (uid,),
+                    )
+                for auth_id, canon_id, itype in (
+                    (cls.user_a, cls.user_a, "canonical"),
+                    (cls.alias_a, cls.user_a, "other"),
+                    (cls.user_b, cls.user_b, "canonical"),
+                    (cls.admin_id, cls.admin_id, "canonical"),
+                ):
+                    cur.execute(
+                        """
+                        INSERT INTO public.user_identity_links (auth_user_id, canonical_user_id, identity_type, is_verified, is_active)
+                        VALUES (%s::uuid, %s::uuid, %s, true, true)
+                        ON CONFLICT (auth_user_id) DO NOTHING
+                        """,
+                        (auth_id, canon_id, itype),
+                    )
+                cur.execute(
+                    "INSERT INTO public.user_roles (user_id, role) VALUES (%s::uuid, 'admin') ON CONFLICT DO NOTHING",
+                    (cls.admin_id,),
+                )
+>               cur.execute(
+                    """
+                    INSERT INTO public.user_vitals (id, user_id, metric_type, value, unit, measured_at, source)
+                    VALUES (%s::uuid, %s::uuid, 'glucose_fasting', 98.0, 'mg/dL', now(), 'manual')
+                    """,
+                    (cls.vital_id, cls.user_a),
+                )
+E               psycopg2.errors.UndefinedColumn: column "measured_at" of relation "user_vitals" does not exist
+E               LINE 2: ...er_vitals (id, user_id, metric_type, value, unit, measured_a...
+E                                                                            ^
+
+tests/test_rc4_4_2_ai_consent_enforcement.py:75: UndefinedColumn
+=========================== short test summary info ============================
+ERROR tests/test_rc4_4_2_ai_consent_enforcement.py::TestServerAiConsentEnforcement::test_01_absent_or_declined_consent_blocks_all_ai_boundaries_with_zero_provider_calls
+ERROR tests/test_rc4_4_2_ai_consent_enforcement.py::TestServerAiConsentEnforcement::test_02_strict_purpose_separation_revocation_account_isolation_and_db_unavailability
+25 passed, 2 errors in 9.71s

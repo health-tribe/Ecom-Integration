@@ -1,0 +1,38 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /Users/nirmalapanchole/health-tribe-stage3-backend/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/nirmalapanchole/health-tribe-rc4-4-consolidation/backend
+plugins: anyio-4.16.0
+collecting ... collected 29 items
+
+tests/test_rc4_4_2_ai_consent_enforcement.py::TestServerAiConsentEnforcement::test_01_absent_or_declined_consent_blocks_all_ai_boundaries_with_zero_provider_calls PASSED [  3%]
+tests/test_rc4_4_2_ai_consent_enforcement.py::TestServerAiConsentEnforcement::test_02_strict_purpose_separation_revocation_account_isolation_and_db_unavailability PASSED [  6%]
+tests/test_rc4_4_2_ai_consent_enforcement.py::TestServerAiConsentEnforcement::test_03_health_lab_positive_grant_and_concurrent_revocation_guard PASSED [ 10%]
+tests/test_rc4_4_2_store_review_and_legal_audit.py::test_google_review_fails_closed_when_unconfigured PASSED [ 13%]
+tests/test_rc4_4_2_store_review_and_legal_audit.py::test_google_review_requires_custom_auth_and_exact_phone PASSED [ 17%]
+tests/test_rc4_4_2_store_review_and_legal_audit.py::test_google_review_full_lifecycle_lockout_and_single_use_grant PASSED [ 20%]
+tests/test_rc4_4_2_store_review_and_legal_audit.py::test_canonical_eight_legal_keys_exact_and_no_duplicates PASSED [ 24%]
+tests/test_rc4_4_2_store_review_and_legal_audit.py::test_legal_audit_detects_remaining_placeholders_and_preserves_history PASSED [ 27%]
+tests/test_apple_review_uat_configuration.py::test_apple_review_disabled_by_default PASSED [ 31%]
+tests/test_apple_review_uat_configuration.py::test_apple_review_requires_custom_auth PASSED [ 34%]
+tests/test_apple_review_uat_configuration.py::test_apple_review_rejects_other_phone PASSED [ 37%]
+tests/test_apple_review_uat_configuration.py::test_uat_subject_is_environment_specific PASSED [ 41%]
+tests/test_apple_review_uat_configuration.py::test_production_defaults_preserved PASSED [ 44%]
+tests/test_apple_review_uat_configuration.py::test_uat_sql_isolated_from_production PASSED [ 48%]
+tests/test_apple_review_uat_configuration.py::test_lambda_package_includes_review_and_chia PASSED [ 51%]
+tests/test_rc4_4_legal_firewall_billing_deeplinks.py::test_01_legal_hub_single_source_of_truth_maker_checker_and_consents PASSED [ 55%]
+tests/test_rc4_4_legal_firewall_billing_deeplinks.py::test_02_recommendation_platform_policy_data_firewall_blocks_vitals_and_healthkit PASSED [ 58%]
+tests/test_rc4_4_legal_firewall_billing_deeplinks.py::test_03_native_billing_routing_verification_and_webhooks PASSED [ 62%]
+tests/test_rc4_4_legal_firewall_billing_deeplinks.py::test_04_apple_app_site_association_includes_all_canonical_routes PASSED [ 65%]
+tests/test_p0_custom_challenge_handlers.py::TriggerTests::test_create_emits_no_secret_or_contact PASSED [ 68%]
+tests/test_p0_custom_challenge_handlers.py::TriggerTests::test_define_grants_only_one_successful_custom_challenge PASSED [ 72%]
+tests/test_p0_custom_challenge_handlers.py::TriggerTests::test_define_requests_challenge_without_issuing_tokens PASSED [ 75%]
+tests/test_p0_custom_challenge_handlers.py::TriggerTests::test_rejects_wrong_client_and_unknown_user PASSED [ 79%]
+tests/test_p0_custom_challenge_handlers.py::TriggerTests::test_verify_rejects_failed_proof PASSED [ 82%]
+tests/test_rc4_4_otp_android_closure.py::OtpAndroidP0BackendClosureTests::test_01_wrong_otp_remains_retryable_then_leading_zero_otp_succeeds PASSED [ 86%]
+tests/test_rc4_4_otp_android_closure.py::OtpAndroidP0BackendClosureTests::test_02_five_wrong_attempts_locks_generation PASSED [ 89%]
+tests/test_rc4_4_otp_android_closure.py::OtpAndroidP0BackendClosureTests::test_03_provider_5xx_marks_generation_uncertain_503 PASSED [ 93%]
+tests/test_rc4_4_otp_android_closure.py::OtpAndroidP0BackendClosureTests::test_04_resend_respects_15s_cooldown_and_supersedes_prior_generation PASSED [ 96%]
+tests/test_rc4_4_otp_android_closure.py::OtpAndroidP0BackendClosureTests::test_05_cognito_verified_attempt_is_single_use PASSED [100%]
+
+============================= 29 passed in 18.40s ==============================

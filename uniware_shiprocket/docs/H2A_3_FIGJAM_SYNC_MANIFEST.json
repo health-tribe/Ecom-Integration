@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-19-RC4.3-Integrated-E2E",
+  "version": "2026-12-19-RC4.4-Consolidated-Delta",
   "board_url": "https://www.figma.com/board/coxhDtMBHHY7pvY0rfvIg9",
   "target_nodes": {
     "h2_master": "87-114",
@@ -14,6 +14,11 @@
     "h2b_rc43_backend": "ba905676fde7207068c7d51b8ddadb60e9c90ba2",
     "h3_rc_admin": "30286c46afb0dc7b72b600006a2a84b9096d748a",
     "h4_rc_app": "d6cc0681e8ac783032b4f9098ea2565efaeb29cb",
+    "rc44_backend_base": "5588c7eb4780ef914ccb09ed7708b93ba4d00732",
+    "rc44_commerce_backend_delta_head": "4c218e0a45cf169136ec01fbf8964c8001513b77",
+    "rc44_admin_base": "eda3cc1a925efc69885d458d7a27737c88ec380e",
+    "rc44_commerce_admin_delta_head": "c1b15f688591b7c61b649d13ac4c212a510d5fec",
+    "rc44_flutter_base_and_head": "567ad2953948945d2ddf8030db17960a53cc1545",
     "protected_rc41_base": "5ab2b1927b811e09fba83ae7669d445ffc242688",
     "rc42_consolidation_tag": "14130ab696d3ddb96108d947c452e7e2c2bae64d",
     "rc43_backend_ancestor": "fb1f9d76123b8f05c08be1532f13708ad0da5c79",
@@ -116,9 +121,12 @@
     }
   ],
   "consolidated_rc_workstreams": {
-    "h2b_backend": "ba905676fde7207068c7d51b8ddadb60e9c90ba2 (128 passed Flags-OFF, 157 passed Flags-ON w/ 1 sibling-dir skip, PG17 _13 UP/DOWN/RE-UP PASS, live stack HTTP+PG17 E2E PASS)",
-    "h3_admin": "30286c46afb0dc7b72b600006a2a84b9096d748a (CI01-CI15, INV/MAN/POLICY/SUPPORT screens; 120/120 Vitest, tsc+build clean)",
-    "h4_flutter": "d6cc0681e8ac783032b4f9098ea2565efaeb29cb (CM01-CM09 + PR-* preserved; 70/70 Flutter tests + analyze + build/web clean)",
-    "chrome_devtools_interactive_e2e": "BLOCKED on host Chrome remote debugging (DevToolsActivePort ENOENT); live Vite (:5174) & Flutter Web (:8088) served cleanly against live backend (:8010)"
+    "h2b_backend": "ba905676fde7207068c7d51b8ddadb60e9c90ba2 (prior RC4.3 consolidated)",
+    "h3_admin": "30286c46afb0dc7b72b600006a2a84b9096d748a (prior RC4.3 consolidated)",
+    "h4_flutter": "d6cc0681e8ac783032b4f9098ea2565efaeb29cb (prior RC4.3 consolidated)",
+    "rc44_backend_delta": "4c218e0a45cf169136ec01fbf8964c8001513b77 on 5588c7eb (116 passed / 9 skips Flags-OFF & Flags-ON, PG17 _13+_14 lifecycle PASS, CLEANUP_EC=0; also fail-closes manual PROVIDER_VERIFIED & UNRESTRICTED_VERIFIED HTTP 422)",
+    "rc44_admin_delta": "c1b15f688591b7c61b649d13ac4c212a510d5fec on eda3cc1a (122/122 Vitest + tsc + vite build PASS; disables PROVIDER_VERIFIED & UNRESTRICTED_VERIFIED in CI05 UI)",
+    "rc44_flutter": "567ad2953948945d2ddf8030db17960a53cc1545 (49/49 Flutter tests + analyze + web build PASS; Live-HTTP macOS widget E2E 1/1 PASS w/ screenshots)",
+    "isolated_chrome_interactive_e2e": "PASS for Web Admin CI01..CI14 + INV-SCREEN + MAN-SCREEN CSV preview + Maker/Checker commit + CI09 private PDF download & pickup approval + POLICY-SCREEN (rc44_01..13*.png, rc44_chrome_e2e.log, 1795 HTTP trace lines); Flutter Web PhoneLoginPage logged pre-existing unguarded Platform.isAndroid Web exception (verified full customer widget flow via Live-HTTP macOS Flutter engine instead)"
   }
 }

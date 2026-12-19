@@ -14,7 +14,19 @@ h3_admin_head=30286c46afb0dc7b72b600006a2a84b9096d748a
 h4_app_branch=rc/h4-unified-commerce-app
 h4_app_head=d6cc0681e8ac783032b4f9098ea2565efaeb29cb
 
+## RC4.4 Selective Delta Consolidation Worktrees & Heads
+rc44_consolidation_backend_base=5588c7eb4780ef914ccb09ed7708b93ba4d00732
+rc44_commerce_backend_branch=rc4.4/commerce-closure-backend
+rc44_commerce_backend_head=4c218e0a45cf169136ec01fbf8964c8001513b77
+rc44_consolidation_admin_base=eda3cc1a925efc69885d458d7a27737c88ec380e
+rc44_commerce_admin_branch=rc4.4/commerce-closure-admin
+rc44_commerce_admin_head=c1b15f688591b7c61b649d13ac4c212a510d5fec
+rc44_consolidation_app_base=567ad2953948945d2ddf8030db17960a53cc1545 (rc4.4.1 HEAD f1d902dd noted)
+rc44_commerce_app_head=567ad2953948945d2ddf8030db17960a53cc1545 (zero delta needed)
+
 ## Patch Apply Checks Against Clean Base Checkouts
+PASS git apply --check: H2B_RC4_4_COMMERCE_DELTA.patch (23510 bytes) onto 5588c7eb4780ef914ccb09ed7708b93ba4d00732
+PASS git apply --check: H3_ADMIN_RC4_4_COMMERCE_DELTA.patch (8584 bytes) onto eda3cc1a925efc69885d458d7a27737c88ec380e
 PASS git apply --check: H2A_3_BACKEND_ADDITIVE.patch (829529 bytes) onto 5ab2b1927b811e09fba83ae7669d445ffc242688
 PASS git apply --check: H2B_RC4_2_BACKEND_CANDIDATE.patch (770645 bytes) onto 14130ab696d3ddb96108d947c452e7e2c2bae64d
 PASS git apply --check: H2B_RC4_3_BACKEND_CANDIDATE.patch (810483 bytes) onto 7cd1caec5e8e3dfaf2d700769f78b09084feaa0a

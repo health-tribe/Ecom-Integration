@@ -1,0 +1,5 @@
+PASS: RC4.4 _13 UP and repeat-UP succeeded with 100% baseline parity.
+PASS: RC4.4 _14 UP and repeat-UP succeeded with 100% baseline parity.
+PASS: RC4.4 _14 + _13 clean DOWN succeeded with 100% baseline parity.
+PASS: RC4.4 _13 + _14 RE-UP succeeded cleanly.
+PASS: RC4.4 _13 guarded DOWN refused destructive rollback on live PROVIDER_VERIFIED data.

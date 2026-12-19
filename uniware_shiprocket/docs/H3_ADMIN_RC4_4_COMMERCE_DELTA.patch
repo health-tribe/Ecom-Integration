@@ -1,0 +1,174 @@
+diff --git a/src/components/commerce-ops/ConnectionsScreens.tsx b/src/components/commerce-ops/ConnectionsScreens.tsx
+index 3e9ab8f..feed57b 100644
+--- a/src/components/commerce-ops/ConnectionsScreens.tsx
++++ b/src/components/commerce-ops/ConnectionsScreens.tsx
+@@ -650,8 +650,10 @@ export function CI05WarehouseMappingScreen({
+         <CardHeader>
+           <CardTitle>Warehouse &amp; Serviceability Mapping (IX-CI05-04)</CardTitle>
+           <CardDescription>
+-            Server sets verification timestamps automatically; client never submits{" "}
+-            <code className="font-mono">serviceability_verified_at</code>.
++            Manual configuration supports <code className="font-mono">ALLOWLIST</code> and{" "}
++            <code className="font-mono">UNCONFIGURED</code>;{" "}
++            <code className="font-mono">PROVIDER_VERIFIED</code> and{" "}
++            <code className="font-mono">UNRESTRICTED_VERIFIED</code> require trusted server verification/approval.
+           </CardDescription>
+         </CardHeader>
+         <CardContent>
+@@ -725,8 +727,6 @@ export function CI05WarehouseMappingScreen({
+                   <SelectContent>
+                     <SelectItem value="UNCONFIGURED">UNCONFIGURED</SelectItem>
+                     <SelectItem value="ALLOWLIST">ALLOWLIST</SelectItem>
+-                    <SelectItem value="UNRESTRICTED_VERIFIED">UNRESTRICTED_VERIFIED</SelectItem>
+-                    <SelectItem value="PROVIDER_VERIFIED">PROVIDER_VERIFIED</SelectItem>
+                   </SelectContent>
+                 </Select>
+               </div>
+diff --git a/src/services/commerceUnifiedOps.ts b/src/services/commerceUnifiedOps.ts
+index 7e073a8..09c7597 100644
+--- a/src/services/commerceUnifiedOps.ts
++++ b/src/services/commerceUnifiedOps.ts
+@@ -533,19 +533,13 @@ export function validateWarehouseMappingBody(
+       throw new Error("ALLOWLIST serviceability_mode requires non-empty serviceable_pincodes");
+     }
+   } else if (mode === "PROVIDER_VERIFIED") {
+-    if (!logisticsConn) {
+-      throw new Error("PROVIDER_VERIFIED requires an active logistics_connection_id");
+-    }
+-    if (!cleanedPins || cleanedPins.length === 0) {
+-      throw new Error("PROVIDER_VERIFIED requires non-empty serviceable_pincodes");
+-    }
+-    if (!source) {
+-      throw new Error("PROVIDER_VERIFIED requires explicit serviceability_source");
+-    }
++    throw new Error(
++      "PROVIDER_VERIFIED cannot be submitted manually; use ALLOWLIST for manual pincodes or run server-side provider serviceability verification",
++    );
+   } else if (mode === "UNRESTRICTED_VERIFIED") {
+-    if (!source) {
+-      throw new Error("UNRESTRICTED_VERIFIED requires explicit serviceability_source");
+-    }
++    throw new Error(
++      "UNRESTRICTED_VERIFIED cannot be activated manually with arbitrary source text pending formal verification approval",
++    );
+   } else if (cleanedPins !== null && cleanedPins.length === 0) {
+     throw new Error("serviceable_pincodes cannot be an empty list");
+   }
+diff --git a/src/test/commerce-unified-ops-client.test.ts b/src/test/commerce-unified-ops-client.test.ts
+index 3b7ba82..f59b052 100644
+--- a/src/test/commerce-unified-ops-client.test.ts
++++ b/src/test/commerce-unified-ops-client.test.ts
+@@ -237,7 +237,7 @@ describe("commerceUnifiedOps API client & H2A_2_OPENAPI contract", () => {
+       validateWarehouseMappingBody({ ...base, serviceability_mode: "ALLOWLIST", serviceable_pincodes: ["1234"] }),
+     ).toThrow(/Invalid serviceable PIN/i);
+ 
+-    // PROVIDER_VERIFIED requires logistics_connection_id, serviceable_pincodes, and serviceability_source
++    // PROVIDER_VERIFIED & UNRESTRICTED_VERIFIED cannot be submitted manually even with arbitrary source text
+     expect(() =>
+       validateWarehouseMappingBody({
+         ...base,
+@@ -245,32 +245,23 @@ describe("commerceUnifiedOps API client & H2A_2_OPENAPI contract", () => {
+         serviceable_pincodes: ["560"],
+         serviceability_source: "SHIPROCKET",
+       }),
+-    ).toThrow(/logistics_connection_id/i);
++    ).toThrow(/PROVIDER_VERIFIED cannot be submitted manually/i);
+     expect(() =>
+       validateWarehouseMappingBody({
+         ...base,
+         serviceability_mode: "PROVIDER_VERIFIED",
+         logistics_connection_id: "conn-log-1",
+-        serviceable_pincodes: null,
+-        serviceability_source: "SHIPROCKET",
+-      }),
+-    ).toThrow(/serviceable_pincodes/i);
+-    expect(() =>
+-      validateWarehouseMappingBody({
+-        ...base,
+-        serviceability_mode: "PROVIDER_VERIFIED",
+-        logistics_connection_id: "conn-log-1",
+-        serviceable_pincodes: ["560001", "110"],
++        serviceable_pincodes: ["560001"],
++        serviceability_source: "SHIPROCKET_AUDIT",
+       }),
+-    ).toThrow(/serviceability_source/i);
+-
+-    // UNRESTRICTED_VERIFIED requires serviceability_source
++    ).toThrow(/PROVIDER_VERIFIED cannot be submitted manually/i);
+     expect(() =>
+       validateWarehouseMappingBody({
+         ...base,
+         serviceability_mode: "UNRESTRICTED_VERIFIED",
++        serviceability_source: "arbitrary-source-text",
+       }),
+-    ).toThrow(/serviceability_source/i);
++    ).toThrow(/UNRESTRICTED_VERIFIED cannot be activated manually/i);
+ 
+     // Edit requires expected_generation >= 1
+     expect(() =>
+@@ -280,14 +271,13 @@ describe("commerceUnifiedOps API client & H2A_2_OPENAPI contract", () => {
+       ),
+     ).toThrow(/expected_generation/i);
+ 
+-    // Strips client-supplied serviceability_verified_at
++    // Strips client-supplied serviceability_verified_at for manual ALLOWLIST
+     const sanitized = validateWarehouseMappingBody(
+       {
+         ...base,
+-        serviceability_mode: "PROVIDER_VERIFIED",
++        serviceability_mode: "ALLOWLIST",
+         logistics_connection_id: "conn-log-1",
+         serviceable_pincodes: ["560001", "560"],
+-        serviceability_source: "SHIPROCKET_AUDIT",
+         expected_generation: 3,
+         serviceability_verified_at: "2026-12-19T00:00:00Z",
+       },
+diff --git a/src/test/commerce-unified-ops-ui.test.tsx b/src/test/commerce-unified-ops-ui.test.tsx
+index b6a500c..422ccfb 100644
+--- a/src/test/commerce-unified-ops-ui.test.tsx
++++ b/src/test/commerce-unified-ops-ui.test.tsx
+@@ -260,25 +260,26 @@ describe("H3 Unified Commerce Web Admin (CI01-CI15, INV, MAN, POLICY, SUPPORT)",
+     // Client never renders a serviceability_verified_at input
+     expect(screen.queryByLabelText(/serviceability_verified_at/i)).not.toBeInTheDocument();
+ 
+-    // Switch to PROVIDER_VERIFIED via Select trigger & verify validation rejects missing fields
++    // Manual PROVIDER_VERIFIED & UNRESTRICTED_VERIFIED options are intentionally disabled in manual controls
+     fireEvent.click(screen.getByRole("combobox", { name: /Serviceability Mode/i }));
+-    fireEvent.click(screen.getByRole("option", { name: "PROVIDER_VERIFIED" }));
++    expect(screen.queryByRole("option", { name: "PROVIDER_VERIFIED" })).not.toBeInTheDocument();
++    expect(screen.queryByRole("option", { name: "UNRESTRICTED_VERIFIED" })).not.toBeInTheDocument();
++
++    // Switch to ALLOWLIST & verify validation rejects empty pincodes
++    fireEvent.click(screen.getByRole("option", { name: "ALLOWLIST" }));
+ 
+     fireEvent.click(screen.getByRole("button", { name: /Edit pickup mapping \/ validate/i }));
+     await waitFor(() =>
+       expect(screen.getByTestId("commerce-ops-error-alert")).toHaveTextContent(
+-        /logistics_connection_id/i,
++        /non-empty serviceable_pincodes/i,
+       ),
+     );
+     expect(putPayloads).toHaveLength(0);
+ 
+-    // Fill logistics_connection_id, source, and valid 6-digit PIN + 3-digit prefix
++    // Fill logistics_connection_id and valid 6-digit PIN + 3-digit prefix
+     fireEvent.change(screen.getByLabelText(/Logistics Connection ID/i), {
+       target: { value: "conn-log-1" },
+     });
+-    fireEvent.change(screen.getByLabelText(/Serviceability Source/i), {
+-      target: { value: "SHIPROCKET_AUDIT" },
+-    });
+     fireEvent.change(screen.getByLabelText(/Serviceable PINs or 3-Digit Prefixes/i), {
+       target: { value: "560001, 560" },
+     });
+@@ -290,9 +291,8 @@ describe("H3 Unified Commerce Web Admin (CI01-CI15, INV, MAN, POLICY, SUPPORT)",
+ 
+     expect(putPayloads).toHaveLength(1);
+     expect(putPayloads[0]).toMatchObject({
+-      serviceability_mode: "PROVIDER_VERIFIED",
++      serviceability_mode: "ALLOWLIST",
+       logistics_connection_id: "conn-log-1",
+-      serviceability_source: "SHIPROCKET_AUDIT",
+       serviceable_pincodes: ["560001", "560"],
+       expected_generation: 1,
+     });

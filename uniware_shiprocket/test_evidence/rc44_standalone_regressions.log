@@ -1,0 +1,26 @@
+=== PYTHON VERSION ===
+Python 3.9.6
+=== SHOPIFY ===
+Running explicitly allowlisted tests only.
+........................................................................ [ 19%]
+........................................................................ [ 39%]
+........................................................................ [ 59%]
+........................................................................ [ 79%]
+........................................................................ [ 98%]
+....                                                                     [100%]
+364 passed in 7.22s
+SHOPIFY_EC=0
+=== CUSTOMER SUPPORT ===
+Running explicitly allowlisted customer_support tests only.
+........................................................................ [ 36%]
+........................................................................ [ 72%]
+........................................................                 [100%]
+200 passed in 35.37s
+SUPPORT_EC=0
+=== UNIWARE SHIPROCKET ===
+Executing <Task pending name='Task-46' coro=<IsolatedAsyncioTestCase._asyncioLoopRunner() running at /Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/async_case.py:102> wait_for=<Future pending cb=[_chain_future.<locals>._call_check_cancel() at /Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/futures.py:384, <TaskWakeupMethWrapper object at 0x1072f7d00>()] created at /Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/asyncio/base_events.py:424> created at /Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/async_case.py:118> took 0.335 seconds
+----------------------------------------------------------------------
+Ran 132 tests in 4.670s
+
+OK
+UNIWARE_EC=0

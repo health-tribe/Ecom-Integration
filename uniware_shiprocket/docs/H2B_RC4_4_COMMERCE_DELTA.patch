@@ -1,0 +1,470 @@
+diff --git a/commerce_integrations/admin_contracts.py b/commerce_integrations/admin_contracts.py
+index 2018fd9..395a090 100644
+--- a/commerce_integrations/admin_contracts.py
++++ b/commerce_integrations/admin_contracts.py
+@@ -143,15 +143,15 @@ class WarehouseMappingBody(StrictAdminModel):
+             if not self.serviceable_pincodes or len(self.serviceable_pincodes) == 0:
+                 raise ValueError("ALLOWLIST serviceability_mode requires non-empty serviceable_pincodes")
+         elif self.serviceability_mode == "PROVIDER_VERIFIED":
+-            if not self.logistics_connection_id or not str(self.logistics_connection_id).strip():
+-                raise ValueError("PROVIDER_VERIFIED requires an active logistics_connection_id")
+-            if not self.serviceable_pincodes or len(self.serviceable_pincodes) == 0:
+-                raise ValueError("PROVIDER_VERIFIED serviceability_mode requires non-empty verified serviceable_pincodes")
+-            if not self.serviceability_source or not self.serviceability_source.strip():
+-                raise ValueError("PROVIDER_VERIFIED requires explicit serviceability_source")
++            raise ValueError(
++                "PROVIDER_VERIFIED cannot be asserted via manual warehouse configuration; "
++                "use ALLOWLIST for manual pincodes or run server-side provider serviceability verification"
++            )
+         elif self.serviceability_mode == "UNRESTRICTED_VERIFIED":
+-            if not self.serviceability_source or not self.serviceability_source.strip():
+-                raise ValueError("UNRESTRICTED_VERIFIED requires explicit serviceability_source")
++            raise ValueError(
++                "UNRESTRICTED_VERIFIED cannot be activated manually with arbitrary source text pending formal verification approval; "
++                "use ALLOWLIST for explicit serviceable pincodes"
++            )
+         elif self.serviceable_pincodes is not None and len(self.serviceable_pincodes) == 0:
+             raise ValueError("serviceable_pincodes cannot be an empty list")
+         return self
+diff --git a/integrations/notification_delivery.py b/integrations/notification_delivery.py
+index 9225cfd..4e16455 100644
+--- a/integrations/notification_delivery.py
++++ b/integrations/notification_delivery.py
+@@ -59,6 +59,7 @@ def create_app_notification(
+     notification = response.data[0]
+     notification_id = notification.get("id")
+     notification.setdefault("notification_type", notification.get("type", notification_type))
++    notification.setdefault("read", False)
+     if action_status and not notification.get("action_status"):
+         notification["action_status"] = action_status
+ 
+diff --git a/repositories/commerce_unified_integrations.py b/repositories/commerce_unified_integrations.py
+index 76cdefe..6679b50 100644
+--- a/repositories/commerce_unified_integrations.py
++++ b/repositories/commerce_unified_integrations.py
+@@ -321,25 +321,15 @@ class PgUnifiedAdminRepository(_PgBase):
+             srv_pins_json = json.dumps(clean_pins)
+             srv_verified_at_sql = "now()" if srv_source else "NULL"
+         elif srv_mode == "PROVIDER_VERIFIED":
+-            if log_conn is None:
+-                raise HTTPException(status_code=422, detail="PROVIDER_VERIFIED requires an active logistics_connection_id")
+-            if not srv_source:
+-                raise HTTPException(status_code=422, detail="PROVIDER_VERIFIED requires explicit serviceability_source")
+-            if not isinstance(srv_pins, list) or not srv_pins:
+-                raise HTTPException(status_code=422, detail="PROVIDER_VERIFIED serviceability_mode requires non-empty verified serviceable_pincodes")
+-            clean_pins = [str(p or "").strip() for p in srv_pins]
+-            if any(not re.fullmatch(r"^([1-9][0-9]{5}|[1-9][0-9]{2})$", p) for p in clean_pins):
+-                raise HTTPException(status_code=422, detail="Invalid pincode/prefix in serviceable_pincodes")
+-            srv_pins_json = json.dumps(clean_pins)
+-            srv_verified_at_sql = "now()"
++            raise HTTPException(
++                status_code=422,
++                detail="PROVIDER_VERIFIED cannot be asserted via manual warehouse upsert; use ALLOWLIST or server-side provider serviceability verification",
++            )
+         elif srv_mode == "UNRESTRICTED_VERIFIED":
+-            if not srv_source:
+-                raise HTTPException(status_code=422, detail="UNRESTRICTED_VERIFIED requires explicit serviceability_source")
+-            clean_pins = [str(p or "").strip() for p in srv_pins] if isinstance(srv_pins, list) and srv_pins else None
+-            if clean_pins is not None and any(not re.fullmatch(r"^([1-9][0-9]{5}|[1-9][0-9]{2})$", p) for p in clean_pins):
+-                raise HTTPException(status_code=422, detail="Invalid pincode/prefix in serviceable_pincodes")
+-            srv_pins_json = json.dumps(clean_pins) if clean_pins is not None else None
+-            srv_verified_at_sql = "now()"
++            raise HTTPException(
++                status_code=422,
++                detail="UNRESTRICTED_VERIFIED cannot be activated manually with arbitrary source text pending formal verification approval; use ALLOWLIST for explicit serviceable pincodes",
++            )
+         else:
+             if srv_pins is not None and (not isinstance(srv_pins, list) or len(srv_pins) == 0):
+                 raise HTTPException(status_code=422, detail="Invalid serviceable_pincodes for UNCONFIGURED mode")
+@@ -551,6 +541,115 @@ class PgUnifiedAdminRepository(_PgBase):
+             )
+             return out
+ 
++    def verify_warehouse_provider_serviceability(
++        self,
++        partner_id: str,
++        facility_id: str,
++        *,
++        provider_probe_results: dict[str, dict[str, Any]],
++        actor_id: str,
++        expected_generation: int,
++        source: str = "SHIPROCKET_SERVICEABILITY_API",
++    ) -> dict[str, Any]:
++        """Server-only transition to PROVIDER_VERIFIED using genuine provider courier/serviceability probe responses."""
++        seller_uuid = _require_uuid(partner_id, "partner_id")
++        actor_uuid = _require_uuid(actor_id, "actor_id")
++        if type(expected_generation) is not int or expected_generation < 1:
++            raise HTTPException(status_code=422, detail="expected_generation >= 1 required")
++        clean_source = (source or "").strip()
++        if not clean_source or not clean_source.upper().startswith(("SHIPROCKET", "UNIWARE", "PROVIDER")):
++            raise HTTPException(status_code=422, detail="Valid server provider verification source required")
++        verified_pins: list[str] = []
++        for raw_pin, probe in (provider_probe_results or {}).items():
++            pin = str(raw_pin or "").strip()
++            if not re.fullmatch(r"^[1-9][0-9]{5}$", pin):
++                raise HTTPException(status_code=422, detail=f"Invalid provider probe pincode: {pin!r}")
++            couriers = (
++                ((probe or {}).get("data") or {}).get("available_courier_companies")
++                if isinstance(probe, dict)
++                else None
++            )
++            if not isinstance(couriers, list) or len(couriers) == 0:
++                raise HTTPException(
++                    status_code=422,
++                    detail=f"Provider probe did not return serviceable couriers for pincode {pin}",
++                )
++            verified_pins.append(pin)
++        if not verified_pins:
++            raise HTTPException(status_code=422, detail="At least one provider-verified pincode is required")
++
++        with self._tx() as cur:
++            cur.execute(
++                """
++                SELECT r.*,
++                       oc.status AS oms_status, oc.domain_role AS oms_role,
++                       ocap.orders_enabled AS oms_orders_enabled, ocap.shipping_enabled AS oms_shipping_enabled,
++                       lc.status AS log_status, lc.domain_role AS log_role,
++                       lc.seller_id::text AS log_seller_id, lc.shared_account AS log_shared_account,
++                       lcap.shipping_enabled AS log_shipping_enabled
++                  FROM public.commerce_integration_warehouse_routes r
++                  JOIN public.commerce_integration_connections oc ON oc.id = r.oms_connection_id
++                  LEFT JOIN public.commerce_integration_connection_capabilities ocap ON ocap.connection_id = oc.id
++                  LEFT JOIN public.commerce_integration_connections lc ON lc.id = r.logistics_connection_id
++                  LEFT JOIN public.commerce_integration_connection_capabilities lcap ON lcap.connection_id = lc.id
++                 WHERE r.seller_id = %s::uuid AND r.facility_id = %s
++                   FOR UPDATE OF r
++                """,
++                (seller_uuid, facility_id),
++            )
++            row = cur.fetchone()
++            if not row:
++                raise HTTPException(status_code=404, detail="Warehouse route not found")
++            if int(row["generation"]) != expected_generation:
++                raise HTTPException(status_code=409, detail="Stale warehouse route generation")
++            if not row["logistics_connection_id"] or row["log_status"] != "ACTIVE" or row["log_role"] != "LOGISTICS":
++                raise HTTPException(status_code=409, detail="Active logistics connection required for PROVIDER_VERIFIED")
++            if row["oms_status"] != "ACTIVE" or row.get("oms_orders_enabled") is False:
++                raise HTTPException(status_code=409, detail="Active OMS connection required for PROVIDER_VERIFIED")
++            if row.get("log_shipping_enabled") is False or row.get("oms_shipping_enabled") is False:
++                raise HTTPException(status_code=409, detail="Shipping capability must be enabled for PROVIDER_VERIFIED")
++
++            next_gen = int(row["generation"]) + 1
++            cur.execute(
++                """
++                UPDATE public.commerce_integration_warehouse_routes
++                   SET serviceability_mode = 'PROVIDER_VERIFIED',
++                       serviceable_pincodes = %s::jsonb,
++                       serviceability_verified_at = now(),
++                       serviceability_source = %s,
++                       generation = %s,
++                       updated_at = now()
++                 WHERE id = %s::uuid AND generation = %s
++                RETURNING id::text AS id, seller_id::text AS seller_id, facility_id,
++                          oms_connection_id::text AS oms_connection_id,
++                          warehouse_mapping_id::text AS warehouse_mapping_id,
++                          logistics_connection_id::text AS logistics_connection_id,
++                          pickup_location, pickup_pincode, approved_pickup_id,
++                          approved_courier_ids, serviceability_mode, serviceable_pincodes,
++                          serviceability_verified_at, serviceability_source,
++                          priority, active, generation
++                """,
++                (json.dumps(sorted(set(verified_pins))), clean_source, next_gen, str(row["id"]), expected_generation),
++            )
++            updated = _serialize(dict(cur.fetchone()))
++            _append_audit_log(
++                cur,
++                seller_id=seller_uuid,
++                connection_id=str(row["logistics_connection_id"]),
++                entity_type="WAREHOUSE_ROUTE",
++                entity_ref=updated["id"],
++                actor_id=actor_uuid,
++                action="WAREHOUSE_PROVIDER_SERVICEABILITY_VERIFIED",
++                after_state={
++                    "facility_id": facility_id,
++                    "generation": updated["generation"],
++                    "serviceability_mode": "PROVIDER_VERIFIED",
++                    "verified_pincodes": updated["serviceable_pincodes"],
++                    "serviceability_source": clean_source,
++                },
++            )
++            return updated
++
+     def list_suborders(
+         self,
+         partner_id: str,
+diff --git a/routers/auth.py b/routers/auth.py
+index 61afc06..0a2fc3b 100644
+--- a/routers/auth.py
++++ b/routers/auth.py
+@@ -29,7 +29,7 @@ from otp_login_service import (
+     _get_test_otp,
+     _msg91_auth_key,
+ )
+-from repositories.profiles import profile_table
++from repositories.profiles import _get_connection, profile_table
+ from msg91_service import get_msg91
+ from repositories.community_compat import batch2_table
+ from parallel_auth_service import (
+@@ -489,6 +489,33 @@ def login(body: LoginRequest):
+                 e,
+             )
+ 
++        partner_ids: list[str] = []
++        if first_env("HT_COMMERCE_OPS_ENABLED", "0").strip().lower() in {"1", "true", "yes", "on"}:
++            try:
++                linked_ids = [str(x) for x in get_linked_user_ids(user_id)]
++                _conn = _get_connection()
++                try:
++                    with _conn.cursor() as _cur:
++                        _cur.execute(
++                            """
++                            SELECT integration_role, seller_id::text
++                            FROM public.commerce_integration_role_grants
++                            WHERE user_id = ANY(%s::uuid[])
++                              AND status = 'ACTIVE'
++                            """,
++                            (linked_ids,),
++                        )
++                        for ir_raw, sid_raw in _cur.fetchall():
++                            ir = str(ir_raw or "").strip().lower()
++                            if ir and ir not in roles:
++                                roles.append(ir)
++                            if sid_raw and str(sid_raw) not in partner_ids:
++                                partner_ids.append(str(sid_raw))
++                finally:
++                    _conn.close()
++            except Exception as e:
++                logger.warning("Failed to fetch commerce integration grants during login: %s", e)
++
+         return {
+             "user": {
+                 "id": user_id,
+@@ -499,6 +526,7 @@ def login(body: LoginRequest):
+                 "refresh_token": auth_result["refresh_token"],
+             },
+             "roles": roles,
++            "partner_ids": partner_ids,
+         }
+ 
+     except UserNotConfirmedError:
+@@ -914,11 +942,38 @@ def get_session(user_id: str = Depends(get_current_user)):
+         roles = ["user"]
+ 
+     roles = roles or ["user"]
++    partner_ids: list[str] = []
++    if first_env("HT_COMMERCE_OPS_ENABLED", "0").strip().lower() in {"1", "true", "yes", "on"}:
++        try:
++            linked_ids = [str(x) for x in get_linked_user_ids(user_id)]
++            _conn = _get_connection()
++            try:
++                with _conn.cursor() as _cur:
++                    _cur.execute(
++                        """
++                        SELECT integration_role, seller_id::text
++                        FROM public.commerce_integration_role_grants
++                        WHERE user_id = ANY(%s::uuid[])
++                          AND status = 'ACTIVE'
++                        """,
++                        (linked_ids,),
++                    )
++                    for ir_raw, sid_raw in _cur.fetchall():
++                        ir = str(ir_raw or "").strip().lower()
++                        if ir and ir not in roles:
++                            roles.append(ir)
++                        if sid_raw and str(sid_raw) not in partner_ids:
++                            partner_ids.append(str(sid_raw))
++            finally:
++                _conn.close()
++        except Exception as e:
++            logger.warning("Failed to fetch commerce integration grants during session check: %s", e)
+ 
+     return {
+         "user": {"id": user_id},
+         "profile": profile,
+         "roles": roles,
++        "partner_ids": partner_ids,
+     }
+ 
+ 
+diff --git a/routers/commerce_shopify.py b/routers/commerce_shopify.py
+index 6519e15..096ad35 100644
+--- a/routers/commerce_shopify.py
++++ b/routers/commerce_shopify.py
+@@ -562,6 +562,40 @@ def build_shopify_integration_bundle(
+     )
+ 
+ 
++class _ShopifyRouteTemplateNormalizer:
++    """Ensure FastAPI nested sub-router templates include the /api/v1/integration prefix for TrailMiddleware."""
++
++    def __init__(self, app: Any) -> None:
++        self.app = app
++
++    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
++        try:
++            await self.app(scope, receive, send)
++        finally:
++            if scope.get("type") == "http":
++                route = scope.get("route")
++                path = getattr(route, "path", None)
++                if isinstance(path, str) and path.startswith("/partners/"):
++                    scope["route"] = type(
++                        "_NormalizedRouteTemplate",
++                        (),
++                        {"path": f"/api/v1/integration{path}"},
++                    )()
++
++
++def _attach_shopify_trail_middleware(
++    app: FastAPI,
++    trail: Any,
++    oauth_callback_path: Optional[str] = None,
++) -> None:
++    """Attach TrailMiddleware compatibly with both upstream (app, trail) and callback-aware constructors."""
++    app.add_middleware(_ShopifyRouteTemplateNormalizer)
++    trail_kwargs: dict[str, Any] = {"trail": trail}
++    if "oauth_callback_path" in inspect.signature(TrailMiddleware.__init__).parameters:
++        trail_kwargs["oauth_callback_path"] = oauth_callback_path
++    app.add_middleware(TrailMiddleware, **trail_kwargs)
++
++
+ def mount_shopify_integration(
+     app: FastAPI,
+     *,
+@@ -572,10 +606,11 @@ def mount_shopify_integration(
+     if not force_enable and not is_shopify_integration_enabled():
+         return None
+     active = bundle or build_shopify_integration_bundle()
+-    trail_kwargs: dict[str, Any] = {"trail": active.trail}
+-    if "oauth_callback_path" in inspect.signature(TrailMiddleware.__init__).parameters:
+-        trail_kwargs["oauth_callback_path"] = getattr(active.oauth, "callback_path", None)
+-    app.add_middleware(TrailMiddleware, **trail_kwargs)
++    _attach_shopify_trail_middleware(
++        app,
++        trail=active.trail,
++        oauth_callback_path=getattr(active.oauth, "callback_path", None),
++    )
+     app.include_router(active.router)
+     if active.oauth_callback_router is not None:
+         app.include_router(active.oauth_callback_router)
+diff --git a/tests/test_h2a2_red_green.py b/tests/test_h2a2_red_green.py
+index e368cfc..f3db904 100644
+--- a/tests/test_h2a2_red_green.py
++++ b/tests/test_h2a2_red_green.py
+@@ -288,7 +288,8 @@ def test_h2a1_r02_fail_closed_unconfigured_null_empty_and_stale_serviceability(m
+         == 422
+     )
+ 
+-    ok_wh = client.put(
++    # Manual PROVIDER_VERIFIED & manual UNRESTRICTED_VERIFIED assertions MUST be rejected (provenance protection)
++    manual_pv = client.put(
+         f"/api/v1/commerce-ops/partners/{s1}/warehouses",
+         json={
+             "facility_id": "BLR-FC-1",
+@@ -303,10 +304,56 @@ def test_h2a1_r02_fail_closed_unconfigured_null_empty_and_stale_serviceability(m
+             "expected_generation": 2,
+         },
+     )
++    assert manual_pv.status_code == 422, manual_pv.text
++
++    manual_uv = client.put(
++        f"/api/v1/commerce-ops/partners/{s1}/warehouses",
++        json={
++            "facility_id": "BLR-FC-1",
++            "external_warehouse_code": "BLR1",
++            "pickup_location": "BLR Hub",
++            "pickup_pincode": "560001",
++            "oms_connection_id": fx["oms_conn1"],
++            "logistics_connection_id": fx["log_conn1"],
++            "serviceability_mode": "UNRESTRICTED_VERIFIED",
++            "serviceability_source": "arbitrary-self-declared-source",
++            "expected_generation": 2,
++        },
++    )
++    assert manual_uv.status_code == 422, manual_uv.text
++
++    # Explicit manual ALLOWLIST is preserved and increments CAS generation
++    ok_wh = client.put(
++        f"/api/v1/commerce-ops/partners/{s1}/warehouses",
++        json={
++            "facility_id": "BLR-FC-1",
++            "external_warehouse_code": "BLR1",
++            "pickup_location": "BLR Hub",
++            "pickup_pincode": "560001",
++            "oms_connection_id": fx["oms_conn1"],
++            "logistics_connection_id": fx["log_conn1"],
++            "serviceability_mode": "ALLOWLIST",
++            "serviceable_pincodes": ["560038"],
++            "expected_generation": 2,
++        },
++    )
+     assert ok_wh.status_code == 200, ok_wh.text
+-    assert ok_wh.json()["serviceability_mode"] == "PROVIDER_VERIFIED"
++    assert ok_wh.json()["serviceability_mode"] == "ALLOWLIST"
+     assert ok_wh.json()["generation"] == 3
+ 
++    # Only server-side provider probe verification can transition a route to PROVIDER_VERIFIED
++    verified_wh = PgUnifiedAdminRepository().verify_warehouse_provider_serviceability(
++        s1,
++        "BLR-FC-1",
++        provider_probe_results={"560038": {"data": {"available_courier_companies": [{"courier_company_id": 44}]}}},
++        actor_id=fx["maker_id"],
++        expected_generation=3,
++        source="SHIPROCKET_SERVICEABILITY_API",
++    )
++    assert verified_wh["serviceability_mode"] == "PROVIDER_VERIFIED"
++    assert verified_wh["serviceable_pincodes"] == ["560038"]
++    assert verified_wh["generation"] == 4
++
+ 
+ def test_h2a1_r03_freeze_channel_at_checkout_and_reject_route_deletion_or_reconfig(monkeypatch):
+     """H2A.1-R03: Deleting/disabling route or reconfiguring seller between reserve & capture must NOT switch channel."""
+diff --git a/tests/test_h2a3_red_green.py b/tests/test_h2a3_red_green.py
+index ca7d3a7..32c22a5 100644
+--- a/tests/test_h2a3_red_green.py
++++ b/tests/test_h2a3_red_green.py
+@@ -134,7 +134,43 @@ def test_h2a3_r01_provider_verified_serviceability_fails_closed_and_server_prove
+     )
+     assert r_empty.status_code == 422
+ 
+-    # PROVIDER_VERIFIED without active logistics connection rejected
++    # Manual PROVIDER_VERIFIED & manual UNRESTRICTED_VERIFIED with arbitrary source text MUST both be rejected (provenance gate)
++    r_manual_pv = client.put(
++        f"/api/v1/commerce-ops/partners/{s1}/warehouses",
++        headers=hdrs,
++        json={
++            "facility_id": "BLR-FC-1",
++            "external_warehouse_code": "EXT-BLR-1",
++            "pickup_location": "BLR Hub",
++            "pickup_pincode": "560038",
++            "oms_connection_id": fx["oms_conn1"],
++            "logistics_connection_id": fx["log_conn1"],
++            "serviceability_mode": "PROVIDER_VERIFIED",
++            "serviceable_pincodes": ["560038"],
++            "serviceability_source": "SHIPROCKET_SERVICEABILITY_API",
++            "expected_generation": 1,
++        },
++    )
++    assert r_manual_pv.status_code == 422
++
++    r_manual_uv = client.put(
++        f"/api/v1/commerce-ops/partners/{s1}/warehouses",
++        headers=hdrs,
++        json={
++            "facility_id": "BLR-FC-1",
++            "external_warehouse_code": "EXT-BLR-1",
++            "pickup_location": "BLR Hub",
++            "pickup_pincode": "560038",
++            "oms_connection_id": fx["oms_conn1"],
++            "logistics_connection_id": fx["log_conn1"],
++            "serviceability_mode": "UNRESTRICTED_VERIFIED",
++            "serviceability_source": "ops_manual_override_text",
++            "expected_generation": 1,
++        },
++    )
++    assert r_manual_uv.status_code == 422
++
++    # PROVIDER_VERIFIED without active logistics connection or courierless probe rejected
+     r_nolc = client.put(
+         f"/api/v1/commerce-ops/partners/{s1}/warehouses",
+         headers=hdrs,
