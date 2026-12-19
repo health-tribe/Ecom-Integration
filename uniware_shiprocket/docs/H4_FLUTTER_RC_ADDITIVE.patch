@@ -1,0 +1,4651 @@
+diff --git a/lib/features/commerce/data/models/cart_quote.dart b/lib/features/commerce/data/models/cart_quote.dart
+index 0af95f8..9e1bbfc 100644
+--- a/lib/features/commerce/data/models/cart_quote.dart
++++ b/lib/features/commerce/data/models/cart_quote.dart
+@@ -1,5 +1,104 @@
+ typedef CartJson = Map<String, dynamic>;
+ 
++enum CommerceProductType {
++  physical('PHYSICAL'),
++  digital('DIGITAL'),
++  bundle('BUNDLE');
++
++  const CommerceProductType(this.wire);
++  final String wire;
++
++  static CommerceProductType fromWire(String? raw) =>
++      switch (raw?.trim().toUpperCase()) {
++        'DIGITAL' => digital,
++        'BUNDLE' => bundle,
++        _ => physical,
++      };
++}
++
++class PackagePlanSummary {
++  const PackagePlanSummary({
++    required this.packageNo,
++    required this.itemCount,
++    required this.fulfilmentEta,
++    this.facilityId,
++    this.sellerId,
++    this.courierName,
++    this.serviceable = true,
++    this.blockedReason,
++  });
++
++  factory PackagePlanSummary.fromJson(CartJson json) => PackagePlanSummary(
++    packageNo: (json['package_no'] as num?)?.toInt() ?? 1,
++    itemCount: (json['item_count'] as num?)?.toInt() ?? 1,
++    fulfilmentEta:
++        (json['fulfilment_eta'] ?? json['eta_display'] ?? '2-4 business days')
++            .toString(),
++    facilityId: json['facility_id']?.toString(),
++    sellerId: (json['seller_id'] ?? json['partner_id'])?.toString(),
++    courierName: (json['courier_name'] ?? json['carrier'])?.toString(),
++    serviceable: json['serviceable'] as bool? ?? true,
++    blockedReason: json['blocked_reason']?.toString(),
++  );
++
++  final int packageNo;
++  final int itemCount;
++  final String fulfilmentEta;
++  final String? facilityId;
++  final String? sellerId;
++  final String? courierName;
++  final bool serviceable;
++  final String? blockedReason;
++}
++
++class DeliveryRoutingSummary {
++  const DeliveryRoutingSummary({
++    this.serviceable = true,
++    this.splitCount = 1,
++    this.estimatedShippingPaise = 0,
++    this.blockedReason,
++    this.blockedCode,
++    this.fulfilmentEta,
++    this.facilitySummary,
++    this.packages = const [],
++  });
++
++  factory DeliveryRoutingSummary.fromJson(
++    CartJson json, {
++    List<PackagePlanSummary> packages = const [],
++  }) {
++    final rawPkgs = (json['packages'] as List? ?? json['package_plan_summary'] as List?)
++        ?.whereType<Map>()
++        .map((m) => PackagePlanSummary.fromJson(Map<String, dynamic>.from(m)))
++        .toList(growable: false);
++    final effectivePackages =
++        (rawPkgs != null && rawPkgs.isNotEmpty) ? rawPkgs : packages;
++    return DeliveryRoutingSummary(
++      serviceable: json['serviceable'] as bool? ?? true,
++      splitCount:
++          (json['split_count'] as num?)?.toInt() ??
++          (effectivePackages.isNotEmpty ? effectivePackages.length : 1),
++      estimatedShippingPaise:
++          (json['estimated_shipping_paise'] as num?)?.toInt() ?? 0,
++      blockedReason: json['blocked_reason']?.toString(),
++      blockedCode: (json['blocked_code'] ?? json['error_code'])?.toString(),
++      fulfilmentEta:
++          (json['fulfilment_eta'] ?? json['eta_display'])?.toString(),
++      facilitySummary: json['facility_summary']?.toString(),
++      packages: effectivePackages,
++    );
++  }
++
++  final bool serviceable;
++  final int splitCount;
++  final int estimatedShippingPaise;
++  final String? blockedReason;
++  final String? blockedCode;
++  final String? fulfilmentEta;
++  final String? facilitySummary;
++  final List<PackagePlanSummary> packages;
++}
++
+ class CartLine {
+   CartLine.fromJson(CartJson json)
+     : id = json['id'] as String,
+@@ -19,12 +118,20 @@ class CartLine {
+       gcAppliedPaise = json['gc_applied_paise'] as int,
+       gcReason = json['gc_reason'] as String?,
+       rewardType = json['reward_type'] as String?,
+-      rewardCoins = (json['reward_coins'] as num?)?.toInt() ?? 0;
++      rewardCoins = (json['reward_coins'] as num?)?.toInt() ?? 0,
++      productType = CommerceProductType.fromWire(
++        json['product_type']?.toString(),
++      );
+ 
+   final String id, listingId, title, variant;
+   final String? productId, skuId, imageUrl, gcReason, rewardType;
+   final int quantity, maxQuantity, mrpPaise, pricePaise;
+   final int redeemableGc, redeemedGc, gcValuePaise, gcAppliedPaise, rewardCoins;
++  final CommerceProductType productType;
++
++  bool get isDigital => productType == CommerceProductType.digital;
++  bool get isPhysical => productType == CommerceProductType.physical;
++  bool get isBundle => productType == CommerceProductType.bundle;
+ }
+ 
+ class CartOffer {
+@@ -87,12 +194,29 @@ class CartQuote {
+       coinDisabledReason = json['coin_redemption_disabled_reason'] as String?,
+       paisePerGold = (json['paise_per_gold'] as num?)?.toInt() ?? 100,
+       estimatedSilverReward = (json['estimated_silver_reward'] as num?)?.toInt() ?? 0,
+-      estimatedGoldReward = (json['estimated_gold_reward'] as num?)?.toInt() ?? 0;
++      estimatedGoldReward = (json['estimated_gold_reward'] as num?)?.toInt() ?? 0,
++      packagePlanSummary = _optionalList(
++        json,
++        'package_plan_summary',
++        PackagePlanSummary.fromJson,
++      ),
++      proposedRouting = json['proposed_routing'] is Map
++          ? DeliveryRoutingSummary.fromJson(
++              Map<String, dynamic>.from(json['proposed_routing'] as Map),
++              packages: _optionalList(
++                json,
++                'package_plan_summary',
++                PackagePlanSummary.fromJson,
++              ),
++            )
++          : null,
++      checkoutMode = json['checkout_mode']?.toString(),
++      requiresAddressOverride = json['requires_delivery_address'] as bool?;
+ 
+   final String id, member;
+   final String? quoteHash;
+   final DateTime? expiresAt;
+-  final String? paymentMethodId, coinDisabledReason;
++  final String? paymentMethodId, coinDisabledReason, checkoutMode;
+   final int walletGc, walletReservedGc, basePoints, bonusPoints, payablePaise;
+   final int grossSavingsPaise, paisePerGold, estimatedSilverReward, estimatedGoldReward;
+   final List<CartLine> lines;
+@@ -101,9 +225,33 @@ class CartQuote {
+   final List<CartPaymentMethod> methods;
+   final List<String> notices;
+   final bool canCheckout, canEnterCoupon, walletCoinEligible;
++  final List<PackagePlanSummary> packagePlanSummary;
++  final DeliveryRoutingSummary? proposedRouting;
++  final bool? requiresAddressOverride;
+ 
+   int get itemCount => lines.fold(0, (count, line) => count + line.quantity);
+ 
++  bool get hasBundleItems => lines.any((line) => line.isBundle);
++  bool get hasPhysicalItems => lines.any((line) => line.isPhysical);
++  bool get hasDigitalItems => lines.any((line) => line.isDigital);
++
++  bool get isDigitalOnly {
++    if (checkoutMode?.trim().toUpperCase() == 'DIGITAL_ONLY') return true;
++    if (requiresAddressOverride == false) return true;
++    return lines.isNotEmpty && lines.every((line) => line.isDigital);
++  }
++
++  bool get requiresDeliveryAddress {
++    if (isDigitalOnly) return false;
++    return requiresAddressOverride ?? true;
++  }
++
++  String get deliveryModeLabel {
++    if (isDigitalOnly) return 'DIGITAL_ONLY';
++    if (hasPhysicalItems && hasDigitalItems) return 'MIXED';
++    return 'PHYSICAL';
++  }
++
+   String get paymentLabel {
+     for (final method in methods) {
+       if (method.id == paymentMethodId) return method.label;
+@@ -118,6 +266,19 @@ class CartQuote {
+   ) => (json[key] as List)
+       .map((row) => parse(row as CartJson))
+       .toList(growable: false);
++
++  static List<T> _optionalList<T>(
++    CartJson json,
++    String key,
++    T Function(CartJson) parse,
++  ) {
++    final raw = json[key];
++    if (raw is! List) return const [];
++    return raw
++        .whereType<Map>()
++        .map((row) => parse(Map<String, dynamic>.from(row)))
++        .toList(growable: false);
++  }
+ }
+ 
+ class CartAction {
+diff --git a/lib/features/commerce/data/models/commerce_models.dart b/lib/features/commerce/data/models/commerce_models.dart
+index 65bb111..55f63fb 100644
+--- a/lib/features/commerce/data/models/commerce_models.dart
++++ b/lib/features/commerce/data/models/commerce_models.dart
+@@ -1,8 +1,14 @@
++import 'dart:math' as math;
++
+ import 'cart_quote.dart';
+ 
++export 'cart_quote.dart'
++    show CommerceProductType, DeliveryRoutingSummary, PackagePlanSummary;
++
+ List<T> readList<T>(CartJson json, String key, T Function(CartJson) parse) =>
+     (json[key] as List? ?? const [])
+-        .map((row) => parse(row as CartJson))
++        .whereType<Map>()
++        .map((row) => parse(Map<String, dynamic>.from(row)))
+         .toList(growable: false);
+ 
+ DateTime? dateValue(CartJson json, String key) =>
+@@ -124,6 +130,7 @@ class Product {
+     this.isFeatured = false,
+     this.isPopular = false,
+     this.sortPriority = 0,
++    this.productType = CommerceProductType.physical,
+   });
+   factory Product.fromJson(CartJson row) => Product(
+     id: row['id'] as String,
+@@ -150,6 +157,7 @@ class Product {
+     isFeatured: row['is_featured'] as bool? ?? false,
+     isPopular: row['is_popular'] as bool? ?? false,
+     sortPriority: (row['sort_priority'] as num?)?.toInt() ?? 0,
++    productType: CommerceProductType.fromWire(row['product_type']?.toString()),
+   );
+ 
+   /// Parses an authoritative `/api/commerce/products` list item into [Product].
+@@ -245,6 +253,7 @@ class Product {
+       isPopular: m['is_popular'] as bool? ??
+           collections.contains('popular') || collections.contains('popular_picks'),
+       sortPriority: (m['sort_priority'] as num?)?.toInt() ?? 0,
++      productType: CommerceProductType.fromWire(m['product_type']?.toString()),
+     );
+   }
+ 
+@@ -270,6 +279,10 @@ class Product {
+   final bool isFeatured;
+   final bool isPopular;
+   final int sortPriority;
++  final CommerceProductType productType;
++
++  bool get isDigital => productType == CommerceProductType.digital;
++  bool get isBundle => productType == CommerceProductType.bundle;
+ 
+   String get displayCategory {
+     if ((categoryName ?? '').trim().isNotEmpty) return categoryName!.trim();
+@@ -513,6 +526,447 @@ class OrderPage {
+   final String? nextCursor;
+ }
+ 
++enum UnifiedPackageDirection {
++  forward('FORWARD'),
++  reverse('REVERSE');
++
++  const UnifiedPackageDirection(this.wire);
++  final String wire;
++
++  static UnifiedPackageDirection fromWire(String? raw) =>
++      raw?.trim().toUpperCase() == 'REVERSE' ? reverse : forward;
++}
++
++class UnifiedPackageSummary {
++  const UnifiedPackageSummary({
++    required this.id,
++    required this.packageCode,
++    this.sellerId,
++    this.facilityId,
++    this.awb,
++    this.courierName,
++    this.direction = UnifiedPackageDirection.forward,
++    this.packageStatus = 'CREATED',
++    this.label,
++    this.itemSummary,
++    this.etaDisplay,
++    this.exceptionMessage,
++    this.lifecycleEvents = const [],
++  });
++
++  factory UnifiedPackageSummary.fromJson(CartJson row) {
++    final rawEvents =
++        (row['lifecycle_events'] as List?) ??
++        (row['timeline'] as List?) ??
++        (row['events'] as List?) ??
++        const [];
++    final steps = <OrderStep>[];
++    for (var i = 0; i < rawEvents.length; i++) {
++      final raw = rawEvents[i];
++      if (raw is! Map) continue;
++      final m = Map<String, dynamic>.from(raw);
++      if (m.containsKey('code') && m.containsKey('title') && m.containsKey('state')) {
++        steps.add(OrderStep.fromJson(m));
++      } else {
++        final code = (m['code'] ?? m['event_type'] ?? m['status'] ?? 'EVENT_$i')
++            .toString();
++        final title = (m['title'] ?? m['label'] ?? _humanizePackageStatus(code))
++            .toString();
++        final rawState = m['state']?.toString();
++        final state = rawState != null
++            ? TrackingStepState.fromWire(rawState)
++            : (code.toUpperCase().contains('EXCEPTION') ||
++                      code.toUpperCase().startsWith('RTO')
++                  ? TrackingStepState.exception
++                  : (i == rawEvents.length - 1
++                        ? TrackingStepState.current
++                        : TrackingStepState.completed));
++        steps.add(
++          OrderStep(
++            code,
++            title,
++            state,
++            at:
++                dateValue(m, 'at') ??
++                dateValue(m, 'occurred_at') ??
++                dateValue(m, 'created_at'),
++            subtitle: (m['subtitle'] ?? m['reason'] ?? m['location'])?.toString(),
++          ),
++        );
++      }
++    }
++    return UnifiedPackageSummary(
++      id: (row['id'] ?? row['package_id'] ?? row['package_code'] ?? '').toString(),
++      packageCode: (row['package_code'] ?? row['code'] ?? row['id'] ?? '').toString(),
++      sellerId: (row['seller_id'] ?? row['partner_id'])?.toString(),
++      facilityId: row['facility_id']?.toString(),
++      awb: (row['awb'] ?? row['awb_number'] ?? row['tracking_number'])?.toString(),
++      courierName: (row['courier_name'] ?? row['carrier'])?.toString(),
++      direction: UnifiedPackageDirection.fromWire(row['direction']?.toString()),
++      packageStatus:
++          (row['package_status'] ?? row['status'] ?? 'CREATED').toString(),
++      label: row['label']?.toString(),
++      itemSummary: row['item_summary']?.toString(),
++      etaDisplay: (row['eta_display'] ?? row['eta'])?.toString(),
++      exceptionMessage: (row['exception_message'] ?? row['exception'])?.toString(),
++      lifecycleEvents: steps,
++    );
++  }
++
++  final String id, packageCode, packageStatus;
++  final String? sellerId, facilityId, awb, courierName, label, itemSummary, etaDisplay, exceptionMessage;
++  final UnifiedPackageDirection direction;
++  final List<OrderStep> lifecycleEvents;
++
++  bool get isReverse => direction == UnifiedPackageDirection.reverse;
++  bool get isRto => packageStatus.toUpperCase().startsWith('RTO');
++  bool get hasException =>
++      (exceptionMessage ?? '').trim().isNotEmpty ||
++      const {
++        'DELIVERY_EXCEPTION',
++        'RTO_INITIATED',
++        'RTO_IN_TRANSIT',
++        'RTO_DELIVERED',
++        'FAILED',
++        'CANCELLED',
++      }.contains(packageStatus.toUpperCase());
++
++  String get displayTitle {
++    final cleanLabel = label?.trim() ?? '';
++    if (cleanLabel.isNotEmpty) return cleanLabel;
++    return isReverse ? 'Return pickup · $packageCode' : 'Package · $packageCode';
++  }
++
++  String get statusLabel => _humanizePackageStatus(packageStatus);
++}
++
++String _humanizePackageStatus(String raw) => switch (raw.trim().toUpperCase()) {
++  'CREATED' => 'Order confirmed',
++  'PACKED' => 'Packed at facility',
++  'MANIFESTED' => 'Manifested',
++  'LABEL_READY' => 'Label ready',
++  'PICKUP_SCHEDULED' => 'Pickup scheduled',
++  'PICKED_UP' => 'Picked up',
++  'DISPATCHED' => 'Dispatched',
++  'IN_TRANSIT' => 'In transit',
++  'OUT_FOR_DELIVERY' => 'Out for delivery',
++  'DELIVERED' => 'Delivered',
++  'DELIVERY_EXCEPTION' => 'Delivery exception',
++  'RTO_INITIATED' => 'Return to origin initiated',
++  'RTO_IN_TRANSIT' => 'Return to origin in transit',
++  'RTO_DELIVERED' => 'Returned to origin',
++  'CANCELLED' => 'Cancelled',
++  _ => raw,
++};
++
++class ReturnPolicySnapshot {
++  const ReturnPolicySnapshot({
++    required this.returnEligible,
++    required this.returnWindowDays,
++    required this.reverseShippingPayer,
++    this.deliveredAt,
++    this.reason,
++  });
++
++  factory ReturnPolicySnapshot.fromJson(CartJson row) => ReturnPolicySnapshot(
++    returnEligible: row['return_eligible'] as bool? ?? true,
++    returnWindowDays: (row['return_window_days'] as num?)?.toInt() ?? 7,
++    reverseShippingPayer:
++        (row['reverse_shipping_payer'] ?? 'BRAND').toString().toUpperCase(),
++    deliveredAt: dateValue(row, 'delivered_at'),
++    reason: row['reason']?.toString(),
++  );
++
++  final bool returnEligible;
++  final int returnWindowDays;
++  final String reverseShippingPayer;
++  final DateTime? deliveredAt;
++  final String? reason;
++
++  String get reverseShippingPayerLabel => switch (reverseShippingPayer) {
++    'CUSTOMER' => 'Customer pays return shipping',
++    'HEALTH_TRIBE' => 'Free return pickup (Health Tribe covered)',
++    _ => 'Free return pickup (Brand covered)',
++  };
++}
++
++class OrderPaymentRefundTimeline {
++  const OrderPaymentRefundTimeline({
++    required this.orderId,
++    required this.paymentStatus,
++    this.paymentRef,
++    this.latePaymentEscalation = false,
++    this.refundId,
++    this.refundStatus,
++    this.refundPaise = 0,
++    this.coinsToRefund = 0,
++    this.refundReason,
++    this.refundUpdatedAt,
++    this.errorMessage,
++    this.steps = const [],
++  });
++
++  factory OrderPaymentRefundTimeline.fromOrderAndRefund(
++    CartJson orderJson,
++    CartJson? refundJson,
++  ) {
++    final nestedRefund = orderJson['refund'] is Map
++        ? Map<String, dynamic>.from(orderJson['refund'] as Map)
++        : null;
++    final effectiveRefund = refundJson ?? nestedRefund;
++    final orderId = (orderJson['id'] ??
++            orderJson['order_id'] ??
++            effectiveRefund?['order_id'] ??
++            '')
++        .toString();
++    final orderStatus = (orderJson['status'] ?? '').toString().toUpperCase();
++    final paymentStatus = (orderJson['payment_status'] ??
++            (orderStatus == 'LATE_PAYMENT_REVIEW'
++                ? 'LATE_PAYMENT_REVIEW'
++                : (orderStatus == 'CANCELLED' && effectiveRefund != null
++                      ? 'REFUND_INITIATED'
++                      : 'CAPTURED')))
++        .toString();
++    final paymentRef =
++        (orderJson['payment_ref'] ??
++                orderJson['payment_id'] ??
++                effectiveRefund?['payment_ref'])
++            ?.toString();
++    final lateEscalation =
++        (orderJson['late_payment_escalation'] as bool? ?? false) ||
++        paymentStatus.toUpperCase() == 'LATE_PAYMENT_REVIEW' ||
++        orderStatus == 'LATE_PAYMENT_REVIEW';
++
++    final refundId = effectiveRefund?['id']?.toString();
++    final refundStatus = effectiveRefund?['status']?.toString();
++    final refundPaise =
++        (effectiveRefund?['refund_paise'] as num?)?.toInt() ??
++        (effectiveRefund?['amount_paise'] as num?)?.toInt() ??
++        0;
++    final coinsToRefund =
++        (effectiveRefund?['coins_to_refund'] as num?)?.toInt() ?? 0;
++    final refundReason = effectiveRefund?['reason']?.toString();
++    final refundUpdatedAt = effectiveRefund != null
++        ? (dateValue(effectiveRefund, 'updated_at') ??
++              dateValue(effectiveRefund, 'created_at'))
++        : null;
++    final errMsg = effectiveRefund?['error_message']?.toString();
++
++    final steps = <OrderStep>[
++      OrderStep(
++        'PAYMENT',
++        lateEscalation
++            ? 'Payment received (stock hold expired)'
++            : 'Payment ${paymentStatus.toLowerCase().replaceAll('_', ' ')}',
++        lateEscalation
++            ? TrackingStepState.exception
++            : TrackingStepState.completed,
++        at: dateValue(orderJson, 'created_at') ?? dateValue(orderJson, 'placed_at'),
++        subtitle: paymentRef != null ? 'Ref: $paymentRef' : null,
++      ),
++      if (lateEscalation)
++        const OrderStep(
++          'LATE_PAYMENT_ESCALATION',
++          'Late-payment escalation active',
++          TrackingStepState.current,
++          subtitle: 'Queued for automatic refund review',
++        ),
++      if (refundStatus != null)
++        OrderStep(
++          'REFUND',
++          'Refund ${refundStatus.toLowerCase().replaceAll('_', ' ')}',
++          switch (refundStatus.toUpperCase()) {
++            'PROCESSED' || 'COMPLETED' || 'REFUNDED' =>
++              TrackingStepState.completed,
++            'FAILED' => TrackingStepState.exception,
++            _ => TrackingStepState.current,
++          },
++          at: refundUpdatedAt,
++          subtitle: refundReason ?? errMsg,
++        ),
++    ];
++
++    return OrderPaymentRefundTimeline(
++      orderId: orderId,
++      paymentStatus: paymentStatus,
++      paymentRef: paymentRef,
++      latePaymentEscalation: lateEscalation,
++      refundId: refundId,
++      refundStatus: refundStatus,
++      refundPaise: refundPaise,
++      coinsToRefund: coinsToRefund,
++      refundReason: refundReason,
++      refundUpdatedAt: refundUpdatedAt,
++      errorMessage: errMsg,
++      steps: steps,
++    );
++  }
++
++  final String orderId, paymentStatus;
++  final String? paymentRef, refundId, refundStatus, refundReason, errorMessage;
++  final bool latePaymentEscalation;
++  final int refundPaise, coinsToRefund;
++  final DateTime? refundUpdatedAt;
++  final List<OrderStep> steps;
++}
++
++class OrderCancellationResult {
++  const OrderCancellationResult({
++    required this.orderId,
++    required this.status,
++    this.cancellationMode,
++    this.refundStatus,
++    this.message,
++  });
++
++  factory OrderCancellationResult.fromJson(CartJson row) =>
++      OrderCancellationResult(
++        orderId: (row['order_id'] ?? row['id'] ?? '').toString(),
++        status: (row['status'] ?? 'CANCELLED').toString(),
++        cancellationMode: row['cancellation_mode']?.toString(),
++        refundStatus:
++            (row['refund_status'] ??
++                    (row['refund'] is Map ? row['refund']['status'] : null))
++                ?.toString(),
++        message: row['message']?.toString(),
++      );
++
++  final String orderId, status;
++  final String? cancellationMode, refundStatus, message;
++}
++
++enum CommerceRecoveryKind {
++  changeAddress,
++  editCart,
++  removeBundle,
++  replanCheckout,
++  syncCheckout,
++  checkPaymentTimeline,
++  retry,
++}
++
++class CommerceRecoveryPlan {
++  const CommerceRecoveryPlan({
++    required this.code,
++    required this.kind,
++    required this.title,
++    required this.message,
++    required this.primaryActionLabel,
++    this.secondaryActionLabel,
++  });
++
++  final String code;
++  final CommerceRecoveryKind kind;
++  final String title;
++  final String message;
++  final String primaryActionLabel;
++  final String? secondaryActionLabel;
++
++  static CommerceRecoveryPlan? fromErrorCode(
++    String? code, {
++    String? serverMessage,
++    bool hasPaymentAttempt = false,
++  }) {
++    final normalized = code?.trim().toUpperCase();
++    if (normalized == null || normalized.isEmpty) return null;
++    return switch (normalized) {
++      'COMMERCE_PINCODE_UNSERVICEABLE' => CommerceRecoveryPlan(
++        code: normalized,
++        kind: CommerceRecoveryKind.changeAddress,
++        title: 'PIN code not serviceable',
++        message:
++            serverMessage ??
++            'Delivery is not available to this PIN code yet. Please choose another address.',
++        primaryActionLabel: 'Change delivery address',
++        secondaryActionLabel: 'Review cart',
++      ),
++      'COMMERCE_SERVICEABILITY_UNCONFIGURED' ||
++      'COMMERCE_SERVICEABILITY_STALE' => CommerceRecoveryPlan(
++        code: normalized,
++        kind: CommerceRecoveryKind.changeAddress,
++        title: 'Delivery coverage unavailable',
++        message:
++            serverMessage ??
++            'Delivery coverage for this PIN code is not active yet. Try another address or review your cart.',
++        primaryActionLabel: 'Change delivery address',
++        secondaryActionLabel: 'Review cart',
++      ),
++      'COMMERCE_ALLOCATION_UNAVAILABLE' => CommerceRecoveryPlan(
++        code: normalized,
++        kind: CommerceRecoveryKind.editCart,
++        title: 'Fulfilment unavailable',
++        message:
++            serverMessage ??
++            'No active fulfilment centre can currently dispatch an item in your cart. Please update your cart.',
++        primaryActionLabel: 'Review cart',
++        secondaryActionLabel: 'Change delivery address',
++      ),
++      'COMMERCE_BUNDLE_NOT_SUPPORTED' => CommerceRecoveryPlan(
++        code: normalized,
++        kind: CommerceRecoveryKind.removeBundle,
++        title: 'Bundle checkout unsupported',
++        message:
++            serverMessage ??
++            'Direct bundle checkout is not supported yet. Please remove the bundle item to continue.',
++        primaryActionLabel: 'Edit cart',
++      ),
++      'COMMERCE_ADDRESS_REQUIRED' => CommerceRecoveryPlan(
++        code: normalized,
++        kind: CommerceRecoveryKind.changeAddress,
++        title: 'Delivery address required',
++        message:
++            serverMessage ??
++            'Please select a delivery address for physical items in your cart.',
++        primaryActionLabel: 'Select address',
++      ),
++      'COMMERCE_RESERVATION_EXPIRED' ||
++      'COMMERCE_CHECKOUT_EXPIRED' => CommerceRecoveryPlan(
++        code: normalized,
++        kind: CommerceRecoveryKind.replanCheckout,
++        title: 'Stock reservation expired',
++        message:
++            serverMessage ??
++            'Your stock reservation expired before confirmation. Refresh your cart to start a new checkout.',
++        primaryActionLabel: 'Refresh & restart checkout',
++        secondaryActionLabel:
++            hasPaymentAttempt ? 'Check payment & refund' : null,
++      ),
++      'COMMERCE_ALLOCATION_REPLAN_REQUIRED' => CommerceRecoveryPlan(
++        code: normalized,
++        kind: CommerceRecoveryKind.replanCheckout,
++        title: 'Delivery replan required',
++        message:
++            serverMessage ??
++            'The fulfilment route changed before confirmation. Refresh your cart to replan delivery.',
++        primaryActionLabel: 'Replan & refresh cart',
++        secondaryActionLabel:
++            hasPaymentAttempt ? 'Check payment & refund' : null,
++      ),
++      'COMMERCE_RESERVATION_CONFLICT' ||
++      'COMMERCE_CHECKOUT_CONFLICT' => CommerceRecoveryPlan(
++        code: normalized,
++        kind: CommerceRecoveryKind.syncCheckout,
++        title: 'Checkout reservation conflict',
++        message:
++            serverMessage ??
++            'An existing reservation or checkout state was detected. Sync checkout status before retrying.',
++        primaryActionLabel: 'Sync checkout status',
++        secondaryActionLabel: 'Refresh cart',
++      ),
++      'COMMERCE_TIMEOUT' => CommerceRecoveryPlan(
++        code: normalized,
++        kind: CommerceRecoveryKind.retry,
++        title: 'Connection timed out',
++        message:
++            serverMessage ??
++            'Request timed out. Retry safely with the same checkout key.',
++        primaryActionLabel: 'Retry safely',
++      ),
++      _ => null,
++    };
++  }
++}
++
+ class OrderSummary {
+   const OrderSummary({
+     required this.id,
+@@ -524,10 +978,15 @@ class OrderSummary {
+     required this.savings,
+     required this.placedAt,
+     this.returns = const [],
++    this.packages = const [],
+     this.partnerId,
+     this.partnerIds = const [],
+     this.isMultiPartner = false,
+     this.paymentId,
++    this.deliveredAt,
++    this.returnPolicy,
++    this.paymentStatus,
++    this.latePaymentEscalation = false,
+   });
+   factory OrderSummary.fromJson(CartJson row) => OrderSummary(
+     id: row['id'] as String,
+@@ -538,7 +997,12 @@ class OrderSummary {
+     paid: row['paid_paise'] as int,
+     savings: row['gross_savings_paise'] as int,
+     placedAt: DateTime.parse(row['placed_at'] as String),
+-    returns: readList(row, 'return_requests', ReturnReceipt.fromJson),
++    returns: readList(
++      row,
++      row['return_requests'] is List ? 'return_requests' : 'returns',
++      ReturnReceipt.fromJson,
++    ),
++    packages: readList(row, 'packages', UnifiedPackageSummary.fromJson),
+     partnerId: (row['partner_id'] ?? row['seller_id'])?.toString(),
+     partnerIds: (row['partner_ids'] as List? ?? const [])
+         .map((e) => e.toString())
+@@ -546,15 +1010,27 @@ class OrderSummary {
+         .toList(growable: false),
+     isMultiPartner: row['is_multi_partner'] as bool? ?? false,
+     paymentId: (row['payment_id'] ?? row['payment_ref'])?.toString(),
++    deliveredAt: dateValue(row, 'delivered_at'),
++    returnPolicy: row['return_policy'] is Map
++        ? ReturnPolicySnapshot.fromJson(
++            Map<String, dynamic>.from(row['return_policy'] as Map),
++          )
++        : null,
++    paymentStatus: row['payment_status']?.toString(),
++    latePaymentEscalation: row['late_payment_escalation'] as bool? ?? false,
+   );
+   final String id, number, status, label;
+   final List<OrderLine> items;
+   final int paid, savings;
+   final DateTime placedAt;
+   final List<ReturnReceipt> returns;
+-  final String? partnerId, paymentId;
++  final List<UnifiedPackageSummary> packages;
++  final String? partnerId, paymentId, paymentStatus;
+   final List<String> partnerIds;
+-  final bool isMultiPartner;
++  final bool isMultiPartner, latePaymentEscalation;
++  final DateTime? deliveredAt;
++  final ReturnPolicySnapshot? returnPolicy;
++
+   int get quantity => items.fold(0, (sum, line) => sum + line.quantity);
+   bool get isDelivered => status == 'DELIVERED';
+   bool get active => const {
+@@ -567,8 +1043,17 @@ class OrderSummary {
+     'OUT_FOR_DELIVERY',
+     'PARTIALLY_DELIVERED',
+     'DELIVERY_EXCEPTION',
++    'LATE_PAYMENT_REVIEW',
++    'CANCELLATION_PENDING',
+   }.contains(status);
+-  bool get canRequestReturn => items.any((line) => line.returnable);
++  bool get canCancel => const {
++    'PAID',
++    'PLACED',
++    'CONFIRMED',
++  }.contains(status.toUpperCase());
++  bool get canRequestReturn =>
++      (returnPolicy?.returnEligible ?? true) &&
++      items.any((line) => line.isEligibleForReturn);
+ }
+ 
+ class OrderLine {
+@@ -586,6 +1071,12 @@ class OrderLine {
+     this.brandId,
+     this.brandName,
+     this.partnerId,
++    this.deliveredQuantity,
++    this.returnedQuantity = 0,
++    this.returnEligible,
++    this.returnWindowDays,
++    this.reverseShippingPayer,
++    this.productType = CommerceProductType.physical,
+   });
+   factory OrderLine.fromJson(CartJson row) => OrderLine(
+     id: row['id'] as String,
+@@ -594,18 +1085,46 @@ class OrderLine {
+     quantity: row['quantity'] as int,
+     unitPrice: row['unit_price_paise'] as int,
+     image: row['image_url'] as String?,
+-    returnable: row['can_request_return'] as bool? ?? false,
++    returnable:
++        row['can_request_return'] as bool? ??
++        row['return_eligible'] as bool? ??
++        false,
+     productId: row['product_id']?.toString(),
+     skuId: row['sku_id']?.toString(),
+     skuCode: row['sku_code']?.toString(),
+     brandId: row['brand_id']?.toString(),
+     brandName: row['brand_name']?.toString(),
+     partnerId: (row['partner_id'] ?? row['seller_id'])?.toString(),
++    deliveredQuantity: (row['delivered_quantity'] as num?)?.toInt(),
++    returnedQuantity: (row['returned_quantity'] as num?)?.toInt() ?? 0,
++    returnEligible: row['return_eligible'] as bool?,
++    returnWindowDays: (row['return_window_days'] as num?)?.toInt(),
++    reverseShippingPayer: row['reverse_shipping_payer']?.toString(),
++    productType: CommerceProductType.fromWire(row['product_type']?.toString()),
+   );
+   final String id, title, variant;
+-  final int quantity, unitPrice;
+-  final String? image, productId, skuId, skuCode, brandId, brandName, partnerId;
++  final int quantity, unitPrice, returnedQuantity;
++  final String? image,
++      productId,
++      skuId,
++      skuCode,
++      brandId,
++      brandName,
++      partnerId,
++      reverseShippingPayer;
+   final bool returnable;
++  final bool? returnEligible;
++  final int? deliveredQuantity, returnWindowDays;
++  final CommerceProductType productType;
++
++  int get remainingReturnableQuantity {
++    final base = deliveredQuantity ?? quantity;
++    final rem = base - returnedQuantity;
++    return rem > 0 ? rem : 0;
++  }
++
++  bool get isEligibleForReturn =>
++      (returnEligible ?? returnable) && remainingReturnableQuantity > 0;
+ }
+ 
+ class OrderDetails {
+@@ -616,20 +1135,51 @@ class OrderDetails {
+     this.updatedAt, {
+     this.deliveryAddress,
+     this.paymentLabel,
++    this.packages = const [],
++    this.returnPolicy,
++    this.paymentStatus,
++    this.paymentRef,
++    this.latePaymentEscalation = false,
++    this.refundTimeline,
+   });
+-  factory OrderDetails.fromJson(CartJson row) => OrderDetails(
+-    OrderSummary.fromJson(row),
+-    readList(row, 'timeline', OrderStep.fromJson),
+-    readList(row, 'shipments', Shipment.fromJson),
+-    DateTime.parse(row['updated_at'] as String),
+-    deliveryAddress: row['delivery_address_display'] as String?,
+-    paymentLabel: row['payment_label'] as String?,
+-  );
++  factory OrderDetails.fromJson(CartJson row) {
++    final summary = OrderSummary.fromJson(row);
++    final rawPackages = readList(row, 'packages', UnifiedPackageSummary.fromJson);
++    final rawShipments = readList(row, 'shipments', Shipment.fromJson);
++    return OrderDetails(
++      summary,
++      readList(row, 'timeline', OrderStep.fromJson),
++      rawShipments,
++      DateTime.parse(row['updated_at'] as String),
++      deliveryAddress: row['delivery_address_display'] as String?,
++      paymentLabel: row['payment_label'] as String?,
++      packages: rawPackages.isNotEmpty ? rawPackages : summary.packages,
++      returnPolicy: summary.returnPolicy,
++      paymentStatus: row['payment_status']?.toString(),
++      paymentRef: (row['payment_ref'] ?? row['payment_id'])?.toString(),
++      latePaymentEscalation:
++          (row['late_payment_escalation'] as bool? ?? false) ||
++          summary.latePaymentEscalation,
++      refundTimeline:
++          (row['refund'] is Map ||
++              row['payment_status'] != null ||
++              row['late_payment_escalation'] == true)
++          ? OrderPaymentRefundTimeline.fromOrderAndRefund(row, null)
++          : null,
++    );
++  }
+   final OrderSummary order;
+   final List<OrderStep> timeline;
+   final List<Shipment> shipments;
+   final DateTime updatedAt;
+-  final String? deliveryAddress, paymentLabel;
++  final String? deliveryAddress, paymentLabel, paymentStatus, paymentRef;
++  final List<UnifiedPackageSummary> packages;
++  final ReturnPolicySnapshot? returnPolicy;
++  final bool latePaymentEscalation;
++  final OrderPaymentRefundTimeline? refundTimeline;
++
++  List<UnifiedPackageSummary> get effectivePackages =>
++      packages.isNotEmpty ? packages : order.packages;
+ }
+ 
+ class Shipment {
+@@ -735,12 +1285,19 @@ class CheckoutSession {
+     this.paymentOrderId,
+     this.paymentProvider,
+     this.paymentFailureReason,
++    this.fulfilmentMode,
++    this.packagePlanSummary = const [],
++    this.proposedRouting,
++    this.latePaymentEscalation = false,
+   });
+ 
+   factory CheckoutSession.fromJson(CartJson row) {
+     final snap = row['items_snapshot_json'] is Map
+         ? Map<String, dynamic>.from(row['items_snapshot_json'] as Map)
+         : const <String, dynamic>{};
++    final channelPlan = row['unified_channel_plan_json'] is Map
++        ? Map<String, dynamic>.from(row['unified_channel_plan_json'] as Map)
++        : const <String, dynamic>{};
+     final addr = row['delivery_address_snapshot'] is Map
+         ? Map<String, dynamic>.from(row['delivery_address_snapshot'] as Map)
+         : row['delivery_address_snapshot_json'] is Map
+@@ -776,6 +1333,34 @@ class CheckoutSession {
+               .toList(growable: false)
+         : const <CartJson>[];
+ 
++    final rawPkgPlan =
++        row['package_plan_summary'] ??
++        snap['package_plan_summary'] ??
++        channelPlan['allocations'];
++    final pkgPlanList = rawPkgPlan is List
++        ? rawPkgPlan
++              .whereType<Map>()
++              .toList(growable: false)
++              .asMap()
++              .entries
++              .map((entry) {
++                final m = Map<String, dynamic>.from(entry.value);
++                if (!m.containsKey('package_no')) {
++                  m['package_no'] = entry.key + 1;
++                }
++                return PackagePlanSummary.fromJson(m);
++              })
++              .toList(growable: false)
++        : const <PackagePlanSummary>[];
++
++    final rawRouting = row['proposed_routing'] ?? snap['proposed_routing'];
++    final proposedRouting = rawRouting is Map
++        ? DeliveryRoutingSummary.fromJson(
++            Map<String, dynamic>.from(rawRouting),
++            packages: pkgPlanList,
++          )
++        : null;
++
+     final remSecs = (row['remaining_seconds'] as num?)?.toInt();
+     final parsedExpires = DateTime.tryParse(row['expires_at'] as String? ?? '');
+     final effectiveExpiry = remSecs != null
+@@ -819,6 +1404,13 @@ class CheckoutSession {
+           paymentPayload?['order_id']?.toString(),
+       paymentProvider: row['payment_provider']?.toString(),
+       paymentFailureReason: row['payment_failure_reason']?.toString(),
++      fulfilmentMode:
++          (row['fulfilment_mode'] ?? channelPlan['mode'])?.toString(),
++      packagePlanSummary: pkgPlanList,
++      proposedRouting: proposedRouting,
++      latePaymentEscalation:
++          (row['late_payment_escalation'] as bool? ?? false) ||
++          paymentStatus == 'LATE_PAYMENT_REVIEW',
+     );
+   }
+ 
+@@ -831,7 +1423,8 @@ class CheckoutSession {
+       quoteHash,
+       paymentOrderId,
+       paymentProvider,
+-      paymentFailureReason;
++      paymentFailureReason,
++      fulfilmentMode;
+   final CartJson? paymentPayload;
+   final DateTime? expiresAt;
+   final int? remainingSeconds;
+@@ -839,7 +1432,12 @@ class CheckoutSession {
+   final int estimatedSilverReward, estimatedGoldReward;
+   final List<CartAmount> bill, savings;
+   final List<CartJson> items;
++  final List<PackagePlanSummary> packagePlanSummary;
++  final DeliveryRoutingSummary? proposedRouting;
++  final bool latePaymentEscalation;
+ 
++  bool get isDigitalOnly =>
++      fulfilmentMode?.trim().toUpperCase() == 'DIGITAL_ONLY';
+   bool get isOpen =>
+       status == CheckoutStatus.pending ||
+       status == CheckoutStatus.requiresPayment;
+@@ -951,6 +1549,11 @@ class ReturnOption {
+     required this.reasons,
+     required this.kinds,
+     this.message,
++    this.returnEligible = true,
++    this.returnWindowDays,
++    this.reverseShippingPayer,
++    this.deliveredQuantity,
++    this.returnedQuantity = 0,
+   });
+   factory ReturnOption.fromJson(CartJson row) => ReturnOption(
+     lineId: row['order_line_id'] as String,
+@@ -960,14 +1563,21 @@ class ReturnOption {
+         .where((kind) => (row['kinds'] as List).contains(kind.code))
+         .toList(),
+     message: row['message'] as String?,
++    returnEligible: row['return_eligible'] as bool? ?? true,
++    returnWindowDays: (row['return_window_days'] as num?)?.toInt(),
++    reverseShippingPayer: row['reverse_shipping_payer']?.toString(),
++    deliveredQuantity: (row['delivered_quantity'] as num?)?.toInt(),
++    returnedQuantity: (row['returned_quantity'] as num?)?.toInt() ?? 0,
+   );
+   final String lineId;
+-  final int maxQuantity;
++  final int maxQuantity, returnedQuantity;
+   final List<Reason> reasons;
+   final List<ReturnKind> kinds;
+-  final String? message;
++  final String? message, reverseShippingPayer;
++  final bool returnEligible;
++  final int? returnWindowDays, deliveredQuantity;
+   bool get available =>
+-      maxQuantity > 0 && reasons.isNotEmpty && kinds.isNotEmpty;
++      returnEligible && maxQuantity > 0 && reasons.isNotEmpty && kinds.isNotEmpty;
+ }
+ 
+ class ReturnDraft {
+@@ -982,6 +1592,15 @@ class ReturnDraft {
+   final int quantity;
+   final ReturnKind kind;
+   final Reason reason;
++
++  String get formattedReason {
++    final trimmed = details.trim();
++    final combined = trimmed.isNotEmpty
++        ? '${kind.label}: ${reason.label} — $trimmed'
++        : '${kind.label}: ${reason.label}';
++    return combined.length > 1000 ? combined.substring(0, 1000) : combined;
++  }
++
+   CartJson toJson() => {
+     'order_line_id': lineId,
+     'quantity': quantity,
+@@ -989,16 +1608,69 @@ class ReturnDraft {
+     'reason_id': reason.id,
+     'details': details,
+   };
++
++  CartJson toBackendJson() => {
++    'order_item_id': lineId,
++    'quantity': quantity,
++    'reason': formattedReason,
++  };
+ }
+ 
+ class ReturnReceipt {
+-  const ReturnReceipt(this.id, this.reference, this.label, {this.message});
+-  factory ReturnReceipt.fromJson(CartJson row) => ReturnReceipt(
+-    row['id'] as String,
+-    row['reference'] as String,
+-    row['status_label'] as String,
+-    message: row['message'] as String?,
+-  );
+-  final String id, reference, label;
+-  final String? message;
++  const ReturnReceipt(
++    this.id,
++    this.reference,
++    this.label, {
++    this.message,
++    this.status = 'REQUESTED',
++    this.reversePackageId,
++    this.refundAmountPaise,
++    this.coinRefundPaise,
++    this.refundStatus,
++    this.createdAt,
++    this.updatedAt,
++  });
++  factory ReturnReceipt.fromJson(CartJson row) {
++    final id = (row['id'] ?? '').toString();
++    final status = (row['status'] ?? 'REQUESTED').toString().toUpperCase();
++    final rawRef = (row['reference'] ?? row['return_reference'])?.toString();
++    final fallbackRef = id.isEmpty
++        ? 'RET'
++        : id.substring(0, math.min(8, id.length)).toUpperCase();
++    final refundMap = row['refund'] is Map
++        ? Map<String, dynamic>.from(row['refund'] as Map)
++        : null;
++    final refundAmountPaise =
++        (row['refund_amount_paise'] as num?)?.toInt() ??
++        (refundMap?['refund_paise'] as num?)?.toInt() ??
++        (refundMap?['amount_paise'] as num?)?.toInt();
++    return ReturnReceipt(
++      id,
++      (rawRef != null && rawRef.isNotEmpty) ? rawRef : fallbackRef,
++      (row['status_label'] ?? _returnStatusLabel(status)).toString(),
++      message: (row['message'] ?? row['reason'])?.toString(),
++      status: status,
++      reversePackageId: row['reverse_package_id']?.toString(),
++      refundAmountPaise: refundAmountPaise,
++      coinRefundPaise: (row['coin_refund_paise'] as num?)?.toInt(),
++      refundStatus: refundMap?['status']?.toString(),
++      createdAt: dateValue(row, 'created_at'),
++      updatedAt: dateValue(row, 'updated_at'),
++    );
++  }
++  final String id, reference, label, status;
++  final String? message, reversePackageId, refundStatus;
++  final int? refundAmountPaise, coinRefundPaise;
++  final DateTime? createdAt, updatedAt;
+ }
++
++String _returnStatusLabel(String status) => switch (status.toUpperCase()) {
++  'REQUESTED' => 'Return requested',
++  'APPROVED' => 'Return approved',
++  'PICKUP_SCHEDULED' => 'Pickup scheduled',
++  'PICKED_UP' => 'Picked up',
++  'RECEIVED' => 'Item received',
++  'REFUNDED' => 'Refunded',
++  'REJECTED' => 'Return rejected',
++  _ => status,
++};
+diff --git a/lib/features/commerce/data/repositories/commerce_repository.dart b/lib/features/commerce/data/repositories/commerce_repository.dart
+index e559d69..0c9048d 100644
+--- a/lib/features/commerce/data/repositories/commerce_repository.dart
++++ b/lib/features/commerce/data/repositories/commerce_repository.dart
+@@ -98,6 +98,12 @@ abstract interface class CommerceRepository {
+   Future<PaymentRecoveryResult> recoverPayment(String sessionId);
+   Future<OrderPage> orders(OrderFilter filter, {String? cursor});
+   Future<OrderDetails> order(String id);
++  Future<OrderPaymentRefundTimeline> paymentRefundTimeline(String orderId);
++  Future<OrderCancellationResult> cancelOrder(
++    String orderId, {
++    required String reason,
++    List<String>? packageIds,
++  });
+   Future<List<ReturnOption>> returnOptions(String orderId);
+   Future<ReturnReceipt> submitReturn(
+     String orderId,
+@@ -496,6 +502,7 @@ class ApiCommerceRepository implements CommerceRepository {
+       categoryName: prod['category_name']?.toString(),
+       subcategory: prod['subcategory']?.toString(),
+       tags: List<String>.from(prod['tags'] as List? ?? const []),
++      productType: CommerceProductType.fromWire(prod['product_type']?.toString()),
+     );
+   }
+ 
+@@ -614,6 +621,8 @@ class ApiCommerceRepository implements CommerceRepository {
+         'gc_reason': gcReason,
+         'reward_type': itemRewardType,
+         'reward_coins': itemRewardCoins,
++        if (item['product_type'] != null)
++          'product_type': item['product_type'].toString(),
+       });
+     }
+ 
+@@ -722,6 +731,16 @@ class ApiCommerceRepository implements CommerceRepository {
+       'paise_per_gold': cartPpg,
+       'estimated_silver_reward': estSilverReward,
+       'estimated_gold_reward': estGoldReward,
++      if (data['proposed_routing'] is Map)
++        'proposed_routing': Map<String, dynamic>.from(
++          data['proposed_routing'] as Map,
++        ),
++      if (data['package_plan_summary'] is List)
++        'package_plan_summary': data['package_plan_summary'],
++      if (data['checkout_mode'] != null)
++        'checkout_mode': data['checkout_mode'].toString(),
++      if (data['requires_delivery_address'] is bool)
++        'requires_delivery_address': data['requires_delivery_address'],
+     });
+   }
+ 
+@@ -848,15 +867,18 @@ class ApiCommerceRepository implements CommerceRepository {
+     final key = (idempotencyKey != null && idempotencyKey.trim().isNotEmpty)
+         ? idempotencyKey.trim()
+         : 'chk-${DateTime.now().microsecondsSinceEpoch}-${quote.id}';
++    final includeAddress =
++        quote.requiresDeliveryAddress &&
++        deliveryAddress?.id != null &&
++        deliveryAddress!.id!.trim().isNotEmpty;
+     final body = <String, dynamic>{
+       'idempotency_key': key,
+-      if (deliveryAddress?.id != null && deliveryAddress!.id!.trim().isNotEmpty)
+-        'delivery_address_id': deliveryAddress.id!.trim(),
++      if (includeAddress) 'delivery_address_id': deliveryAddress.id!.trim(),
+       'accepted_payable_paise': quote.payablePaise,
+       if (quote.quoteHash != null && quote.quoteHash!.trim().isNotEmpty)
+         'accepted_quote_hash': quote.quoteHash!.trim(),
+     };
+-    final data = await _call('POST', '$_base/checkout', body: body);
++    final data = await _call('POST', '$_base/checkout', body: body, key: key);
+     return CheckoutSession.fromJson(data);
+   }
+ 
+@@ -902,13 +924,14 @@ class ApiCommerceRepository implements CommerceRepository {
+     String sessionId, {
+     String? idempotencyKey,
+   }) async {
++    final cleanKey = idempotencyKey?.trim();
+     final data = await _call(
+       'POST',
+       '$_base/checkouts/${Uri.encodeComponent(sessionId)}/initiate-payment',
+       body: {
+-        if (idempotencyKey != null && idempotencyKey.trim().isNotEmpty)
+-          'idempotency_key': idempotencyKey.trim(),
++        if (cleanKey != null && cleanKey.isNotEmpty) 'idempotency_key': cleanKey,
+       },
++      key: (cleanKey != null && cleanKey.isNotEmpty) ? cleanKey : null,
+     );
+     final rawCheckout = data['checkout'] is Map
+         ? Map<String, dynamic>.from(data['checkout'] as Map)
+@@ -1035,6 +1058,10 @@ class ApiCommerceRepository implements CommerceRepository {
+     'SHIPPED' => 'Shipped',
+     'DELIVERED' => 'Delivered',
+     'CANCELLED' => 'Cancelled',
++    'LATE_PAYMENT_REVIEW' => 'Payment under review',
++    'CANCELLATION_PENDING' => 'Cancellation pending',
++    'PARTIALLY_DELIVERED' => 'Partially delivered',
++    'DELIVERY_EXCEPTION' => 'Delivery exception',
+     _ => status,
+   };
+ 
+@@ -1063,7 +1090,28 @@ class ApiCommerceRepository implements CommerceRepository {
+             : null,
+         'can_request_return':
+             it['can_request_return'] as bool? ??
++            it['return_eligible'] as bool? ??
+             (row['status']?.toString().toUpperCase() == 'DELIVERED'),
++        if (it['product_id'] != null) 'product_id': it['product_id'],
++        if (it['sku_id'] != null) 'sku_id': it['sku_id'],
++        if (it['sku_code'] != null || snap['sku_code'] != null)
++          'sku_code': it['sku_code'] ?? snap['sku_code'],
++        if (it['brand_id'] != null) 'brand_id': it['brand_id'],
++        if (it['brand_name'] != null) 'brand_name': it['brand_name'],
++        if (it['partner_id'] != null || it['seller_id'] != null)
++          'partner_id': it['partner_id'] ?? it['seller_id'],
++        if (it['delivered_quantity'] != null)
++          'delivered_quantity': it['delivered_quantity'],
++        if (it['returned_quantity'] != null)
++          'returned_quantity': it['returned_quantity'],
++        if (it['return_eligible'] != null)
++          'return_eligible': it['return_eligible'],
++        if (it['return_window_days'] != null)
++          'return_window_days': it['return_window_days'],
++        if (it['reverse_shipping_payer'] != null)
++          'reverse_shipping_payer': it['reverse_shipping_payer'],
++        if (it['product_type'] != null || snap['product_type'] != null)
++          'product_type': it['product_type'] ?? snap['product_type'],
+       });
+     }
+     final status = (row['status'] ?? 'PAID').toString();
+@@ -1087,7 +1135,23 @@ class ApiCommerceRepository implements CommerceRepository {
+       'gross_savings_paise': grossSavings,
+       'placed_at': (row['placed_at'] ?? row['created_at'] ?? DateTime.now().toIso8601String())
+           .toString(),
+-      'return_requests': (row['return_requests'] as List?) ?? const [],
++      'return_requests':
++          (row['return_requests'] as List?) ??
++          (row['returns'] as List?) ??
++          const [],
++      if (row['packages'] is List) 'packages': row['packages'],
++      if (row['partner_id'] != null || row['seller_id'] != null)
++        'partner_id': row['partner_id'] ?? row['seller_id'],
++      if (row['partner_ids'] is List) 'partner_ids': row['partner_ids'],
++      if (row['is_multi_partner'] is bool)
++        'is_multi_partner': row['is_multi_partner'],
++      if (row['payment_id'] != null || row['payment_ref'] != null)
++        'payment_id': row['payment_id'] ?? row['payment_ref'],
++      if (row['delivered_at'] != null) 'delivered_at': row['delivered_at'],
++      if (row['return_policy'] is Map) 'return_policy': row['return_policy'],
++      if (row['payment_status'] != null) 'payment_status': row['payment_status'],
++      if (row['late_payment_escalation'] is bool)
++        'late_payment_escalation': row['late_payment_escalation'],
+     };
+   }
+ 
+@@ -1116,21 +1180,35 @@ class ApiCommerceRepository implements CommerceRepository {
+     }
+     final rawShips = (row['shipments'] as List?) ?? const [];
+     final shipments = <Shipment>[];
++    final derivedPackages = <UnifiedPackageSummary>[];
+     for (var i = 0; i < rawShips.length; i++) {
+       final s = rawShips[i];
+       if (s is! Map) continue;
+       final sm = Map<String, dynamic>.from(s);
++      if (sm.containsKey('package_code') ||
++          sm.containsKey('direction') ||
++          sm.containsKey('package_status') ||
++          sm.containsKey('facility_id')) {
++        derivedPackages.add(UnifiedPackageSummary.fromJson(sm));
++      }
+       if (sm.containsKey('label') && sm.containsKey('timeline')) {
+         shipments.add(Shipment.fromJson(sm));
+       } else {
+-        final st = (sm['status'] ?? summary.status).toString();
++        final st = (sm['package_status'] ?? sm['status'] ?? summary.status).toString();
+         shipments.add(
+           Shipment(
+             id: (sm['id'] ?? 'ship-$i').toString(),
+-            label: 'Package ${i + 1}',
+-            itemSummary: '${summary.quantity} ${summary.quantity == 1 ? 'item' : 'items'}',
+-            carrier: sm['courier_name']?.toString(),
+-            trackingNumber: sm['awb_number']?.toString(),
++            label: (sm['package_code'] ?? 'Package ${i + 1}').toString(),
++            itemSummary:
++                (sm['item_summary'] ??
++                        '${summary.quantity} ${summary.quantity == 1 ? 'item' : 'items'}')
++                    .toString(),
++            carrier: (sm['courier_name'] ?? sm['carrier'])?.toString(),
++            trackingNumber:
++                (sm['awb'] ?? sm['awb_number'] ?? sm['tracking_number'])
++                    ?.toString(),
++            eta: sm['eta_display']?.toString(),
++            exception: sm['exception_message']?.toString(),
+             timeline: [
+               OrderStep(
+                 st,
+@@ -1143,6 +1221,9 @@ class ApiCommerceRepository implements CommerceRepository {
+         );
+       }
+     }
++    final explicitPackages = readList(row, 'packages', UnifiedPackageSummary.fromJson);
++    final effectivePackages =
++        explicitPackages.isNotEmpty ? explicitPackages : derivedPackages;
+     final addr = row['delivery_address_snapshot'] is Map
+         ? Map<String, dynamic>.from(row['delivery_address_snapshot'] as Map)
+         : row['delivery_address_snapshot_json'] is Map
+@@ -1154,6 +1235,12 @@ class ApiCommerceRepository implements CommerceRepository {
+         : ((row['payable_paise'] as num?)?.toInt() == 0
+               ? 'Gold Coins & Offers'
+               : 'Razorpay');
++    final returnPolicy = summary.returnPolicy ??
++        (row['return_policy'] is Map
++            ? ReturnPolicySnapshot.fromJson(
++                Map<String, dynamic>.from(row['return_policy'] as Map),
++              )
++            : null);
+ 
+     return OrderDetails(
+       summary,
+@@ -1163,6 +1250,19 @@ class ApiCommerceRepository implements CommerceRepository {
+           DateTime.now(),
+       deliveryAddress: addr?['formatted_display']?.toString(),
+       paymentLabel: payLabel,
++      packages: effectivePackages,
++      returnPolicy: returnPolicy,
++      paymentStatus: row['payment_status']?.toString(),
++      paymentRef: (row['payment_ref'] ?? row['payment_id'])?.toString(),
++      latePaymentEscalation:
++          (row['late_payment_escalation'] as bool? ?? false) ||
++          summary.latePaymentEscalation,
++      refundTimeline:
++          (row['refund'] is Map ||
++              row['payment_status'] != null ||
++              row['late_payment_escalation'] == true)
++          ? OrderPaymentRefundTimeline.fromOrderAndRefund(row, null)
++          : null,
+     );
+   }
+ 
+@@ -1200,12 +1300,91 @@ class ApiCommerceRepository implements CommerceRepository {
+   Future<OrderDetails> order(String id) async =>
+       _orderDetailsFromBackend(await _call('GET', _order(id)));
+ 
++  /// Authorized customer-scoped CM09 read (`GET /orders/{id}` + `GET /orders/{id}/refund`).
++  /// Never invokes webhook ingress routes.
+   @override
+-  Future<List<ReturnOption>> returnOptions(String orderId) async => readList(
+-    await _call('GET', '${_order(orderId)}/return-options'),
+-    'items',
+-    ReturnOption.fromJson,
+-  );
++  Future<OrderPaymentRefundTimeline> paymentRefundTimeline(
++    String orderId,
++  ) async {
++    final orderJson = await _call('GET', _order(orderId));
++    CartJson? refundJson;
++    final refundResponse = await request('GET', '${_order(orderId)}/refund');
++    if (refundResponse.status >= 200 && refundResponse.status < 300) {
++      refundJson = refundResponse.body;
++    } else if (refundResponse.status != 404) {
++      throw CommerceError(
++        _extractErrorMessage(refundResponse.body) ??
++            'Could not load refund status right now.',
++        statusCode: refundResponse.status,
++        code: _extractErrorCode(refundResponse.body),
++      );
++    }
++    return OrderPaymentRefundTimeline.fromOrderAndRefund(orderJson, refundJson);
++  }
++
++  @override
++  Future<OrderCancellationResult> cancelOrder(
++    String orderId, {
++    required String reason,
++    List<String>? packageIds,
++  }) async {
++    final body = await _call(
++      'POST',
++      '${_order(orderId)}/cancel',
++      body: {
++        'reason': reason.trim(),
++        if (packageIds != null && packageIds.isNotEmpty)
++          'package_ids': packageIds,
++      },
++    );
++    return OrderCancellationResult.fromJson(body);
++  }
++
++  static const _defaultReturnReasons = [
++    Reason('damaged', 'Item is damaged or defective'),
++    Reason('wrong', 'Received the wrong item'),
++    Reason('size', 'Size or pack isn’t right'),
++    Reason('quality', 'Quality didn’t meet expectations'),
++    Reason('changed_mind', 'Changed my mind'),
++    Reason('other', 'Other'),
++  ];
++
++  @override
++  Future<List<ReturnOption>> returnOptions(String orderId) async =>
++      deriveReturnOptions(await order(orderId));
++
++  /// Derives eligible return options from a non-mutating `GET /orders/{id}` read
++  /// (`IX-CM06-01` & `IX-PR-RETURN-04`) without triggering any writes.
++  static List<ReturnOption> deriveReturnOptions(OrderDetails details) {
++    final policy = details.returnPolicy;
++    final policyEligible = policy?.returnEligible ?? true;
++    return details.order.items
++        .map((line) {
++          final itemEligible =
++              policyEligible && (line.returnEligible ?? line.returnable);
++          final maxQty = itemEligible ? line.remainingReturnableQuantity : 0;
++          return ReturnOption(
++            lineId: line.id,
++            maxQuantity: maxQty,
++            reasons: _defaultReturnReasons,
++            kinds: const [ReturnKind.refund, ReturnKind.exchange],
++            returnEligible: itemEligible,
++            returnWindowDays:
++                line.returnWindowDays ?? policy?.returnWindowDays,
++            reverseShippingPayer:
++                line.reverseShippingPayer ?? policy?.reverseShippingPayer,
++            deliveredQuantity: line.deliveredQuantity,
++            returnedQuantity: line.returnedQuantity,
++            message: itemEligible && maxQty > 0
++                ? null
++                : (policy?.reason ??
++                      (line.returnedQuantity >= (line.deliveredQuantity ?? line.quantity)
++                          ? 'All units of this item have already been requested for return.'
++                          : 'This item is not eligible for return under the order policy.')),
++          );
++        })
++        .toList(growable: false);
++  }
+ 
+   @override
+   Future<ReturnReceipt> submitReturn(
+@@ -1216,7 +1395,7 @@ class ApiCommerceRepository implements CommerceRepository {
+     await _call(
+       'POST',
+       '${_order(orderId)}/returns',
+-      body: draft.toJson(),
++      body: draft.toBackendJson(),
+       key: requestKey,
+     ),
+   );
+diff --git a/lib/features/commerce/data/repositories/demo_commerce_repository.dart b/lib/features/commerce/data/repositories/demo_commerce_repository.dart
+index a25b5e3..de44f55 100644
+--- a/lib/features/commerce/data/repositories/demo_commerce_repository.dart
++++ b/lib/features/commerce/data/repositories/demo_commerce_repository.dart
+@@ -744,6 +744,90 @@ class DemoCommerceRepository implements CommerceRepository {
+         .toList(),
+   );
+ 
++  @override
++  Future<OrderPaymentRefundTimeline> paymentRefundTimeline(
++    String orderId,
++  ) async {
++    final details = await order(orderId);
++    return OrderPaymentRefundTimeline(
++      orderId: details.order.id,
++      paymentStatus: details.paymentStatus ?? 'CAPTURED',
++      paymentRef: details.order.paymentId ?? 'demo-pay-$orderId',
++      latePaymentEscalation: details.latePaymentEscalation,
++      refundStatus: details.order.status == 'CANCELLED' ? 'PROCESSED' : null,
++      refundPaise: details.order.status == 'CANCELLED' ? details.order.paid : 0,
++      steps: [
++        OrderStep(
++          'PAYMENT',
++          'Payment captured',
++          TrackingStepState.completed,
++          at: details.order.placedAt,
++        ),
++        if (details.order.status == 'CANCELLED')
++          OrderStep(
++            'REFUND',
++            'Refund processed',
++            TrackingStepState.completed,
++            at: details.updatedAt,
++          ),
++      ],
++    );
++  }
++
++  @override
++  Future<OrderCancellationResult> cancelOrder(
++    String orderId, {
++    required String reason,
++    List<String>? packageIds,
++  }) async {
++    final detail = orderId == 'previous-sipper' ? _previous : _orders[orderId];
++    if (detail == null) throw const CommerceError('Order unavailable.');
++    if (!detail.order.canCancel) {
++      throw CommerceError(
++        'Cannot cancel order in status ${detail.order.status}.',
++        statusCode: 409,
++        code: 'COMMERCE_ORDER_INVALID_TRANSITION',
++      );
++    }
++    final cancelled = OrderSummary(
++      id: detail.order.id,
++      number: detail.order.number,
++      status: 'CANCELLED',
++      label: 'Cancelled',
++      items: detail.order.items,
++      paid: detail.order.paid,
++      savings: detail.order.savings,
++      placedAt: detail.order.placedAt,
++      returns: detail.order.returns,
++      packages: detail.order.packages,
++    );
++    _orders[orderId] = OrderDetails(
++      cancelled,
++      [
++        ...detail.timeline,
++        OrderStep(
++          'CANCELLED',
++          'Cancelled',
++          TrackingStepState.exception,
++          at: DateTime.now(),
++          subtitle: reason,
++        ),
++      ],
++      detail.shipments,
++      DateTime.now(),
++      deliveryAddress: detail.deliveryAddress,
++      paymentLabel: detail.paymentLabel,
++      packages: detail.packages,
++    );
++    return OrderCancellationResult(
++      orderId: orderId,
++      status: 'CANCELLED',
++      cancellationMode: 'LOCAL_CANCELLED',
++      refundStatus: 'PENDING',
++      message: 'Your order has been cancelled and refund initiated.',
++    );
++  }
++
+   @override
+   Future<List<ReturnOption>> returnOptions(String orderId) async {
+     final details = await order(orderId);
+diff --git a/lib/features/commerce/presentation/screens/cart_screen.dart b/lib/features/commerce/presentation/screens/cart_screen.dart
+index 3a62d76..2e2e95b 100644
+--- a/lib/features/commerce/presentation/screens/cart_screen.dart
++++ b/lib/features/commerce/presentation/screens/cart_screen.dart
+@@ -293,22 +293,36 @@ class _HealthTribeCartState extends ConsumerState<HealthTribeCart> {
+     await _controller.refreshCart();
+   }
+ 
++  Future<void> _pickAddress() async {
++    final picked = await showDeliveryAddressPicker(
++      context,
++      repository: ref.read(deliveryAddressRepositoryProvider),
++      locations: _locationOptions,
++    );
++    if (mounted && picked != null) {
++      await _onAddressSelected(picked);
++    }
++  }
++
+   Future<void> _pay() async {
+     final openSession = _controller.session;
+     if (openSession != null && openSession.isOpen) {
+       widget.onCheckoutSession(openSession);
+       return;
+     }
+-    var address = ref.read(deliveryAddressProvider);
+-    if (address == null) {
+-      address = await showDeliveryAddressPicker(
+-        context,
+-        repository: ref.read(deliveryAddressRepositoryProvider),
+-        locations: _locationOptions,
+-      );
+-      if (!mounted || address == null) return;
+-      await _onAddressSelected(address);
+-      if (!mounted) return;
++    final currentQuote = _controller.quote;
++    if (currentQuote?.requiresDeliveryAddress ?? true) {
++      var address = ref.read(deliveryAddressProvider);
++      if (address == null) {
++        address = await showDeliveryAddressPicker(
++          context,
++          repository: ref.read(deliveryAddressRepositoryProvider),
++          locations: _locationOptions,
++        );
++        if (!mounted || address == null) return;
++        await _onAddressSelected(address);
++        if (!mounted) return;
++      }
+     }
+     final session = await _controller.pay(context: context);
+     if (!mounted) return;
+@@ -370,22 +384,25 @@ class _HealthTribeCartState extends ConsumerState<HealthTribeCart> {
+                       : null,
+                 ),
+                 if (error != null && quote != null)
+-                  Padding(
+-                    padding: const EdgeInsets.symmetric(
+-                      horizontal: 16,
+-                      vertical: 6,
+-                    ),
+-                    child: Row(
+-                      children: [
+-                        Expanded(child: _Label(error, color: _muted)),
+-                        if (controller.canRetryLastCartAction)
+-                          TextButton(
+-                            onPressed: _controller.retryLastCartAction,
+-                            child: const Text('Retry'),
+-                          ),
+-                      ],
++                  if (controller.recoveryPlan != null)
++                    _recoveryBanner(controller.recoveryPlan!)
++                  else
++                    Padding(
++                      padding: const EdgeInsets.symmetric(
++                        horizontal: 16,
++                        vertical: 6,
++                      ),
++                      child: Row(
++                        children: [
++                          Expanded(child: _Label(error, color: _muted)),
++                          if (controller.canRetryLastCartAction)
++                            TextButton(
++                              onPressed: _controller.retryLastCartAction,
++                              child: const Text('Retry'),
++                            ),
++                        ],
++                      ),
+                     ),
+-                  ),
+                 Expanded(child: _body(quote, error, address)),
+                 if (activePayment != null && activePayment.isOpen)
+                   Padding(
+@@ -405,15 +422,130 @@ class _HealthTribeCartState extends ConsumerState<HealthTribeCart> {
+     );
+   }
+ 
++  Widget _recoveryBanner(CommerceRecoveryPlan plan) {
++    return Padding(
++      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
++      child: Panel(
++        color: paleGold,
++        border: false,
++        padding: const EdgeInsets.all(12),
++        child: Column(
++          crossAxisAlignment: CrossAxisAlignment.start,
++          children: [
++            Row(
++              children: [
++                const Icon(Icons.info_outline_rounded, color: gold, size: 18),
++                const SizedBox(width: 8),
++                Expanded(
++                  child: _Label(
++                    plan.title,
++                    size: 13,
++                    weight: FontWeight.w800,
++                    color: gold,
++                  ),
++                ),
++              ],
++            ),
++            const SizedBox(height: 4),
++            _Label(plan.message, size: 12, color: _ink),
++            const SizedBox(height: 8),
++            Wrap(
++              spacing: 8,
++              runSpacing: 4,
++              children: [
++                FilledButton(
++                  style: FilledButton.styleFrom(
++                    backgroundColor: _green,
++                    foregroundColor: Colors.white,
++                    minimumSize: const Size(0, 34),
++                    padding: const EdgeInsets.symmetric(
++                      horizontal: 12,
++                      vertical: 6,
++                    ),
++                    textStyle: GoogleFonts.dmSans(
++                      fontSize: 12,
++                      fontWeight: FontWeight.w700,
++                    ),
++                  ),
++                  onPressed: _busy
++                      ? null
++                      : () async {
++                          switch (plan.kind) {
++                            case CommerceRecoveryKind.changeAddress:
++                              await _pickAddress();
++                              break;
++                            case CommerceRecoveryKind.replanCheckout:
++                              await _controller.replanCheckout();
++                              break;
++                            case CommerceRecoveryKind.syncCheckout:
++                              await _controller.syncCheckoutState();
++                              break;
++                            case CommerceRecoveryKind.removeBundle:
++                            case CommerceRecoveryKind.editCart:
++                              await _controller.refreshCart();
++                              break;
++                            case CommerceRecoveryKind.checkPaymentTimeline:
++                              await _controller.syncCheckoutState();
++                              break;
++                            case CommerceRecoveryKind.retry:
++                              if (_controller.canRetryLastCartAction) {
++                                await _controller.retryLastCartAction();
++                              } else {
++                                await _pay();
++                              }
++                              break;
++                          }
++                        },
++                  child: Text(plan.primaryActionLabel),
++                ),
++                if (plan.secondaryActionLabel != null)
++                  OutlinedButton(
++                    style: OutlinedButton.styleFrom(
++                      minimumSize: const Size(0, 34),
++                      padding: const EdgeInsets.symmetric(
++                        horizontal: 12,
++                        vertical: 6,
++                      ),
++                      textStyle: GoogleFonts.dmSans(
++                        fontSize: 12,
++                        fontWeight: FontWeight.w700,
++                      ),
++                    ),
++                    onPressed: _busy
++                        ? null
++                        : () async {
++                            if (plan.secondaryActionLabel!
++                                .toLowerCase()
++                                .contains('address')) {
++                              await _pickAddress();
++                            } else {
++                              await _controller.refreshCart();
++                            }
++                          },
++                    child: Text(plan.secondaryActionLabel!),
++                  ),
++              ],
++            ),
++          ],
++        ),
++      ),
++    );
++  }
++
+   Widget _header(CartQuote? quote, DeliveryAddress? address) {
+     final count = quote?.itemCount;
++    final isDigitalOnly = quote?.isDigitalOnly ?? false;
+     final hasAddress = address != null;
+-    final topLabel = !hasAddress
++    final topLabel = isDigitalOnly
++        ? 'Digital delivery'
++        : !hasAddress
+         ? 'Select delivery address'
+         : address.fullName.trim().isNotEmpty
+         ? '${address.fullName.trim()} (${address.place.pinCode})'
+         : 'Deliver to (${address.place.pinCode})';
+-    final subLabel = !hasAddress
++    final subLabel = isDigitalOnly
++        ? 'No shipping address required'
++        : !hasAddress
+         ? 'Add or choose delivery address'
+         : [
+             address.addressLine,
+@@ -450,18 +582,7 @@ class _HealthTribeCartState extends ConsumerState<HealthTribeCart> {
+           Expanded(
+             child: InkWell(
+               borderRadius: BorderRadius.circular(10),
+-              onTap: _busy
+-                  ? null
+-                  : () async {
+-                      final picked = await showDeliveryAddressPicker(
+-                        context,
+-                        repository: ref.read(deliveryAddressRepositoryProvider),
+-                        locations: _locationOptions,
+-                      );
+-                      if (mounted && picked != null) {
+-                        await _onAddressSelected(picked);
+-                      }
+-                    },
++              onTap: _busy || isDigitalOnly ? null : _pickAddress,
+               child: Padding(
+                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                 child: Column(
+@@ -484,11 +605,12 @@ class _HealthTribeCartState extends ConsumerState<HealthTribeCart> {
+                           ),
+                         ),
+                         const SizedBox(width: 2),
+-                        const Icon(
+-                          Icons.keyboard_arrow_down_rounded,
+-                          size: 20,
+-                          color: _ink,
+-                        ),
++                        if (!isDigitalOnly)
++                          const Icon(
++                            Icons.keyboard_arrow_down_rounded,
++                            size: 20,
++                            color: _ink,
++                          ),
+                       ],
+                     ),
+                     Text(
+@@ -569,6 +691,13 @@ class _HealthTribeCartState extends ConsumerState<HealthTribeCart> {
+           _purchaseRewardsCard(quote),
+           const SizedBox(height: 12),
+         ],
++        if (quote.isDigitalOnly ||
++            quote.hasBundleItems ||
++            quote.proposedRouting != null ||
++            quote.packagePlanSummary.isNotEmpty) ...[
++          _deliveryRoutingCard(quote, address),
++          const SizedBox(height: 12),
++        ],
+         for (final notice in quote.notices)
+           Padding(
+             padding: const EdgeInsets.only(top: 12),
+@@ -641,6 +770,166 @@ class _HealthTribeCartState extends ConsumerState<HealthTribeCart> {
+     );
+   }
+ 
++  Widget _deliveryRoutingCard(CartQuote quote, DeliveryAddress? address) {
++    if (quote.isDigitalOnly) {
++      return Panel(
++        color: _mint,
++        border: false,
++        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
++        child: Row(
++          children: const [
++            Icon(Icons.bolt_rounded, color: _green, size: 20),
++            SizedBox(width: 10),
++            Expanded(
++              child: _Label(
++                'Digital order · Instant activation with no shipping address required.',
++                size: 12.5,
++                color: _green,
++                weight: FontWeight.w700,
++              ),
++            ),
++          ],
++        ),
++      );
++    }
++
++    if (quote.hasBundleItems) {
++      return Panel(
++        color: paleGold,
++        border: false,
++        padding: const EdgeInsets.all(14),
++        child: Row(
++          crossAxisAlignment: CrossAxisAlignment.start,
++          children: [
++            const Icon(Icons.inventory_2_outlined, color: _gold, size: 20),
++            const SizedBox(width: 10),
++            Expanded(
++              child: Column(
++                crossAxisAlignment: CrossAxisAlignment.start,
++                children: const [
++                  _Label(
++                    'Bundle item cannot be checked out directly',
++                    size: 13,
++                    color: _gold,
++                    weight: FontWeight.w800,
++                  ),
++                  SizedBox(height: 2),
++                  _Label(
++                    'Remove bundle items from your cart or add individual products to continue.',
++                    size: 12,
++                    color: _ink,
++                  ),
++                ],
++              ),
++            ),
++          ],
++        ),
++      );
++    }
++
++    final routing = quote.proposedRouting;
++    if (routing != null && !routing.serviceable) {
++      return Panel(
++        color: paleGold,
++        border: false,
++        padding: const EdgeInsets.all(14),
++        child: Column(
++          crossAxisAlignment: CrossAxisAlignment.start,
++          children: [
++            Row(
++              children: const [
++                Icon(Icons.location_off_outlined, color: _gold, size: 19),
++                SizedBox(width: 8),
++                Expanded(
++                  child: _Label(
++                    'Delivery unavailable for this address',
++                    size: 13.5,
++                    color: _gold,
++                    weight: FontWeight.w800,
++                  ),
++                ),
++              ],
++            ),
++            const SizedBox(height: 6),
++            _Label(
++              routing.blockedReason ??
++                  'Delivery is not available to this PIN code yet. Please choose another address.',
++              size: 12.5,
++              color: _ink,
++            ),
++            const SizedBox(height: 8),
++            TextButton.icon(
++              onPressed: _busy ? null : _pickAddress,
++              icon: const Icon(Icons.edit_location_alt_outlined, size: 16),
++              label: Text(
++                address == null ? 'Select address' : 'Change delivery address',
++              ),
++            ),
++          ],
++        ),
++      );
++    }
++
++    final plans = (routing?.packages.isNotEmpty ?? false)
++        ? routing!.packages
++        : quote.packagePlanSummary;
++    final splitCount = routing?.splitCount ?? (plans.isNotEmpty ? plans.length : 1);
++    return Panel(
++      color: surface,
++      padding: const EdgeInsets.all(14),
++      child: Column(
++        crossAxisAlignment: CrossAxisAlignment.start,
++        children: [
++          Row(
++            children: [
++              const Icon(Icons.local_shipping_outlined, color: _green, size: 18),
++              const SizedBox(width: 8),
++              Expanded(
++                child: _Label(
++                  'Delivery & facility plan · $splitCount ${splitCount == 1 ? 'package' : 'packages'}',
++                  size: 13,
++                  color: _green,
++                  weight: FontWeight.w800,
++                ),
++              ),
++              if (routing?.fulfilmentEta != null)
++                StatusPill(routing!.fulfilmentEta!),
++            ],
++          ),
++          if (routing?.facilitySummary != null &&
++              routing!.facilitySummary!.trim().isNotEmpty) ...[
++            const SizedBox(height: 6),
++            _Label(routing.facilitySummary!, size: 12, color: _muted),
++          ],
++          if (plans.isNotEmpty) ...[
++            const SizedBox(height: 8),
++            for (var i = 0; i < plans.length; i++) ...[
++              if (i > 0) const SizedBox(height: 6),
++              Row(
++                children: [
++                  Expanded(
++                    child: _Label(
++                      'Package ${plans[i].packageNo} · ${plans[i].itemCount} ${plans[i].itemCount == 1 ? 'item' : 'items'}${plans[i].facilityId != null ? ' · ${plans[i].facilityId}' : ''}',
++                      size: 12,
++                      color: _ink,
++                      weight: FontWeight.w600,
++                    ),
++                  ),
++                  _Label(
++                    plans[i].fulfilmentEta,
++                    size: 12,
++                    color: _green,
++                    weight: FontWeight.w700,
++                  ),
++                ],
++              ),
++            ],
++          ],
++        ],
++      ),
++    );
++  }
++
+   Widget _purchaseRewardsCard(CartQuote quote) {
+     return Container(
+       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+@@ -1040,6 +1329,28 @@ class _HealthTribeCartState extends ConsumerState<HealthTribeCart> {
+               ),
+             ],
+           ),
++          if (line.isDigital || line.isBundle) ...[
++            const SizedBox(height: 8),
++            Wrap(
++              spacing: 8,
++              runSpacing: 6,
++              crossAxisAlignment: WrapCrossAlignment.center,
++              children: [
++                if (line.isDigital) const StatusPill('Digital · No shipping'),
++                if (line.isBundle) ...[
++                  const StatusPill('Bundle unsupported', warning: true),
++                  TextButton(
++                    onPressed: _busy
++                        ? null
++                        : () => _update(
++                            CartAction('set_quantity', id: line.id, quantity: 0),
++                          ),
++                    child: const Text('Remove bundle'),
++                  ),
++                ],
++              ],
++            ),
++          ],
+           if (line.rewardCoins > 0) ...[
+             const SizedBox(height: 8),
+             StatusPill(
+diff --git a/lib/features/commerce/presentation/screens/order_screens.dart b/lib/features/commerce/presentation/screens/order_screens.dart
+index ab7502d..276bcb8 100644
+--- a/lib/features/commerce/presentation/screens/order_screens.dart
++++ b/lib/features/commerce/presentation/screens/order_screens.dart
+@@ -444,7 +444,96 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
+         ),
+         if (_error != null || watchedController.error != null) ...[
+           const SizedBox(height: 12),
+-          Failure(_error ?? watchedController.error!, canRefresh ? _recover : _refresh),
++          if (watchedController.recoveryPlan != null)
++            _checkoutRecoveryPanel(watchedController.recoveryPlan!, busy)
++          else
++            Failure(_error ?? watchedController.error!, canRefresh ? _recover : _refresh),
++        ],
++        if (_session.latePaymentEscalation) ...[
++          const SizedBox(height: 12),
++          Panel(
++            color: paleGold,
++            border: false,
++            child: Column(
++              crossAxisAlignment: CrossAxisAlignment.start,
++              children: [
++                const StatusPill('Late payment escalation', warning: true),
++                const SizedBox(height: 8),
++                const Label(
++                  'Your payment could not be matched to reserved stock and is queued for automatic refund.',
++                  color: ink,
++                  size: 13,
++                ),
++                if (_session.orderId != null) ...[
++                  const SizedBox(height: 8),
++                  TextButton(
++                    onPressed: () {
++                      Navigator.of(context).push(
++                        MaterialPageRoute<void>(
++                          builder: (_) => OrderDetailScreen(
++                            repository: controller.repository,
++                            id: _session.orderId!,
++                          ),
++                        ),
++                      );
++                    },
++                    child: const Text('View payment & refund timeline'),
++                  ),
++                ],
++              ],
++            ),
++          ),
++        ],
++        if (_session.isDigitalOnly && _session.deliveryAddressDisplay == null) ...[
++          const SizedBox(height: 16),
++          const Panel(
++            color: mint,
++            border: false,
++            child: Row(
++              children: [
++                Icon(Icons.bolt_rounded, color: green, size: 20),
++                SizedBox(width: 10),
++                Expanded(
++                  child: Label(
++                    'Digital delivery · No shipping address required.',
++                    color: green,
++                    weight: FontWeight.w700,
++                  ),
++                ),
++              ],
++            ),
++          ),
++        ],
++        if (_session.packagePlanSummary.isNotEmpty) ...[
++          const SizedBox(height: 16),
++          Panel(
++            child: Column(
++              crossAxisAlignment: CrossAxisAlignment.start,
++              children: [
++                const Label('Fulfilment package plan', size: 16, weight: FontWeight.w800),
++                const SizedBox(height: 8),
++                for (var i = 0; i < _session.packagePlanSummary.length; i++) ...[
++                  if (i > 0) const SizedBox(height: 8),
++                  Row(
++                    children: [
++                      Expanded(
++                        child: Label(
++                          'Package ${_session.packagePlanSummary[i].packageNo} · ${_session.packagePlanSummary[i].itemCount} ${_session.packagePlanSummary[i].itemCount == 1 ? 'item' : 'items'}${_session.packagePlanSummary[i].facilityId != null ? ' · ${_session.packagePlanSummary[i].facilityId}' : ''}',
++                          weight: FontWeight.w600,
++                        ),
++                      ),
++                      Label(
++                        _session.packagePlanSummary[i].fulfilmentEta,
++                        color: green,
++                        weight: FontWeight.w700,
++                        size: 12,
++                      ),
++                    ],
++                  ),
++                ],
++              ],
++            ),
++          ),
+         ],
+         if (_session.deliveryAddressDisplay != null) ...[
+           const SizedBox(height: 16),
+@@ -652,6 +741,81 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
+             ),
+     );
+   }
++
++  Widget _checkoutRecoveryPanel(CommerceRecoveryPlan plan, bool busy) {
++    return Panel(
++      color: paleGold,
++      border: false,
++      child: Column(
++        crossAxisAlignment: CrossAxisAlignment.start,
++        children: [
++          Row(
++            children: [
++              const Icon(Icons.warning_amber_rounded, color: gold, size: 18),
++              const SizedBox(width: 8),
++              Expanded(
++                child: Label(
++                  plan.title,
++                  size: 14,
++                  weight: FontWeight.w800,
++                  color: gold,
++                ),
++              ),
++            ],
++          ),
++          const SizedBox(height: 6),
++          Label(plan.message, size: 12.5, color: ink),
++          const SizedBox(height: 10),
++          Wrap(
++            spacing: 8,
++            runSpacing: 8,
++            children: [
++              FilledButton(
++                onPressed: busy
++                    ? null
++                    : () async {
++                        if (plan.kind == CommerceRecoveryKind.replanCheckout) {
++                          await controller.replanCheckout(
++                            staleSessionId: _session.id,
++                          );
++                          if (mounted && Navigator.canPop(context)) {
++                            Navigator.pop(context);
++                          }
++                        } else if (plan.kind ==
++                            CommerceRecoveryKind.syncCheckout) {
++                          await controller.syncCheckoutState(
++                            sessionId: _session.id,
++                          );
++                          if (mounted) _syncCountdown();
++                        } else {
++                          await _recover();
++                        }
++                      },
++                child: Text(plan.primaryActionLabel),
++              ),
++              if (plan.secondaryActionLabel != null &&
++                  _session.orderId != null)
++                OutlinedButton(
++                  onPressed: busy
++                      ? null
++                      : () {
++                          Navigator.of(context).push(
++                            MaterialPageRoute<void>(
++                              builder: (_) => OrderDetailScreen(
++                                repository: controller.repository,
++                                id: _session.orderId!,
++                              ),
++                            ),
++                          );
++                        },
++                  child: Text(plan.secondaryActionLabel!),
++                ),
++            ],
++          ),
++        ],
++      ),
++    );
++  }
+ }
+ 
+ class OrderItems extends StatelessWidget {
+@@ -1037,6 +1201,20 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
+               color: muted,
+             ),
+           ],
++          if (order.packages.isNotEmpty) ...[
++            const SizedBox(height: 10),
++            Wrap(
++              spacing: 8,
++              runSpacing: 6,
++              children: [
++                StatusPill(
++                  '${order.packages.length} ${order.packages.length == 1 ? 'package' : 'packages'}',
++                ),
++                if (order.packages.any((p) => p.isReverse || p.isRto))
++                  const StatusPill('Return / RTO tracking', warning: true),
++              ],
++            ),
++          ],
+           if (order.returns.isNotEmpty) ...[
+             const SizedBox(height: 12),
+             StatusPill(order.returns.last.label),
+@@ -1105,8 +1283,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
+     with WidgetsBindingObserver {
+   final _scroll = ScrollController();
+   OrderDetails? _data;
++  OrderPaymentRefundTimeline? _paymentTimeline;
+   String? _error;
+   bool _busy = false;
++  bool _cancelling = false;
+ 
+   @override
+   void initState() {
+@@ -1138,7 +1318,18 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
+     });
+     try {
+       final data = await widget.repository.order(widget.id);
+-      if (mounted) setState(() => _data = data);
++      OrderPaymentRefundTimeline? timeline;
++      try {
++        timeline = await widget.repository.paymentRefundTimeline(widget.id);
++      } catch (_) {
++        timeline = data.refundTimeline;
++      }
++      if (mounted) {
++        setState(() {
++          _data = data;
++          _paymentTimeline = timeline ?? data.refundTimeline;
++        });
++      }
+     } catch (error) {
+       if (mounted) {
+         setState(
+@@ -1153,10 +1344,317 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
+     }
+   }
+ 
++  Future<void> _openDeliveryIssueSheet(
++    BuildContext context,
++    OrderSummary? order,
++    UnifiedPackageSummary pkg,
++  ) async {
++    await showModalBottomSheet<void>(
++      context: context,
++      showDragHandle: true,
++      builder: (sheetCtx) => SafeArea(
++        child: Padding(
++          padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
++          child: Column(
++            mainAxisSize: MainAxisSize.min,
++            crossAxisAlignment: CrossAxisAlignment.start,
++            children: [
++              StatusPill(pkg.statusLabel, warning: pkg.hasException),
++              const SizedBox(height: 10),
++              Label(
++                'Delivery issue · ${pkg.packageCode}',
++                size: 18,
++                weight: FontWeight.w800,
++              ),
++              const SizedBox(height: 6),
++              Label(
++                pkg.exceptionMessage ??
++                    'Track delivery exception updates or reach out to support for this package.',
++                color: muted,
++              ),
++              if (pkg.awb != null || pkg.courierName != null) ...[
++                const SizedBox(height: 10),
++                Label(
++                  [
++                    if (pkg.courierName != null) pkg.courierName!,
++                    if (pkg.awb != null) 'AWB ${pkg.awb!}',
++                  ].join(' · '),
++                  size: 12,
++                  weight: FontWeight.w700,
++                ),
++              ],
++              if (pkg.lifecycleEvents.isNotEmpty) ...[
++                const SizedBox(height: 12),
++                ConstrainedBox(
++                  constraints: const BoxConstraints(maxHeight: 220),
++                  child: SingleChildScrollView(
++                    child: Timeline(pkg.lifecycleEvents),
++                  ),
++                ),
++              ],
++              const SizedBox(height: 14),
++              wideButton('Contact support for this package', () {
++                Navigator.pop(sheetCtx);
++                CustomerSupportNavigator.openWithContext(
++                  context,
++                  surface: SupportEntrySurface.orderDetails,
++                  initialScreen: CareScreen.orderHelp,
++                  entryContext: CareContext(
++                    entityType: 'ORDER',
++                    entityId: order?.id ?? widget.id,
++                    label: 'Order #${order?.number ?? widget.id} · ${pkg.packageCode}',
++                    status: pkg.packageStatus,
++                    partnerId: pkg.sellerId,
++                    metadata: {
++                      'order_id': order?.id ?? widget.id,
++                      'package_code': pkg.packageCode,
++                      if (pkg.facilityId != null) 'facility_id': pkg.facilityId,
++                      if (pkg.awb != null) 'awb': pkg.awb,
++                    },
++                  ),
++                );
++              }),
++            ],
++          ),
++        ),
++      ),
++    );
++  }
++
++  Future<void> _openTwoStepCancelSheet(
++    BuildContext context,
++    OrderSummary order,
++  ) async {
++    const reasons = [
++      'Ordered by mistake',
++      'Delivery taking too long',
++      'Found a better price / changed mind',
++      'Wrong address selected',
++      'Other',
++    ];
++    var selectedReason = reasons.first;
++    var stepTwoReview = false;
++    String? cancelError;
++    final res = await showModalBottomSheet<OrderCancellationResult>(
++      context: context,
++      isScrollControlled: true,
++      showDragHandle: true,
++      builder: (sheetCtx) => StatefulBuilder(
++        builder: (ctx, setSheetState) => SafeArea(
++          child: Padding(
++            padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
++            child: Column(
++              mainAxisSize: MainAxisSize.min,
++              crossAxisAlignment: CrossAxisAlignment.start,
++              children: [
++                Label(
++                  stepTwoReview ? 'Confirm cancellation' : 'Cancel order #${order.number}',
++                  size: 18,
++                  weight: FontWeight.w800,
++                ),
++                const SizedBox(height: 6),
++                Label(
++                  stepTwoReview
++                      ? 'Review your cancellation request before submitting. Refunds are initiated automatically to your original payment method.'
++                      : 'Select a reason to review cancellation eligibility for this order.',
++                  color: muted,
++                  size: 12.5,
++                ),
++                const SizedBox(height: 12),
++                if (!stepTwoReview) ...[
++                  for (final r in reasons)
++                    RadioListTile<String>(
++                      contentPadding: EdgeInsets.zero,
++                      dense: true,
++                      value: r,
++                      groupValue: selectedReason,
++                      title: Text(r),
++                      activeColor: green,
++                      onChanged: (v) {
++                        if (v != null) setSheetState(() => selectedReason = v);
++                      },
++                    ),
++                  const SizedBox(height: 10),
++                  wideButton('Review cancellation', () {
++                    setSheetState(() => stepTwoReview = true);
++                  }),
++                ] else ...[
++                  Panel(
++                    color: surface,
++                    child: Column(
++                      crossAxisAlignment: CrossAxisAlignment.start,
++                      children: [
++                        Label('Order #${order.number}', weight: FontWeight.w800),
++                        const SizedBox(height: 4),
++                        Label('Reason: $selectedReason', color: muted, size: 12.5),
++                        const SizedBox(height: 4),
++                        Label(
++                          'Refund amount: ${money(order.paid)}',
++                          color: green,
++                          weight: FontWeight.w700,
++                        ),
++                      ],
++                    ),
++                  ),
++                  if (cancelError != null) ...[
++                    const SizedBox(height: 8),
++                    Label(cancelError!, color: gold, size: 12.5),
++                  ],
++                  const SizedBox(height: 12),
++                  wideButton(
++                    _cancelling ? 'Cancelling…' : 'Confirm cancel order',
++                    _cancelling
++                        ? null
++                        : () async {
++                            setState(() => _cancelling = true);
++                            setSheetState(() => cancelError = null);
++                            try {
++                              final out = await widget.repository.cancelOrder(
++                                order.id,
++                                reason: selectedReason,
++                              );
++                              if (sheetCtx.mounted) {
++                                Navigator.pop(sheetCtx, out);
++                              }
++                            } catch (err) {
++                              setSheetState(() {
++                                cancelError = messageFor(
++                                  err,
++                                  'Couldn’t cancel the order right now.',
++                                );
++                              });
++                            } finally {
++                              if (mounted) setState(() => _cancelling = false);
++                            }
++                          },
++                  ),
++                  const SizedBox(height: 8),
++                  wideButton(
++                    'Edit reason',
++                    _cancelling
++                        ? null
++                        : () => setSheetState(() => stepTwoReview = false),
++                    secondary: true,
++                  ),
++                ],
++              ],
++            ),
++          ),
++        ),
++      ),
++    );
++    if (res != null && mounted) {
++      ScaffoldMessenger.of(context).showSnackBar(
++        SnackBar(
++          content: Text(
++            res.message ??
++                'Cancellation request submitted (${res.cancellationMode ?? res.status}).',
++          ),
++        ),
++      );
++      await _load();
++    }
++  }
++
++  Future<void> _openReturnStatusSheet(
++    BuildContext context,
++    OrderSummary order,
++    ReturnReceipt request,
++    List<UnifiedPackageSummary> packages,
++  ) async {
++    final reversePkg = packages.where((p) => p.isReverse).firstOrNull;
++    await showModalBottomSheet<void>(
++      context: context,
++      showDragHandle: true,
++      builder: (sheetCtx) => SafeArea(
++        child: Padding(
++          padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
++          child: Column(
++            mainAxisSize: MainAxisSize.min,
++            crossAxisAlignment: CrossAxisAlignment.start,
++            children: [
++              StatusPill(request.label),
++              const SizedBox(height: 10),
++              Label(
++                'Request #${request.reference}',
++                size: 18,
++                weight: FontWeight.w800,
++              ),
++              if (request.refundAmountPaise != null) ...[
++                const SizedBox(height: 6),
++                Label(
++                  'Refund amount: ${money(request.refundAmountPaise!)}${request.refundStatus != null ? ' · ${request.refundStatus}' : ''}',
++                  color: green,
++                  weight: FontWeight.w700,
++                ),
++              ],
++              if (reversePkg != null) ...[
++                const SizedBox(height: 10),
++                Panel(
++                  color: surface,
++                  child: Column(
++                    crossAxisAlignment: CrossAxisAlignment.start,
++                    children: [
++                      Label(
++                        'Reverse pickup · ${reversePkg.packageCode}',
++                        weight: FontWeight.w800,
++                      ),
++                      const SizedBox(height: 4),
++                      Label(
++                        '${reversePkg.statusLabel}${reversePkg.awb != null ? ' · AWB ${reversePkg.awb!}' : ''}',
++                        color: muted,
++                        size: 12.5,
++                      ),
++                    ],
++                  ),
++                ),
++              ],
++              const SizedBox(height: 12),
++              Timeline([
++                OrderStep(
++                  'REQUESTED',
++                  'Request submitted',
++                  TrackingStepState.completed,
++                  at: request.createdAt,
++                  subtitle: request.message,
++                ),
++                OrderStep(
++                  'APPROVED',
++                  'Approval & pickup scheduling',
++                  const {'APPROVED', 'PICKUP_SCHEDULED', 'PICKED_UP', 'RECEIVED', 'REFUNDED'}
++                          .contains(request.status)
++                      ? TrackingStepState.completed
++                      : (request.status == 'REJECTED'
++                            ? TrackingStepState.exception
++                            : TrackingStepState.current),
++                ),
++                OrderStep(
++                  'REFUNDED',
++                  'Inspection & refund',
++                  request.status == 'REFUNDED'
++                      ? TrackingStepState.completed
++                      : (request.status == 'RECEIVED'
++                            ? TrackingStepState.current
++                            : TrackingStepState.upcoming),
++                  at: request.updatedAt,
++                ),
++              ]),
++              const SizedBox(height: 10),
++              wideButton('Done', () => Navigator.pop(sheetCtx)),
++            ],
++          ),
++        ),
++      ),
++    );
++  }
++
+   @override
+   Widget build(BuildContext context) {
+     final data = _data;
+     final order = data?.order ?? widget.seed;
++    final packages =
++        data?.effectivePackages ?? order?.packages ?? const <UnifiedPackageSummary>[];
++    final paymentTimeline = _paymentTimeline ?? data?.refundTimeline;
+     return ShopPage(
+       title: 'Order details',
+       busy: _busy,
+@@ -1278,28 +1776,67 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
+               ],
+             ),
+           ),
+-          if (data != null) ...[
++          if (packages.length > 1) ...[
++            const SizedBox(height: 12),
++            Panel(
++              color: mint,
++              border: false,
++              child: Row(
++                children: [
++                  const Icon(Icons.inventory_2_outlined, color: green, size: 18),
++                  const SizedBox(width: 8),
++                  Expanded(
++                    child: Label(
++                      'Your order is split into ${packages.length} packages tracked separately below.',
++                      color: green,
++                      size: 12.5,
++                      weight: FontWeight.w700,
++                    ),
++                  ),
++                ],
++              ),
++            ),
++          ],
++          if (packages.isNotEmpty) ...[
++            for (final pkg in packages) ...[
++              const SizedBox(height: 12),
++              UnifiedPackagePanel(
++                pkg,
++                onViewIssue: () => _openDeliveryIssueSheet(context, order, pkg),
++              ),
++            ],
++          ] else if (data != null) ...[
+             for (final shipment in data.shipments) ...[
+               const SizedBox(height: 12),
+               ShipmentPanel(shipment),
+             ],
+-            if (data.deliveryAddress != null || data.paymentLabel != null) ...[
+-              const SizedBox(height: 18),
+-              Panel(
+-                child: Column(
+-                  crossAxisAlignment: CrossAxisAlignment.start,
+-                  children: [
+-                    if (data.deliveryAddress != null) ...[
+-                      const Label('Delivery address', weight: FontWeight.w800),
+-                      Label(data.deliveryAddress!, color: muted),
++          ],
++          if (paymentTimeline != null) ...[
++            const SizedBox(height: 16),
++            PaymentRefundTimelinePanel(
++              timeline: paymentTimeline,
++              paymentLabel: data?.paymentLabel,
++            ),
++          ],
++          if (data != null &&
++              (data.deliveryAddress != null ||
++                  (data.paymentLabel != null && paymentTimeline == null))) ...[
++            const SizedBox(height: 18),
++            Panel(
++              child: Column(
++                crossAxisAlignment: CrossAxisAlignment.start,
++                children: [
++                  if (data.deliveryAddress != null) ...[
++                    const Label('Delivery address', weight: FontWeight.w800),
++                    Label(data.deliveryAddress!, color: muted),
++                    if (data.paymentLabel != null && paymentTimeline == null)
+                       const SizedBox(height: 10),
+-                    ],
+-                    if (data.paymentLabel != null)
+-                      Label('Paid using ${data.paymentLabel}', color: muted),
+                   ],
+-                ),
++                  if (data.paymentLabel != null && paymentTimeline == null)
++                    Label('Paid using ${data.paymentLabel}', color: muted),
++                ],
+               ),
+-            ],
++            ),
+           ],
+           if (order != null) ...[
+             const SizedBox(height: 18),
+@@ -1310,7 +1847,19 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
+                 child: Column(
+                   crossAxisAlignment: CrossAxisAlignment.start,
+                   children: [
+-                    StatusPill(request.label),
++                    Row(
++                      children: [
++                        StatusPill(request.label),
++                        const Spacer(),
++                        if (request.refundAmountPaise != null)
++                          Label(
++                            'Refund ${money(request.refundAmountPaise!)}',
++                            color: green,
++                            weight: FontWeight.w800,
++                            size: 12.5,
++                          ),
++                      ],
++                    ),
+                     const SizedBox(height: 6),
+                     Label(
+                       'Return reference #${request.reference}',
+@@ -1318,10 +1867,31 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
+                     ),
+                     if (request.message != null)
+                       Label(request.message!, color: muted),
++                    const SizedBox(height: 6),
++                    TextButton.icon(
++                      onPressed: () => _openReturnStatusSheet(
++                        context,
++                        order,
++                        request,
++                        packages,
++                      ),
++                      icon: const Icon(Icons.track_changes_outlined, size: 16),
++                      label: const Text('Track request status'),
++                    ),
+                   ],
+                 ),
+               ),
+             ],
++            if (order.canCancel) ...[
++              const SizedBox(height: 12),
++              wideButton(
++                'Cancel order',
++                _busy || _cancelling
++                    ? null
++                    : () => _openTwoStepCancelSheet(context, order),
++                secondary: true,
++              ),
++            ],
+             const SizedBox(height: 12),
+             Align(
+               alignment: Alignment.centerLeft,
+@@ -1385,6 +1955,222 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
+   }
+ }
+ 
++class UnifiedPackagePanel extends StatelessWidget {
++  const UnifiedPackagePanel(
++    this.package, {
++    super.key,
++    this.onViewIssue,
++  });
++
++  final UnifiedPackageSummary package;
++  final VoidCallback? onViewIssue;
++
++  @override
++  Widget build(BuildContext context) {
++    return Panel(
++      child: Column(
++        crossAxisAlignment: CrossAxisAlignment.start,
++        children: [
++          Row(
++            children: [
++              Expanded(
++                child: Label(
++                  package.displayTitle,
++                  size: 16,
++                  weight: FontWeight.w800,
++                ),
++              ),
++              StatusPill(
++                package.isReverse ? 'Reverse pickup' : 'Forward',
++                warning: package.isReverse || package.isRto,
++              ),
++            ],
++          ),
++          const SizedBox(height: 6),
++          Wrap(
++            spacing: 8,
++            runSpacing: 6,
++            crossAxisAlignment: WrapCrossAlignment.center,
++            children: [
++              StatusPill(
++                package.statusLabel,
++                warning: package.hasException,
++              ),
++              Label(package.packageCode, color: muted, size: 12),
++            ],
++          ),
++          if (package.itemSummary != null &&
++              package.itemSummary!.trim().isNotEmpty) ...[
++            const SizedBox(height: 6),
++            Label(package.itemSummary!, color: muted, size: 12),
++          ],
++          if (package.facilityId != null || package.sellerId != null) ...[
++            const SizedBox(height: 6),
++            Label(
++              [
++                if (package.facilityId != null)
++                  'Facility ${package.facilityId}',
++                if (package.sellerId != null) 'Seller ${package.sellerId}',
++              ].join(' · '),
++              color: muted,
++              size: 12,
++            ),
++          ],
++          if (package.etaDisplay != null) ...[
++            const SizedBox(height: 8),
++            Label(package.etaDisplay!, color: green, weight: FontWeight.w700),
++          ],
++          if (package.courierName != null) ...[
++            const SizedBox(height: 6),
++            Label(package.courierName!, color: muted, size: 12),
++          ],
++          if (package.awb != null && package.awb!.trim().isNotEmpty)
++            TextButton.icon(
++              icon: const Icon(Icons.copy_rounded, size: 15),
++              onPressed: () async {
++                final messenger = ScaffoldMessenger.of(context);
++                await Clipboard.setData(ClipboardData(text: package.awb!));
++                messenger.showSnackBar(
++                  const SnackBar(content: Text('AWB copied')),
++                );
++              },
++              label: Text(
++                'AWB ${package.awb!}',
++                overflow: TextOverflow.ellipsis,
++              ),
++            ),
++          if (package.hasException) ...[
++            const SizedBox(height: 8),
++            Panel(
++              color: paleGold,
++              border: false,
++              padding: const EdgeInsets.all(10),
++              child: Column(
++                crossAxisAlignment: CrossAxisAlignment.start,
++                children: [
++                  Label(
++                    package.exceptionMessage ??
++                        'Delivery update requires attention.',
++                    size: 12.5,
++                    color: ink,
++                  ),
++                  if (onViewIssue != null) ...[
++                    const SizedBox(height: 4),
++                    TextButton(
++                      onPressed: onViewIssue,
++                      child: const Text('View delivery issue'),
++                    ),
++                  ],
++                ],
++              ),
++            ),
++          ],
++          if (package.lifecycleEvents.isNotEmpty) ...[
++            const SizedBox(height: 12),
++            Timeline(package.lifecycleEvents),
++          ],
++        ],
++      ),
++    );
++  }
++}
++
++class PaymentRefundTimelinePanel extends StatelessWidget {
++  const PaymentRefundTimelinePanel({
++    super.key,
++    required this.timeline,
++    this.paymentLabel,
++  });
++
++  final OrderPaymentRefundTimeline timeline;
++  final String? paymentLabel;
++
++  @override
++  Widget build(BuildContext context) {
++    return Panel(
++      child: Column(
++        crossAxisAlignment: CrossAxisAlignment.start,
++        children: [
++          Row(
++            children: [
++              const Expanded(
++                child: Label(
++                  'Payment & refund timeline',
++                  size: 16,
++                  weight: FontWeight.w800,
++                ),
++              ),
++              StatusPill(
++                timeline.latePaymentEscalation
++                    ? 'Late payment escalation'
++                    : timeline.paymentStatus,
++                warning: timeline.latePaymentEscalation,
++              ),
++            ],
++          ),
++          const SizedBox(height: 6),
++          if (paymentLabel != null)
++            Label('Paid using $paymentLabel', color: muted, size: 12.5),
++          if (timeline.paymentRef != null &&
++              timeline.paymentRef!.trim().isNotEmpty)
++            Label('Payment ref: ${timeline.paymentRef!}', color: muted, size: 12),
++          if (timeline.latePaymentEscalation) ...[
++            const SizedBox(height: 10),
++            const Panel(
++              color: paleGold,
++              border: false,
++              padding: EdgeInsets.all(10),
++              child: Label(
++                'Your payment could not be matched to reserved stock and is queued for automatic refund.',
++                size: 12.5,
++                color: ink,
++              ),
++            ),
++          ],
++          if (timeline.refundStatus != null) ...[
++            const SizedBox(height: 10),
++            Row(
++              children: [
++                StatusPill(
++                  'Refund ${timeline.refundStatus!}',
++                  warning: timeline.refundStatus!.toUpperCase() == 'FAILED',
++                ),
++                const Spacer(),
++                if (timeline.refundPaise > 0)
++                  Label(
++                    money(timeline.refundPaise),
++                    weight: FontWeight.w800,
++                    color: green,
++                  ),
++              ],
++            ),
++            if (timeline.coinsToRefund > 0) ...[
++              const SizedBox(height: 4),
++              Label(
++                '${indianDigits(timeline.coinsToRefund)} Gold Coins queued for refund',
++                size: 12,
++                color: muted,
++              ),
++            ],
++            if (timeline.refundUpdatedAt != null) ...[
++              const SizedBox(height: 4),
++              Label(
++                'Updated ${displayTime(timeline.refundUpdatedAt!)}',
++                size: 11,
++                color: muted,
++              ),
++            ],
++          ],
++          if (timeline.steps.isNotEmpty) ...[
++            const SizedBox(height: 12),
++            Timeline(timeline.steps),
++          ],
++        ],
++      ),
++    );
++  }
++}
++
+ class ShipmentPanel extends StatelessWidget {
+   const ShipmentPanel(this.shipment, {super.key});
+   final Shipment shipment;
+diff --git a/lib/features/commerce/presentation/screens/return_screen.dart b/lib/features/commerce/presentation/screens/return_screen.dart
+index f752b17..97d7b19 100644
+--- a/lib/features/commerce/presentation/screens/return_screen.dart
++++ b/lib/features/commerce/presentation/screens/return_screen.dart
+@@ -9,6 +9,7 @@ import '../../../customer_support/presentation/support_navigation.dart';
+ import '../../data/models/commerce_models.dart';
+ import '../../data/repositories/commerce_repository.dart';
+ import '../../providers/commerce_provider.dart';
++import '../widgets/commerce_format.dart';
+ import '../widgets/commerce_ui.dart';
+ 
+ class ReturnScreen extends StatefulWidget {
+@@ -29,6 +30,8 @@ class _ReturnScreenState extends State<ReturnScreen> {
+   final _idempotency = <String, String>{};
+   List<ReturnOption> _options = [];
+   ReturnOption? _selected;
++  OrderDetails? _orderDetails;
++  ReturnPolicySnapshot? _policy;
+   ReturnKind? _kind;
+   Reason? _reason;
+   int _quantity = 1;
+@@ -56,13 +59,39 @@ class _ReturnScreenState extends State<ReturnScreen> {
+       _error = null;
+     });
+     try {
+-      final options = await widget.repository.returnOptions(widget.order.id);
++      // Step 1 (IX-CM06-01 & IX-PR-RETURN-04): non-mutating GET /api/commerce/orders/{order_id}
++      final details = await widget.repository.order(widget.order.id);
++      final List<ReturnOption> options;
++      if (widget.repository is ApiCommerceRepository) {
++        options = ApiCommerceRepository.deriveReturnOptions(details);
++      } else {
++        options = await widget.repository.returnOptions(widget.order.id);
++      }
+       if (!mounted) return;
++      final activeItems = details.order.items.isNotEmpty
++          ? details.order.items
++          : widget.order.items;
++      final firstLine = activeItems.firstOrNull;
++      final effectivePolicy =
++          details.returnPolicy ??
++          widget.order.returnPolicy ??
++          ReturnPolicySnapshot(
++            returnEligible:
++                options.any((o) => o.available) &&
++                (firstLine?.returnEligible ?? true),
++            returnWindowDays: firstLine?.returnWindowDays ?? 7,
++            reverseShippingPayer:
++                firstLine?.reverseShippingPayer ??
++                options.firstOrNull?.reverseShippingPayer ??
++                'BRAND',
++            deliveredAt: details.order.deliveredAt,
++          );
+       setState(() {
++        _orderDetails = details;
++        _policy = effectivePolicy;
+         _options = options
+             .where(
+-              (option) =>
+-                  widget.order.items.any((item) => item.id == option.lineId),
++              (option) => activeItems.any((item) => item.id == option.lineId),
+             )
+             .toList();
+         _select(_options.where((option) => option.available).firstOrNull);
+@@ -86,8 +115,13 @@ class _ReturnScreenState extends State<ReturnScreen> {
+     _quantity = 1;
+   }
+ 
+-  OrderLine _item(String id) =>
+-      widget.order.items.firstWhere((item) => item.id == id);
++  OrderLine _item(String id) {
++    final items = _orderDetails?.order.items ?? widget.order.items;
++    return items.firstWhere(
++      (item) => item.id == id,
++      orElse: () => widget.order.items.firstWhere((item) => item.id == id),
++    );
++  }
+ 
+   void _continue() {
+     final option = _selected;
+@@ -149,7 +183,7 @@ class _ReturnScreenState extends State<ReturnScreen> {
+     final review = _review;
+     if (receipt != null) {
+       return ShopPage(
+-        title: 'Request submitted',
++        title: 'Return request status',
+         body: shopList([
+           Panel(
+             color: mint,
+@@ -170,20 +204,75 @@ class _ReturnScreenState extends State<ReturnScreen> {
+                   'Reference #${receipt.reference}',
+                   weight: FontWeight.w700,
+                 ),
+-                if (receipt.message != null)
++                if (receipt.refundAmountPaise != null) ...[
++                  const SizedBox(height: 6),
++                  Label(
++                    'Estimated refund: ${money(receipt.refundAmountPaise!)}',
++                    color: green,
++                    weight: FontWeight.w700,
++                  ),
++                ],
++                if (receipt.reversePackageId != null) ...[
++                  const SizedBox(height: 6),
++                  Label(
++                    'Reverse pickup ID: ${receipt.reversePackageId}',
++                    size: 12,
++                    color: muted,
++                  ),
++                ],
++                if (receipt.message != null) ...[
++                  const SizedBox(height: 6),
+                   Label(
+                     receipt.message!,
+                     align: TextAlign.center,
+                     color: muted,
+                   ),
++                ],
++              ],
++            ),
++          ),
++          const SizedBox(height: 16),
++          Panel(
++            child: Column(
++              crossAxisAlignment: CrossAxisAlignment.start,
++              children: [
++                const Label('Request status timeline', size: 16, weight: FontWeight.w800),
++                const SizedBox(height: 12),
++                _ReturnStatusStep(
++                  title: 'Return request submitted',
++                  subtitle: 'Reference #${receipt.reference}',
++                  completed: true,
++                ),
++                _ReturnStatusStep(
++                  title: 'Approval & pickup scheduling',
++                  subtitle:
++                      'Pickup details will appear once approved by the seller.',
++                  current: receipt.status == 'REQUESTED',
++                  completed: const {
++                    'APPROVED',
++                    'PICKUP_SCHEDULED',
++                    'PICKED_UP',
++                    'RECEIVED',
++                    'REFUNDED',
++                  }.contains(receipt.status),
++                ),
++                _ReturnStatusStep(
++                  title: 'Inspection & refund',
++                  subtitle: _policy?.reverseShippingPayerLabel,
++                  completed: receipt.status == 'REFUNDED',
++                  last: true,
++                ),
+               ],
+             ),
+           ),
+         ]),
+-        footer: wideButton('Back to order', () => Navigator.pop(context, true)),
++        footer: wideButton('Track order & status', () => Navigator.pop(context, true)),
+       );
+     }
+     if (review != null) {
++      final policy = _policy;
++      final canConfirm =
++          (policy?.returnEligible ?? true) && (_selected?.available ?? false);
+       return PopScope(
+         canPop: false,
+         onPopInvokedWithResult: (didPop, _) {
+@@ -194,7 +283,11 @@ class _ReturnScreenState extends State<ReturnScreen> {
+           busy: _sending,
+           body: shopList([
+             _orderCard(_item(review.lineId)),
+-            const SizedBox(height: 18),
++            if (policy != null) ...[
++              const SizedBox(height: 14),
++              _policyCard(policy),
++            ],
++            const SizedBox(height: 14),
+             Panel(
+               child: Column(
+                 crossAxisAlignment: CrossAxisAlignment.start,
+@@ -228,11 +321,22 @@ class _ReturnScreenState extends State<ReturnScreen> {
+               ),
+             ],
+           ]),
+-          footer: wideButton(
+-            _sending
+-                ? 'Submitting…'
+-                : 'Submit ${review.kind.label.toLowerCase()} request',
+-            _sending ? null : _submit,
++          footer: Column(
++            mainAxisSize: MainAxisSize.min,
++            children: [
++              wideButton(
++                _sending
++                    ? 'Submitting…'
++                    : 'Confirm & submit ${review.kind.label.toLowerCase()}',
++                _sending || !canConfirm ? null : _submit,
++              ),
++              const SizedBox(height: 8),
++              wideButton(
++                'Edit request',
++                _sending ? null : () => setState(() => _review = null),
++                secondary: true,
++              ),
++            ],
+           ),
+         ),
+       );
+@@ -297,6 +401,10 @@ class _ReturnScreenState extends State<ReturnScreen> {
+             ),
+           ),
+         if (option != null && !_loading && _error == null) ...[
++          if (_policy != null) ...[
++            _policyCard(_policy!),
++            const SizedBox(height: 14),
++          ],
+           _orderCard(_item(option.lineId)),
+           if (_options.where((option) => option.available).length > 1) ...[
+             const SizedBox(height: 16),
+@@ -508,6 +616,42 @@ class _ReturnScreenState extends State<ReturnScreen> {
+     );
+   }
+ 
++  Widget _policyCard(ReturnPolicySnapshot policy) => Panel(
++    color: policy.returnEligible ? mint : paleGold,
++    border: false,
++    child: Column(
++      crossAxisAlignment: CrossAxisAlignment.start,
++      children: [
++        Row(
++          children: [
++            StatusPill(
++              policy.returnEligible ? 'Eligible for return' : 'Return ineligible',
++              warning: !policy.returnEligible,
++            ),
++            const Spacer(),
++            Label(
++              '${policy.returnWindowDays}-day window',
++              size: 12,
++              weight: FontWeight.w800,
++              color: policy.returnEligible ? green : gold,
++            ),
++          ],
++        ),
++        const SizedBox(height: 8),
++        Label(
++          policy.reverseShippingPayerLabel,
++          size: 12.5,
++          color: ink,
++          weight: FontWeight.w600,
++        ),
++        if (policy.reason != null && policy.reason!.trim().isNotEmpty) ...[
++          const SizedBox(height: 4),
++          Label(policy.reason!, size: 12, color: muted),
++        ],
++      ],
++    ),
++  );
++
+   Widget _orderCard(OrderLine item) => Panel(
+     child: Column(
+       crossAxisAlignment: CrossAxisAlignment.start,
+@@ -519,3 +663,53 @@ class _ReturnScreenState extends State<ReturnScreen> {
+     ),
+   );
+ }
++
++class _ReturnStatusStep extends StatelessWidget {
++  const _ReturnStatusStep({
++    required this.title,
++    this.subtitle,
++    this.completed = false,
++    this.current = false,
++    this.last = false,
++  });
++
++  final String title;
++  final String? subtitle;
++  final bool completed;
++  final bool current;
++  final bool last;
++
++  @override
++  Widget build(BuildContext context) {
++    return Padding(
++      padding: EdgeInsets.only(bottom: last ? 0 : 12),
++      child: Row(
++        crossAxisAlignment: CrossAxisAlignment.start,
++        children: [
++          Icon(
++            completed
++                ? Icons.check_circle_rounded
++                : (current ? Icons.radio_button_checked : Icons.circle_outlined),
++            size: 20,
++            color: completed || current ? green : muted,
++          ),
++          const SizedBox(width: 10),
++          Expanded(
++            child: Column(
++              crossAxisAlignment: CrossAxisAlignment.start,
++              children: [
++                Label(
++                  title,
++                  weight: FontWeight.w700,
++                  color: completed || current ? ink : muted,
++                ),
++                if (subtitle != null && subtitle!.trim().isNotEmpty)
++                  Label(subtitle!, size: 12, color: muted),
++              ],
++            ),
++          ),
++        ],
++      ),
++    );
++  }
++}
+diff --git a/lib/features/commerce/providers/commerce_controller.dart b/lib/features/commerce/providers/commerce_controller.dart
+index fe7b929..301baf5 100644
+--- a/lib/features/commerce/providers/commerce_controller.dart
++++ b/lib/features/commerce/providers/commerce_controller.dart
+@@ -69,8 +69,10 @@ class CommerceController extends ChangeNotifier {
+   bool _priceChangedRequiresConfirm = false;
+   String? _pendingCheckoutKey;
+   String? _pendingCheckoutSignature;
++  final Map<String, String> _pendingPaymentKeys = {};
+   CartAction? _lastFailedCartAction;
+   String? _error;
++  CommerceError? _lastError;
+   String? _catalogError;
+   OrderDetails? _verifiedOrder;
+   int _sessionEpoch = 0;
+@@ -110,6 +112,19 @@ class CommerceController extends ChangeNotifier {
+   bool get catalogBusy => _catalogBusy;
+   bool get priceChangedRequiresConfirm => _priceChangedRequiresConfirm;
+   String? get error => _error;
++  CommerceError? get lastCommerceError => _lastError;
++  String? get errorCode => _lastError?.code;
++  CommerceRecoveryPlan? get recoveryPlan => CommerceRecoveryPlan.fromErrorCode(
++    _lastError?.code,
++    serverMessage: _error,
++    hasPaymentAttempt:
++        _session?.paymentOrderId != null ||
++        (_session?.isPaymentProcessing ?? false) ||
++        (_session?.isPaymentInitiated ?? false),
++  );
++  String? get pendingCheckoutKey => _pendingCheckoutKey;
++  String? pendingPaymentKeyFor(String sessionId) =>
++      _pendingPaymentKeys[sessionId];
+   String? get catalogError => _catalogError;
+   OrderDetails? get verifiedOrder => _verifiedOrder;
+   bool get locked => busy || (_session?.isOpen ?? false);
+@@ -118,6 +133,13 @@ class CommerceController extends ChangeNotifier {
+   void acknowledgePriceChange() {
+     _priceChangedRequiresConfirm = false;
+     _error = null;
++    _lastError = null;
++    _notify();
++  }
++
++  void clearError() {
++    _error = null;
++    _lastError = null;
+     _notify();
+   }
+ 
+@@ -157,8 +179,12 @@ class CommerceController extends ChangeNotifier {
+     _deliveryAddress = null;
+     _verifiedOrder = null;
+     _lastFailedCartAction = null;
++    _pendingCheckoutKey = null;
++    _pendingCheckoutSignature = null;
++    _pendingPaymentKeys.clear();
+     _catalogError = null;
+     _error = null;
++    _lastError = null;
+     _catalogBusy = false;
+     if (notify) {
+       _notify();
+@@ -535,14 +561,33 @@ class CommerceController extends ChangeNotifier {
+     if (open != null && open.isOpen) return open;
+     final current = _quote;
+     if (current == null || !current.canCheckout) return null;
+-    if (_deliveryAddress == null) {
+-      _error = 'Please select a delivery address before checkout.';
++    if (current.hasBundleItems) {
++      const bundleErr = CommerceError(
++        'Direct bundle checkout is not supported yet. Please remove the bundle item to continue.',
++        statusCode: 400,
++        code: 'COMMERCE_BUNDLE_NOT_SUPPORTED',
++      );
++      _lastError = bundleErr;
++      _error = bundleErr.message;
++      _notify();
++      return null;
++    }
++    if (current.requiresDeliveryAddress && _deliveryAddress == null) {
++      const addrErr = CommerceError(
++        'Please select a delivery address before checkout.',
++        statusCode: 400,
++        code: 'COMMERCE_ADDRESS_REQUIRED',
++      );
++      _lastError = addrErr;
++      _error = addrErr.message;
+       _notify();
+       return null;
+     }
+ 
++    final effectiveAddress =
++        current.requiresDeliveryAddress ? _deliveryAddress : null;
+     final signature =
+-        '${current.quoteHash ?? current.id}:${current.payablePaise}:${_deliveryAddress?.id ?? ''}';
++        '${current.quoteHash ?? current.id}:${current.payablePaise}:${effectiveAddress?.id ?? 'digital'}';
+     if (_pendingCheckoutSignature != signature || _pendingCheckoutKey == null) {
+       _pendingCheckoutSignature = signature;
+       _pendingCheckoutKey =
+@@ -555,7 +600,7 @@ class CommerceController extends ChangeNotifier {
+       try {
+         created = await repository.startCheckout(
+           current,
+-          deliveryAddress: _deliveryAddress,
++          deliveryAddress: effectiveAddress,
+           idempotencyKey: _pendingCheckoutKey,
+         );
+         _session = created;
+@@ -572,11 +617,76 @@ class CommerceController extends ChangeNotifier {
+         _session = conflict.session;
+         created = conflict.session;
+         _error = null;
++        _lastError = null;
++      } on CommerceError catch (err) {
++        if (err.code == 'COMMERCE_RESERVATION_EXPIRED' ||
++            err.code == 'COMMERCE_ALLOCATION_REPLAN_REQUIRED' ||
++            err.code == 'COMMERCE_CHECKOUT_EXPIRED') {
++          _pendingCheckoutKey = null;
++          _pendingCheckoutSignature = null;
++        }
++        rethrow;
+       }
+     });
+     return created;
+   }
+ 
++  /// Clears a stale/expired checkout reservation and refreshes the cart quote
++  /// so the customer can replan delivery or start a fresh checkout safely.
++  Future<void> replanCheckout({String? staleSessionId}) async {
++    if (_disposed || _busy || _paymentInFlight) return;
++    await _run(() async {
++      final sid = staleSessionId ?? _session?.id;
++      if (sid != null && (_session?.isOpen ?? false)) {
++        try {
++          _session = await repository.cancelCheckout(
++            sid,
++            reason: 'Replanning checkout after reservation/allocation update',
++          );
++        } on CommerceError catch (err) {
++          if (err.code != 'COMMERCE_CHECKOUT_EXPIRED' &&
++              err.code != 'COMMERCE_CHECKOUT_CONFLICT' &&
++              err.code != 'COMMERCE_RESERVATION_EXPIRED') {
++            rethrow;
++          }
++          _session = await repository.checkoutStatus(sid);
++        }
++      }
++      if (sid != null) {
++        _pendingPaymentKeys.remove(sid);
++      }
++      _pendingCheckoutKey = null;
++      _pendingCheckoutSignature = null;
++      _priceChangedRequiresConfirm = false;
++      _session = await repository.activeCheckout();
++      _quote = await repository.cart();
++    });
++  }
++
++  /// Syncs active checkout and cart state after a 409 reservation/checkout
++  /// conflict without double-charging.
++  Future<void> syncCheckoutState({String? sessionId}) async {
++    if (_disposed || _busy || _paymentInFlight) return;
++    await _run(() async {
++      final active = await repository.activeCheckout();
++      if (sessionId != null && (active == null || active.id == sessionId)) {
++        try {
++          _session = await repository.checkoutStatus(sessionId);
++        } catch (_) {
++          _session = active;
++        }
++      } else {
++        _session = active;
++      }
++      if (_session != null && !_session!.isOpen) {
++        _pendingCheckoutKey = null;
++        _pendingCheckoutSignature = null;
++        _pendingPaymentKeys.remove(_session!.id);
++      }
++      _quote = await repository.cart();
++    });
++  }
++
+   Future<bool> cancelCheckout(String sessionId, {String? reason}) async {
+     if (_disposed || _busy) return false;
+     var cancelled = false;
+@@ -613,11 +723,20 @@ class CommerceController extends ChangeNotifier {
+     _paymentInFlight = true;
+     _paymentContext = context;
+     _error = null;
++    _lastError = null;
+     _verifiedOrder = null;
+     _notify();
+ 
++    final payKey = _pendingPaymentKeys.putIfAbsent(
++      sessionId,
++      () => 'pay-$sessionId-${DateTime.now().microsecondsSinceEpoch}',
++    );
++
+     try {
+-      final initRes = await repository.initiatePayment(sessionId);
++      final initRes = await repository.initiatePayment(
++        sessionId,
++        idempotencyKey: payKey,
++      );
+       if (_disposed || epoch != _sessionEpoch) return null;
+       _session = initRes.checkout;
+ 
+@@ -625,6 +744,7 @@ class CommerceController extends ChangeNotifier {
+         _verifiedOrder = initRes.order;
+         _pendingCheckoutKey = null;
+         _pendingCheckoutSignature = null;
++        _pendingPaymentKeys.remove(sessionId);
+         final nextQuote = await repository.cart();
+         if (!_disposed && epoch == _sessionEpoch) {
+           _quote = nextQuote;
+@@ -684,6 +804,7 @@ class CommerceController extends ChangeNotifier {
+               _session = refreshedSession;
+               _pendingCheckoutKey = null;
+               _pendingCheckoutSignature = null;
++              _pendingPaymentKeys.remove(sessionId);
+               final refreshedCart = await repository.cart();
+               if (_disposed || epoch != _sessionEpoch) return null;
+               _quote = refreshedCart;
+@@ -707,22 +828,37 @@ class CommerceController extends ChangeNotifier {
+             }
+           } catch (err) {
+             if (_disposed || epoch != _sessionEpoch) return null;
++            final isReservationOrPlanConflict =
++                err is CommerceError &&
++                const {
++                  'COMMERCE_RESERVATION_EXPIRED',
++                  'COMMERCE_RESERVATION_CONFLICT',
++                  'COMMERCE_ALLOCATION_REPLAN_REQUIRED',
++                }.contains(err.code);
+             // Network interruption during verify -> recover from server/Razorpay before giving up
+-            try {
+-              final rec = await repository.recoverPayment(sessionId);
+-              if (_disposed || epoch != _sessionEpoch) return null;
+-              _session = rec.checkout;
+-              if (rec.recovered && rec.order != null) {
+-                _verifiedOrder = rec.order;
+-                WalletRefreshSignal.instance.notifyUpdated();
+-                unawaited(EngagementHooks.onWalletUpdated());
+-                _pendingCheckoutKey = null;
+-                _pendingCheckoutSignature = null;
+-                _quote = await repository.cart();
+-                return rec.order;
+-              }
+-            } catch (_) {}
++            if (!isReservationOrPlanConflict) {
++              try {
++                final rec = await repository.recoverPayment(sessionId);
++                if (_disposed || epoch != _sessionEpoch) return null;
++                _session = rec.checkout;
++                if (rec.recovered && rec.order != null) {
++                  _verifiedOrder = rec.order;
++                  WalletRefreshSignal.instance.notifyUpdated();
++                  unawaited(EngagementHooks.onWalletUpdated());
++                  _pendingCheckoutKey = null;
++                  _pendingCheckoutSignature = null;
++                  _pendingPaymentKeys.remove(sessionId);
++                  _quote = await repository.cart();
++                  return rec.order;
++                }
++              } catch (_) {}
++            } else {
++              try {
++                await _reloadCheckout(sessionId);
++              } catch (_) {}
++            }
+             if (_disposed || epoch != _sessionEpoch) return null;
++            _lastError = err is CommerceError ? err : null;
+             _error = messageFor(
+               err,
+               'Could not verify payment right now. Refresh status to check.',
+@@ -822,6 +958,7 @@ class CommerceController extends ChangeNotifier {
+       return null;
+     } catch (err) {
+       if (_disposed || epoch != _sessionEpoch) return null;
++      _lastError = err is CommerceError ? err : null;
+       _error = messageFor(
+         err,
+         'Unable to process payment right now. Please try again.',
+@@ -882,6 +1019,7 @@ class CommerceController extends ChangeNotifier {
+     if (!_disposed && !_session!.isOpen) {
+       _pendingCheckoutKey = null;
+       _pendingCheckoutSignature = null;
++      _pendingPaymentKeys.remove(id);
+       _quote = await repository.cart();
+     }
+   }
+@@ -891,6 +1029,7 @@ class CommerceController extends ChangeNotifier {
+     final epoch = _sessionEpoch;
+     _busy = true;
+     _error = null;
++    _lastError = null;
+     notifyListeners();
+     try {
+       await operation();
+@@ -900,9 +1039,11 @@ class CommerceController extends ChangeNotifier {
+       _pendingCheckoutKey = null;
+       _pendingCheckoutSignature = null;
+       _priceChangedRequiresConfirm = true;
++      _lastError = error;
+       _error = error.message;
+     } catch (error) {
+       if (_disposed || epoch != _sessionEpoch) return;
++      _lastError = error is CommerceError ? error : null;
+       _error = messageFor(
+         error,
+         'Couldn’t complete that action. Please try again.',
+diff --git a/test/features/commerce/h4_unified_commerce_test.dart b/test/features/commerce/h4_unified_commerce_test.dart
+new file mode 100644
+index 0000000..5a3d129
+--- /dev/null
++++ b/test/features/commerce/h4_unified_commerce_test.dart
+@@ -0,0 +1,548 @@
++import 'package:flutter_test/flutter_test.dart';
++import 'package:health_tribe_app/features/commerce/data/models/commerce_models.dart';
++import 'package:health_tribe_app/features/commerce/data/models/delivery_address.dart';
++import 'package:health_tribe_app/features/commerce/data/repositories/commerce_repository.dart';
++import 'package:health_tribe_app/features/commerce/providers/commerce_controller.dart';
++
++void main() {
++  const physicalAddress = DeliveryAddress(
++    id: 'addr-1',
++    fullName: 'Asha Rao',
++    mobile: '9876543210',
++    house: '101',
++    street: 'Wellness Way',
++    pinCode: '560001',
++    city: 'Bengaluru',
++    state: 'Karnataka',
++  );
++
++  Map<String, dynamic> cartPayload({
++    required String productType,
++    String? extraPhysicalProductType,
++    String? checkoutMode,
++    bool? requiresDeliveryAddress,
++    Map<String, dynamic>? proposedRouting,
++    List<Map<String, dynamic>>? packagePlanSummary,
++    String quoteHash = 'qh-1',
++    int payablePaise = 49900,
++  }) => {
++    'items': [
++      {
++        'id': 'ci-1',
++        'listing_id': 'lst-1',
++        'sku_id': 'sku-1',
++        'product_name': productType == 'DIGITAL'
++            ? 'Metabolic Longevity Program'
++            : (productType == 'BUNDLE' ? 'Starter Wellness Bundle' : 'Electrolyte Mix'),
++        'variant_name': productType == 'DIGITAL' ? '12 Weeks' : '30 Sachets',
++        'product_type': productType,
++        'mrp_paise': 59900,
++        'selling_price_paise': payablePaise,
++        'quantity': 1,
++        'available_stock': 10,
++        'is_eligible': true,
++      },
++      if (extraPhysicalProductType != null)
++        {
++          'id': 'ci-2',
++          'listing_id': 'lst-2',
++          'sku_id': 'sku-2',
++          'product_name': 'Shaker Bottle',
++          'variant_name': '750 ml',
++          'product_type': extraPhysicalProductType,
++          'mrp_paise': 49900,
++          'selling_price_paise': 39900,
++          'quantity': 1,
++          'available_stock': 5,
++          'is_eligible': true,
++        },
++    ],
++    'all_eligible': true,
++    'can_checkout': true,
++    'quote_hash': quoteHash,
++    'subtotal_paise': payablePaise,
++    'payable_paise': payablePaise,
++    'gross_savings_paise': 10000,
++    'wallet_gold_balance': 0,
++    'wallet_coin_eligible': false,
++    if (checkoutMode != null) 'checkout_mode': checkoutMode,
++    if (requiresDeliveryAddress != null)
++      'requires_delivery_address': requiresDeliveryAddress,
++    if (proposedRouting != null) 'proposed_routing': proposedRouting,
++    if (packagePlanSummary != null) 'package_plan_summary': packagePlanSummary,
++    'bill': [
++      {'label': 'Item total', 'paise': payablePaise},
++    ],
++    'savings': [],
++  };
++
++  Map<String, dynamic> checkoutPayload({
++    String id = 'chk-1',
++    String status = 'PENDING_PAYMENT',
++    String paymentStatus = 'NOT_STARTED',
++    String? fulfilmentMode,
++    String? orderId,
++    bool latePaymentEscalation = false,
++  }) => {
++    'id': id,
++    'status': status,
++    'payment_status': paymentStatus,
++    'order_id': orderId,
++    'payable_paise': 49900,
++    'subtotal_paise': 49900,
++    'remaining_seconds': 580,
++    'quote_hash': 'qh-1',
++    if (fulfilmentMode != null) 'fulfilment_mode': fulfilmentMode,
++    if (latePaymentEscalation) 'late_payment_escalation': true,
++    'bill': [
++      {'label': 'Item total', 'paise': 49900},
++    ],
++    'savings': [],
++  };
++
++  group('CM01/CM02/CM08 Product Type & Serviceability', () {
++    test('DIGITAL_ONLY checkout succeeds with null deliveryAddress and omits delivery_address_id', () async {
++      Map<String, dynamic>? capturedCheckoutBody;
++      String? capturedIdemHeader;
++
++      final repo = ApiCommerceRepository((method, path, {body, headers}) async {
++        if (method == 'GET' && path == '/api/commerce/cart') {
++          return CommerceResponse(
++            200,
++            cartPayload(
++              productType: 'DIGITAL',
++              checkoutMode: 'DIGITAL_ONLY',
++              requiresDeliveryAddress: false,
++            ),
++          );
++        }
++        if (method == 'GET' && path == '/api/commerce/checkouts/active') {
++          return const CommerceResponse(200, {'active': false, 'checkout': null});
++        }
++        if (method == 'POST' && path == '/api/commerce/checkout') {
++          capturedCheckoutBody = body;
++          capturedIdemHeader = headers?['Idempotency-Key'];
++          return CommerceResponse(
++            201,
++            checkoutPayload(fulfilmentMode: 'DIGITAL_ONLY'),
++          );
++        }
++        return const CommerceResponse(404, {});
++      });
++
++      final controller = CommerceController(
++        repo,
++        (_, _) async => const RazorpayCheckoutOutcome.cancelled(),
++      );
++      await controller.refreshCart();
++
++      expect(controller.quote?.isDigitalOnly, isTrue);
++      expect(controller.quote?.requiresDeliveryAddress, isFalse);
++      expect(controller.deliveryAddress, isNull);
++
++      final session = await controller.pay();
++      expect(session, isNotNull);
++      expect(session!.isDigitalOnly, isTrue);
++      expect(capturedCheckoutBody, isNotNull);
++      expect(capturedCheckoutBody!.containsKey('delivery_address_id'), isFalse);
++      expect(capturedIdemHeader, isNotEmpty);
++      expect(capturedCheckoutBody!['idempotency_key'], capturedIdemHeader);
++      controller.dispose();
++    });
++
++    test('PHYSICAL/MIXED checkout requires address and surfaces typed recovery for serviceability/allocation/bundle errors', () async {
++      var cartType = 'PHYSICAL';
++      String? mixedSecondType = 'DIGITAL';
++      var checkoutErrorCode = 'COMMERCE_PINCODE_UNSERVICEABLE';
++
++      final repo = ApiCommerceRepository((method, path, {body, headers}) async {
++        if (method == 'GET' && path == '/api/commerce/cart') {
++          return CommerceResponse(
++            200,
++            cartPayload(
++              productType: cartType,
++              extraPhysicalProductType: mixedSecondType,
++              proposedRouting: {
++                'serviceable': true,
++                'split_count': 1,
++                'estimated_shipping_paise': 0,
++                'fulfilment_eta': 'Arrives in 2-3 days',
++              },
++              packagePlanSummary: [
++                {
++                  'package_no': 1,
++                  'item_count': 1,
++                  'fulfilment_eta': 'Arrives in 2-3 days',
++                  'facility_id': 'BLR-FC-01',
++                },
++              ],
++            ),
++          );
++        }
++        if (method == 'GET' && path == '/api/commerce/checkouts/active') {
++          return const CommerceResponse(200, {'active': false, 'checkout': null});
++        }
++        if (method == 'POST' && path == '/api/commerce/checkout') {
++          return CommerceResponse(409, {
++            'error': {
++              'code': checkoutErrorCode,
++              'message': 'Typed error for $checkoutErrorCode',
++            },
++          });
++        }
++        return const CommerceResponse(404, {});
++      });
++
++      final controller = CommerceController(
++        repo,
++        (_, _) async => const RazorpayCheckoutOutcome.cancelled(),
++      );
++      await controller.refreshCart();
++
++      // Mixed cart requires delivery address
++      expect(controller.quote?.isDigitalOnly, isFalse);
++      expect(controller.quote?.requiresDeliveryAddress, isTrue);
++      expect(controller.quote?.deliveryModeLabel, 'MIXED');
++      expect(controller.quote?.packagePlanSummary.single.facilityId, 'BLR-FC-01');
++
++      final noAddrSession = await controller.pay();
++      expect(noAddrSession, isNull);
++      expect(controller.errorCode, 'COMMERCE_ADDRESS_REQUIRED');
++      expect(controller.recoveryPlan?.kind, CommerceRecoveryKind.changeAddress);
++
++      // Attach address -> test each required CM error code
++      controller.setDeliveryAddress(physicalAddress);
++
++      for (final (code, expectedKind) in [
++        ('COMMERCE_PINCODE_UNSERVICEABLE', CommerceRecoveryKind.changeAddress),
++        ('COMMERCE_SERVICEABILITY_UNCONFIGURED', CommerceRecoveryKind.changeAddress),
++        ('COMMERCE_ALLOCATION_UNAVAILABLE', CommerceRecoveryKind.editCart),
++      ]) {
++        checkoutErrorCode = code;
++        final res = await controller.pay();
++        expect(res, isNull);
++        expect(controller.errorCode, code);
++        expect(controller.recoveryPlan?.kind, expectedKind);
++      }
++
++      // Bundle item in cart triggers COMMERCE_BUNDLE_NOT_SUPPORTED cleanly
++      cartType = 'BUNDLE';
++      mixedSecondType = null;
++      await controller.refreshCart();
++      expect(controller.quote?.hasBundleItems, isTrue);
++      final bundleRes = await controller.pay();
++      expect(bundleRes, isNull);
++      expect(controller.errorCode, 'COMMERCE_BUNDLE_NOT_SUPPORTED');
++      expect(controller.recoveryPlan?.kind, CommerceRecoveryKind.removeBundle);
++
++      controller.dispose();
++    });
++  });
++
++  group('CM03/CM09 Idempotency, 409 Reservation Conflicts & Authorized Payment Timeline', () {
++    test('preserves idempotency_key across timeout retries and recovers from 409 reservation expired / replan required', () async {
++      final seenCheckoutKeys = <String>[];
++      final seenInitKeys = <String>[];
++      var checkoutAttempt = 0;
++      var activeOnServer = false;
++      var statusOnServer = 'PENDING_PAYMENT';
++      var failVerifyWith = 'COMMERCE_RESERVATION_EXPIRED';
++
++      final repo = ApiCommerceRepository((method, path, {body, headers}) async {
++        if (method == 'GET' && path == '/api/commerce/cart') {
++          return CommerceResponse(200, cartPayload(productType: 'PHYSICAL'));
++        }
++        if (method == 'GET' && path == '/api/commerce/checkouts/active') {
++          return CommerceResponse(200, {
++            'active': activeOnServer,
++            'checkout': activeOnServer ? checkoutPayload(status: statusOnServer) : null,
++          });
++        }
++        if (method == 'POST' && path == '/api/commerce/checkout') {
++          checkoutAttempt++;
++          seenCheckoutKeys.add(body!['idempotency_key'] as String);
++          if (checkoutAttempt == 1) {
++            throw const CommerceError(
++              'Request timed out',
++              statusCode: 504,
++              code: 'COMMERCE_TIMEOUT',
++            );
++          }
++          activeOnServer = true;
++          return CommerceResponse(201, checkoutPayload());
++        }
++        if (method == 'POST' && path == '/api/commerce/checkouts/chk-1/initiate-payment') {
++          seenInitKeys.add(body!['idempotency_key'] as String);
++          return CommerceResponse(200, {
++            'payment_required': true,
++            'checkout': checkoutPayload(paymentStatus: 'PAYMENT_INITIATED'),
++            'payment_order': {
++              'order_id': 'order_rzp_1',
++              'amount': 49900,
++              'currency': 'INR',
++              'key_id': 'rzp_test_1',
++            },
++          });
++        }
++        if (method == 'POST' && path == '/api/commerce/checkouts/chk-1/payment-processing') {
++          return CommerceResponse(200, checkoutPayload(paymentStatus: 'PAYMENT_PROCESSING'));
++        }
++        if (method == 'POST' && path == '/api/commerce/checkouts/chk-1/verify-payment') {
++          return CommerceResponse(409, {
++            'error': {
++              'code': failVerifyWith,
++              'message': 'Conflict: $failVerifyWith',
++            },
++          });
++        }
++        if (method == 'GET' && path == '/api/commerce/checkouts/chk-1') {
++          return CommerceResponse(200, checkoutPayload(status: statusOnServer));
++        }
++        if (method == 'POST' && path == '/api/commerce/checkouts/chk-1/cancel') {
++          activeOnServer = false;
++          statusOnServer = 'CANCELLED';
++          return CommerceResponse(200, checkoutPayload(status: 'CANCELLED'));
++        }
++        return const CommerceResponse(404, {});
++      });
++
++      final controller = CommerceController(
++        repo,
++        (_, _) async => const RazorpayCheckoutOutcome.success(
++          orderId: 'order_rzp_1',
++          paymentId: 'pay_1',
++          signature: 'sig_1',
++        ),
++      );
++      controller.setDeliveryAddress(physicalAddress);
++      await controller.refreshCart();
++
++      // 1. Timeout on first attempt preserves idempotency_key on retry
++      final first = await controller.pay();
++      expect(first, isNull);
++      expect(controller.errorCode, 'COMMERCE_TIMEOUT');
++      final preservedKey = controller.pendingCheckoutKey;
++      expect(preservedKey, isNotNull);
++
++      final second = await controller.pay();
++      expect(second, isNotNull);
++      expect(seenCheckoutKeys.length, 2);
++      expect(seenCheckoutKeys[0], seenCheckoutKeys[1]);
++      expect(seenCheckoutKeys[1], preservedKey);
++
++      // 2. 409 COMMERCE_RESERVATION_EXPIRED during verify-payment surfaces replanCheckout recovery
++      final ord1 = await controller.startOrResumePayment('chk-1');
++      expect(ord1, isNull);
++      expect(controller.errorCode, 'COMMERCE_RESERVATION_EXPIRED');
++      expect(controller.recoveryPlan?.kind, CommerceRecoveryKind.replanCheckout);
++      expect(seenInitKeys.length, 1);
++
++      // Retrying payment initiation preserves payment idempotency key for same session
++      failVerifyWith = 'COMMERCE_ALLOCATION_REPLAN_REQUIRED';
++      await controller.startOrResumePayment('chk-1');
++      expect(seenInitKeys.length, 2);
++      expect(seenInitKeys[0], seenInitKeys[1]);
++      expect(controller.errorCode, 'COMMERCE_ALLOCATION_REPLAN_REQUIRED');
++      expect(controller.recoveryPlan?.kind, CommerceRecoveryKind.replanCheckout);
++
++      // Executing replanCheckout clears stale session & refreshes cart without double-charging
++      await controller.replanCheckout(staleSessionId: 'chk-1');
++      expect(controller.session, isNull);
++      expect(controller.pendingCheckoutKey, isNull);
++      expect(controller.quote, isNotNull);
++      controller.dispose();
++    });
++
++    test('CM09 paymentRefundTimeline reads GET /orders/{id} and GET /orders/{id}/refund, NEVER webhook', () async {
++      final calledRoutes = <String>[];
++      final repo = ApiCommerceRepository((method, path, {body, headers}) async {
++        calledRoutes.add('$method $path');
++        if (path.contains('webhooks')) {
++          fail('Customer app must NEVER call webhook endpoint $path');
++        }
++        if (method == 'GET' && path == '/api/commerce/orders/ord-late') {
++          return CommerceResponse(200, {
++            'id': 'ord-late',
++            'order_number': 'HT-LATE-01',
++            'status': 'LATE_PAYMENT_REVIEW',
++            'payable_paise': 49900,
++            'payment_status': 'LATE_PAYMENT_REVIEW',
++            'payment_ref': 'pay_late_99',
++            'late_payment_escalation': true,
++            'created_at': '2026-12-19T08:00:00Z',
++            'updated_at': '2026-12-19T08:05:00Z',
++            'items': [],
++          });
++        }
++        if (method == 'GET' && path == '/api/commerce/orders/ord-late/refund') {
++          return const CommerceResponse(200, {
++            'id': 'ref-1',
++            'order_id': 'ord-late',
++            'status': 'PENDING',
++            'refund_paise': 49900,
++            'coins_to_refund': 0,
++            'reason': 'Late payment capture after reservation expiry',
++            'updated_at': '2026-12-19T08:06:00Z',
++          });
++        }
++        return const CommerceResponse(404, {});
++      });
++
++      final timeline = await repo.paymentRefundTimeline('ord-late');
++      expect(calledRoutes, [
++        'GET /api/commerce/orders/ord-late',
++        'GET /api/commerce/orders/ord-late/refund',
++      ]);
++      expect(timeline.latePaymentEscalation, isTrue);
++      expect(timeline.paymentStatus, 'LATE_PAYMENT_REVIEW');
++      expect(timeline.paymentRef, 'pay_late_99');
++      expect(timeline.refundStatus, 'PENDING');
++      expect(timeline.refundPaise, 49900);
++      expect(timeline.steps.any((s) => s.code == 'LATE_PAYMENT_ESCALATION'), isTrue);
++    });
++  });
++
++  group('CM04/CM05 Multi-Package & CM06/CM07 Two-Step Return/Cancel Models', () {
++    test('parses UnifiedPackageSummary forward & reverse RTO packages and return policy snapshot', () async {
++      final repo = ApiCommerceRepository((method, path, {body, headers}) async {
++        if (method == 'GET' && path == '/api/commerce/orders/ord-multi') {
++          return const CommerceResponse(200, {
++            'id': 'ord-multi',
++            'order_number': 'HT-MULTI-01',
++            'status': 'PARTIALLY_DELIVERED',
++            'payable_paise': 129900,
++            'created_at': '2026-12-18T10:00:00Z',
++            'updated_at': '2026-12-19T09:00:00Z',
++            'return_policy': {
++              'return_eligible': true,
++              'return_window_days': 14,
++              'reverse_shipping_payer': 'HEALTH_TRIBE',
++            },
++            'items': [
++              {
++                'id': 'oi-1',
++                'quantity': 2,
++                'delivered_quantity': 2,
++                'returned_quantity': 1,
++                'return_eligible': true,
++                'unit_price_paise': 64950,
++                'item_snapshot_json': {
++                  'product_name': 'Whey Isolate',
++                  'variant_name': '1 kg',
++                },
++              },
++            ],
++            'packages': [
++              {
++                'id': 'pkg-fwd',
++                'package_code': 'PKG-FWD-001',
++                'seller_id': 'seller-a',
++                'facility_id': 'BLR-01',
++                'awb': 'AWB-FWD-12345',
++                'courier_name': 'Delhivery',
++                'direction': 'FORWARD',
++                'package_status': 'DELIVERED',
++                'lifecycle_events': [
++                  {
++                    'code': 'CREATED',
++                    'title': 'Manifested at BLR-01',
++                    'state': 'COMPLETED',
++                  },
++                  {
++                    'code': 'DELIVERED',
++                    'title': 'Delivered to customer',
++                    'state': 'COMPLETED',
++                  },
++                ],
++              },
++              {
++                'id': 'pkg-rev',
++                'package_code': 'PKG-REV-002',
++                'seller_id': 'seller-b',
++                'facility_id': 'MUM-02',
++                'awb': 'AWB-RTO-99999',
++                'courier_name': 'BlueDart',
++                'direction': 'REVERSE',
++                'package_status': 'RTO_IN_TRANSIT',
++                'exception_message': 'Customer unreachable; returning to origin',
++                'lifecycle_events': [
++                  {
++                    'code': 'RTO_INITIATED',
++                    'title': 'RTO initiated',
++                    'state': 'EXCEPTION',
++                  },
++                ],
++              },
++            ],
++          });
++        }
++        return const CommerceResponse(404, {});
++      });
++
++      final details = await repo.order('ord-multi');
++      expect(details.effectivePackages.length, 2);
++      final fwd = details.effectivePackages[0];
++      final rev = details.effectivePackages[1];
++      expect(fwd.packageCode, 'PKG-FWD-001');
++      expect(fwd.direction, UnifiedPackageDirection.forward);
++      expect(fwd.awb, 'AWB-FWD-12345');
++      expect(fwd.courierName, 'Delhivery');
++      expect(fwd.facilityId, 'BLR-01');
++      expect(fwd.lifecycleEvents.length, 2);
++
++      expect(rev.packageCode, 'PKG-REV-002');
++      expect(rev.direction, UnifiedPackageDirection.reverse);
++      expect(rev.isReverse, isTrue);
++      expect(rev.isRto, isTrue);
++      expect(rev.hasException, isTrue);
++
++      expect(details.returnPolicy?.returnEligible, isTrue);
++      expect(details.returnPolicy?.returnWindowDays, 14);
++      expect(details.returnPolicy?.reverseShippingPayer, 'HEALTH_TRIBE');
++
++      // Non-mutating return options derivation uses remaining qty (2 - 1 = 1)
++      final options = await repo.returnOptions('ord-multi');
++      expect(options.single.maxQuantity, 1);
++      expect(options.single.returnWindowDays, 14);
++      expect(options.single.reverseShippingPayer, 'HEALTH_TRIBE');
++    });
++
++    test('submitReturn sends strict backend schema {order_item_id, quantity, reason} with Idempotency-Key', () async {
++      Map<String, dynamic>? sentBody;
++      Map<String, String>? sentHeaders;
++      final repo = ApiCommerceRepository((method, path, {body, headers}) async {
++        if (method == 'POST' && path == '/api/commerce/orders/ord-1/returns') {
++          sentBody = body;
++          sentHeaders = headers;
++          return const CommerceResponse(201, {
++            'id': 'ret-12345678',
++            'status': 'REQUESTED',
++            'reverse_package_id': 'pkg-rev-99',
++            'refund_amount_paise': 49900,
++          });
++        }
++        return const CommerceResponse(404, {});
++      });
++
++      final receipt = await repo.submitReturn(
++        'ord-1',
++        const ReturnDraft(
++          'oi-1',
++          1,
++          ReturnKind.refund,
++          Reason('damaged', 'Item is damaged or defective'),
++          'Seal was broken',
++        ),
++        'idem-ret-1',
++      );
++      expect(sentHeaders?['Idempotency-Key'], 'idem-ret-1');
++      expect(sentBody?.keys.toSet(), {'order_item_id', 'quantity', 'reason'});
++      expect(sentBody?['order_item_id'], 'oi-1');
++      expect(sentBody?['quantity'], 1);
++      expect(sentBody?['reason'], contains('Seal was broken'));
++      expect(receipt.status, 'REQUESTED');
++      expect(receipt.reversePackageId, 'pkg-rev-99');
++      expect(receipt.refundAmountPaise, 49900);
++    });
++  });
++}
+diff --git a/test/features/commerce/h4_unified_commerce_widget_test.dart b/test/features/commerce/h4_unified_commerce_widget_test.dart
+new file mode 100644
+index 0000000..949bec7
+--- /dev/null
++++ b/test/features/commerce/h4_unified_commerce_widget_test.dart
+@@ -0,0 +1,491 @@
++import 'dart:io';
++
++import 'package:flutter/material.dart';
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:google_fonts/google_fonts.dart';
++import 'package:hive/hive.dart';
++import 'package:health_tribe_app/features/commerce/data/models/commerce_models.dart';
++import 'package:health_tribe_app/features/commerce/data/repositories/commerce_repository.dart';
++import 'package:health_tribe_app/features/commerce/presentation/screens/cart_screen.dart';
++import 'package:health_tribe_app/features/commerce/presentation/screens/order_screens.dart';
++import 'package:health_tribe_app/features/commerce/presentation/screens/return_screen.dart';
++import 'package:health_tribe_app/features/commerce/presentation/theme/product_discover_theme.dart';
++import 'package:health_tribe_app/features/commerce/providers/commerce_provider.dart';
++
++void main() {
++  late Directory hiveDir;
++
++  setUpAll(() async {
++    GoogleFonts.config.allowRuntimeFetching = false;
++    ProductDiscoverTheme.useSystemFallback = true;
++    hiveDir = Directory.systemTemp.createTempSync('ht_h4_widget_test_');
++    Hive.init(hiveDir.path);
++    await Hive.openBox<dynamic>('commerce_address_v1');
++  });
++
++  tearDownAll(() {
++    try {
++      if (hiveDir.existsSync()) {
++        hiveDir.deleteSync(recursive: true);
++      }
++    } catch (_) {}
++  });
++
++  testWidgets('CM01/CM02/CM08: digital-only cart skips address & proceeds; unserviceable PIN shows recovery CTA', (
++    tester,
++  ) async {
++    var mode = 'DIGITAL';
++    Map<String, dynamic>? lastCheckoutBody;
++
++    final repo = ApiCommerceRepository((method, path, {body, headers}) async {
++      if (method == 'GET' && path == '/api/commerce/cart') {
++        if (mode == 'DIGITAL') {
++          return const CommerceResponse(200, {
++            'items': [
++              {
++                'id': 'ci-dig',
++                'listing_id': 'lst-dig',
++                'sku_id': 'sku-dig',
++                'product_name': 'Gut Health Reset Program',
++                'variant_name': '8 Weeks',
++                'product_type': 'DIGITAL',
++                'mrp_paise': 99900,
++                'selling_price_paise': 79900,
++                'quantity': 1,
++                'available_stock': 50,
++                'is_eligible': true,
++              },
++            ],
++            'all_eligible': true,
++            'can_checkout': true,
++            'checkout_mode': 'DIGITAL_ONLY',
++            'requires_delivery_address': false,
++            'subtotal_paise': 79900,
++            'payable_paise': 79900,
++            'gross_savings_paise': 20000,
++            'wallet_gold_balance': 0,
++          });
++        }
++        return const CommerceResponse(200, {
++          'items': [
++            {
++              'id': 'ci-phys',
++              'listing_id': 'lst-phys',
++              'sku_id': 'sku-phys',
++              'product_name': 'Magnesium Glycinate',
++              'variant_name': '60 Capsules',
++              'product_type': 'PHYSICAL',
++              'mrp_paise': 89900,
++              'selling_price_paise': 69900,
++              'quantity': 1,
++              'available_stock': 10,
++              'is_eligible': true,
++            },
++          ],
++          'all_eligible': true,
++          'can_checkout': true,
++          'subtotal_paise': 69900,
++          'payable_paise': 69900,
++          'gross_savings_paise': 20000,
++          'wallet_gold_balance': 0,
++          'proposed_routing': {
++            'serviceable': false,
++            'split_count': 1,
++            'estimated_shipping_paise': 0,
++            'blocked_reason': 'Delivery is not available to PIN 999999 yet.',
++          },
++        });
++      }
++      if (method == 'GET' && path == '/api/commerce/checkouts/active') {
++        return const CommerceResponse(200, {'active': false, 'checkout': null});
++      }
++      if (method == 'POST' && path == '/api/commerce/checkout') {
++        lastCheckoutBody = body;
++        return const CommerceResponse(201, {
++          'id': 'chk-dig',
++          'status': 'PENDING_PAYMENT',
++          'payable_paise': 79900,
++          'fulfilment_mode': 'DIGITAL_ONLY',
++          'bill': [],
++          'savings': [],
++        });
++      }
++      return const CommerceResponse(404, {});
++    });
++
++    CheckoutSession? createdSession;
++    await tester.pumpWidget(
++      ProviderScope(
++        overrides: [commerceRepositoryProvider.overrideWithValue(repo)],
++        child: MaterialApp(
++          home: HealthTribeCart(
++            onContinueShopping: () {},
++            onCheckoutSession: (s) => createdSession = s,
++          ),
++        ),
++      ),
++    );
++    await tester.pumpAndSettle();
++
++    expect(find.text('Digital delivery'), findsOneWidget);
++    expect(find.text('No shipping address required'), findsOneWidget);
++    expect(find.text('Digital · No shipping'), findsOneWidget);
++
++    await tester.tap(find.text('Checkout'));
++    await tester.pumpAndSettle();
++
++    expect(createdSession, isNotNull);
++    expect(createdSession!.id, 'chk-dig');
++    expect(lastCheckoutBody?.containsKey('delivery_address_id'), isFalse);
++
++    // Switch to unserviceable physical cart
++    mode = 'PHYSICAL';
++    final container = ProviderScope.containerOf(
++      tester.element(find.byType(HealthTribeCart)),
++    );
++    await container.read(commerceControllerProvider).refreshCart();
++    await tester.pumpAndSettle();
++
++    expect(find.text('Delivery unavailable for this address'), findsOneWidget);
++    expect(find.text('Delivery is not available to PIN 999999 yet.'), findsOneWidget);
++    expect(find.text('Select address'), findsOneWidget);
++  });
++
++  testWidgets('CM04/CM05/CM09: OrderDetailScreen renders multi-package cards, AWB, reverse RTO & late-payment escalation timeline', (
++    tester,
++  ) async {
++    var calledWebhook = false;
++    final repo = ApiCommerceRepository((method, path, {body, headers}) async {
++      if (path.contains('webhooks')) calledWebhook = true;
++      if (method == 'GET' && path == '/api/commerce/orders/ord-1') {
++        return const CommerceResponse(200, {
++          'id': 'ord-1',
++          'order_number': 'HT-10099',
++          'status': 'LATE_PAYMENT_REVIEW',
++          'payable_paise': 99800,
++          'payment_status': 'LATE_PAYMENT_REVIEW',
++          'payment_ref': 'pay_rzp_998',
++          'late_payment_escalation': true,
++          'created_at': '2026-12-19T08:00:00Z',
++          'updated_at': '2026-12-19T09:00:00Z',
++          'items': [
++            {
++              'id': 'oi-1',
++              'quantity': 1,
++              'unit_price_paise': 49900,
++              'item_snapshot_json': {
++                'product_name': 'Omega 3',
++                'variant_name': '60 Softgels',
++              },
++            },
++            {
++              'id': 'oi-2',
++              'quantity': 1,
++              'unit_price_paise': 49900,
++              'item_snapshot_json': {
++                'product_name': 'Creatine',
++                'variant_name': '250 g',
++              },
++            },
++          ],
++          'packages': [
++            {
++              'id': 'pkg-1',
++              'package_code': 'PKG-ALPHA',
++              'seller_id': 'seller-1',
++              'facility_id': 'BLR-FC',
++              'awb': 'AWB-111222',
++              'courier_name': 'Delhivery',
++              'direction': 'FORWARD',
++              'package_status': 'IN_TRANSIT',
++              'eta_display': 'Arriving tomorrow',
++              'lifecycle_events': [
++                {'code': 'DISPATCHED', 'title': 'Dispatched from BLR-FC', 'state': 'COMPLETED'},
++              ],
++            },
++            {
++              'id': 'pkg-2',
++              'package_code': 'PKG-BETA',
++              'seller_id': 'seller-2',
++              'facility_id': 'DEL-FC',
++              'awb': 'AWB-RTO-333',
++              'courier_name': 'BlueDart',
++              'direction': 'REVERSE',
++              'package_status': 'RTO_INITIATED',
++              'exception_message': 'Address unreachable; returning to seller',
++              'lifecycle_events': [
++                {'code': 'RTO_INITIATED', 'title': 'RTO initiated', 'state': 'EXCEPTION'},
++              ],
++            },
++          ],
++        });
++      }
++      if (method == 'GET' && path == '/api/commerce/orders/ord-1/refund') {
++        return const CommerceResponse(200, {
++          'id': 'ref-99',
++          'order_id': 'ord-1',
++          'status': 'PENDING',
++          'refund_paise': 99800,
++          'coins_to_refund': 0,
++          'updated_at': '2026-12-19T09:05:00Z',
++        });
++      }
++      return const CommerceResponse(404, {});
++    });
++
++    await tester.pumpWidget(
++      ProviderScope(
++        child: MaterialApp(
++          home: OrderDetailScreen(repository: repo, id: 'ord-1'),
++        ),
++      ),
++    );
++    await tester.pumpAndSettle();
++
++    expect(calledWebhook, isFalse);
++    expect(
++      find.text('Your order is split into 2 packages tracked separately below.'),
++      findsOneWidget,
++    );
++    expect(find.text('PKG-ALPHA'), findsOneWidget);
++    expect(find.text('AWB AWB-111222'), findsOneWidget);
++
++    await tester.scrollUntilVisible(find.text('PKG-BETA'), 200);
++    await tester.pumpAndSettle();
++    expect(find.text('PKG-BETA'), findsOneWidget);
++    expect(find.text('Reverse pickup'), findsOneWidget);
++    expect(find.text('Return to origin initiated'), findsOneWidget);
++
++    await tester.scrollUntilVisible(
++      find.text('Late payment escalation'),
++      200,
++    );
++    await tester.pumpAndSettle();
++    expect(find.text('Late payment escalation'), findsOneWidget);
++    expect(
++      find.text(
++        'Your payment could not be matched to reserved stock and is queued for automatic refund.',
++      ),
++      findsOneWidget,
++    );
++    expect(find.text('Refund PENDING'), findsOneWidget);
++  });
++
++  testWidgets('CM03: CheckoutScreen displays 409 reservation expired recovery CTA without double-charging', (
++    tester,
++  ) async {
++    var cancelCalls = 0;
++    final repo = ApiCommerceRepository((method, path, {body, headers}) async {
++      if (method == 'GET' && path == '/api/commerce/cart') {
++        return const CommerceResponse(200, {
++          'items': [
++            {
++              'id': 'ci-1',
++              'listing_id': 'lst-1',
++              'sku_id': 'sku-1',
++              'product_name': 'Herbal Tea',
++              'variant_name': '100 g',
++              'product_type': 'PHYSICAL',
++              'mrp_paise': 50000,
++              'selling_price_paise': 40000,
++              'quantity': 1,
++              'available_stock': 5,
++              'is_eligible': true,
++            },
++          ],
++          'all_eligible': true,
++          'can_checkout': true,
++          'subtotal_paise': 40000,
++          'payable_paise': 40000,
++          'gross_savings_paise': 10000,
++          'wallet_gold_balance': 0,
++        });
++      }
++      if (method == 'GET' && path == '/api/commerce/checkouts/active') {
++        return const CommerceResponse(200, {'active': false, 'checkout': null});
++      }
++      if (method == 'POST' && path == '/api/commerce/checkouts/chk-exp/initiate-payment') {
++        return const CommerceResponse(409, {
++          'error': {
++            'code': 'COMMERCE_RESERVATION_EXPIRED',
++            'message': 'Stock reservation expired before payment initiation.',
++          },
++        });
++      }
++      if (method == 'GET' && path == '/api/commerce/checkouts/chk-exp') {
++        return const CommerceResponse(200, {
++          'id': 'chk-exp',
++          'status': 'EXPIRED',
++          'payable_paise': 40000,
++          'remaining_seconds': 0,
++        });
++      }
++      if (method == 'POST' && path == '/api/commerce/checkouts/chk-exp/cancel') {
++        cancelCalls++;
++        return const CommerceResponse(200, {
++          'id': 'chk-exp',
++          'status': 'CANCELLED',
++          'payable_paise': 40000,
++        });
++      }
++      return const CommerceResponse(404, {});
++    });
++
++    const initialSession = CheckoutSession(
++      'chk-exp',
++      CheckoutStatus.pending,
++      payablePaise: 40000,
++      packagePlanSummary: [
++        PackagePlanSummary(
++          packageNo: 1,
++          itemCount: 1,
++          fulfilmentEta: 'Arrives in 2 days',
++          facilityId: 'BLR-01',
++        ),
++      ],
++    );
++
++    await tester.pumpWidget(
++      ProviderScope(
++        overrides: [commerceRepositoryProvider.overrideWithValue(repo)],
++        child: MaterialApp(
++          home: CheckoutScreen(
++            initial: initialSession,
++            openHistory: () {},
++            openOrder: (_) {},
++            shop: () {},
++          ),
++        ),
++      ),
++    );
++    await tester.pumpAndSettle();
++
++    expect(find.text('Fulfilment package plan'), findsOneWidget);
++    expect(find.text('Arrives in 2 days'), findsOneWidget);
++
++    await tester.tap(find.text('Pay ₹400'));
++    await tester.pumpAndSettle();
++
++    expect(find.text('Stock reservation expired'), findsOneWidget);
++    expect(find.text('Refresh & restart checkout'), findsOneWidget);
++    await tester.tap(find.text('Refresh & restart checkout'));
++    await tester.pumpAndSettle();
++    expect(cancelCalls, 0); // Session already EXPIRED, replan safely refreshes cart
++  });
++
++  testWidgets('CM06/CM07: Two-step return reads GET /orders/{id} policy before enabling explicit POST /returns submit', (
++    tester,
++  ) async {
++    var postReturnCalls = 0;
++    var returnEligible = true;
++
++    final repo = ApiCommerceRepository((method, path, {body, headers}) async {
++      if (method == 'GET' && path == '/api/commerce/orders/ord-ret') {
++        return CommerceResponse(200, {
++          'id': 'ord-ret',
++          'order_number': 'HT-RET-01',
++          'status': 'DELIVERED',
++          'payable_paise': 49900,
++          'created_at': '2026-12-10T10:00:00Z',
++          'updated_at': '2026-12-12T10:00:00Z',
++          'return_policy': {
++            'return_eligible': returnEligible,
++            'return_window_days': 10,
++            'reverse_shipping_payer': 'CUSTOMER',
++          },
++          'items': [
++            {
++              'id': 'oi-ret-1',
++              'quantity': 1,
++              'delivered_quantity': 1,
++              'returned_quantity': 0,
++              'return_eligible': returnEligible,
++              'unit_price_paise': 49900,
++              'item_snapshot_json': {
++                'product_name': 'Herbal Tea',
++                'variant_name': '100 g',
++              },
++            },
++          ],
++        });
++      }
++      if (method == 'POST' && path == '/api/commerce/orders/ord-ret/returns') {
++        postReturnCalls++;
++        return const CommerceResponse(201, {
++          'id': 'ret-55667788',
++          'status': 'REQUESTED',
++          'reverse_package_id': 'pkg-rev-55',
++          'refund_amount_paise': 49900,
++        });
++      }
++      return const CommerceResponse(404, {});
++    });
++
++    final seedOrder = OrderSummary(
++      id: 'ord-ret',
++      number: 'HT-RET-01',
++      status: 'DELIVERED',
++      label: 'Delivered',
++      paid: 49900,
++      savings: 0,
++      placedAt: DateTime(2026, 12, 10),
++      items: const [
++        OrderLine(
++          id: 'oi-ret-1',
++          title: 'Herbal Tea',
++          variant: '100 g',
++          quantity: 1,
++          unitPrice: 49900,
++          returnable: true,
++        ),
++      ],
++    );
++
++    await tester.pumpWidget(
++      MaterialApp(
++        home: ReturnScreen(repository: repo, order: seedOrder),
++      ),
++    );
++    await tester.pumpAndSettle();
++
++    // Step 1 shows policy snapshot from GET /orders/{id} and has NOT called POST /returns
++    expect(postReturnCalls, 0);
++    expect(find.text('Eligible for return'), findsOneWidget);
++    expect(find.text('10-day window'), findsOneWidget);
++    expect(find.text('Customer pays return shipping'), findsOneWidget);
++
++    // Select a reason -> proceed to Step 2 Review
++    final reasonFinder = find.text('Item is damaged or defective');
++    await tester.scrollUntilVisible(reasonFinder, 200);
++    await tester.pumpAndSettle();
++    await tester.tap(reasonFinder);
++    await tester.pumpAndSettle();
++    await tester.tap(find.text('Continue with return'));
++    await tester.pumpAndSettle();
++
++    // Still ZERO writes on Step 2 review screen before explicit confirm
++    expect(postReturnCalls, 0);
++    expect(find.text('Review return'), findsOneWidget);
++    expect(find.text('10-day window'), findsOneWidget);
++
++    // Explicit Step 2 confirm triggers POST /returns -> CM07 status tracking view
++    await tester.tap(find.text('Confirm & submit return'));
++    await tester.pumpAndSettle();
++
++    expect(postReturnCalls, 1);
++    expect(find.text('Return request status'), findsOneWidget);
++    expect(find.text('Request status timeline'), findsOneWidget);
++    expect(find.text('Reverse pickup ID: pkg-rev-55'), findsOneWidget);
++
++    // Verify ineligible policy blocks Step 2 submission
++    returnEligible = false;
++    await tester.pumpWidget(
++      MaterialApp(
++        home: ReturnScreen(repository: repo, order: seedOrder),
++      ),
++    );
++    await tester.pumpAndSettle();
++    expect(find.text('Continue with return'), findsNothing);
++  });
++}

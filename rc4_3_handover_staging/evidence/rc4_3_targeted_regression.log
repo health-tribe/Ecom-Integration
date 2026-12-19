@@ -1,0 +1,34 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /Users/nirmalapanchole/health-tribe-stage3-backend/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/nirmalapanchole/health-tribe-rc4-3-consolidation/backend
+plugins: anyio-4.16.0
+collecting ... collected 25 items
+
+tests/test_rc4_3_agent_a_gap_closure.py::test_gap1_2_5_comment_and_story_moderation_lifecycle_and_error_codes PASSED [  4%]
+tests/test_rc4_3_agent_a_gap_closure.py::test_gap3_4_6_notifications_directional_consent_and_concurrent_reactions PASSED [  8%]
+tests/test_rc4_3_commerce_c01_c16_e2e.py::test_c01_to_c15_connected_commerce_e2e PASSED [ 12%]
+tests/test_rc4_3_commerce_c01_c16_e2e.py::test_c16_negative_commerce_controls PASSED [ 16%]
+tests/test_rc4_2_social_adversarial_regression.py::test_f01_f03_privacy_alias_blocks_and_pending_filter PASSED [ 20%]
+tests/test_rc4_2_social_adversarial_regression.py::test_f04_f06_f13_f14_stories_privacy_hide_likes_consent_and_concurrency PASSED [ 24%]
+tests/test_rc4_2_social_adversarial_regression.py::test_f09_f10_f11_f15_buddy_notifications_and_moderation PASSED [ 28%]
+tests/test_rc4_assurance_closure.py::test_rc4_01_recovery_fail_closed_dry_run_manifest_immutability_permissions_concurrency_rollback PASSED [ 32%]
+tests/test_rc4_assurance_closure.py::test_rc4_02_all_8_placements_non_vacuous_outcomes_safety_inheritance_rollback_admin PASSED [ 36%]
+tests/test_rc4_assurance_closure.py::test_rc4_05_razorpay_refund_sandbox_http_contract_and_idempotency PASSED [ 40%]
+tests/test_rc4_assurance_closure.py::test_rc4_1_01_exception_manifest_validation_applied_after_state_and_rolled_back_snapshot_immutability PASSED [ 44%]
+tests/test_rc4_assurance_closure.py::test_rc4_1_02_rollback_fails_closed_on_post_recovery_edit_and_concurrent_cross_run_tier_overlap PASSED [ 48%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_paid_membership_payment_verification_reuse_and_webhook_lifecycle PASSED [ 52%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_commerce_redemption_concurrent_overspend_expiry_and_partial_refund PASSED [ 56%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_taxonomy_draft_isolation_sku_override_precedence_and_guide_state PASSED [ 60%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_commerce_checkout_order_lifecycle_auto_settles_and_reverses_club_coins PASSED [ 64%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_membership_downgrade_rules_execution PASSED [ 68%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_recommendation_catalog_over_120_not_truncated PASSED [ 72%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_durable_late_capture_refund_recovery_and_no_double_refund PASSED [ 76%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_membership_strict_plan_approval_concurrency_and_ledger_reconstruction PASSED [ 80%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_mixed_cart_multiple_partial_returns_cumulative_coin_and_cash PASSED [ 84%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_recommendation_subcategory_validity_and_large_catalog_edge_cases PASSED [ 88%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_late_capture_crash_recovery_and_admin_rbac_retry PASSED [ 92%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_commercial_approval_provenance_and_predicate_sync PASSED [ 96%]
+tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_recommendation_all_8_placements_consent_and_fallback PASSED [100%]
+
+============================== 25 passed in 8.96s ==============================

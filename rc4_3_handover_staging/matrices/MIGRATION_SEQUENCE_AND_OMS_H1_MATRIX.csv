@@ -1,0 +1,12 @@
+filename,phase,verification_status,scope
+20261219_01_club_payments_commerce_governance_closure.sql,RC2/RC3,ACTIVE,"Club payments, commerce & recommendation governance"
+20261219_02_club_payment_status_and_commercial_cleanse.sql,RC2/RC3,ACTIVE,Payment status & commercial seed cleanse
+20261219_03_club_commercial_provenance_hardening.sql,RC2/RC3,ACTIVE,Tier-correlated commercial provenance
+20261219_04_p0_rc3_refund_fencing_and_provenance_hardening.sql,RC3,ACTIVE,Late-capture refund 5-tuple & lease fencing
+20261219_05_rc4_recovery_and_provenance_immutability.sql,RC4,ACTIVE,Commercial recovery manifests & immutable snapshot triggers
+20261219_07_rc4_1_recovery_and_snapshot_hardening.sql,RC4.1,ACTIVE,Manifest after-state locks & ROLLED_BACK immutability
+20261219_08_unified_oms_logistics.sql,OMS H1,VERIFIED_PG17_UP_IDEMP_DOWN_UP,"Uniware/Shiprocket 18 tables, CAS triggers & settlement guards (order 95)"
+20261219_09_story_reactions_closure.sql,RC4.2 Social,VERIFIED_PG17_UP_IDEMP_DOWN_UP,"Story reactions alias backfill, non-negative CHECKs, ap_notifications & pg_trgm indexes (order 96)"
+20261219_10_moderation_v5_core.sql,RC4.2 Mod v5,VERIFIED_PG17_UP_IDEMP_DOWN_UP,"Moderation v5 12 core tables + 12 seeded categories + tribe moderation/policy + grants (order 97)"
+20261219_11_oms_h2a_schema_reconciliation.sql,OMS H2A / RC4.3,VERIFIED_PG17_UP_IDEMP_DOWN_UP,"Reconciles OMS H1/H2A warehouse, inventory, fulfillment & settlement columns/constraints with 20261219_08 (order 98)"
+20261219_12_snapshots_column_reconciliation.sql,RC4.3 Schema,VERIFIED_PG17_UP_IDEMP_DOWN_UP,"Idempotently reconciles public.snapshots (image_url, target, target_id) across fresh/local PG17 & moderation/snapshots routers (order 99)"

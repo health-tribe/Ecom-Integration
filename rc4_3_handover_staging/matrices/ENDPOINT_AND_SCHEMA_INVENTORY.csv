@@ -1,0 +1,1773 @@
+kind,identifier,method_or_schema,summary_or_status
+endpoint,/,GET,Root
+endpoint,/.well-known/apple-app-site-association,GET,Public Apple App Site Association
+endpoint,/.well-known/assetlinks.json,GET,Public Android Asset Links
+endpoint,/API.md,GET,Get Api Md
+endpoint,/admin/dashboard,GET,Dashboard
+endpoint,/admin/login,GET,Login Page
+endpoint,/admin/login,POST,Login Submit
+endpoint,/admin/logout,GET,Logout
+endpoint,/admin/mm/sessions,GET,Mm Sessions Page
+endpoint,/admin/mm/themes,GET,Mm Themes Page
+endpoint,/admin/notifications,GET,Notifications Page
+endpoint,/admin/tf/browse,GET,Tf Browse Page
+endpoint,/admin/tf/exercises,GET,Tf Exercises Page
+endpoint,/admin/tf/plans,GET,Tf Plans Page
+endpoint,/admin/tf/plans/{plan_id}/edit,GET,Tf Plan Edit Page
+endpoint,/admin/tribes,GET,Tribes Page
+endpoint,/api-docs,GET,Get Interactive Docs
+endpoint,/api/achievements,GET,Get Available Achievements
+endpoint,/api/achievements/admin,GET,Admin List Achievements
+endpoint,/api/achievements/admin,POST,Admin Create Achievement
+endpoint,/api/achievements/admin/validate,POST,Admin Validate Achievement
+endpoint,/api/achievements/admin/{achievement_id},PUT,Admin Update Achievement
+endpoint,/api/achievements/admin/{achievement_id}/activate,POST,Admin Activate Achievement
+endpoint,/api/achievements/admin/{achievement_id}/analytics,GET,Admin Achievement Analytics
+endpoint,/api/achievements/admin/{achievement_id}/deactivate,POST,Admin Deactivate Achievement
+endpoint,/api/achievements/admin/{achievement_id}/preview,POST,Admin Preview Achievement
+endpoint,/api/achievements/evaluate,POST,Trigger My Achievement Evaluation
+endpoint,/api/achievements/progress,GET,Get My Achievement Progress
+endpoint,/api/achievements/unlocked,GET,Get My Unlocked Achievements
+endpoint,/api/admin/club/assets/upload,POST,Admin Upload Club Asset
+endpoint,/api/admin/club/drafts/submit,POST,Admin Submit Club Draft
+endpoint,/api/admin/club/ecosystem,GET,Admin Get Club Ecosystem
+endpoint,/api/admin/club/guides,GET,Admin List Feature Discovery Guides
+endpoint,/api/admin/club/guides/{guide_key},PUT,Admin Upsert Feature Discovery Guide
+endpoint,/api/admin/club/invitations,GET,Admin List Club Invitations
+endpoint,/api/admin/club/invitations,POST,Admin Create Club Invitation
+endpoint,/api/admin/club/kill-switch,POST,Admin Toggle Club Kill Switch
+endpoint,/api/admin/club/publish,POST,Admin Publish Club Ecosystem
+endpoint,/api/admin/club/redemption-offers,GET,Admin List Redemption Offers
+endpoint,/api/admin/club/redemption-offers/{offer_code},PUT,Admin Upsert Redemption Offer
+endpoint,/api/admin/club/redemption/reservations/{reservation_id}/reconcile,POST,Admin Reconcile Coin Reservation
+endpoint,/api/admin/club/rollback/{version_number},POST,Admin Rollback Club Ecosystem
+endpoint,/api/admin/club/simulate,POST,Admin Simulate Club Eligibility
+endpoint,/api/admin/club/snapshots/{version_number}/approve,POST,Admin Approve Club Snapshot
+endpoint,/api/admin/club/tasks/{task_code},PUT,Admin Upsert Club Task
+endpoint,/api/admin/club/tiers/{tier_code},PUT,Admin Upsert Club Tier
+endpoint,/api/admin/commerce/attributes,GET,List Commerce Attributes
+endpoint,/api/admin/commerce/attributes,POST,Create Commerce Attribute
+endpoint,/api/admin/commerce/attributes/{attribute_id},DELETE,Delete Commerce Attribute
+endpoint,/api/admin/commerce/attributes/{attribute_id},GET,Get Commerce Attribute
+endpoint,/api/admin/commerce/attributes/{attribute_id},PATCH,Update Commerce Attribute
+endpoint,/api/admin/commerce/attributes/{attribute_id}/activate,PATCH,Activate Commerce Attribute
+endpoint,/api/admin/commerce/attributes/{attribute_id}/deactivate,PATCH,Deactivate Commerce Attribute
+endpoint,/api/admin/commerce/audit,GET,Get Commerce Audit Logs
+endpoint,/api/admin/commerce/brands,GET,List Commerce Brands
+endpoint,/api/admin/commerce/brands,POST,Create Commerce Brand
+endpoint,/api/admin/commerce/brands/{brand_id},DELETE,Delete Commerce Brand
+endpoint,/api/admin/commerce/brands/{brand_id},GET,Get Commerce Brand
+endpoint,/api/admin/commerce/brands/{brand_id},PATCH,Update Commerce Brand
+endpoint,/api/admin/commerce/brands/{brand_id}/activate,PATCH,Activate Commerce Brand
+endpoint,/api/admin/commerce/brands/{brand_id}/deactivate,PATCH,Deactivate Commerce Brand
+endpoint,/api/admin/commerce/brands/{brand_id}/logo,POST,Upload Commerce Brand Logo
+endpoint,/api/admin/commerce/categories,GET,List Commerce Categories
+endpoint,/api/admin/commerce/categories,POST,Create Commerce Category
+endpoint,/api/admin/commerce/categories/tree,GET,Get Commerce Category Tree
+endpoint,/api/admin/commerce/categories/{category_id},DELETE,Delete Commerce Category
+endpoint,/api/admin/commerce/categories/{category_id},GET,Get Commerce Category
+endpoint,/api/admin/commerce/categories/{category_id},PATCH,Update Commerce Category
+endpoint,/api/admin/commerce/categories/{category_id}/activate,PATCH,Activate Commerce Category
+endpoint,/api/admin/commerce/categories/{category_id}/attributes,GET,Get Commerce Category Attributes
+endpoint,/api/admin/commerce/categories/{category_id}/attributes,PUT,Put Commerce Category Attributes
+endpoint,/api/admin/commerce/categories/{category_id}/attributes/validate,POST,Validate Commerce Category Attributes
+endpoint,/api/admin/commerce/categories/{category_id}/deactivate,PATCH,Deactivate Commerce Category
+endpoint,/api/admin/commerce/categories/{category_id}/templates/{template_key}/apply,POST,Apply Admin Category Template
+endpoint,/api/admin/commerce/categories/{category_id}/templates/{template_key}/preview,POST,Preview Admin Category Template
+endpoint,/api/admin/commerce/category-requests,GET,List Admin Category Requests
+endpoint,/api/admin/commerce/category-requests/{request_id}/approve,POST,Approve Admin Category Request
+endpoint,/api/admin/commerce/category-requests/{request_id}/reject,POST,Reject Admin Category Request
+endpoint,/api/admin/commerce/checkouts/late-capture-refunds,GET,List Late Capture Refunds Admin
+endpoint,/api/admin/commerce/checkouts/late-capture-refunds/{refund_id}/retry,POST,Retry Late Capture Refund Admin
+endpoint,/api/admin/commerce/checkouts/sweep-expired,POST,Sweep Expired Checkouts
+endpoint,/api/admin/commerce/delivery-policy,GET,Get Admin Global Delivery Policy
+endpoint,/api/admin/commerce/delivery-policy,PUT,Update Admin Global Delivery Policy
+endpoint,/api/admin/commerce/inventory/{listing_id},GET,Get Listing Inventory
+endpoint,/api/admin/commerce/inventory/{listing_id}/adjust,POST,Adjust Listing Inventory
+endpoint,/api/admin/commerce/inventory/{listing_id}/ledger,GET,Get Listing Inventory Ledger
+endpoint,/api/admin/commerce/listings,GET,List Commerce Listings
+endpoint,/api/admin/commerce/listings,POST,Create Commerce Listing
+endpoint,/api/admin/commerce/listings/{listing_id},DELETE,Delete Commerce Listing
+endpoint,/api/admin/commerce/listings/{listing_id},GET,Get Commerce Listing
+endpoint,/api/admin/commerce/listings/{listing_id},PATCH,Update Commerce Listing
+endpoint,/api/admin/commerce/listings/{listing_id}/status,PATCH,Update Commerce Listing Status
+endpoint,/api/admin/commerce/media-config,GET,Get Admin Commerce Media Config
+endpoint,/api/admin/commerce/media-config,PUT,Update Admin Commerce Media Config
+endpoint,/api/admin/commerce/media/file/{object_path},GET,Get Admin Commerce Media File
+endpoint,/api/admin/commerce/orders/{order_id}/refund/retry,POST,Retry Order Refund
+endpoint,/api/admin/commerce/orders/{order_id}/status,PATCH,Update Order Status
+endpoint,/api/admin/commerce/product-approvals,GET,List Admin Product Approvals
+endpoint,/api/admin/commerce/product-approvals/{product_id},GET,Get Admin Product Approval Detail
+endpoint,/api/admin/commerce/product-approvals/{product_id}/approve,POST,Approve Admin Company Product
+endpoint,/api/admin/commerce/product-approvals/{product_id}/reject,POST,Reject Admin Company Product
+endpoint,/api/admin/commerce/product-approvals/{product_id}/request-changes,POST,Request Changes Admin Company Product
+endpoint,/api/admin/commerce/product-type-templates,GET,List Admin Product Type Templates
+endpoint,/api/admin/commerce/products,GET,List Commerce Products
+endpoint,/api/admin/commerce/products,POST,Create Commerce Product
+endpoint,/api/admin/commerce/products/{product_id},DELETE,Delete Commerce Product
+endpoint,/api/admin/commerce/products/{product_id},GET,Get Commerce Product
+endpoint,/api/admin/commerce/products/{product_id},PATCH,Update Commerce Product
+endpoint,/api/admin/commerce/products/{product_id}/coin-redemption,PUT,Update Admin Product Coin Redemption
+endpoint,/api/admin/commerce/products/{product_id}/delivery-policy,PUT,Update Admin Product Delivery Policy
+endpoint,/api/admin/commerce/products/{product_id}/media,GET,List Commerce Product Media
+endpoint,/api/admin/commerce/products/{product_id}/media/reorder,PUT,Reorder Commerce Product Media
+endpoint,/api/admin/commerce/products/{product_id}/media/upload,POST,Upload Commerce Product Media
+endpoint,/api/admin/commerce/products/{product_id}/media/{media_id},DELETE,Delete Commerce Product Media
+endpoint,/api/admin/commerce/products/{product_id}/media/{media_id},PATCH,Update Commerce Product Media
+endpoint,/api/admin/commerce/products/{product_id}/purchase-reward,PUT,Update Admin Product Purchase Reward
+endpoint,/api/admin/commerce/products/{product_id}/skus,GET,List Commerce Skus
+endpoint,/api/admin/commerce/products/{product_id}/skus,POST,Create Commerce Sku
+endpoint,/api/admin/commerce/products/{product_id}/status,PATCH,Update Commerce Product Status
+endpoint,/api/admin/commerce/returns,GET,List Order Returns
+endpoint,/api/admin/commerce/returns/{return_id},GET,Get Order Return
+endpoint,/api/admin/commerce/returns/{return_id},PATCH,Update Order Return
+endpoint,/api/admin/commerce/seller-applications,GET,List Seller Applications Admin
+endpoint,/api/admin/commerce/seller-applications/{application_id},GET,Get Seller Application Detail Admin
+endpoint,/api/admin/commerce/seller-applications/{application_id}/approve,POST,Approve Seller Application Admin
+endpoint,/api/admin/commerce/seller-applications/{application_id}/documents/{document_id}/download,GET,Download Seller Application Document Admin
+endpoint,/api/admin/commerce/seller-applications/{application_id}/reject,POST,Reject Seller Application Admin
+endpoint,/api/admin/commerce/seller-applications/{application_id}/request-corrections,POST,Request Seller Application Corrections Admin
+endpoint,/api/admin/commerce/seller-applications/{application_id}/reveal,POST,Reveal Seller Application Sensitive Field Admin
+endpoint,/api/admin/commerce/seller-applications/{application_id}/start-review,POST,Start Seller Application Review Admin
+endpoint,/api/admin/commerce/seller-applications/{application_id}/verifications,PUT,Update Seller Application Verification Admin
+endpoint,/api/admin/commerce/seller-applications/{application_id}/verifications/history,GET,List Seller Application Verification History Admin
+endpoint,/api/admin/commerce/seller-brands,GET,List Admin Seller Brands
+endpoint,/api/admin/commerce/seller-brands/{seller_brand_id}/approve,POST,Approve Admin Seller Brand
+endpoint,/api/admin/commerce/seller-brands/{seller_brand_id}/reject,POST,Reject Admin Seller Brand
+endpoint,/api/admin/commerce/seller-registration-forms/drafts,POST,Create Seller Form Draft
+endpoint,/api/admin/commerce/seller-registration-forms/metadata,GET,Get Seller Form Metadata
+endpoint,/api/admin/commerce/seller-registration-forms/versions,GET,List Seller Form Versions
+endpoint,/api/admin/commerce/seller-registration-forms/versions/{version_id},GET,Get Seller Form Version
+endpoint,/api/admin/commerce/seller-registration-forms/versions/{version_id},PATCH,Update Seller Form Draft
+endpoint,/api/admin/commerce/seller-registration-forms/versions/{version_id}/audit,GET,List Seller Form Audit Logs
+endpoint,/api/admin/commerce/seller-registration-forms/versions/{version_id}/fields,POST,Create Seller Form Field
+endpoint,/api/admin/commerce/seller-registration-forms/versions/{version_id}/fields/{field_id},DELETE,Delete Seller Form Field
+endpoint,/api/admin/commerce/seller-registration-forms/versions/{version_id}/fields/{field_id},PATCH,Update Seller Form Field
+endpoint,/api/admin/commerce/seller-registration-forms/versions/{version_id}/preview,POST,Preview Seller Form Version
+endpoint,/api/admin/commerce/seller-registration-forms/versions/{version_id}/publish,POST,Publish Seller Form Version
+endpoint,/api/admin/commerce/seller-registration-forms/versions/{version_id}/sections,POST,Create Seller Form Section
+endpoint,/api/admin/commerce/seller-registration-forms/versions/{version_id}/sections/reorder,PUT,Reorder Seller Form Sections
+endpoint,/api/admin/commerce/seller-registration-forms/versions/{version_id}/sections/{section_id},DELETE,Delete Seller Form Section
+endpoint,/api/admin/commerce/seller-registration-forms/versions/{version_id}/sections/{section_id},PATCH,Update Seller Form Section
+endpoint,/api/admin/commerce/seller-registration-forms/versions/{version_id}/sections/{section_id}/fields/reorder,PUT,Reorder Seller Form Fields
+endpoint,/api/admin/commerce/sellers,GET,List Commerce Sellers
+endpoint,/api/admin/commerce/sellers,POST,Create Commerce Seller
+endpoint,/api/admin/commerce/sellers/{seller_id},DELETE,Delete Commerce Seller
+endpoint,/api/admin/commerce/sellers/{seller_id},GET,Get Commerce Seller
+endpoint,/api/admin/commerce/sellers/{seller_id},PATCH,Update Commerce Seller
+endpoint,/api/admin/commerce/sellers/{seller_id}/delivery-policy,PUT,Update Admin Seller Delivery Policy
+endpoint,/api/admin/commerce/sellers/{seller_id}/orders,GET,List Seller Orders
+endpoint,/api/admin/commerce/sellers/{seller_id}/orders/{order_id},GET,Get Seller Order
+endpoint,/api/admin/commerce/sellers/{seller_id}/orders/{order_id}/status,PATCH,Update Seller Order Status
+endpoint,/api/admin/commerce/sellers/{seller_id}/status,PATCH,Update Commerce Seller Status
+endpoint,/api/admin/commerce/skus/{sku_id},DELETE,Delete Commerce Sku
+endpoint,/api/admin/commerce/skus/{sku_id},GET,Get Commerce Sku
+endpoint,/api/admin/commerce/skus/{sku_id},PATCH,Update Commerce Sku
+endpoint,/api/admin/commerce/skus/{sku_id}/status,PATCH,Update Commerce Sku Status
+endpoint,/api/admin/discovery/audit,GET,Get Discovery Audit Logs
+endpoint,/api/admin/discovery/filters,GET,List Discovery Filters
+endpoint,/api/admin/discovery/filters,POST,Create Discovery Filter
+endpoint,/api/admin/discovery/filters/preview,POST,Preview Draft Discovery Filter
+endpoint,/api/admin/discovery/filters/reorder,PUT,Reorder Discovery Filters
+endpoint,/api/admin/discovery/filters/{filter_id},DELETE,Delete Discovery Filter
+endpoint,/api/admin/discovery/filters/{filter_id},GET,Get Discovery Filter
+endpoint,/api/admin/discovery/filters/{filter_id},PATCH,Update Discovery Filter
+endpoint,/api/admin/discovery/filters/{filter_id}/activate,PATCH,Activate Discovery Filter
+endpoint,/api/admin/discovery/filters/{filter_id}/deactivate,PATCH,Deactivate Discovery Filter
+endpoint,/api/admin/discovery/filters/{filter_id}/items,GET,List Discovery Filter Items
+endpoint,/api/admin/discovery/filters/{filter_id}/items,POST,Add Discovery Filter Item
+endpoint,/api/admin/discovery/filters/{filter_id}/items/{item_id},DELETE,Delete Discovery Filter Item
+endpoint,/api/admin/discovery/filters/{filter_id}/items/{item_id},PATCH,Update Discovery Filter Item
+endpoint,/api/admin/discovery/filters/{filter_id}/preview,POST,Preview Saved Discovery Filter
+endpoint,/api/admin/discovery/registry,GET,Get Discovery Registry
+endpoint,/api/admin/docs/list,GET,List Arch Docs
+endpoint,/api/admin/docs/raw,GET,Read Arch Doc
+endpoint,/api/admin/media,DELETE,Delete Media
+endpoint,/api/admin/media,GET,List Admin Media
+endpoint,/api/admin/mm/sessions,GET,List Mm Sessions
+endpoint,/api/admin/mm/sessions,POST,Create Mm Session
+endpoint,/api/admin/mm/sessions/{session_id},DELETE,Delete Mm Session
+endpoint,/api/admin/mm/sessions/{session_id},PUT,Update Mm Session
+endpoint,/api/admin/mm/sessions/{session_id}/clear-media,PUT,Clear Session Media
+endpoint,/api/admin/mm/themes,GET,List Mm Themes
+endpoint,/api/admin/mm/themes,POST,Create Mm Theme
+endpoint,/api/admin/mm/themes/{theme_id},DELETE,Delete Mm Theme
+endpoint,/api/admin/mm/themes/{theme_id},PUT,Update Mm Theme
+endpoint,/api/admin/notifications,GET,List Notifications
+endpoint,/api/admin/notifications,POST,Create Notification
+endpoint,/api/admin/notifications/broadcast,POST,Broadcast Notification
+endpoint,/api/admin/notifications/{notification_id},DELETE,Delete Notification
+endpoint,/api/admin/offers,GET,Admin List Offers
+endpoint,/api/admin/offers,POST,Admin Create Offer
+endpoint,/api/admin/offers/coupons,GET,Admin List Coupons
+endpoint,/api/admin/offers/coupons,POST,Admin Create Coupon
+endpoint,/api/admin/offers/coupons/{coupon_id},DELETE,Admin Delete Coupon
+endpoint,/api/admin/offers/coupons/{coupon_id},PUT,Admin Update Coupon
+endpoint,/api/admin/offers/coupons/{coupon_id}/activate,PATCH,Admin Activate Coupon
+endpoint,/api/admin/offers/coupons/{coupon_id}/deactivate,PATCH,Admin Deactivate Coupon
+endpoint,/api/admin/offers/coupons/{coupon_id}/toggle,PATCH,Admin Toggle Coupon
+endpoint,/api/admin/offers/eligible-products,GET,Admin List Eligible Offer Products
+endpoint,/api/admin/offers/reorder,PUT,Admin Reorder Offers
+endpoint,/api/admin/offers/upload-image,POST,Admin Upload Offer Image
+endpoint,/api/admin/offers/{offer_id},DELETE,Admin Delete Offer
+endpoint,/api/admin/offers/{offer_id},PUT,Admin Update Offer
+endpoint,/api/admin/offers/{offer_id}/toggle,PATCH,Admin Toggle Offer
+endpoint,/api/admin/openapi/info,GET,Get Openapi Info
+endpoint,/api/admin/openapi/regenerate,POST,Regenerate Openapi
+endpoint,/api/admin/stage3/ai/prompts,GET,List Ai Prompts
+endpoint,/api/admin/stage3/ai/prompts,POST,Create Ai Prompt Draft
+endpoint,/api/admin/stage3/ai/prompts/{prompt_id}/compare,GET,Compare Ai Prompt
+endpoint,/api/admin/stage3/ai/prompts/{prompt_id}/publish,POST,Publish Ai Prompt
+endpoint,/api/admin/stage3/ai/prompts/{prompt_id}/rollback,POST,Rollback Ai Prompt
+endpoint,/api/admin/stage3/ai/prompts/{prompt_id}/test-synthetic,POST,Test Ai Prompt Synthetic
+endpoint,/api/admin/stage3/audit-log,GET,Get Config Audit Log
+endpoint,/api/admin/stage3/buddy-ping-poke,GET,Admin Get Policy Overview
+endpoint,/api/admin/stage3/buddy-ping-poke/draft,POST,Admin Create Policy Draft
+endpoint,/api/admin/stage3/buddy-ping-poke/invite-links/{link_id}/revoke,POST,Admin Revoke Invite Link
+endpoint,/api/admin/stage3/buddy-ping-poke/moderation-reports,GET,Admin List Moderation Reports
+endpoint,/api/admin/stage3/buddy-ping-poke/moderation-reports/{report_id}/triage,POST,Admin Triage Moderation Report
+endpoint,/api/admin/stage3/buddy-ping-poke/reports,GET,Admin Get Reports
+endpoint,/api/admin/stage3/buddy-ping-poke/{policy_id}/transition,POST,Admin Transition Policy
+endpoint,/api/admin/stage3/gulp/audit,GET,Admin Gulp Audit
+endpoint,/api/admin/stage3/gulp/dashboard,GET,Admin Gulp Dashboard
+endpoint,/api/admin/stage3/gulp/policies,GET,Admin List Gulp Policies
+endpoint,/api/admin/stage3/gulp/policies/draft,POST,Admin Upsert Gulp Draft
+endpoint,/api/admin/stage3/gulp/policies/{policy_id}/preview,GET,Admin Preview Gulp Policy
+endpoint,/api/admin/stage3/gulp/policies/{policy_id}/transition,POST,Admin Transition Gulp Policy
+endpoint,/api/admin/stage3/gulp/users/{target_user_id}/clinician-limit,PUT,Admin Set Clinician Limit
+endpoint,/api/admin/stage3/me/permissions,GET,Get My Stage3 Permissions
+endpoint,/api/admin/stage3/metadata,GET,Get Stage3 Metadata
+endpoint,/api/admin/stage3/notifications/campaigns,GET,List Campaigns
+endpoint,/api/admin/stage3/notifications/campaigns,POST,Create Campaign Draft
+endpoint,/api/admin/stage3/notifications/campaigns/{campaign_id}/publish,POST,Publish Campaign
+endpoint,/api/admin/stage3/notifications/campaigns/{campaign_id}/rollback,POST,Rollback Campaign
+endpoint,/api/admin/stage3/notifications/simulate,POST,Simulate Campaign
+endpoint,/api/admin/stage3/notifications/telemetry,GET,Get Notification Telemetry
+endpoint,/api/admin/stage3/personalization,GET,Get Personalization Config
+endpoint,/api/admin/stage3/personalization,PUT,Create Personalization Config Draft
+endpoint,/api/admin/stage3/policies,GET,List Config Policies
+endpoint,/api/admin/stage3/policies,POST,Create Config Policy Draft
+endpoint,/api/admin/stage3/policies/effective/{namespace},GET,Preview Effective Policy
+endpoint,/api/admin/stage3/policies/{policy_id},PUT,Update Config Policy Draft
+endpoint,/api/admin/stage3/policies/{policy_id}/approve,POST,Approve Config Policy
+endpoint,/api/admin/stage3/policies/{policy_id}/kill-switch,POST,Toggle Config Kill Switch
+endpoint,/api/admin/stage3/policies/{policy_id}/publish,POST,Publish Config Policy
+endpoint,/api/admin/stage3/policies/{policy_id}/rollback,POST,Rollback Config Policy
+endpoint,/api/admin/stage3/policies/{policy_id}/submit,POST,Submit Config Policy
+endpoint,/api/admin/stage3/rbac/assign,POST,Assign Stage3 Admin Role
+endpoint,/api/admin/stage3/rbac/assignments,GET,Get Stage3 Rbac Assignments
+endpoint,/api/admin/stage3/rbac/revoke,POST,Revoke Stage3 Admin Role
+endpoint,/api/admin/stage3/recommendations/analytics,GET,Get Recommendation Analytics
+endpoint,/api/admin/stage3/recommendations/audit-log,GET,Get Recommendation Audit Log
+endpoint,/api/admin/stage3/recommendations/overview,GET,Get Recommendation Admin Overview
+endpoint,/api/admin/stage3/recommendations/policies,GET,List Recommendation Policies
+endpoint,/api/admin/stage3/recommendations/policies,POST,Create Recommendation Policy Draft
+endpoint,/api/admin/stage3/recommendations/policies/{policy_id},PUT,Update Recommendation Policy Draft
+endpoint,/api/admin/stage3/recommendations/policies/{policy_id}/approve,POST,Approve Recommendation Policy
+endpoint,/api/admin/stage3/recommendations/policies/{policy_id}/kill-switch,POST,Toggle Recommendation Kill Switch
+endpoint,/api/admin/stage3/recommendations/policies/{policy_id}/publish,POST,Publish Recommendation Policy
+endpoint,/api/admin/stage3/recommendations/policies/{policy_id}/rollback,POST,Rollback Recommendation Policy
+endpoint,/api/admin/stage3/recommendations/policies/{policy_id}/submit,POST,Submit Recommendation Policy
+endpoint,/api/admin/stage3/recommendations/simulate,POST,Simulate Recommendation Decision
+endpoint,/api/admin/stage3/recommendations/taxonomy/mappings,GET,Admin List Catalog Tag Mappings
+endpoint,/api/admin/stage3/recommendations/taxonomy/mappings,POST,Admin Upsert Catalog Tag Mapping
+endpoint,/api/admin/stage3/recommendations/taxonomy/mappings/bulk,POST,Admin Bulk Assign Catalog Tags
+endpoint,/api/admin/stage3/recommendations/taxonomy/mappings/{mapping_id},DELETE,Admin Delete Catalog Tag Mapping
+endpoint,/api/admin/stage3/recommendations/taxonomy/outcomes,GET,Admin List Recommendation Outcomes
+endpoint,/api/admin/stage3/recommendations/taxonomy/outcomes/{outcome_code},PUT,Admin Upsert Recommendation Outcome
+endpoint,/api/admin/stage3/recommendations/taxonomy/snapshots,GET,Admin List Taxonomy Snapshots
+endpoint,/api/admin/stage3/recommendations/taxonomy/snapshots/{version_number}/approve,POST,Admin Approve Taxonomy Snapshot
+endpoint,/api/admin/stage3/recommendations/taxonomy/snapshots/{version_number}/publish,POST,Admin Publish Taxonomy Snapshot
+endpoint,/api/admin/stage3/recommendations/taxonomy/snapshots/{version_number}/rollback,POST,Admin Rollback Taxonomy Snapshot
+endpoint,/api/admin/stage3/recommendations/taxonomy/submit,POST,Admin Submit Taxonomy Draft
+endpoint,/api/admin/stage3/recommendations/taxonomy/tags,GET,Admin List Recommendation Tags
+endpoint,/api/admin/stage3/recommendations/taxonomy/tags/{tag_code},PUT,Admin Upsert Recommendation Tag
+endpoint,/api/admin/stage3/recommendations/taxonomy/unmapped-catalog,GET,Admin Unmapped Catalog Report
+endpoint,/api/admin/stage3/running-ucge,GET,Get Running Ucge Ops
+endpoint,/api/admin/stage3/running-ucge,PUT,Create Running Ucge Ops Draft
+endpoint,/api/admin/stage3/running-ucge/sessions/{session_id}/invalidate,POST,Invalidate Run Via Stage3 Ops
+endpoint,/api/admin/stage3/widgets,GET,Get Widgets
+endpoint,/api/admin/stage3/widgets,POST,Create Widget Draft
+endpoint,/api/admin/stage3/widgets/{widget_id}/publish,POST,Publish Widget
+endpoint,/api/admin/stage3/widgets/{widget_id}/rollback,POST,Rollback Widget
+endpoint,/api/admin/stats,GET,Get Admin Stats
+endpoint,/api/admin/tf/browse-items,GET,List Browse Items
+endpoint,/api/admin/tf/browse-items,POST,Create Browse Item
+endpoint,/api/admin/tf/browse-items/{item_id},DELETE,Delete Browse Item
+endpoint,/api/admin/tf/browse-items/{item_id},PUT,Update Browse Item
+endpoint,/api/admin/tf/exercises,GET,List Exercises
+endpoint,/api/admin/tf/exercises,POST,Create Exercise
+endpoint,/api/admin/tf/exercises/bulk,POST,Bulk Create Exercises
+endpoint,/api/admin/tf/exercises/{exercise_id},DELETE,Delete Exercise
+endpoint,/api/admin/tf/exercises/{exercise_id},PUT,Update Exercise
+endpoint,/api/admin/tf/plans,GET,List Workout Plans
+endpoint,/api/admin/tf/plans,POST,Create Workout Plan
+endpoint,/api/admin/tf/plans/{plan_id},DELETE,Delete Workout Plan
+endpoint,/api/admin/tf/plans/{plan_id},GET,Get Workout Plan Detail
+endpoint,/api/admin/tf/plans/{plan_id},PUT,Update Workout Plan
+endpoint,/api/admin/tf/plans/{plan_id}/days,POST,Replace Plan Days
+endpoint,/api/admin/trek/catalogue,GET,Admin List Catalogue
+endpoint,/api/admin/trek/catalogue,POST,Admin Upsert Trek
+endpoint,/api/admin/trek/catalogue/{trek_id}/gpx,POST,Admin Upload Trek Gpx
+endpoint,/api/admin/trek/catalogue/{trek_id}/photos,POST,Admin Upload Trek Photo
+endpoint,/api/admin/trek/catalogue/{trek_id}/photos/{photo_id},DELETE,Admin Delete Trek Photo
+endpoint,/api/admin/trek/catalogue/{trek_id}/publication,POST,Admin Publish Trek
+endpoint,/api/admin/trek/dashboard,GET,Admin Dashboard
+endpoint,/api/admin/trek/flags/{flag_key},PUT,Admin Update Flag
+endpoint,/api/admin/trek/reports,GET,Admin List Reports
+endpoint,/api/admin/trek/reports/{report_id}/resolve,POST,Admin Resolve Report
+endpoint,/api/admin/trek/submissions,GET,Admin List Submissions
+endpoint,/api/admin/trek/submissions/{submission_id}/review,POST,Admin Review Submission
+endpoint,/api/admin/tribes,GET,List Tribes
+endpoint,/api/admin/tribes,POST,Create Tribe
+endpoint,/api/admin/tribes/archetypes,GET,List Tribe Archetype Configs
+endpoint,/api/admin/tribes/archetypes/{archetype_key},PUT,Update Tribe Archetype Config
+endpoint,/api/admin/tribes/{tribe_id},DELETE,Delete Tribe
+endpoint,/api/admin/tribes/{tribe_id},PUT,Update Tribe
+endpoint,/api/admin/tribes/{tribe_id}/members,GET,Get Tribe Members
+endpoint,/api/admin/upload,POST,Upload File
+endpoint,/api/admin/users/{user_id}/reparse-documents,POST,Admin Reparse User Documents
+endpoint,/api/admin/users/{user_id}/reset-password,POST,Admin Reset User Password
+endpoint,/api/auth/check-user,GET,Check User
+endpoint,/api/auth/confirm-signup,POST,Confirm Signup
+endpoint,/api/auth/forgot-password,POST,Forgot Password
+endpoint,/api/auth/link-mobile/send-otp,POST,Link Mobile Send Otp
+endpoint,/api/auth/link-mobile/verify,POST,Link Mobile Verify
+endpoint,/api/auth/login,POST,Login
+endpoint,/api/auth/logout,POST,Logout
+endpoint,/api/auth/otp-config,GET,Otp Config Status
+endpoint,/api/auth/refresh,POST,Refresh Token
+endpoint,/api/auth/resend-confirmation,POST,Resend Confirmation
+endpoint,/api/auth/resend-otp,POST,Resend Otp
+endpoint,/api/auth/reset-password,POST,Reset Password With Mobile Otp
+endpoint,/api/auth/roles,GET,Get Roles
+endpoint,/api/auth/send-otp,POST,Send Otp
+endpoint,/api/auth/session,GET,Get Session
+endpoint,/api/auth/signup,POST,Signup
+endpoint,/api/auth/update-password,PUT,Update Password Gone
+endpoint,/api/auth/validate-access/{resource}/{resource_id},GET,Validate Access
+endpoint,/api/auth/verify-otp,POST,Verify Otp
+endpoint,/api/buddy/invites/link,POST,Buddy Create Or Get Invite Link
+endpoint,/api/buddy/invites/links,GET,Buddy List My Invite Links
+endpoint,/api/buddy/invites/public/{opaque_token}/download-click,POST,Buddy Track Download Cta Click
+endpoint,/api/buddy/invites/resolve/{opaque_token},GET,Buddy Resolve Invite Link
+endpoint,/api/buddy/invites/{link_id}/revoke,POST,Buddy Revoke Invite Link
+endpoint,/api/buddy/invites/{opaque_token}/redeem,POST,Buddy Redeem Invite Link
+endpoint,/api/buddy/list,GET,Buddy List Accepted
+endpoint,/api/buddy/lookup/{public_id},GET,Buddy Lookup By Public Id
+endpoint,/api/buddy/public-id,GET,Buddy Get My Public Id
+endpoint,/api/buddy/public-id,PUT,Buddy Update My Public Id
+endpoint,/api/buddy/requests,GET,Buddy List Requests
+endpoint,/api/buddy/requests,POST,Buddy Send Request
+endpoint,/api/buddy/requests/{request_id}/respond,POST,Buddy Respond Request
+endpoint,/api/buddy/search,GET,Buddy Search Users
+endpoint,/api/buddy/sharing-requests,GET,Buddy List Sharing Requests
+endpoint,/api/buddy/sharing-requests/{req_id}/respond,POST,Buddy Respond Habit Sharing Request
+endpoint,/api/buddy/{buddy_id},DELETE,Buddy Remove
+endpoint,/api/buddy/{buddy_id}/block,DELETE,Buddy Unblock
+endpoint,/api/buddy/{buddy_id}/block,POST,Buddy Block
+endpoint,/api/buddy/{buddy_id}/consent,PUT,Buddy Update Consent
+endpoint,/api/buddy/{buddy_id}/report,POST,Buddy Report Abuse
+endpoint,/api/buddy/{buddy_id}/revoke-sharing,POST,Buddy Revoke Sharing
+endpoint,/api/buddy/{buddy_id}/sharing-request,POST,Buddy Request Habit Sharing
+endpoint,/api/buddy/{buddy_id}/validate,GET,Buddy Validate Accepted
+endpoint,/api/bug-reports/,POST,Create Bug Report
+endpoint,/api/bug-reports/admin/all,GET,Admin Get All Reports
+endpoint,/api/bug-reports/admin/error-pages,GET,Admin List Error Pages
+endpoint,/api/bug-reports/admin/error-pages,POST,Admin Create Error Page
+endpoint,/api/bug-reports/admin/error-pages/upload-image,POST,Admin Upload Error Page Image
+endpoint,/api/bug-reports/admin/error-pages/{page_id},DELETE,Admin Delete Error Page
+endpoint,/api/bug-reports/admin/error-pages/{page_id},PUT,Admin Update Error Page
+endpoint,/api/bug-reports/admin/report/{report_id},DELETE,Admin Delete Report
+endpoint,/api/bug-reports/admin/report/{report_id},GET,Admin Get Report Detail
+endpoint,/api/bug-reports/admin/report/{report_id}/priority,PUT,Admin Update Priority
+endpoint,/api/bug-reports/admin/report/{report_id}/status,PUT,Admin Update Status
+endpoint,/api/bug-reports/admin/stats/summary,GET,Admin Get Stats
+endpoint,/api/bug-reports/error-pages/random,GET,Get Random Error Page
+endpoint,/api/bug-reports/my,GET,Get My Bug Reports
+endpoint,/api/bug-reports/my/{report_id},DELETE,Delete My Bug Report
+endpoint,/api/bug-reports/my/{report_id},GET,Get My Bug Report Detail
+endpoint,/api/bug-reports/my/{report_id},PUT,Update My Bug Report
+endpoint,/api/bug-reports/upload-screenshot,POST,Upload Screenshot
+endpoint,/api/careers/admin/applications,GET,Admin List Applications
+endpoint,/api/careers/admin/applications/{application_id},DELETE,Admin Delete Application
+endpoint,/api/careers/admin/applications/{application_id},GET,Admin Get Application
+endpoint,/api/careers/admin/applications/{application_id},PATCH,Admin Update Application
+endpoint,/api/careers/admin/applications/{application_id}/cv,GET,Admin Get Application Cv
+endpoint,/api/careers/admin/jobs,GET,Admin List Jobs
+endpoint,/api/careers/admin/jobs,POST,Admin Create Job
+endpoint,/api/careers/admin/jobs/{job_id},DELETE,Admin Delete Job
+endpoint,/api/careers/admin/jobs/{job_id},PATCH,Admin Update Job
+endpoint,/api/careers/admin/jobs/{job_id},PUT,Admin Update Job
+endpoint,/api/careers/applications,POST,Submit Application
+endpoint,/api/careers/applications/cv,POST,Upload Cv
+endpoint,/api/careers/jobs,GET,List Public Jobs
+endpoint,/api/careers/jobs/{job_id},GET,Get Public Job
+endpoint,/api/categories,GET,Get Categories
+endpoint,/api/challenges-v2/admin/activity-sources,GET,Admin List Activity Sources
+endpoint,/api/challenges-v2/admin/config-schema,GET,Admin Get Config Schema
+endpoint,/api/challenges-v2/admin/instances,GET,Admin List Challenges
+endpoint,/api/challenges-v2/admin/instances,POST,Admin Create Official Challenge
+endpoint,/api/challenges-v2/admin/instances/validate,POST,Admin Validate Ad Hoc Challenge Config
+endpoint,/api/challenges-v2/admin/instances/{challenge_id},DELETE,Admin Delete Challenge Instance
+endpoint,/api/challenges-v2/admin/instances/{challenge_id},GET,Admin Get Challenge Detail
+endpoint,/api/challenges-v2/admin/instances/{challenge_id},PUT,Admin Update Official Challenge
+endpoint,/api/challenges-v2/admin/instances/{challenge_id}/analytics,GET,Admin Get Challenge Analytics
+endpoint,/api/challenges-v2/admin/instances/{challenge_id}/archive,POST,Admin Archive Challenge
+endpoint,/api/challenges-v2/admin/instances/{challenge_id}/audit-log,GET,Admin Get Challenge Audit Log
+endpoint,/api/challenges-v2/admin/instances/{challenge_id}/card-image,PUT,Admin Update Official Challenge Card Image
+endpoint,/api/challenges-v2/admin/instances/{challenge_id}/duplicate,POST,Admin Duplicate Challenge
+endpoint,/api/challenges-v2/admin/instances/{challenge_id}/participants,GET,Admin List Challenge Participants
+endpoint,/api/challenges-v2/admin/instances/{challenge_id}/participants/{participant_id},GET,Admin Get Challenge Participant Detail
+endpoint,/api/challenges-v2/admin/instances/{challenge_id}/participants/{participant_id}/actions,POST,Admin Perform Participant Action
+endpoint,/api/challenges-v2/admin/instances/{challenge_id}/preview,POST,Admin Preview Challenge
+endpoint,/api/challenges-v2/admin/instances/{challenge_id}/publish,POST,Admin Publish Official Challenge
+endpoint,/api/challenges-v2/admin/instances/{challenge_id}/rewards,GET,Admin Get Challenge Rewards
+endpoint,/api/challenges-v2/admin/instances/{challenge_id}/validate,POST,Admin Validate Existing Challenge Config
+endpoint,/api/challenges-v2/admin/instances/{challenge_id}/versions,GET,Admin List Challenge Versions
+endpoint,/api/challenges-v2/admin/instances/{challenge_id}/versions,POST,Admin Create Challenge Version
+endpoint,/api/challenges-v2/admin/instances/{challenge_id}/withdraw,POST,Admin Withdraw Challenge
+endpoint,/api/challenges-v2/buddy,GET,Get My Buddy
+endpoint,/api/challenges-v2/buddy/friends,GET,Get Friends List
+endpoint,/api/challenges-v2/buddy/remove,DELETE,Remove Buddy
+endpoint,/api/challenges-v2/buddy/request,POST,Send Buddy Request
+endpoint,/api/challenges-v2/buddy/requests,GET,Get Buddy Requests
+endpoint,/api/challenges-v2/buddy/requests/{request_id}/respond,PUT,Respond Buddy Request
+endpoint,/api/challenges-v2/enrollments,GET,Official Challenge Enrollments
+endpoint,/api/challenges-v2/history,GET,Get Challenge History
+endpoint,/api/challenges-v2/official/available,GET,Get Available Official Challenges
+endpoint,/api/challenges-v2/official/enrollments,GET,Official Challenge Enrollments
+endpoint,/api/challenges-v2/official/rewards/summary,GET,Official User Rewards Summary
+endpoint,/api/challenges-v2/official/{challenge_id}/check-in,DELETE,Official Challenge Manual Check In Undo
+endpoint,/api/challenges-v2/official/{challenge_id}/check-in,POST,Official Challenge Manual Check In
+endpoint,/api/challenges-v2/official/{challenge_id}/join,POST,Official Challenge Join
+endpoint,/api/challenges-v2/official/{challenge_id}/overview,GET,Official Challenge Overview
+endpoint,/api/challenges-v2/official/{challenge_id}/participants,GET,Official Challenge Participants
+endpoint,/api/challenges-v2/official/{challenge_id}/progress,GET,Official Challenge Progress
+endpoint,/api/challenges-v2/official/{challenge_id}/quit,POST,Official Challenge Quit
+endpoint,/api/challenges-v2/official/{challenge_id}/rewards,GET,Official Challenge User Rewards
+endpoint,/api/challenges-v2/official/{challenge_id}/streak-protection,GET,Official Challenge Streak Protection
+endpoint,/api/challenges-v2/official/{challenge_id}/streak-protection/freeze,POST,Official Challenge Activate Freeze
+endpoint,/api/challenges-v2/official/{challenge_id}/streak-protection/history,GET,Official Challenge Streak History
+endpoint,/api/challenges-v2/official/{challenge_id}/streak-protection/preview,GET,Official Challenge Streak Preview
+endpoint,/api/challenges-v2/official/{challenge_id}/streak-protection/repair,POST,Official Challenge Repair Streak
+endpoint,/api/challenges-v2/ongoing,GET,Get Ongoing Challenges
+endpoint,/api/challenges-v2/send,POST,Send Challenge
+endpoint,/api/challenges-v2/templates,GET,Get Challenge Templates
+endpoint,/api/challenges-v2/templates,POST,Create Challenge Template
+endpoint,/api/challenges-v2/templates/{template_id},DELETE,Delete Challenge Template
+endpoint,/api/challenges-v2/templates/{template_id},GET,Get Challenge Template
+endpoint,/api/challenges-v2/templates/{template_id},PUT,Update Challenge Template
+endpoint,/api/challenges-v2/{challenge_id},GET,Get Challenge Detail
+endpoint,/api/challenges-v2/{challenge_id}/abort,PUT,Abort Challenge
+endpoint,/api/challenges-v2/{challenge_id}/finish,PUT,Finish Challenge
+endpoint,/api/challenges-v2/{challenge_id}/progress,GET,Official Challenge Progress
+endpoint,/api/challenges-v2/{challenge_id}/progress,PUT,Log Progress
+endpoint,/api/challenges-v2/{challenge_id}/result,GET,Get Challenge Result
+endpoint,/api/challenges/{challenge_id},GET,Get Challenge Detail
+endpoint,/api/challenges/{challenge_id}/respond,POST,Respond To Challenge
+endpoint,/api/club/config,GET,Read Published Club Config
+endpoint,/api/club/evaluate,POST,Evaluate My Club Ecosystem
+endpoint,/api/club/guide/state,GET,Get Club Feature Discovery Guide State
+endpoint,/api/club/guide/state,POST,Update Club Feature Discovery Guide State
+endpoint,/api/club/me,GET,Read My Club Ecosystem State
+endpoint,/api/club/memberships/activate,POST,Activate Club Membership
+endpoint,/api/club/memberships/payment-intents,GET,List My Club Payment Intents
+endpoint,/api/club/memberships/payment-intents/{intent_id}/recover,POST,Recover Club Membership Payment Intent
+endpoint,/api/club/memberships/purchase-intent,POST,Create Club Membership Purchase Intent
+endpoint,/api/club/memberships/verify-payment,POST,Verify Club Membership Payment
+endpoint,/api/club/memberships/{tier_code}/cancel,POST,Cancel Club Membership
+endpoint,/api/club/redemption/quote,POST,Quote Club Redemption Coins
+endpoint,/api/club/redemption/reservations/{reservation_id}/action,POST,Act On Club Coin Reservation
+endpoint,/api/club/redemption/reserve,POST,Reserve Club Redemption Coins
+endpoint,/api/club/redemption/store,GET,List Club Redemption Store
+endpoint,/api/commerce/addresses,GET,List Addresses
+endpoint,/api/commerce/addresses,POST,Create Address
+endpoint,/api/commerce/addresses/{address_id},DELETE,Delete Address
+endpoint,/api/commerce/addresses/{address_id},PUT,Update Address
+endpoint,/api/commerce/addresses/{address_id}/default,POST,Set Default Address
+endpoint,/api/commerce/addresses/{address_id}/select,POST,Select Address
+endpoint,/api/commerce/cart,GET,Get Cart
+endpoint,/api/commerce/cart/coupon,DELETE,Remove Cart Coupon
+endpoint,/api/commerce/cart/coupon,POST,Apply Cart Coupon
+endpoint,/api/commerce/cart/items,POST,Upsert Cart Item
+endpoint,/api/commerce/cart/items/{item_id},DELETE,Delete Cart Item
+endpoint,/api/commerce/cart/items/{item_id},PATCH,Update Cart Item
+endpoint,/api/commerce/checkout,POST,Create Checkout
+endpoint,/api/commerce/checkouts/active,GET,Get Active Checkout
+endpoint,/api/commerce/checkouts/{checkout_id},GET,Get Checkout
+endpoint,/api/commerce/checkouts/{checkout_id}/cancel,POST,Cancel Checkout
+endpoint,/api/commerce/checkouts/{checkout_id}/confirm,POST,Confirm Checkout
+endpoint,/api/commerce/checkouts/{checkout_id}/initiate-payment,POST,Initiate Checkout Payment
+endpoint,/api/commerce/checkouts/{checkout_id}/payment-failed,POST,Mark Checkout Payment Failed
+endpoint,/api/commerce/checkouts/{checkout_id}/payment-processing,POST,Mark Checkout Payment Processing
+endpoint,/api/commerce/checkouts/{checkout_id}/recover-payment,POST,Recover Checkout Payment
+endpoint,/api/commerce/checkouts/{checkout_id}/verify-payment,POST,Verify Checkout Payment
+endpoint,/api/commerce/company/brands,GET,List Company Brands
+endpoint,/api/commerce/company/brands,POST,Request Company Brand
+endpoint,/api/commerce/company/categories,GET,List Company Categories
+endpoint,/api/commerce/company/categories/{category_id}/attributes,GET,Get Company Category Attributes
+endpoint,/api/commerce/company/category-requests,GET,List Company Category Requests
+endpoint,/api/commerce/company/category-requests,POST,Create Company Category Request
+endpoint,/api/commerce/company/config,GET,Get Company Commerce Config
+endpoint,/api/commerce/company/media/file/{object_path},GET,Get Company Commerce Media File
+endpoint,/api/commerce/company/products,GET,List Company Products
+endpoint,/api/commerce/company/products,POST,Create Company Product
+endpoint,/api/commerce/company/products/{product_id},GET,Get Company Product Detail
+endpoint,/api/commerce/company/products/{product_id},PATCH,Update Company Product
+endpoint,/api/commerce/company/products/{product_id}/media/reorder,PUT,Reorder Company Product Media
+endpoint,/api/commerce/company/products/{product_id}/media/upload,POST,Upload Company Product Media
+endpoint,/api/commerce/company/products/{product_id}/media/{media_id},DELETE,Delete Company Product Media
+endpoint,/api/commerce/company/products/{product_id}/media/{media_id},PATCH,Update Company Product Media
+endpoint,/api/commerce/company/products/{product_id}/media/{media_id}/replace,PUT,Replace Company Product Media
+endpoint,/api/commerce/company/products/{product_id}/preview,GET,Get Company Product Customer Preview
+endpoint,/api/commerce/company/products/{product_id}/reopen-for-edit,POST,Reopen Company Product For Edit
+endpoint,/api/commerce/company/products/{product_id}/skus,POST,Create Company Sku
+endpoint,/api/commerce/company/products/{product_id}/skus/{sku_id},DELETE,Delete Company Sku
+endpoint,/api/commerce/company/products/{product_id}/skus/{sku_id},PATCH,Update Company Sku
+endpoint,/api/commerce/company/products/{product_id}/submit,POST,Submit Company Product
+endpoint,/api/commerce/company/profile,GET,Get Company Profile
+endpoint,/api/commerce/company/suggested-attributes,GET,Get Company Suggested Attributes
+endpoint,/api/commerce/media/file/{object_path},GET,Get Public Commerce Media File
+endpoint,/api/commerce/orders,GET,List Orders
+endpoint,/api/commerce/orders/{order_id},GET,Get Order
+endpoint,/api/commerce/orders/{order_id}/cancel,POST,Cancel Order
+endpoint,/api/commerce/orders/{order_id}/refund,GET,Get Order Refund
+endpoint,/api/commerce/orders/{order_id}/returns,POST,Create Order Return
+endpoint,/api/commerce/products,GET,List Public Catalog Products
+endpoint,/api/commerce/products/{product_id_or_slug},GET,Get Public Catalog Product Detail
+endpoint,/api/commerce/seller-registration/applications,GET,List My Seller Applications
+endpoint,/api/commerce/seller-registration/applications,POST,Create Seller Application
+endpoint,/api/commerce/seller-registration/applications/{application_id},GET,Get My Seller Application
+endpoint,/api/commerce/seller-registration/applications/{application_id},PATCH,Update My Seller Application Draft
+endpoint,/api/commerce/seller-registration/applications/{application_id}/audit,GET,List My Seller Application Audit
+endpoint,/api/commerce/seller-registration/applications/{application_id}/documents,GET,List Seller Application Documents
+endpoint,/api/commerce/seller-registration/applications/{application_id}/documents,POST,Upload Seller Application Document
+endpoint,/api/commerce/seller-registration/applications/{application_id}/documents/{document_id},DELETE,Delete Seller Application Document
+endpoint,/api/commerce/seller-registration/applications/{application_id}/documents/{document_id},GET,Get Seller Application Document
+endpoint,/api/commerce/seller-registration/applications/{application_id}/documents/{document_id}/download,GET,Download Seller Application Document
+endpoint,/api/commerce/seller-registration/applications/{application_id}/documents/{document_id}/replace,PUT,Replace Seller Application Document
+endpoint,/api/commerce/seller-registration/applications/{application_id}/form,GET,Get My Seller Application Pinned Form
+endpoint,/api/commerce/seller-registration/applications/{application_id}/submit,POST,Submit My Seller Application
+endpoint,/api/commerce/seller-registration/applications/{application_id}/validate,POST,Validate My Seller Application
+endpoint,/api/commerce/seller-registration/form,GET,Get Active Seller Registration Form
+endpoint,/api/commerce/webhooks/razorpay,POST,Receive Razorpay Commerce Webhook
+endpoint,/api/config/effective/{namespace},GET,Get Effective Config For Client
+endpoint,/api/config/features,GET,Get Config Features
+endpoint,/api/config/klik,GET,Get Klik Runtime Config
+endpoint,/api/config/mobile-engagement,GET,Get Mobile Engagement Runtime Config
+endpoint,/api/config/shared-context,GET,Get Shared Context
+endpoint,/api/config/theme,GET,Get Config Theme
+endpoint,/api/config/widgets,GET,Get Widgets Runtime Config
+endpoint,/api/dashboard,GET,Get Dashboard
+endpoint,/api/discovery/filters,GET,List Discovery Filters
+endpoint,/api/discovery/filters/{filter_id}/content,GET,Get Discovery Filter Content
+endpoint,/api/discovery/profiles/{user_id}/stories/latest,GET,Get Discovery Profile Latest Story
+endpoint,/api/events/admin/rsvps,GET,Admin List Rsvps
+endpoint,/api/events/admin/rsvps/csv,GET,Admin Export Rsvps Csv
+endpoint,/api/events/admin/rsvps/{rsvp_id},DELETE,Admin Delete Rsvp
+endpoint,/api/events/rsvp,POST,Submit Rsvp
+endpoint,/api/events/rsvp/stats,GET,Get Rsvp Stats
+endpoint,/api/events/wellness/admin,GET,Admin List Wellness
+endpoint,/api/events/wellness/admin/{submission_id},DELETE,Admin Delete Wellness
+endpoint,/api/events/wellness/admin/{submission_id},GET,Admin Get Wellness
+endpoint,/api/events/wellness/extract,POST,Wellness Extract
+endpoint,/api/events/wellness/submit,POST,Wellness Submit
+endpoint,/api/experts/appointments,GET,Get User Appointments
+endpoint,/api/experts/appointments/{appointment_id}/cancel,PUT,Cancel Appointment
+endpoint,/api/experts/availability/{expert_id},GET,Get Expert Availability
+endpoint,/api/experts/book,POST,Book Appointment
+endpoint,/api/experts/categories,GET,Get Categories
+endpoint,/api/experts/detail/{expert_id},GET,Get Expert Detail
+endpoint,/api/experts/expert/appointments,GET,Get Expert Appointments
+endpoint,/api/experts/expert/appointments/{appointment_id},PUT,Update Expert Appointment
+endpoint,/api/experts/expert/availability,GET,Get Expert Own Availability
+endpoint,/api/experts/expert/availability,POST,Add Expert Availability
+endpoint,/api/experts/expert/availability/{slot_id},DELETE,Delete Expert Availability
+endpoint,/api/experts/expert/clients,GET,Get Expert Clients
+endpoint,/api/experts/expert/clients/{target_user_id}/reanalyze,POST,Reanalyze For Client
+endpoint,/api/experts/expert/data-permissions,GET,Get Expert Data Permissions
+endpoint,/api/experts/expert/profile,GET,Get Expert Own Profile
+endpoint,/api/experts/expert/profile,PUT,Update Expert Profile
+endpoint,/api/experts/expert/remarks,POST,Create Expert Remarks
+endpoint,/api/experts/expert/remarks/attachment,POST,Upload Expert Remark Attachment
+endpoint,/api/experts/expert/shared-disease-profile/{target_user_id},GET,Get Expert Shared Disease Profile
+endpoint,/api/experts/expert/shared-documents/file/{document_id},GET,Get Expert Shared Document File
+endpoint,/api/experts/expert/shared-documents/{target_user_id},GET,Get Expert Shared Documents
+endpoint,/api/experts/expert/shared-food-recommendations/{target_user_id},GET,Get Expert Shared Food Recommendations
+endpoint,/api/experts/expert/shared-insights/{target_user_id},GET,Get Expert Shared Insights
+endpoint,/api/experts/expert/shared-vitals/{target_user_id},GET,Get Expert Shared Vitals
+endpoint,/api/experts/list,GET,List Experts
+endpoint,/api/experts/my-experts,GET,Get My Experts
+endpoint,/api/experts/remarks/attachment/file/{object_path},GET,Get Remark Attachment
+endpoint,/api/experts/remarks/{appointment_id},GET,Get Appointment Remarks
+endpoint,/api/health/analyze-image,POST,Analyze Health Image
+endpoint,/api/health/chat,POST,Health Chat
+endpoint,/api/health/chat/history,DELETE,Clear Health Chat History
+endpoint,/api/health/chat/history,GET,Get Health Chat History
+endpoint,/api/health/chat/history,PUT,Save Health Chat History
+endpoint,/api/health/comments,GET,Get Comments
+endpoint,/api/health/comments,POST,Create Comment
+endpoint,/api/health/disease-profile,GET,Get Disease Profile
+endpoint,/api/health/disease-profile/generate,POST,Generate Disease Profile
+endpoint,/api/health/document-sharing,GET,Get Document Sharing
+endpoint,/api/health/document-sharing,POST,Share Document
+endpoint,/api/health/document-sharing/{sharing_id}/revoke,PUT,Revoke Document Sharing
+endpoint,/api/health/documents,GET,Get Documents
+endpoint,/api/health/documents,POST,Create Document
+endpoint,/api/health/documents/download-url/{object_path},GET,Get Document Download Url
+endpoint,/api/health/documents/upload,POST,Upload Document File
+endpoint,/api/health/documents/{doc_id},DELETE,Delete Document
+endpoint,/api/health/food-recommendations,GET,Get Food Recommendations
+endpoint,/api/health/insights,GET,Get Insights
+endpoint,/api/health/parse-lab-report,POST,Parse Lab Report
+endpoint,/api/health/prescriptions/{appointment_id},GET,Get Prescriptions
+endpoint,/api/health/reanalyze,POST,Reanalyze Health
+endpoint,/api/health/sharing-audit,GET,Get Sharing Audit
+endpoint,/api/health/sync-hub,GET,Get Health Sync Hub
+endpoint,/api/health/sync-hub,POST,Sync Health Hub
+endpoint,/api/health/vital-sharing,GET,Get Vital Sharing
+endpoint,/api/health/vital-sharing,PUT,Set Vital Sharing
+endpoint,/api/health/vitals,GET,Get Vitals
+endpoint,/api/health/vitals,POST,Create Vital
+endpoint,/api/health/vitals/{vital_id},DELETE,Delete Vital
+endpoint,/api/hydration/alerts,PUT,Put Alerts
+endpoint,/api/hydration/curtain/seen,POST,Record Curtain Seen
+endpoint,/api/hydration/goal,PUT,Update Goal
+endpoint,/api/hydration/history,GET,Get History
+endpoint,/api/hydration/logs,POST,Create Water Log
+endpoint,/api/hydration/logs/batch,POST,Batch Sync Logs
+endpoint,/api/hydration/logs/{log_id},DELETE,Remove Water Log
+endpoint,/api/hydration/logs/{log_id},PATCH,Patch Water Log
+endpoint,/api/hydration/reminders,PUT,Put Reminders
+endpoint,/api/hydration/rewards/evaluate,POST,Post Evaluate Rewards
+endpoint,/api/hydration/rewards/history,GET,Get Rewards History
+endpoint,/api/hydration/rewards/{task_code}/retry-settlement,POST,Post Retry Settlement
+endpoint,/api/hydration/state,GET,Get Hydration State
+endpoint,/api/hydration/widget/verify,POST,Post Widget Verify
+endpoint,/api/invites/{invite_id}/respond,POST,Respond To Invite
+endpoint,/api/leaderboards,GET,Get Available Leaderboards
+endpoint,/api/leaderboards/admin,GET,Admin List Leaderboards
+endpoint,/api/leaderboards/admin,POST,Admin Create Leaderboard
+endpoint,/api/leaderboards/admin/validate,POST,Admin Validate Leaderboard
+endpoint,/api/leaderboards/admin/{leaderboard_id},PUT,Admin Update Leaderboard
+endpoint,/api/leaderboards/admin/{leaderboard_id}/activate,POST,Admin Activate Leaderboard
+endpoint,/api/leaderboards/admin/{leaderboard_id}/analytics,GET,Admin Leaderboard Analytics
+endpoint,/api/leaderboards/admin/{leaderboard_id}/deactivate,POST,Admin Deactivate Leaderboard
+endpoint,/api/leaderboards/admin/{leaderboard_id}/preview,GET,Admin Preview Leaderboard
+endpoint,/api/leaderboards/challenge/{challenge_id},GET,Get Challenge Leaderboards
+endpoint,/api/leaderboards/preferences,GET,Get My Leaderboard Preferences
+endpoint,/api/leaderboards/preferences,PUT,Update My Leaderboard Preferences
+endpoint,/api/leaderboards/{leaderboard_id}/me,GET,Get My Leaderboard Position
+endpoint,/api/leaderboards/{leaderboard_id}/rankings,GET,Get Leaderboard Rankings
+endpoint,/api/learnhub-admin/analytics,GET,Analytics
+endpoint,/api/learnhub-admin/appointments,GET,List Appointments
+endpoint,/api/learnhub-admin/appointments,POST,Create Appointment
+endpoint,/api/learnhub-admin/appointments/{appointment_id},PATCH,Update Appointment
+endpoint,/api/learnhub-admin/appointments/{appointment_id}/remarks,POST,Save Appointment Remarks
+endpoint,/api/learnhub-admin/campaigns,GET,List Campaigns
+endpoint,/api/learnhub-admin/campaigns,POST,Create Campaign
+endpoint,/api/learnhub-admin/campaigns/{campaign_id},DELETE,Delete Campaign
+endpoint,/api/learnhub-admin/campaigns/{campaign_id},PATCH,Update Campaign
+endpoint,/api/learnhub-admin/consultations,GET,List Consultations
+endpoint,/api/learnhub-admin/consultations/{request_id},PATCH,Update Consultation
+endpoint,/api/learnhub-admin/discounts,GET,List Discounts
+endpoint,/api/learnhub-admin/discounts,POST,Create Discount
+endpoint,/api/learnhub-admin/discounts/{discount_id},DELETE,Delete Discount
+endpoint,/api/learnhub-admin/discounts/{discount_id},PATCH,Update Discount
+endpoint,/api/learnhub-admin/enrollments,GET,List Enrollments
+endpoint,/api/learnhub-admin/enrollments,POST,Create Enrollment
+endpoint,/api/learnhub-admin/enrollments/{enrollment_id},DELETE,Delete Enrollment
+endpoint,/api/learnhub-admin/enrollments/{enrollment_id},PATCH,Update Enrollment
+endpoint,/api/learnhub-admin/expert-categories,GET,List Expert Categories Admin
+endpoint,/api/learnhub-admin/expert-categories,POST,Create Expert Category
+endpoint,/api/learnhub-admin/expert-categories/{category_id},DELETE,Delete Expert Category
+endpoint,/api/learnhub-admin/expert-categories/{category_id}/mandatory-flags,GET,List Mandatory Flags
+endpoint,/api/learnhub-admin/expert-categories/{category_id}/mandatory-flags/{data_field},PUT,Set Mandatory Flag
+endpoint,/api/learnhub-admin/experts,GET,List Experts Admin
+endpoint,/api/learnhub-admin/experts/provision,POST,Provision Learnhub Expert
+endpoint,/api/learnhub-admin/experts/{expert_id},PATCH,Update Expert Admin
+endpoint,/api/learnhub-admin/experts/{expert_id}/permissions,GET,List Expert Permissions
+endpoint,/api/learnhub-admin/experts/{expert_id}/permissions/{data_field},PUT,Set Expert Permission
+endpoint,/api/learnhub-admin/leads,GET,List Leads
+endpoint,/api/learnhub-admin/leads/{lead_id},PATCH,Update Lead
+endpoint,/api/learnhub-admin/leads/{lead_id}/activities,GET,List Lead Activities
+endpoint,/api/learnhub-admin/leads/{lead_id}/notes,GET,List Lead Notes
+endpoint,/api/learnhub-admin/leads/{lead_id}/notes,POST,Create Lead Note
+endpoint,/api/learnhub-admin/masterclasses,GET,List Masterclasses Admin
+endpoint,/api/learnhub-admin/masterclasses,POST,Create Masterclass
+endpoint,/api/learnhub-admin/masterclasses/{masterclass_id},DELETE,Delete Masterclass
+endpoint,/api/learnhub-admin/masterclasses/{masterclass_id},PATCH,Update Masterclass
+endpoint,/api/learnhub-admin/masterclasses/{masterclass_id}/modules,GET,List Modules
+endpoint,/api/learnhub-admin/masterclasses/{masterclass_id}/modules,POST,Create Module
+endpoint,/api/learnhub-admin/milestones/{milestone_id},DELETE,Delete Program Milestone
+endpoint,/api/learnhub-admin/milestones/{milestone_id},PATCH,Update Program Milestone
+endpoint,/api/learnhub-admin/modules/{module_id},DELETE,Delete Module
+endpoint,/api/learnhub-admin/modules/{module_id},PATCH,Update Module
+endpoint,/api/learnhub-admin/phases/{phase_id},DELETE,Delete Program Phase
+endpoint,/api/learnhub-admin/phases/{phase_id},PATCH,Update Program Phase
+endpoint,/api/learnhub-admin/program-expert-mappings/{mapping_id},DELETE,Delete Admin Program Expert Mapping
+endpoint,/api/learnhub-admin/program-expert-mappings/{mapping_id},PATCH,Update Admin Program Expert Mapping
+endpoint,/api/learnhub-admin/program-pricing/{tier_id},DELETE,Delete Admin Program Pricing
+endpoint,/api/learnhub-admin/program-pricing/{tier_id},PATCH,Update Admin Program Pricing
+endpoint,/api/learnhub-admin/program-sessions/{session_id},DELETE,Delete Admin Program Session
+endpoint,/api/learnhub-admin/program-sessions/{session_id},PATCH,Update Admin Program Session
+endpoint,/api/learnhub-admin/programs,GET,List Programs Admin
+endpoint,/api/learnhub-admin/programs,POST,Create Program
+endpoint,/api/learnhub-admin/programs/{program_id},DELETE,Delete Admin Program
+endpoint,/api/learnhub-admin/programs/{program_id},PATCH,Update Program
+endpoint,/api/learnhub-admin/programs/{program_id}/expert-mappings,GET,List Admin Program Expert Mappings
+endpoint,/api/learnhub-admin/programs/{program_id}/expert-mappings,POST,Create Admin Program Expert Mapping
+endpoint,/api/learnhub-admin/programs/{program_id}/expert-requests,GET,List Admin Program Expert Requests
+endpoint,/api/learnhub-admin/programs/{program_id}/milestones,GET,List Program Milestones
+endpoint,/api/learnhub-admin/programs/{program_id}/milestones,POST,Create Program Milestone
+endpoint,/api/learnhub-admin/programs/{program_id}/phases,GET,List Program Phases
+endpoint,/api/learnhub-admin/programs/{program_id}/phases,POST,Create Program Phase
+endpoint,/api/learnhub-admin/programs/{program_id}/pricing,GET,List Admin Program Pricing
+endpoint,/api/learnhub-admin/programs/{program_id}/pricing,POST,Create Admin Program Pricing
+endpoint,/api/learnhub-admin/programs/{program_id}/sessions,GET,List Admin Program Sessions
+endpoint,/api/learnhub-admin/programs/{program_id}/sessions,POST,Create Admin Program Session
+endpoint,/api/learnhub-admin/reviews,GET,List Reviews Admin
+endpoint,/api/learnhub-admin/reviews,POST,Create Review Admin
+endpoint,/api/learnhub-admin/reviews/{review_id},DELETE,Delete Review
+endpoint,/api/learnhub-admin/reviews/{review_id},PATCH,Update Review
+endpoint,/api/learnhub-admin/settings,GET,List Settings Admin
+endpoint,/api/learnhub-admin/settings/{key},PUT,Set Setting
+endpoint,/api/learnhub-admin/users,GET,List Learnhub Users
+endpoint,/api/learnhub-admin/users,POST,Create Learnhub User
+endpoint,/api/learnhub-admin/users/{user_id},PATCH,Update Learnhub User
+endpoint,/api/learnhub-admin/users/{user_id}/masterclass-access,GET,Get User Masterclass Access
+endpoint,/api/learnhub-admin/users/{user_id}/masterclass-access,PUT,Replace User Masterclass Access
+endpoint,/api/learnhub-admin/users/{user_id}/role,PUT,Update Learnhub User Role
+endpoint,/api/masterclass/access,GET,Get Masterclass Access
+endpoint,/api/masterclass/certificates,GET,Get Certificates
+endpoint,/api/masterclass/debug-version,GET,Masterclass Debug Version
+endpoint,/api/masterclass/detail/{masterclass_id},GET,Get Masterclass Detail
+endpoint,/api/masterclass/list,GET,List Masterclasses
+endpoint,/api/masterclass/module/{module_id},GET,Get Module Content
+endpoint,/api/masterclass/progress,POST,Mark Module Complete
+endpoint,/api/masterclass/progress-summary/{masterclass_id},GET,Get Progress Summary
+endpoint,/api/masterclass/progress/module/{module_id},DELETE,Unmark Module Completion
+endpoint,/api/masterclass/progress/{masterclass_id},GET,Get Progress
+endpoint,/api/messaging/email/bulk,POST,Send Bulk Email
+endpoint,/api/messaging/email/notify-all,POST,Email All Users
+endpoint,/api/messaging/email/send,POST,Send Email
+endpoint,/api/messaging/otp/resend,POST,Resend Otp
+endpoint,/api/messaging/otp/send,POST,Send Otp
+endpoint,/api/messaging/otp/verify,POST,Verify Otp
+endpoint,/api/messaging/sms/bulk,POST,Send Bulk Sms
+endpoint,/api/messaging/sms/send,POST,Send Sms
+endpoint,/api/metadata/goals,GET,Get Available Goals
+endpoint,/api/metadata/levels,GET,Get Experience Levels
+endpoint,/api/moderation/appeals,POST,Submit Appeal
+endpoint,/api/moderation/appeals/me,GET,My Appeals
+endpoint,/api/moderation/blocks,GET,My Blocks
+endpoint,/api/moderation/blocks/{target_user_id},DELETE,Unblock User
+endpoint,/api/moderation/blocks/{target_user_id},PUT,Block User
+endpoint,/api/moderation/moderator/appeals,GET,Moderator List Appeals
+endpoint,/api/moderation/moderator/appeals/{appeal_id},GET,Moderator Appeal Detail
+endpoint,/api/moderation/moderator/appeals/{appeal_id}/decide,POST,Moderator Decide Appeal
+endpoint,/api/moderation/moderator/cases,GET,Moderator List Cases
+endpoint,/api/moderation/moderator/cases/{case_id},GET,Moderator Case Detail
+endpoint,/api/moderation/moderator/cases/{case_id}/decide,POST,Moderator Decide Case
+endpoint,/api/moderation/moderator/cases/{case_id}/evidence,GET,Moderator Case Evidence
+endpoint,/api/moderation/mutes,GET,My Mutes
+endpoint,/api/moderation/mutes/{target_user_id},DELETE,Unmute User
+endpoint,/api/moderation/mutes/{target_user_id},PUT,Mute User
+endpoint,/api/moderation/reports,POST,Submit Report
+endpoint,/api/moderation/reports/me,GET,My Reports
+endpoint,/api/moderation/restrictions/me,GET,My Restrictions
+endpoint,/api/moderation/strikes/me,GET,My Strikes
+endpoint,/api/notifications/,GET,Get Notifications
+endpoint,/api/notifications/,POST,Create Notification
+endpoint,/api/notifications/{notification_id},DELETE,Delete Notification
+endpoint,/api/notifications/{notification_id},PATCH,Patch Notification
+endpoint,/api/notifications/{notification_id}/read,PATCH,Mark Notification Read
+endpoint,/api/nutrition/chat,POST,Nutrition Chat
+endpoint,/api/nutrition/chat/history,GET,Get Conversations
+endpoint,/api/nutrition/chat/history/{conversation_id},DELETE,Delete Conversation
+endpoint,/api/nutrition/chat/history/{conversation_id},GET,Get Conversation Messages
+endpoint,/api/nutrition/chat/image,POST,Nutrition Chat Image
+endpoint,/api/nutrition/diary,GET,Get Diary Entries
+endpoint,/api/nutrition/diary,POST,Create Diary Entry
+endpoint,/api/nutrition/diary/{entry_id},DELETE,Delete Diary Entry
+endpoint,/api/nutrition/diary/{entry_id},PUT,Update Diary Entry
+endpoint,/api/nutrition/food-search,GET,Food Search
+endpoint,/api/nutrition/goals,GET,Get Nutrition Goals
+endpoint,/api/nutrition/goals,POST,Update Nutrition Goals
+endpoint,/api/nutrition/goals,PUT,Update Nutrition Goals
+endpoint,/api/nutrition/grocery-lists,GET,List User Grocery Lists
+endpoint,/api/nutrition/grocery-lists,POST,Save User Grocery List
+endpoint,/api/nutrition/grocery-lists/recalculate,POST,Recalculate User Grocery List
+endpoint,/api/nutrition/grocery-lists/{plan_id},DELETE,Delete User Grocery List
+endpoint,/api/nutrition/grocery-lists/{plan_id}/checklist,PATCH,Patch User Grocery Checklist
+endpoint,/api/nutrition/images/file/{object_path},GET,Get Nutrition Image
+endpoint,/api/nutrition/inference/{inference_id}/feedback,POST,Submit Inference Feedback
+endpoint,/api/nutrition/inference/{inference_id}/rerun,POST,Rerun Nutrition Inference
+endpoint,/api/nutrition/meal-activity/following,GET,Following Meals
+endpoint,/api/nutrition/meal-activity/your-activity,GET,List Meals
+endpoint,/api/nutrition/meal-plans,GET,List User Meal Plans
+endpoint,/api/nutrition/meal-plans,POST,Save User Meal Plan
+endpoint,/api/nutrition/meal-plans/{plan_id},DELETE,Cancel User Meal Plan
+endpoint,/api/nutrition/meal-plans/{plan_id},GET,Get User Meal Plan Detail
+endpoint,/api/nutrition/meals,GET,List Meals
+endpoint,/api/nutrition/meals,POST,Create Meal
+endpoint,/api/nutrition/meals/{meal_id},DELETE,Delete Meal
+endpoint,/api/nutrition/meals/{meal_id},GET,Read Meal
+endpoint,/api/nutrition/meals/{meal_id},PUT,Edit Meal
+endpoint,/api/nutrition/meals/{meal_id}/post,POST,Post Meal
+endpoint,/api/nutrition/meals/{meal_id}/selfie,PUT,Upload Selfie
+endpoint,/api/nutrition/parse-voice,POST,Parse Voice
+endpoint,/api/nutrition/personalization/preferences,DELETE,Reset Personalization Preferences
+endpoint,/api/nutrition/personalization/preferences,GET,Get Personalization Preferences
+endpoint,/api/nutrition/personalization/preferences,PUT,Update Personalization Preferences
+endpoint,/api/nutrition/saved-meals,GET,List User Saved Meals
+endpoint,/api/nutrition/saved-meals,POST,Create User Saved Meal
+endpoint,/api/nutrition/saved-meals/{saved_meal_id},DELETE,Delete User Saved Meal
+endpoint,/api/nutrition/saved-meals/{saved_meal_id},PUT,Update User Saved Meal
+endpoint,/api/nutrition/scan-food,POST,Scan Food
+endpoint,/api/nutrition/summary,GET,Get Daily Summary
+endpoint,/api/nutrition/trends,GET,Get Nutrition Trends
+endpoint,/api/offers/active,GET,Get Active Offers
+endpoint,/api/offers/coupons,GET,Get Active Coupons
+endpoint,/api/offers/media/{object_path},GET,Get Offer Card Media
+endpoint,/api/offers/{offer_id},GET,Get Offer Detail
+endpoint,/api/pattern-break/ai/chat,POST,Ai Chat
+endpoint,/api/pattern-break/dialogs,GET,List Dialogs
+endpoint,/api/pattern-break/dialogs,POST,Create Dialog
+endpoint,/api/pattern-break/dialogs/{dialog_id}/category,POST,Select Dialog Category
+endpoint,/api/pattern-break/dialogs/{dialog_id}/resolve,PUT,Resolve Dialog
+endpoint,/api/pattern-break/dialogs/{dialog_id}/send,POST,Send Dialog Message
+endpoint,/api/pattern-break/grid,GET,List Grid Plots
+endpoint,/api/pattern-break/grid,POST,Create Grid Plot
+endpoint,/api/pattern-break/grid/bulk,POST,Bulk Update Grid
+endpoint,/api/pattern-break/grid/{plot_id},PUT,Update Grid Plot
+endpoint,/api/pattern-break/npcs,GET,List Npcs
+endpoint,/api/pattern-break/npcs,POST,Create Npc
+endpoint,/api/pattern-break/npcs/{npc_id},DELETE,Delete Npc
+endpoint,/api/pattern-break/npcs/{npc_id},GET,Get Npc
+endpoint,/api/pattern-break/npcs/{npc_id},PUT,Update Npc
+endpoint,/api/pattern-break/scenarios,GET,List Scenarios
+endpoint,/api/pattern-break/scenarios,POST,Create Scenario
+endpoint,/api/pattern-break/scenarios/{scenario_id},DELETE,Delete Scenario
+endpoint,/api/pattern-break/scenarios/{scenario_id},GET,Get Scenario
+endpoint,/api/pattern-break/scenarios/{scenario_id},PUT,Update Scenario
+endpoint,/api/pattern-break/state,GET,Get Game State
+endpoint,/api/pattern-break/state,PUT,Update Game State
+endpoint,/api/pattern-break/state/rewards,POST,Apply Rewards
+endpoint,/api/ping/config,GET,Ping Config
+endpoint,/api/ping/invitations,GET,Ping List Invitations
+endpoint,/api/ping/invitations,POST,Ping Create Invitation
+endpoint,/api/ping/invitations/{ping_id},GET,Ping Get Invitation
+endpoint,/api/ping/invitations/{ping_id}/cancel,POST,Ping Cancel Invitation
+endpoint,/api/ping/invitations/{ping_id}/complete,POST,Ping Complete Invitation
+endpoint,/api/ping/invitations/{ping_id}/respond,POST,Ping Respond Invitation
+endpoint,/api/ping/invitations/{ping_id}/send,POST,Ping Send Draft
+endpoint,/api/ping/validate-buddy/{buddy_id},GET,Ping Validate Accepted Buddy
+endpoint,/api/platform/campaign/{slug},GET,Get Campaign By Slug
+endpoint,/api/platform/campaigns/active,GET,Get Active Campaigns
+endpoint,/api/platform/reviews,GET,Get Reviews
+endpoint,/api/platform/reviews,POST,Submit Review
+endpoint,/api/platform/settings,GET,Get Platform Settings
+endpoint,/api/poke/buddies/{buddy_id}/mute,POST,Poke Mute Buddy
+endpoint,/api/poke/buddies/{buddy_id}/snooze,POST,Poke Snooze Buddy
+endpoint,/api/poke/config,GET,Poke Config
+endpoint,/api/poke/eligible,GET,Poke List Eligible
+endpoint,/api/poke/inbox,GET,Poke Inbox
+endpoint,/api/poke/send,POST,Poke Send
+endpoint,/api/poke/sent,GET,Poke Sent
+endpoint,/api/poke/{poke_id}/acknowledge,POST,Poke Acknowledge
+endpoint,/api/programs/consultation-leads,POST,Capture Program Consultation Lead
+endpoint,/api/programs/consultation-leads/{lead_id},PATCH,Update Program Consultation Lead
+endpoint,/api/programs/detail/{program_id},GET,Get Program Detail
+endpoint,/api/programs/discounts/list,POST,List Program Discounts
+endpoint,/api/programs/discounts/validate,POST,Validate Program Discount
+endpoint,/api/programs/enrollment/{program_id},GET,Get Enrollment
+endpoint,/api/programs/enrollments,GET,Get Enrollments
+endpoint,/api/programs/experts/{program_id},GET,Get Program Experts
+endpoint,/api/programs/leads,POST,Capture Program Lead
+endpoint,/api/programs/list,GET,List Programs
+endpoint,/api/programs/my-sessions/{program_id},GET,Get My Sessions
+endpoint,/api/programs/payments/guest-order,POST,Create Guest Payment Order
+endpoint,/api/programs/payments/guest-verify,POST,Verify Guest Payment
+endpoint,/api/programs/payments/order,POST,Create Payment Order
+endpoint,/api/programs/payments/verify,POST,Verify Payment
+endpoint,/api/programs/progress-summary/{program_id},GET,Get Progress Summary
+endpoint,/api/programs/request-completion,POST,Request Completion
+endpoint,/api/programs/request-expert,POST,Request Expert
+endpoint,/api/programs/sessions/enroll,POST,Enroll In Session
+endpoint,/api/programs/sessions/{program_id},GET,Get Program Sessions
+endpoint,/api/push/register,POST,Register Push Token
+endpoint,/api/push/unregister,DELETE,Unregister Push Token
+endpoint,/api/push/unregister-all,DELETE,Unregister All Push Tokens
+endpoint,/api/recommendations/config,GET,Get Recommendations Config
+endpoint,/api/recommendations/context,POST,Evaluate Recommendation Context
+endpoint,/api/recommendations/events,POST,Record Recommendation Telemetry Event
+endpoint,/api/requests/{request_id}/respond,POST,Respond To Request
+endpoint,/api/sessions/,GET,Get Sessions
+endpoint,/api/sessions/{session_id},GET,Get Session Detail
+endpoint,/api/sessions/{session_id}/history,POST,Record Session History
+endpoint,/api/sessions/{session_id}/progress,PATCH,Record Session Progress
+endpoint,/api/sessions/{session_id}/progress,POST,Record Session Progress
+endpoint,/api/sessions/{session_id}/progress,PUT,Record Session Progress
+endpoint,/api/sessions/{session_id}/rating,POST,Rate Session
+endpoint,/api/slash-demon/pathways,GET,List Pathways
+endpoint,/api/slash-demon/reset,POST,Reset Slash Demon
+endpoint,/api/snapshots/,GET,List Snapshots
+endpoint,/api/snapshots/,POST,Create Snapshot
+endpoint,/api/snapshots/feed/community,GET,Get Community Feed
+endpoint,/api/snapshots/feed/personal,GET,Get Personal Feed
+endpoint,/api/snapshots/feed/tribe/{tribe_id},GET,Get Tribe Feed
+endpoint,/api/snapshots/file/{object_path},GET,Get Snapshot File
+endpoint,/api/snapshots/upload-url,POST,Generate Upload Url
+endpoint,/api/snapshots/{snapshot_id},DELETE,Delete Snapshot
+endpoint,/api/snapshots/{snapshot_id},GET,Get Snapshot
+endpoint,/api/social/brands,GET,List Brands
+endpoint,/api/social/brands/{brand_id_or_slug},GET,Get Brand Profile
+endpoint,/api/social/challenges/{challenge_id}/participants,GET,List Challenge Participants
+endpoint,/api/social/people/discover,GET,Discover People
+endpoint,/api/social/people/search,GET,Search People
+endpoint,/api/social/profiles/{target},GET,Get Social Profile
+endpoint,/api/stories/,GET,Get Stories
+endpoint,/api/stories/,POST,Create Story
+endpoint,/api/stories/assets/file/{object_path},GET,Get Story Asset
+endpoint,/api/stories/challenges,GET,Get Challenges Stories
+endpoint,/api/stories/discover,GET,Get Discover Stories
+endpoint,/api/stories/friends,GET,Get Friends Stories Cached
+endpoint,/api/stories/upload,DELETE,Delete Story Upload
+endpoint,/api/stories/upload,POST,Upload Story Image
+endpoint,/api/stories/user/{target_user_id},GET,Get User Stories
+endpoint,/api/stories/{story_id},DELETE,Delete Story
+endpoint,/api/stories/{story_id},GET,Get Story By Id
+endpoint,/api/stories/{story_id},PATCH,Update Story
+endpoint,/api/stories/{story_id}/comments,POST,Add Comment
+endpoint,/api/stories/{story_id}/comments/{comment_id}/like,PUT,Set Comment Like
+endpoint,/api/stories/{story_id}/fire,POST,Toggle Fire
+endpoint,/api/stories/{story_id}/like,POST,Toggle Like
+endpoint,/api/stories/{story_id}/reactions,POST,Toggle Story Reaction
+endpoint,/api/stories/{story_id}/toggle-comments,POST,Toggle Comments
+endpoint,/api/stories/{story_id}/toggle-likes,POST,Toggle Likes
+endpoint,/api/thoughts/,GET,List Thoughts
+endpoint,/api/thoughts/admin/delete,POST,Admin Delete Thoughts
+endpoint,/api/thoughts/admin/thoughts,GET,Admin List Thoughts
+endpoint,/api/thoughts/assets,GET,List Assets
+endpoint,/api/thoughts/assets,POST,Upsert Asset
+endpoint,/api/thoughts/assets/{asset_code},DELETE,Delete Thought Asset
+endpoint,/api/thoughts/assets/{asset_code},GET,Get Asset
+endpoint,/api/thoughts/bulk,POST,Bulk Fetch Thoughts
+endpoint,/api/thoughts/categories,GET,List Categories
+endpoint,/api/thoughts/export,GET,Export Thoughts
+endpoint,/api/thoughts/import,POST,Import Thoughts
+endpoint,/api/thoughts/map,GET,Get Thought Map
+endpoint,/api/thoughts/random,GET,Random Thought
+endpoint,/api/thoughts/recommend,POST,Recommend Thoughts
+endpoint,/api/thoughts/search,GET,Search Thoughts
+endpoint,/api/thoughts/signals,GET,List Signals
+endpoint,/api/thoughts/{thought_id},GET,Get Thought
+endpoint,/api/tribes,GET,Get All Tribes
+endpoint,/api/tribes/,POST,Create Tribe
+endpoint,/api/tribes/archetypes,GET,List Tribe Archetypes
+endpoint,/api/tribes/me,GET,Get My Tribes
+endpoint,/api/tribes/personal,GET,Read Personal Tribe
+endpoint,/api/tribes/personal/confirm,POST,Confirm Personal Tribe Selection
+endpoint,/api/tribes/personal/members,GET,Discover Same Tribe Members
+endpoint,/api/tribes/personal/stories,GET,Discover Same Tribe Stories
+endpoint,/api/tribes/validate,POST,Validate Tribe
+endpoint,/api/tribes/{tribe_id},DELETE,Delete Tribe
+endpoint,/api/tribes/{tribe_id},GET,Get Tribe Detail
+endpoint,/api/tribes/{tribe_id},PATCH,Update Tribe
+endpoint,/api/tribes/{tribe_id}/image,POST,Upload Tribe Image
+endpoint,/api/tribes/{tribe_id}/invites,POST,Invite To Tribe
+endpoint,/api/tribes/{tribe_id}/join,POST,Join Tribe
+endpoint,/api/tribes/{tribe_id}/leave,DELETE,Leave Tribe
+endpoint,/api/tribes/{tribe_id}/members,GET,Get Tribe Members
+endpoint,/api/tribes/{tribe_id}/members/{target_user_id},DELETE,Remove Member
+endpoint,/api/tribes/{tribe_id}/members/{target_user_id}/role,PATCH,Update Member Role
+endpoint,/api/tribes/{tribe_id}/status,GET,Get Member Status
+endpoint,/api/user/changepassword,POST,Alias Change Password
+endpoint,/api/user/changepassword/request-otp,POST,Alias Request Password Otp
+endpoint,/api/user/fitness,PUT,Alias Update Fitness
+endpoint,/api/user/history,GET,Get User History
+endpoint,/api/user/history,POST,Record User History
+endpoint,/api/user/profile,GET,Alias Get Profile
+endpoint,/api/user/profile,PUT,Alias Update Profile
+endpoint,/api/user/profile/image,DELETE,Alias Delete Profile Image
+endpoint,/api/user/profile/image,POST,Alias Upload Profile Image
+endpoint,/api/user/stats,GET,Alias Get Stats
+endpoint,/api/users-v2/activity,GET,Get Activity
+endpoint,/api/users-v2/activity,POST,Create Activity
+endpoint,/api/users-v2/by-handle/{public_id},GET,Get User Profile By Handle
+endpoint,/api/users-v2/certificates,GET,Get Certificates
+endpoint,/api/users-v2/dashboard-summary,GET,Get Dashboard Summary Alias
+endpoint,/api/users-v2/documents,GET,Get Documents
+endpoint,/api/users-v2/documents,POST,Create Document
+endpoint,/api/users-v2/documents/{doc_id},DELETE,Delete Document
+endpoint,/api/users-v2/followers,GET,Get Own Followers Alias
+endpoint,/api/users-v2/followers/{follower_id},DELETE,Remove Follower
+endpoint,/api/users-v2/following,GET,Get Own Following Alias
+endpoint,/api/users-v2/notifications,GET,Get Notifications
+endpoint,/api/users-v2/notifications/read-all,PUT,Mark All Notifications Read
+endpoint,/api/users-v2/notifications/{notification_id},PATCH,Update Notification Status
+endpoint,/api/users-v2/notifications/{notification_id}/read,PUT,Mark Notification Read
+endpoint,/api/users-v2/privacy,PATCH,Update Profile Privacy
+endpoint,/api/users-v2/profile,GET,Get Profile
+endpoint,/api/users-v2/profile,PATCH,Update Profile
+endpoint,/api/users-v2/profile,PUT,Update Profile
+endpoint,/api/users-v2/profile/image,DELETE,Delete Profile Image
+endpoint,/api/users-v2/profile/image,POST,Upload Profile Image
+endpoint,/api/users-v2/profile/privacy,PATCH,Update Profile Privacy
+endpoint,/api/users-v2/reminder-preferences,GET,Get Reminder Preferences
+endpoint,/api/users-v2/reminder-preferences,PUT,Update Reminder Preferences
+endpoint,/api/users-v2/requests/pending,GET,Get Pending Follow Requests
+endpoint,/api/users-v2/requests/{requester_id}/accept,POST,Accept Follow Request
+endpoint,/api/users-v2/requests/{requester_id}/decline,POST,Decline Follow Request
+endpoint,/api/users-v2/roles,GET,Get Roles
+endpoint,/api/users-v2/suggestions,GET,Get User Suggestions
+endpoint,/api/users-v2/vitals,GET,Get Vitals
+endpoint,/api/users-v2/vitals,POST,Create Vital
+endpoint,/api/users-v2/{target_user_id}/follow,DELETE,Unfollow User
+endpoint,/api/users-v2/{target_user_id}/follow,POST,Follow User
+endpoint,/api/users-v2/{user_id},GET,Get User Profile By Id
+endpoint,/api/users-v2/{user_id}/follow-counts,GET,Get Follow Counts
+endpoint,/api/users-v2/{user_id}/followers,GET,Get Followers
+endpoint,/api/users-v2/{user_id}/following,GET,Get Following
+endpoint,/api/users/activity,GET,Get Activity
+endpoint,/api/users/activity,POST,Create Activity
+endpoint,/api/users/by-handle/{public_id},GET,Get User Profile By Handle
+endpoint,/api/users/certificates,GET,Get Certificates
+endpoint,/api/users/dashboard-summary,GET,Get Dashboard Summary Alias
+endpoint,/api/users/documents,GET,Get Documents
+endpoint,/api/users/documents,POST,Create Document
+endpoint,/api/users/documents/{doc_id},DELETE,Delete Document
+endpoint,/api/users/followers,GET,Get Own Followers Alias
+endpoint,/api/users/followers/{follower_id},DELETE,Remove Follower
+endpoint,/api/users/following,GET,Get Own Following Alias
+endpoint,/api/users/notifications,GET,Get Notifications
+endpoint,/api/users/notifications/read-all,PUT,Mark All Notifications Read
+endpoint,/api/users/notifications/{notification_id},PATCH,Update Notification Status
+endpoint,/api/users/notifications/{notification_id}/read,PUT,Mark Notification Read
+endpoint,/api/users/privacy,PATCH,Update Profile Privacy
+endpoint,/api/users/profile,GET,Get Profile
+endpoint,/api/users/profile,PATCH,Update Profile
+endpoint,/api/users/profile,PUT,Update Profile
+endpoint,/api/users/profile/image,DELETE,Delete Profile Image
+endpoint,/api/users/profile/image,POST,Upload Profile Image
+endpoint,/api/users/profile/privacy,PATCH,Update Profile Privacy
+endpoint,/api/users/reminder-preferences,GET,Get Reminder Preferences
+endpoint,/api/users/reminder-preferences,PUT,Update Reminder Preferences
+endpoint,/api/users/requests/pending,GET,Get Pending Follow Requests
+endpoint,/api/users/requests/{requester_id}/accept,POST,Accept Follow Request
+endpoint,/api/users/requests/{requester_id}/decline,POST,Decline Follow Request
+endpoint,/api/users/roles,GET,Get Roles
+endpoint,/api/users/suggestions,GET,Get User Suggestions
+endpoint,/api/users/vitals,GET,Get Vitals
+endpoint,/api/users/vitals,POST,Create Vital
+endpoint,/api/users/{target_user_id}/follow,DELETE,Unfollow User
+endpoint,/api/users/{target_user_id}/follow,POST,Follow User
+endpoint,/api/users/{user_id},GET,Get User Profile By Id
+endpoint,/api/users/{user_id}/follow-counts,GET,Get Follow Counts
+endpoint,/api/users/{user_id}/followers,GET,Get Followers
+endpoint,/api/users/{user_id}/following,GET,Get Following
+endpoint,/api/v1/account/cancel-delete,POST,Cancel Delete Account
+endpoint,/api/v1/account/deactivate,POST,Deactivate Account
+endpoint,/api/v1/account/privacy,PATCH,Update Privacy Settings
+endpoint,/api/v1/account/reactivate,POST,Reactivate Account
+endpoint,/api/v1/account/request-delete,POST,Request Delete Account
+endpoint,/api/v1/account/request-otp,POST,Request Account Action Otp
+endpoint,/api/v1/account/status,GET,Get Account Status
+endpoint,/api/v1/account/web-request-delete,POST,Web Request Delete Account
+endpoint,/api/v1/activity/running/admin/sessions/{session_id}/invalidate,POST,Admin Invalidate Run
+endpoint,/api/v1/activity/running/complete,POST,Complete Run
+endpoint,/api/v1/activity/running/history,GET,Running History
+endpoint,/api/v1/activity/running/start,POST,Start Run
+endpoint,/api/v1/activity/running/{session_id},GET,Running Details
+endpoint,/api/v1/activity/running/{session_id}/abort,POST,Abort Run
+endpoint,/api/v1/activity/steps/history,GET,Get Steps History
+endpoint,/api/v1/activity/steps/sync,POST,Sync Daily Steps
+endpoint,/api/v1/activity/steps/today,GET,Get Today Steps
+endpoint,/api/v1/board/assets/file/{object_path},GET,Get Board Asset
+endpoint,/api/v1/board/config,PUT,Update Board Config
+endpoint,/api/v1/board/config/background,POST,Upload Background Image
+endpoint,/api/v1/board/me,GET,Get My Board
+endpoint,/api/v1/board/posts,GET,Get Posts
+endpoint,/api/v1/board/posts,POST,Create Post
+endpoint,/api/v1/board/posts/reorder,PUT,Reorder Posts
+endpoint,/api/v1/board/posts/upload,POST,Create Post With Upload
+endpoint,/api/v1/board/posts/upload-url,POST,Generate Post Upload Url
+endpoint,/api/v1/board/posts/{post_id},DELETE,Delete Post
+endpoint,/api/v1/board/posts/{post_id},PUT,Update Post
+endpoint,/api/v1/board/profile,PUT,Update Board Profile
+endpoint,/api/v1/board/{target_user_id}/view,GET,Get User Board
+endpoint,/api/v1/challenges,GET,List Challenges V1
+endpoint,/api/v1/challenges/enrollments,GET,List Enrollments V1
+endpoint,/api/v1/challenges/enrollments,POST,Save Enrollment V1
+endpoint,/api/v1/challenges/enrollments/{challenge_id},DELETE,Delete Enrollment V1
+endpoint,/api/v1/challenges/enrollments/{challenge_id},GET,Get Enrollment V1
+endpoint,/api/v1/challenges/evidence,POST,Save Challenge Evidence V1
+endpoint,/api/v1/challenges/{challenge_id},GET,Get Challenge By Id V1
+endpoint,/api/v1/challenges/{challenge_id}/evidence,GET,Get Challenge Evidence V1
+endpoint,/api/v1/challenges/{challenge_id}/participants,GET,Get Challenge Participants V1
+endpoint,/api/v1/exercises/{exercise_id},GET,Get Exercise Detail
+endpoint,/api/v1/me/onboarding,GET,Read Onboarding
+endpoint,/api/v1/me/onboarding,PATCH,Update Onboarding
+endpoint,/api/v1/me/onboarding/complete,POST,Finish Onboarding
+endpoint,/api/v1/plans,GET,Get User Plans
+endpoint,/api/v1/plans,POST,Save Custom Plan
+endpoint,/api/v1/plans/image,POST,Upload Plan Image
+endpoint,/api/v1/plans/{plan_id},DELETE,Delete Custom Plan
+endpoint,/api/v1/plans/{plan_id},GET,Get Plan Detail
+endpoint,/api/v1/plans/{plan_id},PUT,Update Custom Plan
+endpoint,/api/v1/support/admin/actions/{action_id}/approve,POST,Approve Or Reject Action
+endpoint,/api/v1/support/admin/actions/{action_id}/execute,POST,Execute Resolution Action
+endpoint,/api/v1/support/admin/actions/{action_id}/partner-recovery,POST,Update Partner Recovery
+endpoint,/api/v1/support/admin/actions/{action_id}/reconcile,POST,Reconcile Resolution Action
+endpoint,/api/v1/support/admin/agents/availability,GET,List Agent Availability
+endpoint,/api/v1/support/admin/agents/me/availability,PUT,Update My Availability
+endpoint,/api/v1/support/admin/agents/{agent_id}/availability,PUT,Update Agent Availability
+endpoint,/api/v1/support/admin/approvals/pending,GET,List Pending Approvals
+endpoint,/api/v1/support/admin/attachments/{attachment_id},DELETE,Delete Ticket Attachment
+endpoint,/api/v1/support/admin/attachments/{attachment_id}/legal-hold,POST,Update Attachment Legal Hold
+endpoint,/api/v1/support/admin/audit,GET,List Audit
+endpoint,/api/v1/support/admin/automation/dlq,GET,List Dlq Jobs
+endpoint,/api/v1/support/admin/automation/dlq/{dlq_id}/replay,POST,Replay Dlq Job
+endpoint,/api/v1/support/admin/automation/rules,GET,List Automation Rules
+endpoint,/api/v1/support/admin/automation/rules,POST,Create Automation Rule
+endpoint,/api/v1/support/admin/automation/rules/{rule_id}/kill-switch,POST,Toggle Automation Kill Switch
+endpoint,/api/v1/support/admin/automation/rules/{rule_id}/publish,POST,Publish Automation Rule
+endpoint,/api/v1/support/admin/automation/rules/{rule_id}/simulate,POST,Simulate Automation Rule
+endpoint,/api/v1/support/admin/automation/runs,GET,List Automation Runs
+endpoint,/api/v1/support/admin/buckets,GET,Get Issue Buckets
+endpoint,/api/v1/support/admin/calendars,GET,List Calendars
+endpoint,/api/v1/support/admin/calendars,POST,Create Calendar
+endpoint,/api/v1/support/admin/callbacks,GET,Admin List Callbacks
+endpoint,/api/v1/support/admin/callbacks/bulk-assign,POST,Admin Bulk Assign Callbacks
+endpoint,/api/v1/support/admin/callbacks/queue,GET,Admin Callback Operations Queue
+endpoint,/api/v1/support/admin/callbacks/{callback_id},GET,Admin Get Callback Detail
+endpoint,/api/v1/support/admin/callbacks/{callback_id}/assign,POST,Admin Assign Callback
+endpoint,/api/v1/support/admin/callbacks/{callback_id}/attempts,POST,Admin Record Callback Attempt
+endpoint,/api/v1/support/admin/callbacks/{callback_id}/contact-reveal,POST,Admin Reveal Callback Contact
+endpoint,/api/v1/support/admin/callbacks/{callback_id}/link-ticket,POST,Admin Link Or Create Ticket
+endpoint,/api/v1/support/admin/categories,GET,List Admin Categories
+endpoint,/api/v1/support/admin/categories,POST,Create Category
+endpoint,/api/v1/support/admin/categories/{category_id},DELETE,Delete Category
+endpoint,/api/v1/support/admin/categories/{category_id},PUT,Update Category
+endpoint,/api/v1/support/admin/chat/flows,GET,Admin List Flows
+endpoint,/api/v1/support/admin/chat/flows,POST,Admin Create Flow
+endpoint,/api/v1/support/admin/chat/flows/{flow_id}/draft,PATCH,Admin Update Flow Draft
+endpoint,/api/v1/support/admin/chat/flows/{flow_id}/publish,POST,Admin Publish Flow
+endpoint,/api/v1/support/admin/chat/handoffs,GET,Admin List Handoffs
+endpoint,/api/v1/support/admin/chat/intent-rules,GET,Admin List Intent Rules
+endpoint,/api/v1/support/admin/chat/intent-rules,POST,Admin Create Intent Rule
+endpoint,/api/v1/support/admin/chat/intent-rules/{rule_id}/publish,POST,Admin Publish Intent Rule
+endpoint,/api/v1/support/admin/chat/intent-rules/{rule_id}/retire,POST,Admin Retire Intent Rule
+endpoint,/api/v1/support/admin/chat/simulate,POST,Admin Simulate Chat
+endpoint,/api/v1/support/admin/customers/{customer_id}/erasure-hold,GET,Get Admin Customer Erasure Hold
+endpoint,/api/v1/support/admin/dashboard/intelligence,GET,Get Dashboard Intelligence
+endpoint,/api/v1/support/admin/dashboard/summary,GET,Get Admin Dashboard Summary
+endpoint,/api/v1/support/admin/escalation-rules,GET,List Escalation Rules
+endpoint,/api/v1/support/admin/escalation-rules,POST,Create Escalation Rule
+endpoint,/api/v1/support/admin/exports,GET,List Data Exports
+endpoint,/api/v1/support/admin/exports,POST,Create Data Export
+endpoint,/api/v1/support/admin/exports/{export_id},GET,Get Data Export
+endpoint,/api/v1/support/admin/exports/{export_id}/cancel,POST,Cancel Data Export
+endpoint,/api/v1/support/admin/exports/{export_id}/download,GET,Download Data Export
+endpoint,/api/v1/support/admin/human-channels,GET,Admin List Human Channels
+endpoint,/api/v1/support/admin/human-channels/{channel_type},PUT,Admin Update Human Channel
+endpoint,/api/v1/support/admin/kb/articles,GET,Admin List Kb Articles
+endpoint,/api/v1/support/admin/kb/articles,POST,Admin Create Kb Article Draft
+endpoint,/api/v1/support/admin/kb/articles/{article_id},PUT,Admin Update Kb Article Draft
+endpoint,/api/v1/support/admin/kb/articles/{article_id}/publish,POST,Admin Publish Kb Article
+endpoint,/api/v1/support/admin/kb/articles/{article_id}/retire,POST,Admin Retire Kb Article
+endpoint,/api/v1/support/admin/notifications/deliveries,GET,List Notification Deliveries
+endpoint,/api/v1/support/admin/notifications/deliveries/{delivery_id}/replay,POST,Replay Notification Delivery
+endpoint,/api/v1/support/admin/notifications/templates,GET,List Notification Templates
+endpoint,/api/v1/support/admin/notifications/templates,POST,Upsert Notification Template
+endpoint,/api/v1/support/admin/queues,GET,List Queues
+endpoint,/api/v1/support/admin/queues,POST,Create Queue
+endpoint,/api/v1/support/admin/queues/{queue_id},PUT,Update Queue
+endpoint,/api/v1/support/admin/queues/{queue_id}/members,GET,List Queue Members
+endpoint,/api/v1/support/admin/queues/{queue_id}/members,POST,Upsert Queue Member
+endpoint,/api/v1/support/admin/queues/{queue_id}/members/{agent_id},DELETE,Remove Queue Member
+endpoint,/api/v1/support/admin/reports/ageing,GET, Get Report
+endpoint,/api/v1/support/admin/reports/agents-queues,GET, Get Report
+endpoint,/api/v1/support/admin/reports/automation,GET,Get Automation Report
+endpoint,/api/v1/support/admin/reports/brands,GET, Get Report
+endpoint,/api/v1/support/admin/reports/callbacks,GET, Get Report
+endpoint,/api/v1/support/admin/reports/csat,GET,Get Csat Report
+endpoint,/api/v1/support/admin/reports/daily-operations,GET, Get Report
+endpoint,/api/v1/support/admin/reports/financial-exposure,GET,Get Financial Exposure Report
+endpoint,/api/v1/support/admin/reports/notifications,GET, Get Report
+endpoint,/api/v1/support/admin/reports/partners,GET,Get Partner Scorecard Report
+endpoint,/api/v1/support/admin/reports/payment-refunds,GET, Get Report
+endpoint,/api/v1/support/admin/reports/product-safety,GET, Get Report
+endpoint,/api/v1/support/admin/reports/resolution-performance,GET, Get Report
+endpoint,/api/v1/support/admin/reports/skus,GET,Get Sku Complaints Report
+endpoint,/api/v1/support/admin/reports/sla-compliance,GET,Get Sla Compliance Report
+endpoint,/api/v1/support/admin/reports/volume,GET,Get Ticket Volume Report
+endpoint,/api/v1/support/admin/resolution-policies,GET,List Resolution Policies
+endpoint,/api/v1/support/admin/resolution-policies,POST,Create Resolution Policy
+endpoint,/api/v1/support/admin/resolution-policies/{policy_id}/versions,POST,Publish Resolution Policy Version
+endpoint,/api/v1/support/admin/routing-rules,GET,List Routing Rules
+endpoint,/api/v1/support/admin/routing-rules,POST,Create Routing Rule
+endpoint,/api/v1/support/admin/routing-rules/simulate,POST,Simulate Routing
+endpoint,/api/v1/support/admin/routing-rules/{rule_id}/publish,POST,Publish Routing Rule
+endpoint,/api/v1/support/admin/routing-rules/{rule_id}/retire,POST,Retire Routing Rule
+endpoint,/api/v1/support/admin/routing-rules/{rule_id}/simulate,POST,Simulate Routing For Rule
+endpoint,/api/v1/support/admin/sla-policies,GET,List Sla Policies
+endpoint,/api/v1/support/admin/sla-policies,POST,Create Sla Policy
+endpoint,/api/v1/support/admin/sla-policies/simulate,POST,Simulate Sla Policy
+endpoint,/api/v1/support/admin/sla-policies/{policy_id},PUT,Update Draft Sla Policy
+endpoint,/api/v1/support/admin/sla-policies/{policy_id}/publish,POST,Publish Sla Policy
+endpoint,/api/v1/support/admin/sla-policies/{policy_id}/retire,POST,Retire Sla Policy
+endpoint,/api/v1/support/admin/sla/instances,GET,List Sla Instances
+endpoint,/api/v1/support/admin/tickets,GET,List Admin Tickets
+endpoint,/api/v1/support/admin/tickets,POST,Create Admin Ticket
+endpoint,/api/v1/support/admin/tickets/bulk-operations,POST,Execute Bulk Queue Operation
+endpoint,/api/v1/support/admin/tickets/search,POST,Search Admin Tickets
+endpoint,/api/v1/support/admin/tickets/{ticket_id},GET,Get Admin Ticket
+endpoint,/api/v1/support/admin/tickets/{ticket_id}/actions,GET,List Ticket Actions
+endpoint,/api/v1/support/admin/tickets/{ticket_id}/actions,POST,Propose Resolution Action
+endpoint,/api/v1/support/admin/tickets/{ticket_id}/assign,POST,Assign Ticket
+endpoint,/api/v1/support/admin/tickets/{ticket_id}/assignments,GET,List Ticket Assignments
+endpoint,/api/v1/support/admin/tickets/{ticket_id}/audit,GET,Get Ticket Audit Timeline
+endpoint,/api/v1/support/admin/tickets/{ticket_id}/claim,POST,Claim Ticket
+endpoint,/api/v1/support/admin/tickets/{ticket_id}/connector-context,GET,Get Ticket Connector Context
+endpoint,/api/v1/support/admin/tickets/{ticket_id}/link-entity,POST,Link Ticket Entity
+endpoint,/api/v1/support/admin/tickets/{ticket_id}/participants,GET,List Ticket Participants
+endpoint,/api/v1/support/admin/tickets/{ticket_id}/participants,POST,Add Ticket Participant
+endpoint,/api/v1/support/admin/tickets/{ticket_id}/participants/{participant_id},DELETE,Revoke Ticket Participant
+endpoint,/api/v1/support/admin/tickets/{ticket_id}/partner-cases,GET,List Ticket Partner Cases
+endpoint,/api/v1/support/admin/tickets/{ticket_id}/reclassify,POST,Reclassify Ticket
+endpoint,/api/v1/support/admin/tickets/{ticket_id}/relationships,GET,List Ticket Relationships
+endpoint,/api/v1/support/admin/tickets/{ticket_id}/relationships,POST,Create Ticket Relationship
+endpoint,/api/v1/support/admin/tickets/{ticket_id}/relationships/{relationship_id},DELETE,Delete Ticket Relationship
+endpoint,/api/v1/support/admin/tickets/{ticket_id}/route,POST,Route Ticket Endpoint
+endpoint,/api/v1/support/admin/tickets/{ticket_id}/slas,GET,Get Ticket Slas
+endpoint,/api/v1/support/admin/tickets/{ticket_id}/transition,POST,Transition Admin Ticket
+endpoint,/api/v1/support/admin/views,GET,List Saved Views
+endpoint,/api/v1/support/admin/views,POST,Create Saved View
+endpoint,/api/v1/support/admin/views/{view_id},DELETE,Delete Saved View
+endpoint,/api/v1/support/customer/attachments/staging/upload-url,POST,Request Staged Upload Url
+endpoint,/api/v1/support/customer/attachments/staging/{staged_id}/confirm,POST,Confirm Staged Upload
+endpoint,/api/v1/support/customer/bootstrap,GET,Customer Bootstrap
+endpoint,/api/v1/support/customer/callbacks,GET,List Customer Callbacks
+endpoint,/api/v1/support/customer/callbacks,POST,Create Customer Callback
+endpoint,/api/v1/support/customer/callbacks/{callback_id},GET,Get Customer Callback
+endpoint,/api/v1/support/customer/callbacks/{callback_id}/cancel,POST,Cancel Customer Callback
+endpoint,/api/v1/support/customer/callbacks/{callback_id}/reschedule,POST,Reschedule Customer Callback
+endpoint,/api/v1/support/customer/categories,GET,List Customer Categories
+endpoint,/api/v1/support/customer/chat/sessions,POST,Start Chat Session
+endpoint,/api/v1/support/customer/chat/sessions/{session_id},GET,Get Chat Session
+endpoint,/api/v1/support/customer/chat/sessions/{session_id}/confirm,POST,Confirm Chat Action
+endpoint,/api/v1/support/customer/chat/sessions/{session_id}/context,POST,Submit Chat Context
+endpoint,/api/v1/support/customer/chat/sessions/{session_id}/escalate,POST,Escalate Chat Session
+endpoint,/api/v1/support/customer/chat/sessions/{session_id}/history,GET,Get Chat History
+endpoint,/api/v1/support/customer/chat/sessions/{session_id}/messages,POST,Submit Chat Message
+endpoint,/api/v1/support/customer/chat/sessions/{session_id}/ticket,POST,Create Or Link Chat Ticket
+endpoint,/api/v1/support/customer/contact-references,GET,Get Customer Verified Contacts
+endpoint,/api/v1/support/customer/contexts,GET,Customer Contexts
+endpoint,/api/v1/support/customer/human-channels,GET,Get Customer Human Channels
+endpoint,/api/v1/support/customer/live-agent-chat/sessions,POST,Request Live Agent Chat
+endpoint,/api/v1/support/customer/self-service/check,POST,Customer Self Service Check
+endpoint,/api/v1/support/customer/suppression-summary,GET,Get Customer Suppression Summary
+endpoint,/api/v1/support/customer/tickets,GET,List Customer Tickets
+endpoint,/api/v1/support/customer/tickets,POST,Create Customer Ticket
+endpoint,/api/v1/support/customer/tickets/{ticket_id},GET,Get Customer Ticket
+endpoint,/api/v1/support/customer/tickets/{ticket_id}/cancel-request,POST,Customer Cancel Request
+endpoint,/api/v1/support/customer/tickets/{ticket_id}/dispute,POST,Customer Dispute Or Confirm Closure
+endpoint,/api/v1/support/customer/tickets/{ticket_id}/feedback,GET,Get Customer Ticket Feedback
+endpoint,/api/v1/support/customer/tickets/{ticket_id}/feedback,POST,Submit Customer Ticket Feedback
+endpoint,/api/v1/support/internal/attachments/{attachment_id}/scan-result,POST,Record Attachment Scan Result
+endpoint,/api/v1/support/internal/events/ingest,POST,Ingest Internal Event
+endpoint,/api/v1/support/internal/events/{event_id},GET,Get Internal Event
+endpoint,/api/v1/support/internal/health,GET,Internal Health
+endpoint,/api/v1/support/internal/notifications/callbacks,POST,Receive Notification Callback
+endpoint,/api/v1/support/internal/notifications/dispatch,POST,Dispatch Notifications Tick
+endpoint,/api/v1/support/internal/reconciliation/trigger,POST,Trigger Reconciliation Sweep
+endpoint,/api/v1/support/internal/workers/run-once,POST,Run Worker Once
+endpoint,/api/v1/support/kb/articles,GET,Search Published Kb Articles
+endpoint,/api/v1/support/kb/articles/{slug},GET,Get Published Kb Article
+endpoint,/api/v1/support/notifications/deep-link/{token},GET,Resolve Notification Deep Link
+endpoint,/api/v1/support/partners/{partner_id}/cases,GET,List Partner Cases
+endpoint,/api/v1/support/partners/{partner_id}/cases,POST,Create Partner Case
+endpoint,/api/v1/support/partners/{partner_id}/cases/{case_id},GET,Get Partner Case
+endpoint,/api/v1/support/partners/{partner_id}/cases/{case_id}/acknowledge,POST,Acknowledge Partner Case
+endpoint,/api/v1/support/partners/{partner_id}/cases/{case_id}/history,GET,Get Partner Case History
+endpoint,/api/v1/support/partners/{partner_id}/cases/{case_id}/messages,GET,List Partner Case Messages
+endpoint,/api/v1/support/partners/{partner_id}/cases/{case_id}/messages,POST,Post Partner Case Message
+endpoint,/api/v1/support/partners/{partner_id}/cases/{case_id}/propose-resolution,POST,Propose Partner Resolution
+endpoint,/api/v1/support/partners/{partner_id}/cases/{case_id}/slas,GET,Get Partner Case Slas
+endpoint,/api/v1/support/partners/{partner_id}/cases/{case_id}/transition,POST,Transition Partner Case
+endpoint,/api/v1/support/partners/{partner_id}/profile,GET,Get Partner Profile
+endpoint,/api/v1/support/partners/{partner_id}/profile,PUT,Upsert Partner Profile
+endpoint,/api/v1/support/tickets/{ticket_id}/attachments,GET,List Ticket Attachments
+endpoint,/api/v1/support/tickets/{ticket_id}/attachments/upload-url,POST,Request Attachment Upload Url
+endpoint,/api/v1/support/tickets/{ticket_id}/attachments/{attachment_id}/confirm,POST,Confirm Attachment Upload
+endpoint,/api/v1/support/tickets/{ticket_id}/attachments/{attachment_id}/download-url,GET,Get Attachment Download Url
+endpoint,/api/v1/support/tickets/{ticket_id}/messages,GET,List Messages
+endpoint,/api/v1/support/tickets/{ticket_id}/messages,POST,Post Message
+endpoint,/api/v1/trek/buddies/accepted,GET,Get Accepted Buddies
+endpoint,/api/v1/trek/catalogue,GET,List Catalogue
+endpoint,/api/v1/trek/catalogue/{trek_id},GET,Trek Detail
+endpoint,/api/v1/trek/catalogue/{trek_id}/report,POST,Report Trek
+endpoint,/api/v1/trek/catalogue/{trek_id}/save,DELETE,Unsave Trek
+endpoint,/api/v1/trek/catalogue/{trek_id}/save,POST,Save Trek
+endpoint,/api/v1/trek/invitations,GET,Get Invitations
+endpoint,/api/v1/trek/invitations,POST,Send Invitation
+endpoint,/api/v1/trek/invitations/{invitation_id}/respond,POST,Respond Invitation
+endpoint,/api/v1/trek/pins/media/{media_id},DELETE,Delete Pin Photo
+endpoint,/api/v1/trek/pins/{pin_id},PATCH,Edit Pin
+endpoint,/api/v1/trek/pins/{pin_id}/buddies,POST,Tag Buddies
+endpoint,/api/v1/trek/pins/{pin_id}/buddies/respond,POST,Respond Buddy Tag
+endpoint,/api/v1/trek/pins/{pin_id}/media,POST,Upload Pin Photo
+endpoint,/api/v1/trek/sessions/complete,POST,Complete Trek
+endpoint,/api/v1/trek/sessions/history,GET,Session History
+endpoint,/api/v1/trek/sessions/start,POST,Start Trek
+endpoint,/api/v1/trek/sessions/{session_id},GET,Get Session
+endpoint,/api/v1/trek/sessions/{session_id}/abort,POST,Abort Session
+endpoint,/api/v1/trek/sessions/{session_id}/metadata,PATCH,Update Metadata
+endpoint,/api/v1/trek/sessions/{session_id}/pause,POST,Pause Session
+endpoint,/api/v1/trek/sessions/{session_id}/pins,POST,Create Pin
+endpoint,/api/v1/trek/sessions/{session_id}/points,POST,Upload Points
+endpoint,/api/v1/trek/sessions/{session_id}/resume,POST,Resume Session
+endpoint,/api/v1/trek/submissions,POST,Submit Trek
+endpoint,/api/v1/user/favorites/{item_id},POST,Favorite Item
+endpoint,/api/v1/workouts/browse,GET,Browse Workouts
+endpoint,/api/v1/workouts/categories,GET,Get Workout Categories
+endpoint,/api/wallet/admin/conversion-policy,GET,Admin Get Conversion Policy
+endpoint,/api/wallet/admin/conversion-policy,PUT,Admin Update Conversion Policy
+endpoint,/api/wallet/admin/currency,GET,Admin Get Currency Configuration
+endpoint,/api/wallet/admin/currency,PUT,Admin Update Currency Configuration
+endpoint,/api/wallet/admin/currency/preview,POST,Admin Preview Currency Configuration
+endpoint,/api/wallet/admin/currency/validate,POST,Admin Validate Currency Configuration
+endpoint,/api/wallet/admin/users/{target_user_id},GET,Admin Inspect User Wallet
+endpoint,/api/wallet/admin/users/{target_user_id}/reconcile,GET,Admin Reconcile User Wallet
+endpoint,/api/wallet/admin/users/{target_user_id}/transactions,GET,Admin Inspect User Transactions
+endpoint,/api/wallet/balance,GET,Get My Wallet Balance
+endpoint,/api/wallet/conversion/execute,POST,Execute My Coin Conversion
+endpoint,/api/wallet/conversion/options,GET,Get My Conversion Options
+endpoint,/api/wallet/conversion/preview,POST,Preview My Coin Conversion
+endpoint,/api/wallet/silver-club/progress,GET,Get My Silver Club Progress
+endpoint,/api/wallet/silver-club/sync,POST,Sync My Silver Club
+endpoint,/api/wallet/transactions,GET,List My Wallet Transactions
+endpoint,/api/wallet/transactions/{transaction_id},GET,Get My Wallet Transaction Detail
+endpoint,/api/webhooks/msg91,POST,Receive Msg91 Webhook
+endpoint,/api/webhooks/razorpay/club,POST,Receive Club Razorpay Webhook
+endpoint,/api/workout/challenge-update,POST,Challenge Update
+endpoint,/api/workout/complete,POST,Complete Session
+endpoint,/api/workout/pause,POST,Pause Session
+endpoint,/api/workout/progress,POST,Log Progress
+endpoint,/api/workout/resume,POST,Resume Session
+endpoint,/api/workout/session/{session_id},GET,Get Session State
+endpoint,/api/workout/start,POST,Start Session
+endpoint,/api/workout/{session_id},GET,Get Session
+endpoint,/api/xp/admin/ranks,GET,Admin List Ranks
+endpoint,/api/xp/admin/ranks,POST,Admin Create Rank
+endpoint,/api/xp/admin/ranks/{rank_id},PUT,Admin Update Rank
+endpoint,/api/xp/admin/users/{target_user_id}/rank-history,GET,Admin Inspect User Rank History
+endpoint,/api/xp/admin/users/{target_user_id}/summary,GET,Admin Inspect User Xp Summary
+endpoint,/api/xp/admin/users/{target_user_id}/transactions,GET,Admin Inspect User Xp Transactions
+endpoint,/api/xp/rank,GET,Get My Rank Progression
+endpoint,/api/xp/rank/history,GET,Get My Rank History
+endpoint,/api/xp/ranks,GET,List Active Ranks
+endpoint,/api/xp/summary,GET,Get My Xp Summary
+endpoint,/api/xp/transactions,GET,List My Xp Transactions
+endpoint,/invite/buddy/{opaque_token},GET,Public Buddy Invite Landing Page
+endpoint,/v1/auth/check-user,GET,Check User
+endpoint,/v1/auth/confirm-signup,POST,Confirm Signup
+endpoint,/v1/auth/forgot-password,POST,Forgot Password
+endpoint,/v1/auth/link-mobile/send-otp,POST,Link Mobile Send Otp
+endpoint,/v1/auth/link-mobile/verify,POST,Link Mobile Verify
+endpoint,/v1/auth/login,POST,Login
+endpoint,/v1/auth/logout,POST,Logout
+endpoint,/v1/auth/otp-config,GET,Otp Config Status
+endpoint,/v1/auth/refresh,POST,Refresh Token
+endpoint,/v1/auth/resend-confirmation,POST,Resend Confirmation
+endpoint,/v1/auth/resend-otp,POST,Resend Otp
+endpoint,/v1/auth/reset-password,POST,Reset Password With Mobile Otp
+endpoint,/v1/auth/roles,GET,Get Roles
+endpoint,/v1/auth/send-otp,POST,Send Otp
+endpoint,/v1/auth/session,GET,Get Session
+endpoint,/v1/auth/signup,POST,Signup
+endpoint,/v1/auth/update-password,PUT,Update Password Gone
+endpoint,/v1/auth/validate-access/{resource}/{resource_id},GET,Validate Access
+endpoint,/v1/auth/verify-otp,POST,Verify Otp
+table,users,auth,PRESENT_PG17
+table,account_deletion_requests,public,PRESENT_PG17
+table,account_erasure_ledger,public,PRESENT_PG17
+table,account_erasure_tasks,public,PRESENT_PG17
+table,account_lifecycle,public,PRESENT_PG17
+table,account_retention_holds,public,PRESENT_PG17
+table,achievement_definitions,public,PRESENT_PG17
+table,achievement_evaluation_events,public,PRESENT_PG17
+table,admin_challenge_audit_log,public,PRESENT_PG17
+table,ai_chat_messages,public,PRESENT_PG17
+table,ai_conversations,public,PRESENT_PG17
+table,ai_inferences,public,PRESENT_PG17
+table,ap_challenge_items,public,PRESENT_PG17
+table,ap_invite_items,public,PRESENT_PG17
+table,ap_notifications,public,PRESENT_PG17
+table,ap_push_tokens,public,PRESENT_PG17
+table,ap_request_items,public,PRESENT_PG17
+table,appointment_remarks,public,PRESENT_PG17
+table,appointments,public,PRESENT_PG17
+table,auth_identities,public,PRESENT_PG17
+table,board_configs,public,PRESENT_PG17
+table,board_posts,public,PRESENT_PG17
+table,board_profiles,public,PRESENT_PG17
+table,buddies,public,PRESENT_PG17
+table,buddy_consent_preferences,public,PRESENT_PG17
+table,buddy_habit_sharing_requests,public,PRESENT_PG17
+table,buddy_invite_events,public,PRESENT_PG17
+table,buddy_invite_links,public,PRESENT_PG17
+table,buddy_moderation_reports,public,PRESENT_PG17
+table,buddy_ping_poke_policies,public,PRESENT_PG17
+table,buddy_social_audit_events,public,PRESENT_PG17
+table,bug_reports,public,PRESENT_PG17
+table,certificates,public,PRESENT_PG17
+table,challenge_activities,public,PRESENT_PG17
+table,challenge_activity_logs,public,PRESENT_PG17
+table,challenge_categories,public,PRESENT_PG17
+table,challenge_config_versions,public,PRESENT_PG17
+table,challenge_counter,public,PRESENT_PG17
+table,challenge_daily_progress,public,PRESENT_PG17
+table,challenge_participants,public,PRESENT_PG17
+table,challenge_reward_claims,public,PRESENT_PG17
+table,challenge_rewards,public,PRESENT_PG17
+table,challenge_streak_recoveries,public,PRESENT_PG17
+table,challenge_templates,public,PRESENT_PG17
+table,challenges,public,PRESENT_PG17
+table,chat_history,public,PRESENT_PG17
+table,chia_replacement_login_attestations,public,PRESENT_PG17
+table,club_coin_reservations,public,PRESENT_PG17
+table,club_commercial_recovery_manifests,public,PRESENT_PG17
+table,club_commercial_recovery_quarantine,public,PRESENT_PG17
+table,club_ecosystem_snapshots,public,PRESENT_PG17
+table,club_feature_discovery_guides,public,PRESENT_PG17
+table,club_invitations,public,PRESENT_PG17
+table,club_membership_events,public,PRESENT_PG17
+table,club_membership_payment_intents,public,PRESENT_PG17
+table,club_membership_tiers,public,PRESENT_PG17
+table,club_payment_webhook_events,public,PRESENT_PG17
+table,club_qualification_tasks,public,PRESENT_PG17
+table,club_redemption_offers,public,PRESENT_PG17
+table,club_task_progress_ledger,public,PRESENT_PG17
+table,club_user_guide_state,public,PRESENT_PG17
+table,club_user_memberships,public,PRESENT_PG17
+table,club_visual_assets,public,PRESENT_PG17
+table,cognito_identity_rotations,public,PRESENT_PG17
+table,coin_conversion_policies,public,PRESENT_PG17
+table,coin_conversions,public,PRESENT_PG17
+table,coin_transactions,public,PRESENT_PG17
+table,commerce_attribute_definitions,public,PRESENT_PG17
+table,commerce_brands,public,PRESENT_PG17
+table,commerce_cart_coupons,public,PRESENT_PG17
+table,commerce_cart_items,public,PRESENT_PG17
+table,commerce_catalog_audit_log,public,PRESENT_PG17
+table,commerce_categories,public,PRESENT_PG17
+table,commerce_category_attributes,public,PRESENT_PG17
+table,commerce_category_requests,public,PRESENT_PG17
+table,commerce_checkouts,public,PRESENT_PG17
+table,commerce_coupon_redemptions,public,PRESENT_PG17
+table,commerce_coupons,public,PRESENT_PG17
+table,commerce_integration_api_trail,public,PRESENT_PG17
+table,commerce_integration_audit_log,public,PRESENT_PG17
+table,commerce_integration_catalogue_items,public,PRESENT_PG17
+table,commerce_integration_catalogue_jobs,public,PRESENT_PG17
+table,commerce_integration_catalogue_stage,public,PRESENT_PG17
+table,commerce_integration_commercial_policies,public,PRESENT_PG17
+table,commerce_integration_connection_capabilities,public,PRESENT_PG17
+table,commerce_integration_connections,public,PRESENT_PG17
+table,commerce_integration_credentials,public,PRESENT_PG17
+table,commerce_integration_dispatch_approvals,public,PRESENT_PG17
+table,commerce_integration_dispatch_claims,public,PRESENT_PG17
+table,commerce_integration_incident_actions,public,PRESENT_PG17
+table,commerce_integration_incidents,public,PRESENT_PG17
+table,commerce_integration_internal_inventory,public,PRESENT_PG17
+table,commerce_integration_inventory_batches,public,PRESENT_PG17
+table,commerce_integration_inventory_observations,public,PRESENT_PG17
+table,commerce_integration_inventory_policies,public,PRESENT_PG17
+table,commerce_integration_inventory_projections,public,PRESENT_PG17
+table,commerce_integration_inventory_reservations,public,PRESENT_PG17
+table,commerce_integration_late_payment_exceptions,public,PRESENT_PG17
+table,commerce_integration_lifecycle_events,public,PRESENT_PG17
+table,commerce_integration_lifecycle_projections,public,PRESENT_PG17
+table,commerce_integration_logistics_webhooks,public,PRESENT_PG17
+table,commerce_integration_manual_after_sales_evidence,public,PRESENT_PG17
+table,commerce_integration_manual_settlement_records,public,PRESENT_PG17
+table,commerce_integration_mappings,public,PRESENT_PG17
+table,commerce_integration_oauth_sessions,public,PRESENT_PG17
+table,commerce_integration_operation_recovery,public,PRESENT_PG17
+table,commerce_integration_operations,public,PRESENT_PG17
+table,commerce_integration_order_actions,public,PRESENT_PG17
+table,commerce_integration_order_routes,public,PRESENT_PG17
+table,commerce_integration_package_items,public,PRESENT_PG17
+table,commerce_integration_packages,public,PRESENT_PG17
+table,commerce_integration_policy_snapshots,public,PRESENT_PG17
+table,commerce_integration_processed_events,public,PRESENT_PG17
+table,commerce_integration_product_policy_overrides,public,PRESENT_PG17
+table,commerce_integration_report_batches,public,PRESENT_PG17
+table,commerce_integration_role_grants,public,PRESENT_PG17
+table,commerce_integration_routing_authorities,public,PRESENT_PG17
+table,commerce_integration_schedules,public,PRESENT_PG17
+table,commerce_integration_uniware_inbox,public,PRESENT_PG17
+table,commerce_integration_unmapped_webhooks,public,PRESENT_PG17
+table,commerce_integration_warehouse_routes,public,PRESENT_PG17
+table,commerce_integration_webhook_events,public,PRESENT_PG17
+table,commerce_inventory_balances,public,PRESENT_PG17
+table,commerce_inventory_ledger,public,PRESENT_PG17
+table,commerce_inventory_reservations,public,PRESENT_PG17
+table,commerce_late_capture_refund_events,public,PRESENT_PG17
+table,commerce_late_capture_refunds,public,PRESENT_PG17
+table,commerce_order_items,public,PRESENT_PG17
+table,commerce_order_refunds,public,PRESENT_PG17
+table,commerce_order_returns,public,PRESENT_PG17
+table,commerce_order_status_history,public,PRESENT_PG17
+table,commerce_orders,public,PRESENT_PG17
+table,commerce_payment_webhook_events,public,PRESENT_PG17
+table,commerce_product_media,public,PRESENT_PG17
+table,commerce_products,public,PRESENT_PG17
+table,commerce_seller_brands,public,PRESENT_PG17
+table,commerce_seller_listings,public,PRESENT_PG17
+table,commerce_seller_members,public,PRESENT_PG17
+table,commerce_sellers,public,PRESENT_PG17
+table,commerce_shipments,public,PRESENT_PG17
+table,commerce_skus,public,PRESENT_PG17
+table,commerce_user_addresses,public,PRESENT_PG17
+table,consultation_requests,public,PRESENT_PG17
+table,currency_configuration_audit_log,public,PRESENT_PG17
+table,currency_configurations,public,PRESENT_PG17
+table,discount_codes,public,PRESENT_PG17
+table,discover_offers,public,PRESENT_PG17
+table,discovery_filter_audit_log,public,PRESENT_PG17
+table,discovery_filter_items,public,PRESENT_PG17
+table,discovery_filters,public,PRESENT_PG17
+table,disease_profiles,public,PRESENT_PG17
+table,document_sharing,public,PRESENT_PG17
+table,error_pages,public,PRESENT_PG17
+table,expert_availability,public,PRESENT_PG17
+table,expert_categories,public,PRESENT_PG17
+table,expert_data_permissions,public,PRESENT_PG17
+table,expert_profiles,public,PRESENT_PG17
+table,food_items_cache,public,PRESENT_PG17
+table,food_recommendations,public,PRESENT_PG17
+table,gulp_hydration_profiles,public,PRESENT_PG17
+table,gulp_reward_campaigns,public,PRESENT_PG17
+table,gulp_reward_settlements,public,PRESENT_PG17
+table,gulp_task_qualifications,public,PRESENT_PG17
+table,gulp_water_logs,public,PRESENT_PG17
+table,health_comments,public,PRESENT_PG17
+table,health_insights,public,PRESENT_PG17
+table,health_sync_snapshots,public,PRESENT_PG17
+table,invitations,public,PRESENT_PG17
+table,lead_activities,public,PRESENT_PG17
+table,lead_notes,public,PRESENT_PG17
+table,leaderboard_definitions,public,PRESENT_PG17
+table,leads,public,PRESENT_PG17
+table,mandatory_data_flags,public,PRESENT_PG17
+table,masterclasses,public,PRESENT_PG17
+table,media_erasure_outbox,public,PRESENT_PG17
+table,mm_player_themes,public,PRESENT_PG17
+table,mm_sessions,public,PRESENT_PG17
+table,mm_user_history,public,PRESENT_PG17
+table,moderation_actions,public,PRESENT_PG17
+table,moderation_appeals,public,PRESENT_PG17
+table,moderation_audit_log,public,PRESENT_PG17
+table,moderation_cases,public,PRESENT_PG17
+table,moderation_categories,public,PRESENT_PG17
+table,moderation_content_state,public,PRESENT_PG17
+table,moderation_legacy_media_attachments,public,PRESENT_PG17
+table,moderation_media_upload_intents,public,PRESENT_PG17
+table,moderation_outbox,public,PRESENT_PG17
+table,moderation_reports,public,PRESENT_PG17
+table,moderation_restrictions,public,PRESENT_PG17
+table,moderation_rule_firings,public,PRESENT_PG17
+table,moderation_strike_batches,public,PRESENT_PG17
+table,moderation_strike_content,public,PRESENT_PG17
+table,moderation_strikes,public,PRESENT_PG17
+table,moderation_user_state,public,PRESENT_PG17
+table,modules,public,PRESENT_PG17
+table,notifications,public,PRESENT_PG17
+table,nutrition_diary,public,PRESENT_PG17
+table,nutrition_goals,public,PRESENT_PG17
+table,nutrition_grocery_lists,public,PRESENT_PG17
+table,nutrition_meal_plans,public,PRESENT_PG17
+table,nutrition_meals,public,PRESENT_PG17
+table,nutrition_personalization_preferences,public,PRESENT_PG17
+table,nutrition_saved_meals,public,PRESENT_PG17
+table,otp_auth_challenges,public,PRESENT_PG17
+table,otp_auth_grants,public,PRESENT_PG17
+table,otp_auth_login_sends,public,PRESENT_PG17
+table,otp_auth_verified_attempts,public,PRESENT_PG17
+table,otp_mobile_provisioning,public,PRESENT_PG17
+table,password_reset_otps,public,PRESENT_PG17
+table,pb_dialogs,public,PRESENT_PG17
+table,pb_game_state,public,PRESENT_PG17
+table,pb_grid_plots,public,PRESENT_PG17
+table,pb_npc_types,public,PRESENT_PG17
+table,pb_scenarios,public,PRESENT_PG17
+table,ping_invitations,public,PRESENT_PG17
+table,platform_settings,public,PRESENT_PG17
+table,poke_nudges,public,PRESENT_PG17
+table,profiles,public,PRESENT_PG17
+table,program_enrollments,public,PRESENT_PG17
+table,program_expert_mappings,public,PRESENT_PG17
+table,program_expert_requests,public,PRESENT_PG17
+table,program_milestones,public,PRESENT_PG17
+table,program_phases,public,PRESENT_PG17
+table,program_pricing_tiers,public,PRESENT_PG17
+table,program_session_participants,public,PRESENT_PG17
+table,program_sessions,public,PRESENT_PG17
+table,programs,public,PRESENT_PG17
+table,rank_definitions,public,PRESENT_PG17
+table,recommendation_catalog_tag_mappings,public,PRESENT_PG17
+table,recommendation_decisions,public,PRESENT_PG17
+table,recommendation_events,public,PRESENT_PG17
+table,recommendation_items,public,PRESENT_PG17
+table,recommendation_outcomes,public,PRESENT_PG17
+table,recommendation_product_tags,public,PRESENT_PG17
+table,recommendation_taxonomy_snapshots,public,PRESENT_PG17
+table,recommendation_user_suppression_state,public,PRESENT_PG17
+table,registration_campaigns,public,PRESENT_PG17
+table,reminder_preferences,public,PRESENT_PG17
+table,reviews,public,PRESENT_PG17
+table,running_session_points,public,PRESENT_PG17
+table,running_sessions,public,PRESENT_PG17
+table,sd_pathways,public,PRESENT_PG17
+table,seller_registration_application_audit_log,public,PRESENT_PG17
+table,seller_registration_application_documents,public,PRESENT_PG17
+table,seller_registration_application_sensitive_values,public,PRESENT_PG17
+table,seller_registration_application_verifications,public,PRESENT_PG17
+table,seller_registration_applications,public,PRESENT_PG17
+table,seller_registration_approval_snapshots,public,PRESENT_PG17
+table,seller_registration_form_audit_log,public,PRESENT_PG17
+table,seller_registration_form_fields,public,PRESENT_PG17
+table,seller_registration_form_sections,public,PRESENT_PG17
+table,seller_registration_form_versions,public,PRESENT_PG17
+table,seller_registration_verification_history,public,PRESENT_PG17
+table,sharing_audit_log,public,PRESENT_PG17
+table,silver_club_memberships,public,PRESENT_PG17
+table,snapshots,public,PRESENT_PG17
+table,stage3_admin_role_assignments,public,PRESENT_PG17
+table,stage3_ai_prompt_test_cases,public,PRESENT_PG17
+table,stage3_ai_prompt_versions,public,PRESENT_PG17
+table,stage3_config_audit_log,public,PRESENT_PG17
+table,stage3_config_policies,public,PRESENT_PG17
+table,stage3_migration_owned_columns,public,PRESENT_PG17
+table,stage3_notification_campaigns,public,PRESENT_PG17
+table,stage3_notification_delivery_events,public,PRESENT_PG17
+table,stage3_runtime_epoch,public,PRESENT_PG17
+table,stage3_widget_configs,public,PRESENT_PG17
+table,stories,public,PRESENT_PG17
+table,story_comment_likes,public,PRESENT_PG17
+table,story_comments,public,PRESENT_PG17
+table,story_fires,public,PRESENT_PG17
+table,story_likes,public,PRESENT_PG17
+table,story_reactions,public,PRESENT_PG17
+table,story_user_tags,public,PRESENT_PG17
+table,tf_browse_items,public,PRESENT_PG17
+table,tf_day_exercises,public,PRESENT_PG17
+table,tf_exercises,public,PRESENT_PG17
+table,tf_user_favorites,public,PRESENT_PG17
+table,tf_workout_days,public,PRESENT_PG17
+table,tf_workout_plans,public,PRESENT_PG17
+table,thought_categories,public,PRESENT_PG17
+table,thought_signals,public,PRESENT_PG17
+table,thoughts,public,PRESENT_PG17
+table,trek_admin_audit_logs,public,PRESENT_PG17
+table,trek_content_reports,public,PRESENT_PG17
+table,trek_feature_flags,public,PRESENT_PG17
+table,trek_gps_points,public,PRESENT_PG17
+table,trek_invitations,public,PRESENT_PG17
+table,trek_pin_buddies,public,PRESENT_PG17
+table,trek_pin_media,public,PRESENT_PG17
+table,trek_pins,public,PRESENT_PG17
+table,trek_recently_viewed,public,PRESENT_PG17
+table,trek_sessions,public,PRESENT_PG17
+table,trek_submissions,public,PRESENT_PG17
+table,trek_user_saved_treks,public,PRESENT_PG17
+table,treks,public,PRESENT_PG17
+table,tribe_access_policy,public,PRESENT_PG17
+table,tribe_archetype_config_audit,public,PRESENT_PG17
+table,tribe_archetype_configs,public,PRESENT_PG17
+table,tribe_archetypes,public,PRESENT_PG17
+table,tribe_member_moderation,public,PRESENT_PG17
+table,tribe_members,public,PRESENT_PG17
+table,tribes,public,PRESENT_PG17
+table,user_achievements,public,PRESENT_PG17
+table,user_activity_log,public,PRESENT_PG17
+table,user_blocks,public,PRESENT_PG17
+table,user_coin_wallets,public,PRESENT_PG17
+table,user_daily_steps,public,PRESENT_PG17
+table,user_documents,public,PRESENT_PG17
+table,user_events,public,PRESENT_PG17
+table,user_follows,public,PRESENT_PG17
+table,user_identity_links,public,PRESENT_PG17
+table,user_leaderboard_preferences,public,PRESENT_PG17
+table,user_masterclass_access,public,PRESENT_PG17
+table,user_mutes,public,PRESENT_PG17
+table,user_onboarding,public,PRESENT_PG17
+table,user_progress,public,PRESENT_PG17
+table,user_rank_history,public,PRESENT_PG17
+table,user_relationships,public,PRESENT_PG17
+table,user_roles,public,PRESENT_PG17
+table,user_tribe_matches,public,PRESENT_PG17
+table,user_vitals,public,PRESENT_PG17
+table,user_xp_accounts,public,PRESENT_PG17
+table,vital_sharing,public,PRESENT_PG17
+table,wellness_submissions,public,PRESENT_PG17
+table,workout_session_progress,public,PRESENT_PG17
+table,workout_sessions,public,PRESENT_PG17
+table,xp_transactions,public,PRESENT_PG17
+table,action_approvals,support,PRESENT_PG17
+table,admin_export_jobs,support,PRESENT_PG17
+table,admin_saved_views,support,PRESENT_PG17
+table,agent_availability,support,PRESENT_PG17
+table,audit_log,support,PRESENT_PG17
+table,automation_controls,support,PRESENT_PG17
+table,automation_effect_ledger,support,PRESENT_PG17
+table,automation_rules,support,PRESENT_PG17
+table,automation_runs,support,PRESENT_PG17
+table,business_calendars,support,PRESENT_PG17
+table,callback_events,support,PRESENT_PG17
+table,callback_requests,support,PRESENT_PG17
+table,chat_flow_definitions,support,PRESENT_PG17
+table,chat_flow_versions,support,PRESENT_PG17
+table,chat_intent_rules,support,PRESENT_PG17
+table,chat_messages,support,PRESENT_PG17
+table,chat_sessions,support,PRESENT_PG17
+table,classification_results,support,PRESENT_PG17
+table,customer_feedback,support,PRESENT_PG17
+table,dead_letter_jobs,support,PRESENT_PG17
+table,escalation_rules,support,PRESENT_PG17
+table,event_entity_cursors,support,PRESENT_PG17
+table,event_inbox,support,PRESENT_PG17
+table,event_outbox,support,PRESENT_PG17
+table,event_outbox_consumers,support,PRESENT_PG17
+table,human_support_channel_configs,support,PRESENT_PG17
+table,jobs,support,PRESENT_PG17
+table,knowledge_articles,support,PRESENT_PG17
+table,notification_deliveries,support,PRESENT_PG17
+table,notification_templates,support,PRESENT_PG17
+table,partner_case_history,support,PRESENT_PG17
+table,partner_cases,support,PRESENT_PG17
+table,partner_profiles,support,PRESENT_PG17
+table,policy_versions,support,PRESENT_PG17
+table,queue_members,support,PRESENT_PG17
+table,queues,support,PRESENT_PG17
+table,resolution_actions,support,PRESENT_PG17
+table,resolution_policies,support,PRESENT_PG17
+table,routing_rules,support,PRESENT_PG17
+table,sla_events,support,PRESENT_PG17
+table,sla_instances,support,PRESENT_PG17
+table,sla_policies,support,PRESENT_PG17
+table,staged_attachments,support,PRESENT_PG17
+table,ticket_assignments,support,PRESENT_PG17
+table,ticket_attachments,support,PRESENT_PG17
+table,ticket_categories,support,PRESENT_PG17
+table,ticket_entity_links,support,PRESENT_PG17
+table,ticket_messages,support,PRESENT_PG17
+table,ticket_participants,support,PRESENT_PG17
+table,ticket_relationships,support,PRESENT_PG17
+table,ticket_status_history,support,PRESENT_PG17
+table,tickets,support,PRESENT_PG17

@@ -1,0 +1,97 @@
+{
+  "version": "2026-12-19-H2A.3-H2B",
+  "board_url": "https://www.figma.com/board/coxhDtMBHHY7pvY0rfvIg9",
+  "target_nodes": {
+    "h2_master": "87-114",
+    "master_board": "41-114",
+    "gap_register": "64-114",
+    "review_findings": "71-244",
+    "test_cases": "71-398",
+    "work_packages": "72-114"
+  },
+  "commits": {
+    "h2a3_backend": "67b670b3570a13df8e63f61417c9c235b6127562",
+    "h2b_rc43_backend": "6abd8de7f6a1ff3ae7e574cd18ead36687cfaf47",
+    "h3_rc_admin": "1955dcd6d98f978bfd4b2494d38b0b185aecedb3",
+    "h4_rc_app": "2570ab2d30106e1fa6835a3913dbb45aff0f9792",
+    "protected_rc41_base": "5ab2b1927b811e09fba83ae7669d445ffc242688",
+    "rc42_consolidation_tag": "14130ab696d3ddb96108d947c452e7e2c2bae64d",
+    "rc43_backend_base": "fb1f9d764cb8e7bc8b7c0e9ea81f8cf4f2ec2c9a"
+  },
+  "h2a3_closures": [
+    {
+      "finding_id": "H2A.3-R01",
+      "test_id": "T-H2A.3-R01",
+      "status": "CLOSED_LOCALLY_RED_TO_GREEN",
+      "ix_ids": [
+        "IX-CI05-04"
+      ],
+      "modules": [
+        "commerce_integrations/admin_contracts.py",
+        "repositories/commerce_unified_integrations.py",
+        "services/commerce_unified_checkout.py",
+        "migrations/sql/20261219_08_unified_oms_logistics.sql",
+        "migrations/rc4_2/20261219_11_unified_oms_h2a_closures.sql",
+        "migrations/sql/20261219_12_unified_oms_h2a3_closures.sql"
+      ],
+      "tests": [
+        "tests/test_h2a3_red_green.py::test_h2a3_r01_provider_verified_serviceability_fails_closed_and_server_provenance",
+        "tests/test_h2b_rc_integrated_e2e.py::test_02_integrated_admin_backend_flutter_pg17_e2e"
+      ]
+    },
+    {
+      "finding_id": "H2A.3-R02",
+      "test_id": "T-H2A.3-R02",
+      "status": "CLOSED_LOCALLY_RED_TO_GREEN",
+      "modules": [
+        "services/commerce_unified_checkout.py"
+      ],
+      "tests": [
+        "tests/test_h2a3_red_green.py::test_h2a3_r02_elapsed_reservation_expiry_rejects_replay_and_races_safely"
+      ]
+    },
+    {
+      "finding_id": "H2A.3-R03",
+      "test_id": "T-H2A.3-R03",
+      "status": "CLOSED_LOCALLY_RED_TO_GREEN",
+      "modules": [
+        "services/commerce_unified_checkout.py"
+      ],
+      "tests": [
+        "tests/test_h2a3_red_green.py::test_h2a3_r03_frozen_oms_logistics_connection_replacement_and_drift_rejected"
+      ]
+    },
+    {
+      "finding_id": "H2A.3-R04",
+      "test_id": "T-H2A.3-R04",
+      "status": "CLOSED_LOCALLY_RED_TO_GREEN",
+      "modules": [
+        "services/commerce_unified_checkout.py"
+      ],
+      "tests": [
+        "tests/test_h2a3_red_green.py::test_h2a3_r04_digital_mixed_fingerprint_and_flags_off_no_legacy_fallback"
+      ]
+    },
+    {
+      "finding_id": "H2A.3-R05",
+      "test_id": "T-H2A.3-R05",
+      "status": "CLOSED_RC42_AND_CONSOLIDATED_ON_RC43",
+      "modules": [
+        "migrations/rc4_2/20261219_11_unified_oms_h2a_closures.sql",
+        "migrations/sql/20261219_12_unified_oms_h2a3_closures.sql"
+      ],
+      "evidence_logs": [
+        "test_evidence/h2a_3_rc42_baseline_investigation.log",
+        "test_evidence/h2a_3_rc42_delta_mig.log",
+        "test_evidence/h2b_rc43_pg17_lifecycle.log",
+        "test_evidence/h2b_rc43_flags_off.log",
+        "test_evidence/h2b_rc43_flags_on.log"
+      ]
+    }
+  ],
+  "consolidated_rc_workstreams": {
+    "h2b_backend": "6abd8de7f6a1ff3ae7e574cd18ead36687cfaf47 (104/104 flags-ON, 62/62 flags-OFF, 2/2 integrated E2E)",
+    "h3_admin": "1955dcd6d98f978bfd4b2494d38b0b185aecedb3 (CI01-CI15, INV/MAN/POLICY/SUPPORT screens; 120/120 Vitest, tsc+build clean)",
+    "h4_flutter": "2570ab2d30106e1fa6835a3913dbb45aff0f9792 (CM01-CM09 + PR-* preserved; 70/70 Flutter tests + analyze clean)"
+  }
+}

@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-19-H2A.2",
+  "version": "2026-12-19-H2A.3-H2B",
   "base_canonical_commit": "5ab2b1927b811e09fba83ae7669d445ffc242688",
   "h2a_mounted_operation_count": 28,
   "h2a_mounted_unique_path_count": 27,
@@ -573,8 +573,12 @@
       "error_codes": "401/403 Auth/RBAC | 404 Not Found | 409 CAS/State Conflict | 422 Pydantic/Schema/UUID | 503 Flag/Storage Unavailable",
       "feature_flag": "HT_COMMERCE_OPS_ENABLED",
       "default_flag_state": "OFF (0)",
-      "test_evidence": "test_h2a_unified_commerce + test_h2a1_corrective_closures_red_green + test_h2a2_red_green"
+      "test_evidence": "test_h2a3_red_green::test_h2a3_r01_provider_verified_serviceability_fails_closed_and_server_provenance + test_h2b_rc_integrated_e2e + H3:commerce-unified-ops-ui"
     }
   ],
-  "h2a2_commit": "175ed22491ce0b111be7f8823ed84acdcd8f366f"
+  "h2a2_commit": "175ed22491ce0b111be7f8823ed84acdcd8f366f",
+  "h2a3_commit": "67b670b3570a13df8e63f61417c9c235b6127562",
+  "h2b_rc43_commit": "6abd8de7f6a1ff3ae7e574cd18ead36687cfaf47",
+  "h3_admin_commit": "1955dcd6d98f978bfd4b2494d38b0b185aecedb3",
+  "h4_app_commit": "2570ab2d30106e1fa6835a3913dbb45aff0f9792"
 }

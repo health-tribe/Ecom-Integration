@@ -1,0 +1,4544 @@
+diff --git a/lib/app/scaffold/homepage.dart b/lib/app/scaffold/homepage.dart
+index 14905d1..8b792c2 100644
+--- a/lib/app/scaffold/homepage.dart
++++ b/lib/app/scaffold/homepage.dart
+@@ -42,8 +42,9 @@ import 'package:health_tribe_app/features/nutrition/presentation/screens/full_ca
+ import 'package:health_tribe_app/features/stories/presentation/screens/create_story_page.dart';
+ import 'package:health_tribe_app/features/nutrition/presentation/screens/search_meals_page.dart';
+ import 'package:health_tribe_app/features/community/presentation/screens/find_your_people_page.dart';
+-import 'package:health_tribe_app/features/buddy_ping_poke/presentation/widgets/invite_buddy_share_sheet.dart';
+ import 'package:health_tribe_app/features/social/models/public_social_profile.dart';
++import 'package:health_tribe_app/features/social/services/social_identity_service.dart';
++import 'package:health_tribe_app/features/buddy_ping_poke/presentation/widgets/invite_buddy_share_sheet.dart';
+ import 'package:health_tribe_app/features/social/widgets/find_your_people_carousel.dart';
+ import 'package:health_tribe_app/notification/notification.dart';
+ import 'package:health_tribe_app/shared/widgets/invite_friend_dialog.dart';
+@@ -68,7 +69,7 @@ class _HomepageState extends ConsumerState<Homepage>
+   // for today that's still ACTIVE or PAUSED → user has a session to resume.
+   bool _hasInProgressSession = false;
+   bool _isLoadingSuggestedPeople = true;
+-  List<SuggestedUser> _suggestedPeople = const [];
++  List<PublicSocialProfile> _suggestedProfiles = const [];
+   final Set<String> _followedUserIds = <String>{};
+ 
+   Timer? _mealReminderTimer;
+@@ -124,16 +125,19 @@ class _HomepageState extends ConsumerState<Homepage>
+ 
+   Future<void> _loadSuggestedPeople() async {
+     try {
+-      final list = await BuddyService.getSuggestedUsers();
++      final res = await SocialIdentityService.instance.discoverPeople(
++        excludeFollowing: true,
++        limit: 15,
++      );
+       if (!mounted) return;
+       setState(() {
+-        _suggestedPeople = list;
++        _suggestedProfiles = res.items;
+         _isLoadingSuggestedPeople = false;
+       });
+     } catch (_) {
+       if (!mounted) return;
+       setState(() {
+-        _suggestedPeople = const [];
++        _suggestedProfiles = const [];
+         _isLoadingSuggestedPeople = false;
+       });
+     }
+@@ -341,24 +345,19 @@ class _HomepageState extends ConsumerState<Homepage>
+   }
+ 
+   Widget _buildFindYourPeopleSection(BuildContext context) {
+-    if (_isLoadingSuggestedPeople && _suggestedPeople.isEmpty) {
++    if (_isLoadingSuggestedPeople && _suggestedProfiles.isEmpty) {
+       return _buildSuggestedPeopleSkeleton();
+     }
+ 
+-    if (_suggestedPeople.isEmpty) {
++    if (_suggestedProfiles.isEmpty) {
+       return const SizedBox.shrink();
+     }
+ 
+-    final profiles = _suggestedPeople
+-        .map(PublicSocialProfile.fromSuggestedUser)
+-        .where((p) => p.userId.isNotEmpty)
+-        .toList();
+-
+     return Padding(
+       padding: const EdgeInsets.only(top: 24),
+       child: FindYourPeopleCarousel(
+-        profiles: profiles,
+-        isLoading: _isLoadingSuggestedPeople && profiles.isEmpty,
++        profiles: _suggestedProfiles,
++        isLoading: _isLoadingSuggestedPeople && _suggestedProfiles.isEmpty,
+       ),
+     );
+   }
+diff --git a/lib/core/models/notification_model.dart b/lib/core/models/notification_model.dart
+index 3b5093a..7f6d2e3 100644
+--- a/lib/core/models/notification_model.dart
++++ b/lib/core/models/notification_model.dart
+@@ -134,26 +134,109 @@ class NotificationItem {
+     }
+   }
+ 
++  String get normalizedType => notificationType.trim().toUpperCase();
++
++  String? get entityType => _firstString([
++    raw['entity_type'],
++    raw['entityType'],
++    raw['resource_type'],
++    raw['resourceType'],
++  ])?.toUpperCase();
++
++  String? get entityId => _firstString([
++    raw['entity_id'],
++    raw['entityId'],
++    raw['resource_id'],
++    raw['resourceId'],
++    raw['target_id'],
++    raw['targetId'],
++  ]);
++
++  String? get pingId => _firstString([
++    raw['ping_id'],
++    raw['pingId'],
++    raw['ping_invitation_id'],
++    raw['pingInvitationId'],
++    if (normalizedType.startsWith('PING_') || entityType == 'PING') entityId,
++  ]);
++
++  String? get buddyRequestId => _firstString([
++    raw['buddy_request_id'],
++    raw['buddyRequestId'],
++    if (normalizedType == 'BUDDY_REQUEST' || entityType == 'BUDDY_REQUEST')
++      requestId,
++    if (normalizedType == 'BUDDY_REQUEST' || entityType == 'BUDDY_REQUEST')
++      entityId,
++  ]);
++
++  String? get sharingRequestId => _firstString([
++    raw['sharing_request_id'],
++    raw['sharingRequestId'],
++    raw['habit_sharing_request_id'],
++    raw['habitSharingRequestId'],
++    if (normalizedType == 'SHARING_CONSENT_REQUESTED' ||
++        entityType == 'SHARING_REQUEST')
++      requestId,
++    if (normalizedType == 'SHARING_CONSENT_REQUESTED' ||
++        entityType == 'SHARING_REQUEST')
++      entityId,
++  ]);
++
++  String? get storyId => _firstString([
++    raw['story_id'],
++    raw['storyId'],
++    if (normalizedType.startsWith('STORY_') || entityType == 'STORY') entityId,
++  ]);
++
++  bool get isBuddyRequest =>
++      normalizedType == 'BUDDY_REQUEST' || entityType == 'BUDDY_REQUEST';
++
++  bool get isBuddyAccepted => normalizedType == 'BUDDY_ACCEPTED';
++
++  bool get isHabitSharingRequest =>
++      normalizedType == 'SHARING_CONSENT_REQUESTED' ||
++      entityType == 'SHARING_REQUEST';
++
++  bool get isPing =>
++      normalizedType.startsWith('PING_') ||
++      entityType == 'PING' ||
++      _firstString([raw['ping_id'], raw['pingId']]) != null;
++
++  bool get isPoke =>
++      normalizedType.startsWith('POKE_') || entityType == 'POKE';
++
++  bool get isStoryNotification =>
++      normalizedType.startsWith('STORY_') || entityType == 'STORY' || storyId != null;
++
+   bool get isFollow =>
+-      notificationType == 'FOLLOW' ||
+-      notificationType == 'FOLLOW_REQUEST' ||
+-      notificationType == 'NEW_FOLLOWER' ||
+-      title.toLowerCase().contains('follow');
++      !isBuddyRequest &&
++      !isHabitSharingRequest &&
++      !isPing &&
++      !isPoke &&
++      (normalizedType == 'FOLLOW' ||
++          normalizedType == 'FOLLOW_REQUEST' ||
++          normalizedType == 'NEW_FOLLOWER' ||
++          title.toLowerCase().contains('follow'));
+ 
+   bool get isInvite =>
+-      notificationType == 'INVITES' ||
+-      notificationType == 'TRIBE_INVITE' ||
+-      notificationType == 'ACTIVITY_INVITE' ||
+-      notificationType == 'CHALLENGE_INVITE' ||
+-      title.toLowerCase().contains('invite') ||
++      normalizedType == 'INVITES' ||
++      normalizedType == 'TRIBE_INVITE' ||
++      normalizedType == 'ACTIVITY_INVITE' ||
++      normalizedType == 'CHALLENGE_INVITE' ||
++      isPing ||
++      (!isBuddyRequest &&
++          !isHabitSharingRequest &&
++          title.toLowerCase().contains('invite')) ||
+       inviteId != null;
+ 
+   bool get isRequest =>
+-      notificationType == 'FRIEND_REQUEST' ||
+-      notificationType == 'FOLLOW' ||
+-      notificationType == 'FOLLOW_REQUEST' ||
+-      notificationType == 'NEW_FOLLOWER' ||
+-      notificationType == 'REQUESTS' ||
++      isBuddyRequest ||
++      isHabitSharingRequest ||
++      normalizedType == 'FRIEND_REQUEST' ||
++      normalizedType == 'FOLLOW' ||
++      normalizedType == 'FOLLOW_REQUEST' ||
++      normalizedType == 'NEW_FOLLOWER' ||
++      normalizedType == 'REQUESTS' ||
+       title.toLowerCase().contains('follow') ||
+       title.toLowerCase().contains('friend') ||
+       requestId != null;
+diff --git a/lib/core/network/dio_client.dart b/lib/core/network/dio_client.dart
+index 67d7032..1399162 100644
+--- a/lib/core/network/dio_client.dart
++++ b/lib/core/network/dio_client.dart
+@@ -15,7 +15,13 @@ class DioClient {
+   DioClient._();
+   static final DioClient instance = DioClient._();
+ 
+-  late final Dio dio;
++  Dio? _dio;
++  Dio get dio {
++    if (_dio == null) {
++      init();
++    }
++    return _dio!;
++  }
+   static const String _cacheBoxName = 'api_http_cache';
+   static const String _cacheKeyVersion = 'v2';
+   static const String _extraSessionEpoch = '_ht_session_epoch';
+@@ -141,7 +147,8 @@ class DioClient {
+ 
+   /// Initializes the Dio instance with timeouts, auth token injection, and caching interceptor.
+   void init() {
+-    dio = Dio(
++    if (_dio != null) return;
++    _dio = Dio(
+       BaseOptions(
+         baseUrl: Env.apiBaseUrl,
+         connectTimeout: const Duration(seconds: 15),
+diff --git a/lib/core/providers/follow_provider.dart b/lib/core/providers/follow_provider.dart
+index bc3d5bd..5e19145 100644
+--- a/lib/core/providers/follow_provider.dart
++++ b/lib/core/providers/follow_provider.dart
+@@ -1,6 +1,7 @@
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ import 'package:health_tribe_app/core/models/follow_model.dart';
+ import 'package:health_tribe_app/core/services/api_service.dart';
++import 'package:health_tribe_app/core/services/auth_session_cleanup_coordinator.dart';
+ import 'package:health_tribe_app/core/services/follow_service.dart';
+ 
+ class FollowState {
+@@ -97,6 +98,7 @@ class FollowNotifier extends StateNotifier<FollowState> {
+ 
+   Future<void> init([String? userId]) async {
+     final revision = ++_revision;
++    final authEpochBefore = AuthSessionCleanupCoordinator.currentEpoch;
+     state = state.copyWith(isLoading: true);
+     final loadFollowing = _loadFollowing;
+     try {
+@@ -110,7 +112,11 @@ class FollowNotifier extends StateNotifier<FollowState> {
+               userId: targetUserId,
+               forceRefresh: true,
+             );
+-      if (!mounted || revision != _revision) return;
++      if (!mounted ||
++          revision != _revision ||
++          AuthSessionCleanupCoordinator.currentEpoch != authEpochBefore) {
++        return;
++      }
+       final followingSet = <String>{};
+       final pendingSet = <String>{};
+       for (final user in following) {
+@@ -290,6 +296,11 @@ class FollowNotifier extends StateNotifier<FollowState> {
+     );
+   }
+ 
++  void resetSession() {
++    ++_revision;
++    state = const FollowState();
++  }
++
+   /// Optimistically toggles follow/unfollow with automatic state rollback on failure.
+   Future<void> toggleFollow(
+     String targetUserId, {
+@@ -300,6 +311,7 @@ class FollowNotifier extends StateNotifier<FollowState> {
+     if (cleanTargetId.isEmpty) return;
+ 
+     ++_revision;
++    final authEpochBefore = AuthSessionCleanupCoordinator.currentEpoch;
+     final previousState = state;
+     final currentlyFollowing = state.followingIds.contains(cleanTargetId);
+     final currentlyPending = state.pendingRequestIds.contains(cleanTargetId);
+@@ -315,7 +327,15 @@ class FollowNotifier extends StateNotifier<FollowState> {
+ 
+       try {
+         await FollowService.unfollowUser(cleanTargetId);
++        if (!mounted ||
++            AuthSessionCleanupCoordinator.currentEpoch != authEpochBefore) {
++          return;
++        }
+       } catch (e) {
++        if (!mounted ||
++            AuthSessionCleanupCoordinator.currentEpoch != authEpochBefore) {
++          rethrow;
++        }
+         // Rollback state on error
+         state = previousState;
+         rethrow;
+@@ -339,6 +359,10 @@ class FollowNotifier extends StateNotifier<FollowState> {
+           targetUserId: cleanTargetId,
+           isTargetPrivate: isPrivate,
+         );
++        if (!mounted ||
++            AuthSessionCleanupCoordinator.currentEpoch != authEpochBefore) {
++          return;
++        }
+         if (actualStatus != FollowStatus.accepted &&
+             actualStatus != FollowStatus.pending) {
+           throw StateError('Unexpected follow status: $actualStatus');
+@@ -353,6 +377,10 @@ class FollowNotifier extends StateNotifier<FollowState> {
+               : {...state.pendingRequestIds, cleanTargetId},
+         );
+       } catch (e) {
++        if (!mounted ||
++            AuthSessionCleanupCoordinator.currentEpoch != authEpochBefore) {
++          rethrow;
++        }
+         // Rollback state on error
+         state = previousState;
+         rethrow;
+diff --git a/lib/core/services/auth_provider.dart b/lib/core/services/auth_provider.dart
+index e9f3b62..dc47139 100644
+--- a/lib/core/services/auth_provider.dart
++++ b/lib/core/services/auth_provider.dart
+@@ -936,15 +936,8 @@ class AuthProvider extends ChangeNotifier {
+   }
+ 
+   bool _canFallbackToLocalSave(ApiResponse response) {
+-    if (response.success) return false;
+-    final status = response.statusCode;
+-    if (status == 404 || status == 405 || status == 501) return true;
+-
+-    final message = (response.error ?? '').toLowerCase();
+-    return message.contains('not found') ||
+-        message.contains('not implemented') ||
+-        message.contains('method not allowed') ||
+-        message.contains('no fields to update');
++    // B-F20: Never fabricate a successful profile save when the backend fails.
++    return false;
+   }
+ 
+   Future<void> _syncBoardNameWithProfileName(String fullName) async {
+diff --git a/lib/core/services/auth_session_cleanup_coordinator.dart b/lib/core/services/auth_session_cleanup_coordinator.dart
+index aa1306e..863ceb2 100644
+--- a/lib/core/services/auth_session_cleanup_coordinator.dart
++++ b/lib/core/services/auth_session_cleanup_coordinator.dart
+@@ -3,12 +3,14 @@ import 'package:flutter/foundation.dart';
+ import 'package:health_tribe_app/core/services/challenge_reminder_service.dart';
+ import 'package:health_tribe_app/core/services/challenge_widget_service.dart';
+ import 'package:health_tribe_app/core/services/engagement/engagement_coordinator.dart';
++import 'package:health_tribe_app/core/services/follow_service.dart';
+ import 'package:health_tribe_app/core/services/health_sync_service.dart';
+ import 'package:health_tribe_app/core/services/klik/klik_user_preferences_service.dart';
+ import 'package:health_tribe_app/core/services/meal_reminder_service.dart';
+ import 'package:health_tribe_app/core/services/notification_action_coordinator.dart';
+ import 'package:health_tribe_app/core/services/notification_service.dart';
+ import 'package:health_tribe_app/core/services/push_notification_service.dart';
++import 'package:health_tribe_app/core/services/story_service.dart';
+ import 'package:health_tribe_app/core/services/reminder_preferences_service.dart';
+ import 'package:health_tribe_app/core/services/nutrition_widget_service.dart';
+ import 'package:health_tribe_app/core/services/recommendations/recommendation_attribution_service.dart';
+@@ -154,6 +156,8 @@ class AuthSessionCleanupCoordinator {
+       );
+     });
+     await runStep('notification_cache_clear', NotificationService.clearCache);
++    await runStep('follow_cache_clear', FollowService.clearCache);
++    await runStep('story_inflight_clear', StoryService.clearInFlightStoryLists);
+     await runStep(
+       'notification_badge_and_delivered_clear',
+       () => NotificationService.clearBadgeAndDeliveredNotifications(
+diff --git a/lib/core/services/follow_service.dart b/lib/core/services/follow_service.dart
+index c973049..47a8d37 100644
+--- a/lib/core/services/follow_service.dart
++++ b/lib/core/services/follow_service.dart
+@@ -285,7 +285,7 @@ class FollowService {
+       return list;
+     } catch (e) {
+       debugPrint('FollowService.getFollowers API error: $e');
+-      return const [];
++      rethrow;
+     }
+   }
+ 
+@@ -384,6 +384,11 @@ class FollowService {
+     return suggestions;
+   }
+ 
++  /// Clears all follow caches (in-memory & Hive) on logout/session teardown.
++  static Future<void> clearCache() async {
++    await HiveService.instance.clear(_boxName);
++  }
++
+   /// Invalidates local cache entries for both related users.
+   static Future<void> _invalidateUserCaches(
+     String userId1,
+diff --git a/lib/core/services/notification_service.dart b/lib/core/services/notification_service.dart
+index f8c7e47..9a77ecc 100644
+--- a/lib/core/services/notification_service.dart
++++ b/lib/core/services/notification_service.dart
+@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
+ import 'package:flutter/services.dart';
+ import 'package:health_tribe_app/core/constants/api_endpoints.dart';
+ import 'package:health_tribe_app/core/network/dio_client.dart';
++import 'package:health_tribe_app/features/buddy_ping_poke/services/buddy_ping_poke_service.dart';
+ import '../models/notification_model.dart';
+ import 'api_service.dart';
+ import 'buddy_service.dart';
+@@ -85,7 +86,8 @@ class NotificationService {
+     bool forceRefresh = false,
+   }) async {
+     final normalizedFilter = _normalizeFilter(filter);
+-    final cacheKey = '${_scopedPrefix()}:$normalizedFilter:${read ?? "all"}';
++    final cacheKey =
++        '${_scopedPrefix()}:${DioClient.instance.sessionEpoch}:$normalizedFilter:${read ?? "all"}';
+ 
+     if (!forceRefresh) {
+       final cached = _cache[cacheKey];
+@@ -100,6 +102,7 @@ class NotificationService {
+     };
+ 
+     List<NotificationItem>? items;
++    Object? lastError;
+ 
+     // 1. Try Users-V2 notifications endpoint (primary fast route)
+     try {
+@@ -122,8 +125,11 @@ class NotificationService {
+               return true;
+             })
+             .toList();
++      } else {
++        lastError = v2Response.error ?? 'Failed to load notifications';
+       }
+     } catch (e) {
++      lastError = e;
+       debugPrint('[NotificationService] V2 getNotifications error: $e');
+     }
+ 
+@@ -141,8 +147,11 @@ class NotificationService {
+               .whereType<Map>()
+               .map((n) => NotificationItem.fromJson(Map<String, dynamic>.from(n)))
+               .toList();
++        } else {
++          lastError = response.error ?? lastError ?? 'Failed to load notifications';
+         }
+       } catch (e) {
++        lastError = e;
+         debugPrint('[NotificationService] V1 getNotifications error: $e');
+       }
+     }
+@@ -152,13 +161,14 @@ class NotificationService {
+       return items;
+     }
+ 
+-    // Return stale cache if available upon failure
+-    final stale = _cache[cacheKey];
+-    if (stale != null) {
+-      return stale.items;
++    if (!forceRefresh) {
++      final stale = _cache[cacheKey];
++      if (stale != null) {
++        return stale.items;
++      }
+     }
+ 
+-    return const [];
++    throw StateError(lastError?.toString() ?? 'Failed to load notifications');
+   }
+ 
+   static Future<NotificationItem> createNotification({
+@@ -192,20 +202,26 @@ class NotificationService {
+   }
+ 
+   static Future<NotificationItem?> markAsRead(String notificationId) async {
+-    // Update in-memory cache immediately
+-    _updateLocalItemStatus(notificationId, read: true);
++    Object? lastError;
+ 
+     try {
+       final v2Response = await ApiService.authPut(
+         'api/users-v2/notifications/$notificationId/read',
+         body: {},
+       );
+-      if (v2Response.success && v2Response.data is Map<String, dynamic>) {
+-        return NotificationItem.fromJson(
+-          v2Response.data as Map<String, dynamic>,
+-        );
++      if (v2Response.success) {
++        _updateLocalItemStatus(notificationId, read: true);
++        if (v2Response.data is Map<String, dynamic>) {
++          return NotificationItem.fromJson(
++            v2Response.data as Map<String, dynamic>,
++          );
++        }
++        return null;
+       }
+-    } catch (_) {}
++      lastError = v2Response.error ?? 'Failed to mark notification as read';
++    } catch (e) {
++      lastError = e;
++    }
+ 
+     try {
+       final fallbackResponse = await ApiService.authPatch(
+@@ -213,25 +229,38 @@ class NotificationService {
+         body: {},
+         baseUrl: ApiConstants.tribeBaseUrl,
+       );
+-      if (fallbackResponse.success && fallbackResponse.data is Map<String, dynamic>) {
+-        return NotificationItem.fromJson(
+-          fallbackResponse.data as Map<String, dynamic>,
+-        );
++      if (fallbackResponse.success) {
++        _updateLocalItemStatus(notificationId, read: true);
++        if (fallbackResponse.data is Map<String, dynamic>) {
++          return NotificationItem.fromJson(
++            fallbackResponse.data as Map<String, dynamic>,
++          );
++        }
++        return null;
+       }
+-    } catch (_) {}
++      lastError = fallbackResponse.error ?? lastError;
++    } catch (e) {
++      lastError = e;
++    }
+ 
+-    return null;
++    throw StateError(lastError.toString());
+   }
+ 
+-  static Future<void> markAllAsRead() async {
++  static Future<bool> markAllAsRead({bool throwOnFailure = false}) async {
+     clearCache();
++    final res = await ApiService.authPut(
++      'api/users-v2/notifications/read-all',
++      body: {},
++    );
++    if (!res.success) {
++      if (throwOnFailure) {
++        throw StateError(res.error ?? 'Failed to mark all notifications as read');
++      }
++      await clearBadgeAndDeliveredNotifications(clearDelivered: false);
++      return false;
++    }
+     await clearBadgeAndDeliveredNotifications(clearDelivered: false);
+-    try {
+-      await ApiService.authPut(
+-        'api/users-v2/notifications/read-all',
+-        body: {},
+-      );
+-    } catch (_) {}
++    return true;
+   }
+ 
+   static Future<void> deleteNotification(String notificationId) async {
+@@ -295,68 +324,80 @@ class NotificationService {
+   ) async {
+     final normalizedAction = action.trim().toLowerCase();
+     final isAccept = normalizedAction == 'accept';
++    final buddyAction = isAccept ? 'accept' : 'decline';
+     final actionStatus = isAccept ? 'ACCEPTED' : 'DECLINED';
+ 
+-    // 1. If it's a follow/friend request notification:
+-    if (item.isFollow || item.isRequest) {
++    // 1. Canonical Buddy request
++    if (item.isBuddyRequest) {
++      final reqId = item.buddyRequestId ?? item.requestId ?? item.entityId;
++      if (reqId == null || reqId.trim().isEmpty) {
++        throw StateError('Missing buddy request ID for notification action');
++      }
++      await BuddyPingPokeService.instance.respondBuddyRequest(
++        requestId: reqId.trim(),
++        action: buddyAction,
++      );
++    } else if (item.isHabitSharingRequest) {
++      // 2. Canonical Habit-sharing consent request
++      final reqId = item.sharingRequestId ?? item.requestId ?? item.entityId;
++      if (reqId == null || reqId.trim().isEmpty) {
++        throw StateError('Missing sharing request ID for notification action');
++      }
++      await BuddyPingPokeService.instance.respondSharingRequest(
++        requestId: reqId.trim(),
++        action: buddyAction,
++      );
++    } else if (item.isPing) {
++      // 3. Canonical Ping invitation
++      final pingId = item.pingId ?? item.entityId;
++      if (pingId == null || pingId.trim().isEmpty) {
++        throw StateError('Missing ping invitation ID for notification action');
++      }
++      await BuddyPingPokeService.instance.respondPingInvitation(
++        pingId: pingId.trim(),
++        action: buddyAction,
++      );
++    } else if (item.isFollow) {
++      // 4. Follow / friend request
+       final targetUserId = item.targetUserId;
+-      if (targetUserId != null && targetUserId.isNotEmpty) {
+-        try {
+-          if (isAccept) {
+-            await FollowService.acceptFollowRequest(targetUserId);
+-          } else {
+-            await FollowService.declineFollowRequest(targetUserId);
+-          }
+-        } catch (e) {
+-          debugPrint('[NotificationService] Follow request response error: $e');
+-        }
++      if (targetUserId == null || targetUserId.trim().isEmpty) {
++        throw StateError('Missing target user ID for follow notification action');
++      }
++      if (isAccept) {
++        await FollowService.acceptFollowRequest(targetUserId);
++      } else {
++        await FollowService.declineFollowRequest(targetUserId);
++      }
++    } else if (item.isChallenge) {
++      // 5. Challenge invite
++      final challengeError = await _tryCandidateIds(
++        item.challengeIdCandidates,
++        (id) => respondToChallenge(id, buddyAction),
++      );
++      if (challengeError != null) {
++        throw StateError(challengeError);
+       }
+-
+-      // Update the notification item state directly
+-      _updateLocalItemStatus(item.id, actionStatus: actionStatus, read: true);
+-
+-      // Attempt server update
+-      try {
+-        await ApiService.authPatch(
+-          'api/notifications/${item.id}',
+-          body: {
+-            'action_status': actionStatus,
+-            'read': true,
+-          },
+-          baseUrl: ApiConstants.tribeBaseUrl,
+-        );
+-      } catch (_) {}
+-
+-      try {
+-        await markAsRead(item.id);
+-      } catch (_) {}
+-
+-      return;
+-    }
+-
+-    // 2. Challenge / Invite actionable notifications
+-    final challengeError = await _tryCandidateIds(
+-      item.challengeIdCandidates,
+-      (id) => respondToChallenge(id, action),
+-    );
+-    if (challengeError == null) {
+-      _updateLocalItemStatus(item.id, actionStatus: actionStatus, read: true);
+       await BuddyService.clearChallengeCaches();
+-      return;
+-    }
+-
+-    final inviteError = await _tryCandidateIds(
+-      item.inviteIdCandidates,
+-      (id) => respondToInvite(id, action),
+-    );
+-    if (inviteError == null) {
+-      _updateLocalItemStatus(item.id, actionStatus: actionStatus, read: true);
+-      return;
++    } else if (item.isInvite) {
++      // 6. Generic invite
++      final inviteError = await _tryCandidateIds(
++        item.inviteIdCandidates,
++        (id) => respondToInvite(id, buddyAction),
++      );
++      if (inviteError != null) {
++        throw StateError(inviteError);
++      }
++    } else {
++      throw StateError(
++        'Unsupported or incomplete notification action for ${item.notificationType}',
++      );
+     }
+ 
+-    // Fallback: update status locally and mark read
++    // Only commit local state AFTER authoritative backend mutation succeeds.
+     _updateLocalItemStatus(item.id, actionStatus: actionStatus, read: true);
+-    await markAsRead(item.id);
++    try {
++      await markAsRead(item.id);
++    } catch (_) {}
+   }
+ 
+   static void _updateLocalItemStatus(
+diff --git a/lib/core/services/story_content_validator.dart b/lib/core/services/story_content_validator.dart
+index 3f59879..5c609b2 100644
+--- a/lib/core/services/story_content_validator.dart
++++ b/lib/core/services/story_content_validator.dart
+@@ -3,7 +3,7 @@
+ class StoryContentValidator {
+   static const int maxWordLimit = 2000;
+   static const int maxCharacterLimit = 50000;
+-  static const Set<String> validAudiences = {'friends', 'discover'};
++  static const Set<String> validAudiences = {'friends', 'discover', 'challenges'};
+ 
+   /// Validates and normalizes audience choice.
+   /// If [audience] is invalid, null, or empty, defaults strictly to 'friends'
+diff --git a/lib/core/services/story_service.dart b/lib/core/services/story_service.dart
+index 84183e1..d367444 100644
+--- a/lib/core/services/story_service.dart
++++ b/lib/core/services/story_service.dart
+@@ -5,6 +5,7 @@ import 'dart:io';
+ import 'package:flutter/foundation.dart';
+ import 'package:health_tribe_app/core/config/env.dart';
+ import 'package:health_tribe_app/core/constants/api_endpoints.dart';
++import 'package:health_tribe_app/core/network/dio_client.dart';
+ import 'package:health_tribe_app/core/services/api_service.dart';
+ import 'package:health_tribe_app/core/services/story_content_validator.dart';
+ import 'package:health_tribe_app/features/stories/domain/models/story_post.dart';
+@@ -481,12 +482,23 @@ class StoryService {
+ 
+   static final Map<String, Future<List<StoryPost>>> _inFlightStoryLists = {};
+ 
++  static void clearInFlightStoryLists() => _inFlightStoryLists.clear();
++
++  static String _storyListInFlightKey(String path, int page, int limit) {
++    final accountScope = DioClient.instance.activeAccountId?.trim();
++    final scope = (accountScope != null && accountScope.isNotEmpty)
++        ? accountScope
++        : 'anon';
++    final epoch = DioClient.instance.sessionEpoch;
++    return '$scope:$epoch:$path?page=$page&limit=$limit';
++  }
++
+   static Future<List<StoryPost>> _getStoryList(
+     String path, {
+     required int page,
+     required int limit,
+   }) {
+-    final key = '$path?page=$page&limit=$limit';
++    final key = _storyListInFlightKey(path, page, limit);
+     final existing = _inFlightStoryLists[key];
+     if (existing != null) {
+       return existing;
+diff --git a/lib/features/buddy_ping_poke/presentation/screens/ping_screens.dart b/lib/features/buddy_ping_poke/presentation/screens/ping_screens.dart
+index 8cfaff5..d4edefa 100644
+--- a/lib/features/buddy_ping_poke/presentation/screens/ping_screens.dart
++++ b/lib/features/buddy_ping_poke/presentation/screens/ping_screens.dart
+@@ -354,8 +354,14 @@ class _CreatePingScreenState extends State<CreatePingScreen> {
+           _selectedCategoryCode = _categories.first.code;
+         }
+         _buddies = bundle.items;
+-        _selectedBuddyId = widget.preselectedBuddyId ??
+-            (_buddies.isNotEmpty ? _buddies.first.id : null);
++        final eligibleBuddies =
++            _buddies.where((b) => b.acceptsActivityInvitations).toList();
++        final preselected = widget.preselectedBuddyId?.trim();
++        final preselectedEligible = preselected != null &&
++            eligibleBuddies.any((b) => b.id == preselected);
++        _selectedBuddyId = preselectedEligible
++            ? preselected
++            : (eligibleBuddies.isNotEmpty ? eligibleBuddies.first.id : null);
+         _loading = false;
+       });
+     } catch (e) {
+@@ -377,6 +383,15 @@ class _CreatePingScreenState extends State<CreatePingScreen> {
+   Future<void> _sendPing() async {
+     final buddyId = _selectedBuddyId;
+     if (buddyId == null || _sending) return;
++    final selected = _buddies.where((b) => b.id == buddyId).firstOrNull;
++    if (selected != null && !selected.acceptsActivityInvitations) {
++      ScaffoldMessenger.of(context).showSnackBar(
++        const SnackBar(
++          content: Text('This Buddy has paused activity invitations.'),
++        ),
++      );
++      return;
++    }
+     _pendingIdempotencyKey ??=
+         BuddyPingPokeService.generateIdempotencyKey('ping');
+     setState(() => _sending = true);
+@@ -714,8 +729,12 @@ class _PingDetailScreenState extends State<PingDetailScreen> {
+       (_svc.testAccountIdProvider?.call() ?? DioClient.instance.activeAccountId ?? '')
+           .trim();
+ 
+-  bool get _isRecipient =>
+-      _currentUserId.isEmpty || _inv.recipientUserId == _currentUserId;
++  bool get _isRecipient {
++    if (_currentUserId.isNotEmpty) {
++      return _inv.recipientUserId == _currentUserId;
++    }
++    return false;
++  }
+ 
+   bool get _isSender =>
+       _currentUserId.isNotEmpty && _inv.senderUserId == _currentUserId;
+diff --git a/lib/features/buddy_ping_poke/presentation/screens/poke_screens.dart b/lib/features/buddy_ping_poke/presentation/screens/poke_screens.dart
+index ffae44e..4d4ef2c 100644
+--- a/lib/features/buddy_ping_poke/presentation/screens/poke_screens.dart
++++ b/lib/features/buddy_ping_poke/presentation/screens/poke_screens.dart
+@@ -450,7 +450,7 @@ class _PokeHubScreenState extends State<PokeHubScreen>
+                   color: BuddySocialColors.muted,
+                 ),
+               ),
+-              trailing: const Icon(Icons.chevron_right_rounded),
++              trailing: incoming ? const Icon(Icons.chevron_right_rounded) : null,
+               onTap: incoming
+                   ? () async {
+                       await Navigator.of(context).push(
+diff --git a/lib/features/buddy_ping_poke/presentation/widgets/buddy_social_shared_widgets.dart b/lib/features/buddy_ping_poke/presentation/widgets/buddy_social_shared_widgets.dart
+index 83320a3..5943749 100644
+--- a/lib/features/buddy_ping_poke/presentation/widgets/buddy_social_shared_widgets.dart
++++ b/lib/features/buddy_ping_poke/presentation/widgets/buddy_social_shared_widgets.dart
+@@ -52,6 +52,27 @@ class BuddySocialColors {
+   static const Color warmAmber = Color(0xFFF59E0B);
+   static const Color dangerRed = Color(0xFFDC2626);
+   static const Color dangerTint = Color(0xFFFEE2E2);
++
++  static Color pageBgOf(BuildContext context) =>
++      Theme.of(context).brightness == Brightness.dark
++          ? const Color(0xFF0F1412)
++          : pageBg;
++  static Color cardSurfaceOf(BuildContext context) =>
++      Theme.of(context).brightness == Brightness.dark
++          ? const Color(0xFF1A221E)
++          : cardSurface;
++  static Color cardBorderOf(BuildContext context) =>
++      Theme.of(context).brightness == Brightness.dark
++          ? const Color(0xFF2D3A34)
++          : cardBorder;
++  static Color inkOf(BuildContext context) =>
++      Theme.of(context).brightness == Brightness.dark
++          ? const Color(0xFFF3F6F4)
++          : ink;
++  static Color mutedOf(BuildContext context) =>
++      Theme.of(context).brightness == Brightness.dark
++          ? const Color(0xFF9CA3AF)
++          : muted;
+ }
+ 
+ class BuddyHabitMeta {
+diff --git a/lib/features/challenges/presentation/screens/ongoing_challenge_page.dart b/lib/features/challenges/presentation/screens/ongoing_challenge_page.dart
+index 7d9ebf2..a539146 100644
+--- a/lib/features/challenges/presentation/screens/ongoing_challenge_page.dart
++++ b/lib/features/challenges/presentation/screens/ongoing_challenge_page.dart
+@@ -50,6 +50,7 @@ class _OngoingChallengePageState extends ConsumerState<OngoingChallengePage> {
+ 
+   // Interactive simulated today steps (for interactive demo in emulator)
+   int? _simulatedTodaySteps;
++  String? _lastEnrollmentSig;
+ 
+   @override
+   void initState() {
+@@ -269,6 +270,16 @@ class _OngoingChallengePageState extends ConsumerState<OngoingChallengePage> {
+           ref.watch(primaryActiveEnrollmentProvider);
+     } catch (_) {}
+ 
++    if (_scenario == ChallengeProgressScenario.active && enrollment != null) {
++      final todayRec = enrollment.todayRecord;
++      final sig =
++          '${enrollment.challengeId}:${todayRec?.dayNumber}:${enrollment.completedDaysCount}:${todayRec?.measuredSteps}:${enrollment.progressRatio}:${enrollment.dailyRecords.length}';
++      if (_lastEnrollmentSig != sig) {
++        _lastEnrollmentSig = sig;
++        _loadProgressData(enrollment);
++      }
++    }
++
+     final challenge = _challenge ??
+         (enrollment != null
+             ? BuddyChallenge(
+diff --git a/lib/features/challenges/presentation/widgets/discover_challenge_card.dart b/lib/features/challenges/presentation/widgets/discover_challenge_card.dart
+index 3d8ae04..0443cbc 100644
+--- a/lib/features/challenges/presentation/widgets/discover_challenge_card.dart
++++ b/lib/features/challenges/presentation/widgets/discover_challenge_card.dart
+@@ -499,6 +499,7 @@ class DiscoverChallengeCard extends StatelessWidget {
+                           mainAxisSize: MainAxisSize.min,
+                           children: [
+                             Flexible(
++                              flex: 2,
+                               child: Text(
+                                 challenge.displayJoinedCount,
+                                 maxLines: 1,
+@@ -511,13 +512,19 @@ class DiscoverChallengeCard extends StatelessWidget {
+                               ),
+                             ),
+                             const SizedBox(width: 8),
+-                            ParticipantAvatarStack(
+-                              isDark: isDark,
+-                              isUserJoined: challenge.isJoined,
+-                              totalParticipants: challenge.participantCount,
+-                              previewParticipants: challenge.participantPreviews,
+-                              circleSize: 18,
+-                              overlapOffset: 12,
++                            Flexible(
++                              child: FittedBox(
++                                fit: BoxFit.scaleDown,
++                                alignment: Alignment.centerLeft,
++                                child: ParticipantAvatarStack(
++                                  isDark: isDark,
++                                  isUserJoined: challenge.isJoined,
++                                  totalParticipants: challenge.participantCount,
++                                  previewParticipants: challenge.participantPreviews,
++                                  circleSize: 18,
++                                  overlapOffset: 12,
++                                ),
++                              ),
+                             ),
+                           ],
+                         ),
+diff --git a/lib/features/challenges/presentation/widgets/widget_setup/phone_preview_stage.dart b/lib/features/challenges/presentation/widgets/widget_setup/phone_preview_stage.dart
+index f195224..a562754 100644
+--- a/lib/features/challenges/presentation/widgets/widget_setup/phone_preview_stage.dart
++++ b/lib/features/challenges/presentation/widgets/widget_setup/phone_preview_stage.dart
+@@ -154,6 +154,7 @@ class PhonePreviewStage extends StatelessWidget {
+         const Spacer(),
+         Row(
+           mainAxisAlignment: MainAxisAlignment.center,
++          mainAxisSize: MainAxisSize.min,
+           children: [
+             Container(
+               width: 16,
+@@ -165,12 +166,16 @@ class PhonePreviewStage extends StatelessWidget {
+               ),
+             ),
+             const SizedBox(width: 6),
+-            Text(
+-              'Press and hold',
+-              style: GoogleFonts.dmSans(
+-                color: const Color(0xFF1F2937),
+-                fontSize: 9,
+-                fontWeight: FontWeight.w600,
++            Flexible(
++              child: Text(
++                'Press and hold',
++                maxLines: 1,
++                overflow: TextOverflow.ellipsis,
++                style: GoogleFonts.dmSans(
++                  color: const Color(0xFF1F2937),
++                  fontSize: 9,
++                  fontWeight: FontWeight.w600,
++                ),
+               ),
+             ),
+           ],
+@@ -248,12 +253,16 @@ class PhonePreviewStage extends StatelessWidget {
+                   children: [
+                     const Icon(Icons.add, size: 11, color: Colors.white),
+                     const SizedBox(width: 5),
+-                    Text(
+-                      'Add Widget',
+-                      style: GoogleFonts.dmSans(
+-                        color: Colors.white,
+-                        fontSize: 9,
+-                        fontWeight: FontWeight.w600,
++                    Flexible(
++                      child: Text(
++                        'Add Widget',
++                        maxLines: 1,
++                        overflow: TextOverflow.ellipsis,
++                        style: GoogleFonts.dmSans(
++                          color: Colors.white,
++                          fontSize: 9,
++                          fontWeight: FontWeight.w600,
++                        ),
+                       ),
+                     ),
+                   ],
+@@ -282,12 +291,16 @@ class PhonePreviewStage extends StatelessWidget {
+         children: [
+           Icon(icon, size: 10, color: Colors.white.withValues(alpha: 0.9)),
+           const SizedBox(width: 5),
+-          Text(
+-            label,
+-            style: GoogleFonts.dmSans(
+-              color: Colors.white.withValues(alpha: 0.9),
+-              fontSize: 8.5,
+-              fontWeight: FontWeight.w500,
++          Flexible(
++            child: Text(
++              label,
++              maxLines: 1,
++              overflow: TextOverflow.ellipsis,
++              style: GoogleFonts.dmSans(
++                color: Colors.white.withValues(alpha: 0.9),
++                fontSize: 8.5,
++                fontWeight: FontWeight.w500,
++              ),
+             ),
+           ),
+         ],
+@@ -335,11 +348,15 @@ class PhonePreviewStage extends StatelessWidget {
+                         color: Color(0xFF9CA3AF),
+                       ),
+                       const SizedBox(width: 4),
+-                      Text(
+-                        'Search Widgets',
+-                        style: GoogleFonts.dmSans(
+-                          color: const Color(0xFF9CA3AF),
+-                          fontSize: 8,
++                      Flexible(
++                        child: Text(
++                          'Search Widgets',
++                          maxLines: 1,
++                          overflow: TextOverflow.ellipsis,
++                          style: GoogleFonts.dmSans(
++                            color: const Color(0xFF9CA3AF),
++                            fontSize: 8,
++                          ),
+                         ),
+                       ),
+                     ],
+@@ -362,12 +379,16 @@ class PhonePreviewStage extends StatelessWidget {
+                       ),
+                     ),
+                     const SizedBox(width: 6),
+-                    Text(
+-                      'Health Tribe',
+-                      style: GoogleFonts.dmSans(
+-                        color: const Color(0xFF374151),
+-                        fontSize: 8.5,
+-                        fontWeight: FontWeight.w600,
++                    Flexible(
++                      child: Text(
++                        'Health Tribe',
++                        maxLines: 1,
++                        overflow: TextOverflow.ellipsis,
++                        style: GoogleFonts.dmSans(
++                          color: const Color(0xFF374151),
++                          fontSize: 8.5,
++                          fontWeight: FontWeight.w600,
++                        ),
+                       ),
+                     ),
+                   ],
+diff --git a/lib/features/community/presentation/screens/find_your_people_page.dart b/lib/features/community/presentation/screens/find_your_people_page.dart
+index 2e2e4a0..7a5f533 100644
+--- a/lib/features/community/presentation/screens/find_your_people_page.dart
++++ b/lib/features/community/presentation/screens/find_your_people_page.dart
+@@ -7,6 +7,8 @@ import 'package:health_tribe_app/core/providers/app_providers.dart';
+ import 'package:health_tribe_app/core/services/buddy_service.dart';
+ import 'package:health_tribe_app/features/social/models/public_social_profile.dart';
+ import 'package:health_tribe_app/features/social/services/social_identity_service.dart';
++import 'package:health_tribe_app/features/buddy_ping_poke/presentation/screens/ping_screens.dart';
++import 'package:health_tribe_app/features/buddy_ping_poke/presentation/screens/poke_screens.dart';
+ import 'package:health_tribe_app/features/social/widgets/social_action_buttons.dart';
+ import 'package:health_tribe_app/features/social/widgets/social_user_avatar.dart';
+ import 'package:health_tribe_app/features/social/widgets/social_user_row.dart';
+@@ -28,6 +30,8 @@ class _FindYourPeoplePageState extends ConsumerState<FindYourPeoplePage> {
+   List<PublicSocialProfile> _allUsers = const [];
+   List<PublicSocialProfile> _visibleUsers = const [];
+   bool _isSearching = false;
++  String? _loadError;
++  bool _searchDisabled = false;
+   final TextEditingController _searchController = TextEditingController();
+   final Set<String> _busyIds = {};
+   Timer? _debounce;
+@@ -54,7 +58,11 @@ class _FindYourPeoplePageState extends ConsumerState<FindYourPeoplePage> {
+ 
+   Future<void> _loadInitial({bool forceRefresh = false}) async {
+     final gen = ++_requestGen;
+-    setState(() => _isLoading = true);
++    setState(() {
++      _isLoading = true;
++      _loadError = null;
++      _searchDisabled = false;
++    });
+     try {
+       final res = await SocialIdentityService.instance.discoverPeople(
+         page: 1,
+@@ -69,32 +77,24 @@ class _FindYourPeoplePageState extends ConsumerState<FindYourPeoplePage> {
+         _discoverHasMore = res.hasMore;
+         _allUsers = res.items;
+         _visibleUsers = res.items;
++        _loadError = null;
++        _isLoading = false;
++      });
++    } catch (e) {
++      if (!mounted || gen != _requestGen) return;
++      setState(() {
++        _allUsers = const [];
++        _visibleUsers = const [];
++        _hasMore = false;
++        _loadError = e
++            .toString()
++            .replaceFirst('Bad state: ', '')
++            .trim();
++        if (_loadError!.isEmpty) {
++          _loadError = 'Unable to load people right now.';
++        }
+         _isLoading = false;
+       });
+-    } catch (_) {
+-      // Fallback to suggested users adapter when offline/legacy path
+-      try {
+-        final legacy = await BuddyService.getSuggestedUsers();
+-        if (!mounted || gen != _requestGen) return;
+-        final mapped = legacy
+-            .map(PublicSocialProfile.fromSuggestedUser)
+-            .where((u) => u.userId.isNotEmpty)
+-            .toList();
+-        setState(() {
+-          _allUsers = mapped;
+-          _visibleUsers = mapped;
+-          _hasMore = false;
+-          _isLoading = false;
+-        });
+-      } catch (_) {
+-        if (!mounted || gen != _requestGen) return;
+-        setState(() {
+-          _allUsers = const [];
+-          _visibleUsers = const [];
+-          _hasMore = false;
+-          _isLoading = false;
+-        });
+-      }
+     }
+   }
+ 
+@@ -176,7 +176,11 @@ class _FindYourPeoplePageState extends ConsumerState<FindYourPeoplePage> {
+ 
+     _debounce = Timer(const Duration(milliseconds: 280), () async {
+       final gen = ++_requestGen;
+-      setState(() => _isLoading = true);
++      setState(() {
++        _isLoading = true;
++        _loadError = null;
++        _searchDisabled = false;
++      });
+       try {
+         final res = await SocialIdentityService.instance.searchPeople(
+           query: query,
+@@ -188,20 +192,23 @@ class _FindYourPeoplePageState extends ConsumerState<FindYourPeoplePage> {
+         setState(() {
+           _page = 1;
+           _hasMore = res.hasMore;
+-          _visibleUsers = res.items;
++          _searchDisabled = !res.searchEnabled;
++          _visibleUsers = res.searchEnabled ? res.items : const [];
++          _loadError = null;
+           _isLoading = false;
+         });
+-      } catch (_) {
++      } catch (e) {
+         if (!mounted || gen != _requestGen) return;
+-        final lower = query.toLowerCase().replaceFirst(RegExp(r'^@+'), '');
+         setState(() {
+-          _visibleUsers = _allUsers
+-              .where(
+-                (u) =>
+-                    u.displayName.toLowerCase().contains(lower) ||
+-                    u.publicUserId.toLowerCase().contains(lower),
+-              )
+-              .toList();
++          _hasMore = false;
++          _visibleUsers = const [];
++          _loadError = e
++              .toString()
++              .replaceFirst('Bad state: ', '')
++              .trim();
++          if (_loadError!.isEmpty) {
++            _loadError = 'People search is temporarily unavailable.';
++          }
+           _isLoading = false;
+         });
+       }
+@@ -230,24 +237,58 @@ class _FindYourPeoplePageState extends ConsumerState<FindYourPeoplePage> {
+     }
+   }
+ 
++  PublicSocialProfile _withUpdatedBuddyState(
++    PublicSocialProfile u, {
++    required String buddyStatus,
++    String? buddyRequestId,
++    required List<String> permittedActions,
++  }) {
++    return u.copyWith(
++      relationshipState: u.relationshipState.copyWith(
++        isBuddy: buddyStatus == 'ACCEPTED',
++        buddyStatus: buddyStatus,
++        buddyRequestId: buddyRequestId,
++      ),
++      permittedActions: u.permittedActionsProvided
++          ? [
++              ...u.permittedActions.where(
++                (a) =>
++                    a != 'add_buddy' &&
++                    a != 'cancel_buddy_request' &&
++                    a != 'accept_buddy' &&
++                    a != 'decline_buddy',
++              ),
++              ...permittedActions,
++            ]
++          : u.permittedActions,
++    );
++  }
++
++  void _updateUserInLists(
++    String userId,
++    PublicSocialProfile Function(PublicSocialProfile) mapper,
++  ) {
++    _allUsers = _allUsers.map((u) => u.userId == userId ? mapper(u) : u).toList();
++    _visibleUsers =
++        _visibleUsers.map((u) => u.userId == userId ? mapper(u) : u).toList();
++  }
++
+   Future<void> _addBuddy(PublicSocialProfile person) async {
+     if (_busyIds.contains(person.userId)) return;
+     setState(() => _busyIds.add(person.userId));
+     try {
+-      await SocialIdentityService.instance.sendBuddyRequest(person);
++      final reqId = await SocialIdentityService.instance.sendBuddyRequest(person);
+       if (!mounted) return;
+       setState(() {
+-        _visibleUsers = _visibleUsers
+-            .map(
+-              (u) => u.userId == person.userId
+-                  ? u.copyWith(
+-                      relationshipState: u.relationshipState.copyWith(
+-                        buddyStatus: 'PENDING_SENT',
+-                      ),
+-                    )
+-                  : u,
+-            )
+-            .toList();
++        _updateUserInLists(
++          person.userId,
++          (u) => _withUpdatedBuddyState(
++            u,
++            buddyStatus: 'PENDING_SENT',
++            buddyRequestId: reqId,
++            permittedActions: const ['cancel_buddy_request'],
++          ),
++        );
+       });
+       ScaffoldMessenger.of(context).showSnackBar(
+         SnackBar(
+@@ -266,6 +307,42 @@ class _FindYourPeoplePageState extends ConsumerState<FindYourPeoplePage> {
+     }
+   }
+ 
++  Future<void> _respondBuddy(PublicSocialProfile person, String action) async {
++    final reqId = person.relationshipState.buddyRequestId?.trim();
++    if (_busyIds.contains(person.userId) || reqId == null || reqId.isEmpty) {
++      return;
++    }
++    setState(() => _busyIds.add(person.userId));
++    try {
++      await SocialIdentityService.instance.respondBuddyRequest(
++        reqId,
++        action: action,
++        targetUserId: person.userId,
++      );
++      if (!mounted) return;
++      final isAccept = action == 'accept';
++      setState(() {
++        _updateUserInLists(
++          person.userId,
++          (u) => _withUpdatedBuddyState(
++            u,
++            buddyStatus: isAccept ? 'ACCEPTED' : 'NONE',
++            buddyRequestId: null,
++            permittedActions: isAccept ? const ['ping', 'poke'] : const ['add_buddy'],
++          ),
++        );
++      });
++    } catch (e) {
++      if (mounted) {
++        ScaffoldMessenger.of(context).showSnackBar(
++          SnackBar(content: Text(e.toString())),
++        );
++      }
++    } finally {
++      if (mounted) setState(() => _busyIds.remove(person.userId));
++    }
++  }
++
+   @override
+   Widget build(BuildContext context) {
+     final followState = ref.watch(followProvider);
+@@ -347,9 +424,11 @@ class _FindYourPeoplePageState extends ConsumerState<FindYourPeoplePage> {
+         onRefresh: () => _loadInitial(forceRefresh: true),
+         child: _isLoading && _visibleUsers.isEmpty
+             ? _buildSkeletonList()
+-            : _visibleUsers.isEmpty
+-                ? _buildEmptyState()
+-                : ListView.separated(
++            : _loadError != null
++                ? _buildErrorState()
++                : _visibleUsers.isEmpty
++                    ? _buildEmptyState()
++                    : ListView.separated(
+                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+                     itemCount: _visibleUsers.length + (_hasMore ? 1 : 0),
+                     separatorBuilder: (_, __) => const SizedBox(height: 10),
+@@ -392,6 +471,20 @@ class _FindYourPeoplePageState extends ConsumerState<FindYourPeoplePage> {
+                         ),
+                         onFollowTap: () => _toggleFollow(person),
+                         onAddBuddyTap: () => _addBuddy(person),
++                        onCancelBuddyTap: () => _respondBuddy(person, 'cancel'),
++                        onAcceptBuddyTap: () => _respondBuddy(person, 'accept'),
++                        onDeclineBuddyTap: () => _respondBuddy(person, 'decline'),
++                        onPingTap: () => Navigator.of(context).push(
++                          MaterialPageRoute<void>(
++                            builder: (_) =>
++                                CreatePingScreen(preselectedBuddyId: person.userId),
++                          ),
++                        ),
++                        onPokeTap: () => Navigator.of(context).push(
++                          MaterialPageRoute<void>(
++                            builder: (_) => const PokeHubScreen(initialTab: 0),
++                          ),
++                        ),
+                       );
+                     },
+                   ),
+@@ -414,6 +507,45 @@ class _FindYourPeoplePageState extends ConsumerState<FindYourPeoplePage> {
+     );
+   }
+ 
++  Widget _buildErrorState() {
++    return Center(
++      child: Padding(
++        padding: const EdgeInsets.symmetric(horizontal: 24),
++        child: Column(
++          mainAxisAlignment: MainAxisAlignment.center,
++          children: [
++            Icon(Icons.error_outline_rounded, size: 52, color: Colors.red.shade400),
++            const SizedBox(height: 12),
++            Text(
++              _loadError ?? 'Unable to load people right now.',
++              textAlign: TextAlign.center,
++              style: SocialTypography.dmSans(
++                fontSize: 15,
++                fontWeight: FontWeight.w600,
++                color: const Color(0xFF4B5563),
++              ),
++            ),
++            const SizedBox(height: 14),
++            ElevatedButton(
++              onPressed: () {
++                if (_searchController.text.trim().length >= 2) {
++                  _onSearchChanged();
++                } else {
++                  _loadInitial(forceRefresh: true);
++                }
++              },
++              style: ElevatedButton.styleFrom(
++                backgroundColor: const Color(0xFF14AE5C),
++                foregroundColor: Colors.white,
++              ),
++              child: const Text('Retry'),
++            ),
++          ],
++        ),
++      ),
++    );
++  }
++
+   Widget _buildEmptyState() {
+     return Center(
+       child: Column(
+@@ -426,7 +558,9 @@ class _FindYourPeoplePageState extends ConsumerState<FindYourPeoplePage> {
+           ),
+           const SizedBox(height: 12),
+           Text(
+-            'No people found',
++            _searchDisabled
++                ? 'People search is disabled for this context.'
++                : 'No people found',
+             style: SocialTypography.dmSans(
+               fontSize: 16,
+               fontWeight: FontWeight.w600,
+diff --git a/lib/features/community/presentation/screens/followers_following_page.dart b/lib/features/community/presentation/screens/followers_following_page.dart
+index 849143c..bea94ab 100644
+--- a/lib/features/community/presentation/screens/followers_following_page.dart
++++ b/lib/features/community/presentation/screens/followers_following_page.dart
+@@ -55,6 +55,7 @@ class _FollowersFollowingPageState
+   List<FollowUser> _followingList = [];
+   List<FollowUser> _suggestedList = [];
+   bool _isLoading = true;
++  String? _loadError;
+ 
+   @override
+   void initState() {
+@@ -75,6 +76,12 @@ class _FollowersFollowingPageState
+   }
+ 
+   Future<void> _loadData() async {
++    if (mounted) {
++      setState(() {
++        _isLoading = true;
++        _loadError = null;
++      });
++    }
+     String currentUserId = '';
+     try {
+       currentUserId =
+@@ -166,13 +173,20 @@ class _FollowersFollowingPageState
+           _suggestedList = results[2]
+               .where((u) => !blockedIds.contains(u.id.toLowerCase()))
+               .toList();
++          _loadError = null;
+           _isLoading = false;
+         });
+       }
+     } catch (e) {
+       debugPrint('Error loading followers/following: $e');
+       if (mounted) {
+-        setState(() => _isLoading = false);
++        setState(() {
++          _loadError = e.toString().replaceFirst('Exception: ', '').trim();
++          if (_loadError!.isEmpty) {
++            _loadError = 'Failed to load followers and following.';
++          }
++          _isLoading = false;
++        });
+       }
+     }
+   }
+@@ -194,6 +208,9 @@ class _FollowersFollowingPageState
+   }
+ 
+   void _toggleFollowState(FollowUser user) async {
++    final prevFollowers = List<FollowUser>.from(_followersList);
++    final prevFollowing = List<FollowUser>.from(_followingList);
++    final prevSuggested = List<FollowUser>.from(_suggestedList);
+     final newIsFollowing = !user.isFollowing;
+     setState(() {
+       final idx = _followersList.indexWhere((u) => u.id == user.id);
+@@ -221,31 +238,52 @@ class _FollowersFollowingPageState
+       }
+     } catch (e) {
+       debugPrint('Error toggling follow: $e');
++      if (mounted) {
++        setState(() {
++          _followersList = prevFollowers;
++          _followingList = prevFollowing;
++          _suggestedList = prevSuggested;
++        });
++        ScaffoldMessenger.of(context).showSnackBar(
++          SnackBar(content: Text('Could not update follow status: $e')),
++        );
++      }
+     }
+   }
+ 
+   void _removeFollower(FollowUser user) async {
++    final prevFollowers = List<FollowUser>.from(_followersList);
+     setState(() {
+       _followersList.removeWhere((item) => item.id == user.id);
+     });
+ 
+     try {
+       await FollowService.removeFollower(user.id);
++      if (mounted) {
++        ScaffoldMessenger.of(context).showSnackBar(
++          SnackBar(
++            content: Text('Removed @${user.username} from followers'),
++            duration: const Duration(seconds: 2),
++          ),
++        );
++      }
+     } catch (e) {
+       debugPrint('Error removing follower: $e');
+-    }
+-
+-    if (mounted) {
+-      ScaffoldMessenger.of(context).showSnackBar(
+-        SnackBar(
+-          content: Text('Removed @${user.username} from followers'),
+-          duration: const Duration(seconds: 2),
+-        ),
+-      );
++      if (mounted) {
++        setState(() {
++          _followersList = prevFollowers;
++        });
++        ScaffoldMessenger.of(context).showSnackBar(
++          SnackBar(content: Text('Could not remove follower: $e')),
++        );
++      }
+     }
+   }
+ 
+   void _unfollowUser(FollowUser user) async {
++    final prevFollowers = List<FollowUser>.from(_followersList);
++    final prevFollowing = List<FollowUser>.from(_followingList);
++    final prevSuggested = List<FollowUser>.from(_suggestedList);
+     setState(() {
+       _followingList.removeWhere((item) => item.id == user.id);
+       final idx = _followersList.indexWhere((u) => u.id == user.id);
+@@ -260,17 +298,26 @@ class _FollowersFollowingPageState
+ 
+     try {
+       await FollowService.unfollowUser(user.id);
++      if (mounted) {
++        ScaffoldMessenger.of(context).showSnackBar(
++          SnackBar(
++            content: Text('Unfollowed @${user.username}'),
++            duration: const Duration(seconds: 2),
++          ),
++        );
++      }
+     } catch (e) {
+       debugPrint('Error unfollowing: $e');
+-    }
+-
+-    if (mounted) {
+-      ScaffoldMessenger.of(context).showSnackBar(
+-        SnackBar(
+-          content: Text('Unfollowed @${user.username}'),
+-          duration: const Duration(seconds: 2),
+-        ),
+-      );
++      if (mounted) {
++        setState(() {
++          _followersList = prevFollowers;
++          _followingList = prevFollowing;
++          _suggestedList = prevSuggested;
++        });
++        ScaffoldMessenger.of(context).showSnackBar(
++          SnackBar(content: Text('Could not unfollow: $e')),
++        );
++      }
+     }
+   }
+ 
+@@ -298,7 +345,7 @@ class _FollowersFollowingPageState
+   void _unfollowSelected() async {
+     if (_selectedUserIds.isEmpty) return;
+ 
+-    final selectedCount = _selectedUserIds.length;
++    final prevFollowing = List<FollowUser>.from(_followingList);
+     final idsToRemove = Set<String>.from(_selectedUserIds);
+ 
+     setState(() {
+@@ -307,20 +354,37 @@ class _FollowersFollowingPageState
+       _isSelectMode = false;
+     });
+ 
++    final failedIds = <String>{};
+     for (final id in idsToRemove) {
+       try {
+         await FollowService.unfollowUser(id);
+-      } catch (_) {}
++      } catch (_) {
++        failedIds.add(id);
++      }
+     }
+ 
+-    if (mounted) {
+-      ScaffoldMessenger.of(context).showSnackBar(
+-        SnackBar(
+-          content: Text('Unfollowed $selectedCount users'),
+-          duration: const Duration(seconds: 2),
+-        ),
+-      );
++    if (!mounted) return;
++    if (failedIds.isNotEmpty) {
++      setState(() {
++        for (final prev in prevFollowing) {
++          if (failedIds.contains(prev.id) &&
++              !_followingList.any((u) => u.id == prev.id)) {
++            _followingList.add(prev);
++          }
++        }
++      });
+     }
++    final succeeded = idsToRemove.length - failedIds.length;
++    ScaffoldMessenger.of(context).showSnackBar(
++      SnackBar(
++        content: Text(
++          failedIds.isEmpty
++              ? 'Unfollowed $succeeded users'
++              : 'Unfollowed $succeeded users; ${failedIds.length} failed',
++        ),
++        duration: const Duration(seconds: 2),
++      ),
++    );
+   }
+ 
+   @override
+@@ -559,7 +623,38 @@ class _FollowersFollowingPageState
+                   ? const Center(
+                       child: CircularProgressIndicator(color: Color(0xFF14AE5C)),
+                     )
+-                  : filteredUsers.isEmpty
++                  : (_loadError != null && filteredUsers.isEmpty)
++                      ? Center(
++                          child: Padding(
++                            padding: const EdgeInsets.symmetric(horizontal: 24),
++                            child: Column(
++                              mainAxisAlignment: MainAxisAlignment.center,
++                              children: [
++                                Icon(Icons.error_outline_rounded, size: 48, color: Colors.red.shade400),
++                                const SizedBox(height: 12),
++                                Text(
++                                  _loadError!,
++                                  textAlign: TextAlign.center,
++                                  style: GoogleFonts.inter(
++                                    color: const Color(0xFF4B5563),
++                                    fontSize: 14,
++                                    fontWeight: FontWeight.w500,
++                                  ),
++                                ),
++                                const SizedBox(height: 14),
++                                ElevatedButton(
++                                  onPressed: _loadData,
++                                  style: ElevatedButton.styleFrom(
++                                    backgroundColor: const Color(0xFF14AE5C),
++                                    foregroundColor: Colors.white,
++                                  ),
++                                  child: const Text('Retry'),
++                                ),
++                              ],
++                            ),
++                          ),
++                        )
++                      : filteredUsers.isEmpty
+                       ? RefreshIndicator(
+                           color: const Color(0xFF14AE5C),
+                           onRefresh: _loadData,
+diff --git a/lib/features/profile/post_detail_page.dart b/lib/features/profile/post_detail_page.dart
+index 4a48b04..f016ca7 100644
+--- a/lib/features/profile/post_detail_page.dart
++++ b/lib/features/profile/post_detail_page.dart
+@@ -10,6 +10,7 @@ import 'package:health_tribe_app/features/stories/domain/models/story_post.dart'
+ import 'package:health_tribe_app/core/providers/app_providers.dart';
+ import 'package:health_tribe_app/features/stories/providers/story_provider.dart';
+ import 'package:health_tribe_app/features/stories/presentation/widgets/comments_bottom_sheet.dart';
++import 'package:health_tribe_app/features/social/services/social_identity_service.dart';
+ import 'package:health_tribe_app/features/profile/user_profile_page.dart';
+ import 'package:health_tribe_app/features/stories/presentation/screens/post_video_page.dart';
+ import 'package:google_fonts/google_fonts.dart';
+@@ -530,16 +531,14 @@ class _SinglePostCardState extends ConsumerState<_SinglePostCard>
+                     return;
+                   }
+ 
+-                  Navigator.push(
++                  if (post.userId == null || post.userId!.trim().isEmpty) {
++                    return;
++                  }
++                  SocialIdentityService.openPublicProfileByTarget(
+                     context,
+-                    MaterialPageRoute(
+-                      builder: (_) => UserProfilePage(
+-                        userId: post.userId ?? post.id,
+-                        userName: post.authorName,
+-                        avatarUrl: post.authorAvatar,
+-                        location: post.location,
+-                      ),
+-                    ),
++                    userId: post.userId!.trim(),
++                    userName: post.authorName,
++                    avatarUrl: post.authorAvatar,
+                   );
+                 },
+                 child: Row(
+diff --git a/lib/features/profile/presentation/screens/profile_edit_page.dart b/lib/features/profile/presentation/screens/profile_edit_page.dart
+index c12fa5a..cb90fee 100644
+--- a/lib/features/profile/presentation/screens/profile_edit_page.dart
++++ b/lib/features/profile/presentation/screens/profile_edit_page.dart
+@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ import 'package:health_tribe_app/core/providers/app_providers.dart';
+ import 'package:health_tribe_app/core/services/app_permission_service.dart';
+ import 'package:image_picker/image_picker.dart';
++import 'package:health_tribe_app/features/social/services/social_identity_service.dart';
+ import 'package:health_tribe_app/features/profile/presentation/screens/profile_avatar_preview_page.dart';
+ 
+ class ProfileEditPage extends ConsumerStatefulWidget {
+@@ -215,6 +216,14 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
+       return;
+     }
+ 
++    final uid =
++        (auth.user?['id'] ?? auth.profile?['id'] ?? auth.profile?['user_id'])
++            ?.toString()
++            .trim() ??
++        '';
++    if (uid.isNotEmpty) {
++      SocialIdentityService.invalidateCachesForUser(uid);
++    }
+     clearAuthenticatedMediaCache();
+     ScaffoldMessenger.of(context).showSnackBar(
+       const SnackBar(content: Text('Profile updated successfully.')),
+diff --git a/lib/features/profile/presentation/screens/profile_page.dart b/lib/features/profile/presentation/screens/profile_page.dart
+index 9109f99..5e847bf 100644
+--- a/lib/features/profile/presentation/screens/profile_page.dart
++++ b/lib/features/profile/presentation/screens/profile_page.dart
+@@ -29,6 +29,8 @@ import 'package:health_tribe_app/features/rewards/providers/silver_club_rewards_
+ import 'package:health_tribe_app/features/rewards/providers/wallet_provider.dart';
+ import 'package:health_tribe_app/features/profile/widgets/profile_header_section.dart';
+ import 'package:health_tribe_app/features/profile/widgets/profile_suggested_people_section.dart';
++import 'package:health_tribe_app/features/social/models/public_social_profile.dart';
++import 'package:health_tribe_app/features/social/services/social_identity_service.dart';
+ import 'package:health_tribe_app/features/challenges/domain/models/discover_challenge_model.dart';
+ import 'package:health_tribe_app/features/challenges/presentation/screens/challenge_experience.dart';
+ import 'package:health_tribe_app/features/challenges/providers/challenges_provider.dart';
+@@ -52,7 +54,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
+   bool _isLoadingSuggestedPeople = true;
+   bool _inviteScheduled = false;
+   bool _claimInProgress = false;
+-  List<SuggestedUser> _suggestedPeople = const [];
++  List<PublicSocialProfile> _suggestedProfiles = const [];
+   late final PageController _pageController;
+ 
+   @override
+@@ -100,16 +102,19 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
+ 
+   Future<void> _loadSuggestedPeople() async {
+     try {
+-      final list = await BuddyService.getSuggestedUsers();
++      final res = await SocialIdentityService.instance.discoverPeople(
++        excludeFollowing: true,
++        limit: 15,
++      );
+       if (!mounted) return;
+       setState(() {
+-        _suggestedPeople = list;
++        _suggestedProfiles = res.items;
+         _isLoadingSuggestedPeople = false;
+       });
+     } catch (_) {
+       if (!mounted) return;
+       setState(() {
+-        _suggestedPeople = const [];
++        _suggestedProfiles = const [];
+         _isLoadingSuggestedPeople = false;
+       });
+     }
+@@ -213,7 +218,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
+                   if (_isExpanded)
+                     ProfileSuggestedPeopleSection(
+                       isLoading: _isLoadingSuggestedPeople,
+-                      suggestedPeople: _suggestedPeople,
++                      canonicalProfiles: _suggestedProfiles,
+                       onClose: () => setState(() => _isExpanded = false),
+                     ),
+                   const SizedBox(height: 14),
+@@ -285,7 +290,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
+                   if (_isExpanded)
+                     ProfileSuggestedPeopleSection(
+                       isLoading: _isLoadingSuggestedPeople,
+-                      suggestedPeople: _suggestedPeople,
++                      canonicalProfiles: _suggestedProfiles,
+                       onClose: () => setState(() => _isExpanded = false),
+                     ),
+                 ],
+diff --git a/lib/features/profile/user_profile_page.dart b/lib/features/profile/user_profile_page.dart
+index 50e19ce..e0cefbe 100644
+--- a/lib/features/profile/user_profile_page.dart
++++ b/lib/features/profile/user_profile_page.dart
+@@ -11,6 +11,8 @@ import 'package:health_tribe_app/core/providers/app_providers.dart';
+ import 'package:health_tribe_app/core/services/api_service.dart';
+ import 'package:health_tribe_app/core/services/buddy_service.dart';
+ import 'package:health_tribe_app/core/services/follow_service.dart';
++import 'package:health_tribe_app/features/social/models/public_social_profile.dart';
++import 'package:health_tribe_app/features/social/services/social_identity_service.dart';
+ import 'package:health_tribe_app/features/community/presentation/screens/followers_following_page.dart';
+ import 'package:health_tribe_app/features/stories/domain/models/story_post.dart';
+ import 'package:health_tribe_app/features/profile/tabs/profile_challenges_tab.dart';
+@@ -66,11 +68,14 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage>
+   bool _isSuggestedExpanded = false;
+   bool _isLoadingSuggested = true;
+   bool _isPrivate = false;
+-  List<SuggestedUser> _suggestedPeople = const [];
++  List<PublicSocialProfile> _suggestedProfiles = const [];
+ 
+   late String _resolvedName;
+   String _resolvedTargetUserId = '';
+   String _resolvedPublicId = '';
++  bool _isBlocked = false;
++  List<String> _permittedActions = const [];
++  bool _permittedActionsProvided = false;
+   bool _isVerified = false;
+   String? _verifiedBadgeLabel;
+   String _buddyStatus = 'NONE';
+@@ -115,8 +120,13 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage>
+     super.dispose();
+   }
+ 
++  String get _effectiveTargetUserId {
++    final resolved = _resolvedTargetUserId.trim();
++    return resolved.isNotEmpty ? resolved : widget.userId.trim();
++  }
++
+   Future<void> _loadUserPosts() async {
+-    final cleanId = widget.userId.trim();
++    final cleanId = _effectiveTargetUserId;
+     if (cleanId.isEmpty) return;
+ 
+     final currentAuth = ref.read(authProvider);
+@@ -222,6 +232,76 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage>
+     }
+ 
+     try {
++      if (widget.authGetOverride == null) {
++        final target = cleanId.isNotEmpty ? cleanId : handleFallback;
++        final canonical = await SocialIdentityService.instance.getPublicProfile(
++          target,
++        );
++        if (!mounted) return;
++        if (canonical != null) {
++          cleanId = canonical.userId.trim().isNotEmpty
++              ? canonical.userId.trim()
++              : cleanId;
++          final effectiveStatus =
++              FollowStatus.fromString(canonical.relationshipState.followStatus);
++          final isAcceptedFollower =
++              canonical.relationshipState.isFollowing ||
++              effectiveStatus == FollowStatus.accepted;
++
++          setState(() {
++            _resolvedTargetUserId = cleanId;
++            _resolvedPublicId = canonical.publicUserId;
++            _isBlocked = canonical.relationshipState.isBlocked;
++            _permittedActions = canonical.permittedActions;
++            _permittedActionsProvided = canonical.permittedActionsProvided;
++            _isVerified = canonical.isVerified;
++            _verifiedBadgeLabel = canonical.verifiedBadgeLabel;
++            _buddyStatus = canonical.relationshipState.buddyStatus;
++            _buddyRequestId = canonical.relationshipState.buddyRequestId;
++            if (canonical.displayName.trim().isNotEmpty) {
++              _resolvedName = canonical.displayName.trim();
++            }
++            if ((canonical.avatarUrl ?? '').trim().isNotEmpty) {
++              _resolvedAvatar = canonical.avatarUrl!.trim();
++            }
++            if ((canonical.bio ?? '').trim().isNotEmpty) {
++              _resolvedBio = canonical.bio!.trim();
++            }
++            _followersCount = canonical.followersCount;
++            _followingCount = canonical.followingCount;
++            _isFollowing = isAcceptedFollower;
++            _isPrivate = canonical.isPrivate;
++            _isLoadingStats = false;
++            _isLoadingProfile = false;
++            _profileLoadFailed = false;
++          });
++
++          _isSyncingProfileStats = true;
++          ref.read(followProvider.notifier).setInitialUserStats(
++                targetUserId: cleanId,
++                followersCount: canonical.followersCount,
++                followingCount: canonical.followingCount,
++                isFollowing: isAcceptedFollower,
++                status: effectiveStatus,
++              );
++          _isSyncingProfileStats = false;
++
++          final currentAuth = ref.read(authProvider);
++          final currentUserId =
++              currentAuth.user?['id']?.toString() ??
++              currentAuth.profile?['id']?.toString() ??
++              '';
++          final isOwn = currentUserId.isNotEmpty && cleanId == currentUserId;
++
++          if (!_isBlocked && (isOwn || !canonical.isPrivate || isAcceptedFollower)) {
++            _loadUserPosts();
++          } else {
++            setState(() => _userLoadedPosts = const []);
++          }
++          return;
++        }
++      }
++
+       final path = cleanId.isNotEmpty
+           ? 'api/users/$cleanId'
+           : 'api/users/by-handle/${Uri.encodeComponent(handleFallback)}';
+@@ -242,6 +322,16 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage>
+             .toString()
+             .trim()
+             .replaceFirst(RegExp(r'^@+'), '');
++        final relMap = data['relationship_state'] is Map
++            ? Map<String, dynamic>.from(data['relationship_state'] as Map)
++            : const <String, dynamic>{};
++        final isBlocked =
++            data['is_blocked'] == true || relMap['is_blocked'] == true;
++        final rawPermitted = data['permitted_actions'];
++        final permittedProvided = data.containsKey('permitted_actions');
++        final permittedList = rawPermitted is List
++            ? rawPermitted.map((e) => e.toString()).toList()
++            : const <String>[];
+         final buddyStatus =
+             (data['buddy_status'] ?? 'NONE').toString().toUpperCase();
+         final buddyReqId = data['buddy_request_id']?.toString().trim();
+@@ -276,6 +366,9 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage>
+         setState(() {
+           _resolvedTargetUserId = cleanId;
+           _resolvedPublicId = publicHandle;
++          _isBlocked = isBlocked;
++          _permittedActions = permittedList;
++          _permittedActionsProvided = permittedProvided;
+           _isVerified = data['is_verified'] == true;
+           _verifiedBadgeLabel = data['verified_badge_label']?.toString();
+           _buddyStatus = buddyStatus;
+@@ -320,7 +413,7 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage>
+             '';
+         final isOwn = currentUserId.isNotEmpty && cleanId == currentUserId;
+ 
+-        if (isOwn || !isPrivate || isAcceptedFollower) {
++        if (!isBlocked && (isOwn || !isPrivate || isAcceptedFollower)) {
+           _loadUserPosts();
+         } else {
+           setState(() => _userLoadedPosts = const []);
+@@ -346,16 +439,22 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage>
+ 
+   Future<void> _loadSuggestedPeople() async {
+     try {
+-      final list = await BuddyService.getSuggestedUsers();
++      final res = await SocialIdentityService.instance.discoverPeople(
++        excludeFollowing: true,
++        limit: 15,
++      );
+       if (!mounted) return;
++      final targetId = _effectiveTargetUserId;
+       setState(() {
+-        _suggestedPeople = list.where((u) => u.id != widget.userId).toList();
++        _suggestedProfiles = res.items
++            .where((u) => u.userId != targetId)
++            .toList();
+         _isLoadingSuggested = false;
+       });
+     } catch (_) {
+       if (!mounted) return;
+       setState(() {
+-        _suggestedPeople = const [];
++        _suggestedProfiles = const [];
+         _isLoadingSuggested = false;
+       });
+     }
+@@ -363,8 +462,10 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage>
+ 
+   /// Reactive follow/unfollow toggle with instant optimistic update
+   void _toggleFollow() async {
++    final targetId = _effectiveTargetUserId;
++    if (targetId.isEmpty) return;
+     final followState = ref.read(followProvider);
+-    final buttonState = followState.getButtonState(widget.userId);
++    final buttonState = followState.getButtonState(targetId);
+     final isCurrentlyFollowing = buttonState == FollowButtonState.following;
+     final isCurrentlyPending = buttonState == FollowButtonState.requested;
+ 
+@@ -402,13 +503,13 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage>
+       await ref
+           .read(followProvider.notifier)
+           .toggleFollow(
+-            widget.userId,
++            targetId,
+             currentUserId: currentUserId,
+             isPrivate: _isPrivate,
+           );
+ 
+       if (!mounted) return;
+-      final newState = ref.read(followProvider).getButtonState(widget.userId);
++      final newState = ref.read(followProvider).getButtonState(targetId);
+       if (newState == FollowButtonState.following && _userLoadedPosts.isEmpty) {
+         _loadUserPosts();
+       } else if (newState != FollowButtonState.following && _isPrivate) {
+@@ -455,117 +556,118 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage>
+                     borderRadius: BorderRadius.circular(2),
+                   ),
+                 ),
+-                ListTile(
+-                  leading: const Icon(
+-                    Icons.share_outlined,
+-                    color: Color(0xFF242424),
+-                  ),
+-                  title: const Text(
+-                    'Share Profile',
+-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+-                  ),
+-                  onTap: () {
+-                    Navigator.pop(ctx);
+-                    showModalBottomSheet(
+-                      context: context,
+-                      backgroundColor: Colors.transparent,
+-                      isScrollControlled: true,
+-                      builder: (_) => ShareProfileSheet(
+-                        userName: _resolvedPublicId.isNotEmpty
+-                            ? _resolvedPublicId
+-                            : (_resolvedName.isNotEmpty ? _resolvedName : widget.userName),
+-                        avatarUrl: avatarUrl,
+-                      ),
+-                    );
+-                  },
+-                ),
+-                ListTile(
+-                  leading: const Icon(
+-                    Icons.link_rounded,
+-                    color: Color(0xFF242424),
+-                  ),
+-                  title: const Text(
+-                    'Copy Profile URL',
+-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
++                if (!_isBlocked && _resolvedPublicId.isNotEmpty) ...[
++                  ListTile(
++                    leading: const Icon(
++                      Icons.share_outlined,
++                      color: Color(0xFF242424),
++                    ),
++                    title: const Text(
++                      'Share Profile',
++                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
++                    ),
++                    onTap: () {
++                      Navigator.pop(ctx);
++                      showModalBottomSheet(
++                        context: context,
++                        backgroundColor: Colors.transparent,
++                        isScrollControlled: true,
++                        builder: (_) => ShareProfileSheet(
++                          userName: _resolvedPublicId,
++                          avatarUrl: avatarUrl,
++                        ),
++                      );
++                    },
+                   ),
+-                  onTap: () {
+-                    Navigator.pop(ctx);
+-                    Clipboard.setData(
+-                      ClipboardData(
+-                        text: ShareLinkService.profileUrl(
+-                          _resolvedPublicId.isNotEmpty
+-                              ? _resolvedPublicId
+-                              : (_resolvedName.isNotEmpty
+-                                    ? _resolvedName
+-                                    : widget.userName),
++                  ListTile(
++                    leading: const Icon(
++                      Icons.link_rounded,
++                      color: Color(0xFF242424),
++                    ),
++                    title: const Text(
++                      'Copy Profile URL',
++                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
++                    ),
++                    onTap: () {
++                      Navigator.pop(ctx);
++                      Clipboard.setData(
++                        ClipboardData(
++                          text: ShareLinkService.profileUrl(_resolvedPublicId),
+                         ),
+-                      ),
+-                    );
+-                    ScaffoldMessenger.of(context).showSnackBar(
+-                      const SnackBar(
+-                        content: Text('Profile link copied to clipboard'),
+-                        behavior: SnackBarBehavior.floating,
+-                      ),
+-                    );
+-                  },
+-                ),
+-                ListTile(
+-                  leading: const Icon(
+-                    Icons.flag_outlined,
+-                    color: Colors.redAccent,
++                      );
++                      ScaffoldMessenger.of(context).showSnackBar(
++                        const SnackBar(
++                          content: Text('Profile link copied to clipboard'),
++                          behavior: SnackBarBehavior.floating,
++                        ),
++                      );
++                    },
+                   ),
+-                  title: const Text(
+-                    'Report User',
+-                    style: TextStyle(
+-                      fontWeight: FontWeight.w600,
+-                      fontSize: 15,
++                ],
++                if (_effectiveTargetUserId.isNotEmpty) ...[
++                  ListTile(
++                    leading: const Icon(
++                      Icons.flag_outlined,
+                       color: Colors.redAccent,
+                     ),
++                    title: const Text(
++                      'Report User',
++                      style: TextStyle(
++                        fontWeight: FontWeight.w600,
++                        fontSize: 15,
++                        color: Colors.redAccent,
++                      ),
++                    ),
++                    onTap: () {
++                      Navigator.pop(ctx);
++                      ReportContentDialog.show(
++                        context,
++                        reportedUserId: _effectiveTargetUserId,
++                        contentType: ContentReportType.userProfile,
++                        targetTitle: _resolvedName.isNotEmpty
++                            ? _resolvedName
++                            : widget.userName,
++                      );
++                    },
+                   ),
+-                  onTap: () {
+-                    Navigator.pop(ctx);
+-                    ReportContentDialog.show(
+-                      context,
+-                      reportedUserId: widget.userId,
+-                      contentType: ContentReportType.userProfile,
+-                      targetTitle: widget.userName,
+-                    );
+-                  },
+-                ),
+-                ListTile(
+-                  leading: const Icon(
+-                    Icons.block_rounded,
+-                    color: Colors.redAccent,
+-                  ),
+-                  title: const Text(
+-                    'Block User',
+-                    style: TextStyle(
+-                      fontWeight: FontWeight.w600,
+-                      fontSize: 15,
++                  ListTile(
++                    leading: const Icon(
++                      Icons.block_rounded,
+                       color: Colors.redAccent,
+                     ),
+-                  ),
+-                  onTap: () async {
+-                    Navigator.pop(ctx);
+-                    final blocked = await BlockUserDialog.show(
+-                      context,
+-                      userId: widget.userId,
+-                      userName: widget.userName,
+-                      avatarUrl: avatarUrl,
+-                    );
+-                    if (blocked == true && mounted) {
+-                      ScaffoldMessenger.of(context).showSnackBar(
+-                        SnackBar(
+-                          content: Text(
+-                            '${widget.userName} has been blocked and their content hidden.',
+-                          ),
+-                          behavior: SnackBarBehavior.floating,
+-                        ),
++                    title: const Text(
++                      'Block User',
++                      style: TextStyle(
++                        fontWeight: FontWeight.w600,
++                        fontSize: 15,
++                        color: Colors.redAccent,
++                      ),
++                    ),
++                    onTap: () async {
++                      Navigator.pop(ctx);
++                      final targetLabel = _resolvedName.isNotEmpty
++                          ? _resolvedName
++                          : widget.userName;
++                      final blocked = await BlockUserDialog.show(
++                        context,
++                        userId: _effectiveTargetUserId,
++                        userName: targetLabel,
++                        avatarUrl: avatarUrl,
+                       );
+-                      Navigator.of(context).pop();
+-                    }
+-                  },
+-                ),
++                      if (blocked == true && mounted) {
++                        ScaffoldMessenger.of(context).showSnackBar(
++                          SnackBar(
++                            content: Text(
++                              '$targetLabel has been blocked and their content hidden.',
++                            ),
++                            behavior: SnackBarBehavior.floating,
++                          ),
++                        );
++                        Navigator.of(context).pop();
++                      }
++                    },
++                  ),
++                ],
+               ],
+             ),
+           ),
+@@ -578,12 +680,15 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage>
+   Widget build(BuildContext context) {
+     ref.listen<FollowState>(followProvider, (prev, next) {
+       if (_isSyncingProfileStats) return;
+-      final prevState = prev?.getButtonState(widget.userId);
+-      final nextState = next.getButtonState(widget.userId);
++      final targetId = _effectiveTargetUserId;
++      if (targetId.isEmpty) return;
++      final prevState = prev?.getButtonState(targetId);
++      final nextState = next.getButtonState(targetId);
+       if (prevState != nextState) {
+         if (nextState == FollowButtonState.following &&
+             !_isLoadingProfile &&
+             !_profileLoadFailed &&
++            !_isBlocked &&
+             _userLoadedPosts.isEmpty) {
+           _loadUserPosts();
+         } else if (nextState != FollowButtonState.following && _isPrivate) {
+@@ -600,16 +705,20 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage>
+     final currentUserId =
+         auth.user?['id']?.toString() ?? auth.profile?['id']?.toString() ?? '';
+ 
++    final targetId = _effectiveTargetUserId;
+     final isOwnProfile =
+-        currentUserId.isNotEmpty && widget.userId.trim() == currentUserId;
++        currentUserId.isNotEmpty && targetId == currentUserId;
+ 
+     final followState = ref.watch(followProvider);
+-    final buttonState = followState.getButtonState(widget.userId);
++    final buttonState = targetId.isNotEmpty
++        ? followState.getButtonState(targetId)
++        : FollowButtonState.follow;
+     final isAcceptedFollower = buttonState == FollowButtonState.following;
+     final isLocked =
+         !isOwnProfile &&
+         (_isLoadingProfile ||
+             _profileLoadFailed ||
++            _isBlocked ||
+             (_isPrivate && !isAcceptedFollower));
+ 
+     final userPosts = isLocked ? const <StoryPost>[] : _userLoadedPosts;
+@@ -755,10 +864,25 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage>
+                     const SizedBox(height: 17),
+                     _buildStatsRow(userPosts.length, isLocked: isLocked),
+                     const SizedBox(height: 12),
+-                    _buildFollowButton(),
++                    if (!_isBlocked &&
++                        !_profileLoadFailed &&
++                        targetId.isNotEmpty &&
++                        (!_permittedActionsProvided ||
++                            _permittedActions.contains('follow') ||
++                            _permittedActions.contains('unfollow') ||
++                            _permittedActions.contains('cancel_follow_request')))
++                      _buildFollowButton(),
+                     if (!isOwnProfile &&
++                        !_isBlocked &&
++                        !_profileLoadFailed &&
+                         _resolvedTargetUserId.isNotEmpty &&
+-                        _buddyStatus != 'BLOCKED') ...[
++                        _buddyStatus != 'BLOCKED' &&
++                        (!_permittedActionsProvided ||
++                            _permittedActions.contains('add_buddy') ||
++                            _permittedActions.contains('cancel_buddy_request') ||
++                            _permittedActions.contains('accept_buddy') ||
++                            _permittedActions.contains('decline_buddy') ||
++                            _buddyStatus == 'ACCEPTED')) ...[
+                       const SizedBox(height: 10),
+                       _buildBuddyActionRow(displayName),
+                     ],
+@@ -767,7 +891,7 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage>
+                     if (_isSuggestedExpanded)
+                       ProfileSuggestedPeopleSection(
+                         isLoading: _isLoadingSuggested,
+-                        suggestedPeople: _suggestedPeople,
++                        canonicalProfiles: _suggestedProfiles,
+                       ),
+                     const SizedBox(height: 12),
+                   ],
+@@ -793,15 +917,15 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage>
+                   children: [
+                     ProfilePostsTab(userPosts: userPosts, isOwner: false),
+                     UserStoriesMatrixGrid(
+-                      userId: widget.userId,
+-                      userName: widget.userName,
++                      userId: targetId,
++                      userName: displayName,
+                       profilePosts: userPosts,
+                       shrinkWrap: false,
+                       physics: const AlwaysScrollableScrollPhysics(),
+                     ),
+                     ProfileChallengesTab(
+                       isOwner: false,
+-                      ownerUserId: widget.userId,
++                      ownerUserId: targetId,
+                     ),
+                     const ProfileVictoryTab(isOwner: false),
+                   ],
+@@ -852,8 +976,8 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage>
+ 
+   Widget _buildPrivateAccountGate() {
+     return Center(
+-      child: Padding(
+-        padding: const EdgeInsets.symmetric(horizontal: 36.0, vertical: 48.0),
++      child: SingleChildScrollView(
++        padding: const EdgeInsets.symmetric(horizontal: 36.0, vertical: 24.0),
+         child: Column(
+           mainAxisAlignment: MainAxisAlignment.center,
+           mainAxisSize: MainAxisSize.min,
+@@ -865,18 +989,18 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage>
+                 shape: BoxShape.circle,
+                 border: Border.all(color: const Color(0xFF242424), width: 2),
+               ),
+-              child: const Center(
++              child: Center(
+                 child: Icon(
+-                  Icons.lock_outline_rounded,
++                  _isBlocked ? Icons.block_rounded : Icons.lock_outline_rounded,
+                   size: 40,
+-                  color: Color(0xFF242424),
++                  color: const Color(0xFF242424),
+                 ),
+               ),
+             ),
+             const SizedBox(height: 18),
+-            const Text(
+-              'This Account is Private',
+-              style: TextStyle(
++            Text(
++              _isBlocked ? 'Profile Unavailable' : 'This Account is Private',
++              style: const TextStyle(
+                 fontSize: 18,
+                 fontWeight: FontWeight.w800,
+                 color: Color(0xFF242424),
+@@ -988,12 +1112,13 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage>
+ 
+   Widget _buildStatsRow(int storiesCount, {bool isLocked = false}) {
+     final followState = ref.watch(followProvider);
++    final targetId = _effectiveTargetUserId;
+     final displayFollowers = followState.getFollowersCount(
+-      widget.userId,
++      targetId,
+       _followersCount,
+     );
+     final displayFollowing = followState.getFollowingCount(
+-      widget.userId,
++      targetId,
+       _followingCount,
+     );
+ 
+@@ -1012,15 +1137,17 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage>
+           Expanded(
+             child: GestureDetector(
+               behavior: HitTestBehavior.opaque,
+-              onTap: isLocked
++              onTap: (isLocked || targetId.isEmpty)
+                   ? null
+                   : () {
+                       Navigator.of(context).push(
+                         MaterialPageRoute(
+                           builder: (_) => FollowersFollowingPage(
+-                            userId: widget.userId,
++                            userId: targetId,
+                             initialTab: FollowersFollowingTab.followers,
+-                            userName: widget.userName,
++                            userName: _resolvedName.isNotEmpty
++                                ? _resolvedName
++                                : widget.userName,
+                             initialFollowersCount: displayFollowers,
+                             initialFollowingCount: displayFollowing,
+                           ),
+@@ -1036,15 +1163,17 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage>
+           Expanded(
+             child: GestureDetector(
+               behavior: HitTestBehavior.opaque,
+-              onTap: isLocked
++              onTap: (isLocked || targetId.isEmpty)
+                   ? null
+                   : () {
+                       Navigator.of(context).push(
+                         MaterialPageRoute(
+                           builder: (_) => FollowersFollowingPage(
+-                            userId: widget.userId,
++                            userId: targetId,
+                             initialTab: FollowersFollowingTab.following,
+-                            userName: widget.userName,
++                            userName: _resolvedName.isNotEmpty
++                                ? _resolvedName
++                                : widget.userName,
+                             initialFollowersCount: displayFollowers,
+                             initialFollowingCount: displayFollowing,
+                           ),
+@@ -1064,7 +1193,7 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage>
+ 
+   Widget _buildFollowButton() {
+     final followState = ref.watch(followProvider);
+-    final buttonState = followState.getButtonState(widget.userId);
++    final buttonState = followState.getButtonState(_effectiveTargetUserId);
+ 
+     final isFollowing = buttonState == FollowButtonState.following;
+     final isRequested = buttonState == FollowButtonState.requested;
+@@ -1312,7 +1441,7 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage>
+             _isSuggestedExpanded = nextExpanded;
+           });
+           if (nextExpanded &&
+-              _suggestedPeople.isEmpty &&
++              _suggestedProfiles.isEmpty &&
+               _isLoadingSuggested) {
+             _loadSuggestedPeople();
+           }
+diff --git a/lib/features/profile/widgets/profile_suggested_people_section.dart b/lib/features/profile/widgets/profile_suggested_people_section.dart
+index 9998013..051a845 100644
+--- a/lib/features/profile/widgets/profile_suggested_people_section.dart
++++ b/lib/features/profile/widgets/profile_suggested_people_section.dart
+@@ -7,21 +7,24 @@ import 'package:health_tribe_app/features/social/widgets/find_your_people_carous
+ class ProfileSuggestedPeopleSection extends StatelessWidget {
+   final bool isLoading;
+   final List<SuggestedUser> suggestedPeople;
++  final List<PublicSocialProfile>? canonicalProfiles;
+   final VoidCallback? onClose;
+ 
+   const ProfileSuggestedPeopleSection({
+     super.key,
+     required this.isLoading,
+-    required this.suggestedPeople,
++    this.suggestedPeople = const [],
++    this.canonicalProfiles,
+     this.onClose,
+   });
+ 
+   @override
+   Widget build(BuildContext context) {
+-    final profiles = suggestedPeople
+-        .map(PublicSocialProfile.fromSuggestedUser)
+-        .where((p) => p.userId.isNotEmpty)
+-        .toList();
++    final profiles = canonicalProfiles ??
++        suggestedPeople
++            .map(PublicSocialProfile.fromSuggestedUser)
++            .where((p) => p.userId.isNotEmpty)
++            .toList();
+     return Padding(
+       padding: const EdgeInsets.only(top: 8),
+       child: FindYourPeopleCarousel(
+diff --git a/lib/features/settings/account/privacy_settings_page.dart b/lib/features/settings/account/privacy_settings_page.dart
+index 2b3d0c8..2d02f80 100644
+--- a/lib/features/settings/account/privacy_settings_page.dart
++++ b/lib/features/settings/account/privacy_settings_page.dart
+@@ -34,11 +34,25 @@ class _PrivacySettingsPageState extends ConsumerState<PrivacySettingsPage> {
+     _loadLocalSettings();
+   }
+ 
++  String? _scopedKey(String base) {
++    final auth = ref.read(authProvider);
++    final uid =
++        (auth.user?['id'] ?? auth.profile?['id'] ?? auth.profile?['user_id'])
++            ?.toString()
++            .trim() ??
++        '';
++    if (uid.isEmpty) return null;
++    return '${base}_$uid';
++  }
++
+   Future<void> _loadLocalSettings() async {
+     try {
++      final privKey = _scopedKey('user_profile_is_private');
++      final hidKey = _scopedKey('user_profile_is_hidden_from_search');
++      if (privKey == null || hidKey == null) return;
+       final prefs = await SharedPreferences.getInstance();
+-      final p = prefs.getBool('user_profile_is_private');
+-      final h = prefs.getBool('user_profile_is_hidden_from_search');
++      final p = prefs.getBool(privKey);
++      final h = prefs.getBool(hidKey);
+       if (mounted) {
+         setState(() {
+           if (p != null) _isPrivate = p;
+@@ -84,11 +98,15 @@ class _PrivacySettingsPageState extends ConsumerState<PrivacySettingsPage> {
+         throw Exception('Server update failed — privacy settings were not saved.');
+       }
+ 
+-      // 2. Persist to local cache only AFTER server confirms success
++      // 2. Persist to account-scoped local cache only AFTER server confirms success
+       try {
+-        final prefs = await SharedPreferences.getInstance();
+-        if (isPrivate != null) await prefs.setBool('user_profile_is_private', isPrivate);
+-        if (isHidden != null) await prefs.setBool('user_profile_is_hidden_from_search', isHidden);
++        final privKey = _scopedKey('user_profile_is_private');
++        final hidKey = _scopedKey('user_profile_is_hidden_from_search');
++        if (privKey != null && hidKey != null) {
++          final prefs = await SharedPreferences.getInstance();
++          if (isPrivate != null) await prefs.setBool(privKey, isPrivate);
++          if (isHidden != null) await prefs.setBool(hidKey, isHidden);
++        }
+       } catch (cacheErr) {
+         debugPrint('[PrivacySettings] Local cache write error (non-fatal): $cacheErr');
+       }
+@@ -139,7 +157,7 @@ class _PrivacySettingsPageState extends ConsumerState<PrivacySettingsPage> {
+           scrolledUnderElevation: 0,
+           centerTitle: true,
+           leading: IconButton(
+-            onPressed: () => Navigator.of(context).pop(true),
++            onPressed: () => Navigator.of(context).pop(_hasChanged),
+             icon: const Icon(
+               Icons.arrow_back_ios_new_rounded,
+               color: Color(0xFF252525),
+diff --git a/lib/features/social/models/public_social_profile.dart b/lib/features/social/models/public_social_profile.dart
+index 0f43ca9..b52d78c 100644
+--- a/lib/features/social/models/public_social_profile.dart
++++ b/lib/features/social/models/public_social_profile.dart
+@@ -21,6 +21,7 @@ class SocialRelationshipState {
+   final bool habitSharingActive;
+   final bool pingEligible;
+   final bool pokeEligible;
++  final bool isBlocked;
+ 
+   const SocialRelationshipState({
+     this.isSelf = false,
+@@ -32,6 +33,7 @@ class SocialRelationshipState {
+     this.habitSharingActive = false,
+     this.pingEligible = false,
+     this.pokeEligible = false,
++    this.isBlocked = false,
+   });
+ 
+   bool get isFollowRequested => followStatus.toUpperCase() == 'PENDING';
+@@ -91,6 +93,11 @@ class SocialRelationshipState {
+           json['pingEligible'] == true,
+       pokeEligible: json['poke_eligible'] == true ||
+           json['pokeEligible'] == true,
++      isBlocked: json['is_blocked'] == true ||
++          json['isBlocked'] == true ||
++          rootJson?['is_blocked'] == true ||
++          rootJson?['isBlocked'] == true ||
++          buddyRaw == 'BLOCKED',
+     );
+   }
+ 
+@@ -105,6 +112,7 @@ class SocialRelationshipState {
+     bool? habitSharingActive,
+     bool? pingEligible,
+     bool? pokeEligible,
++    bool? isBlocked,
+   }) {
+     return SocialRelationshipState(
+       isSelf: isSelf ?? this.isSelf,
+@@ -118,6 +126,7 @@ class SocialRelationshipState {
+       habitSharingActive: habitSharingActive ?? this.habitSharingActive,
+       pingEligible: pingEligible ?? this.pingEligible,
+       pokeEligible: pokeEligible ?? this.pokeEligible,
++      isBlocked: isBlocked ?? this.isBlocked,
+     );
+   }
+ }
+@@ -144,6 +153,7 @@ class PublicSocialProfile {
+   final int followingCount;
+   final SocialRelationshipState relationshipState;
+   final List<String> permittedActions;
++  final bool permittedActionsProvided;
+   final String? bio;
+ 
+   const PublicSocialProfile({
+@@ -162,6 +172,7 @@ class PublicSocialProfile {
+     this.followingCount = 0,
+     this.relationshipState = const SocialRelationshipState(),
+     this.permittedActions = const [],
++    this.permittedActionsProvided = false,
+     this.bio,
+   });
+ 
+@@ -254,6 +265,7 @@ class PublicSocialProfile {
+               .map((e) => e.toString())
+               .toList()
+           : const [],
++      permittedActionsProvided: json.containsKey('permitted_actions'),
+       bio: json['bio']?.toString(),
+     );
+   }
+@@ -368,6 +380,7 @@ class PublicSocialProfile {
+     int? followingCount,
+     SocialRelationshipState? relationshipState,
+     List<String>? permittedActions,
++    bool? permittedActionsProvided,
+   }) {
+     return PublicSocialProfile(
+       userId: userId,
+@@ -385,6 +398,8 @@ class PublicSocialProfile {
+       followingCount: followingCount ?? this.followingCount,
+       relationshipState: relationshipState ?? this.relationshipState,
+       permittedActions: permittedActions ?? this.permittedActions,
++      permittedActionsProvided:
++          permittedActionsProvided ?? this.permittedActionsProvided,
+       bio: bio,
+     );
+   }
+diff --git a/lib/features/social/services/social_identity_service.dart b/lib/features/social/services/social_identity_service.dart
+index 3f67630..f397082 100644
+--- a/lib/features/social/services/social_identity_service.dart
++++ b/lib/features/social/services/social_identity_service.dart
+@@ -243,7 +243,7 @@ class SocialIdentityService {
+       qp['q'] = query.trim();
+     }
+     final uri = Uri(
+-      path: 'api/social/challenges/$cleanId/participants',
++      path: 'api/social/challenges/${Uri.encodeComponent(cleanId)}/participants',
+       queryParameters: qp,
+     );
+     final res = await ApiService.authGet(
+@@ -269,6 +269,9 @@ class SocialIdentityService {
+     int page = 1,
+     int limit = 20,
+   }) async {
++    final ownerBefore = await _currentOwnerKey();
++    final epochBefore = _sessionEpoch;
++    final authEpochBefore = AuthSessionCleanupCoordinator.currentEpoch;
+     final qp = <String, String>{'page': '$page', 'limit': '$limit'};
+     if (query.trim().isNotEmpty) {
+       qp['q'] = query.trim();
+@@ -278,6 +281,12 @@ class SocialIdentityService {
+       uri.toString(),
+       baseUrl: ApiConstants.tribeBaseUrl,
+     );
++    final ownerAfter = await _currentOwnerKey();
++    if (_sessionEpoch != epochBefore ||
++        AuthSessionCleanupCoordinator.currentEpoch != authEpochBefore ||
++        (ownerBefore != null && ownerAfter != ownerBefore)) {
++      throw StateError('Authenticated session changed during listVerifiedBrands');
++    }
+     if (!res.success || res.data is! Map) return const [];
+     final raw = (res.data as Map)['items'];
+     if (raw is! List) return const [];
+@@ -292,49 +301,70 @@ class SocialIdentityService {
+   ) async {
+     final clean = brandIdOrSlug.trim();
+     if (clean.isEmpty) return null;
++    final ownerBefore = await _currentOwnerKey();
++    final epochBefore = _sessionEpoch;
++    final authEpochBefore = AuthSessionCleanupCoordinator.currentEpoch;
+     final res = await ApiService.authGet(
+       'api/social/brands/${Uri.encodeComponent(clean)}',
+       baseUrl: ApiConstants.tribeBaseUrl,
+     );
++    final ownerAfter = await _currentOwnerKey();
++    if (_sessionEpoch != epochBefore ||
++        AuthSessionCleanupCoordinator.currentEpoch != authEpochBefore ||
++        (ownerBefore != null && ownerAfter != ownerBefore)) {
++      return null;
++    }
+     if (!res.success || res.data is! Map) return null;
+     return VerifiedBrandProfile.fromJson(
+       Map<String, dynamic>.from(res.data as Map),
+     );
+   }
+ 
++  static void invalidateCachesForUser(String userId) {
++    _discoverCache.clear();
++    _profileCache.remove(userId.trim());
++  }
++
+   /// Independent Follow mutation — never grants Buddy permissions.
+   Future<FollowStatus> followOrUnfollow(PublicSocialProfile profile) async {
+     final rel = profile.relationshipState;
+     if (rel.isFollowing || rel.isFollowRequested) {
+       await FollowService.unfollowUser(profile.userId);
+-      _discoverCache.clear();
++      invalidateCachesForUser(profile.userId);
+       return FollowStatus.none;
+     }
+     final status = await FollowService.followUser(
+       targetUserId: profile.userId,
+       isTargetPrivate: profile.isPrivate,
+     );
+-    _discoverCache.clear();
++    invalidateCachesForUser(profile.userId);
+     return status;
+   }
+ 
+   /// Canonical Add Buddy mutation via authoritative BuddyPingPokeService.
+-  Future<void> sendBuddyRequest(PublicSocialProfile profile) async {
+-    await BuddyPingPokeService.instance.sendBuddyRequest(
++  Future<String> sendBuddyRequest(PublicSocialProfile profile) async {
++    final item = await BuddyPingPokeService.instance.sendBuddyRequest(
+       buddyId: profile.userId,
+     );
+-    _discoverCache.clear();
++    invalidateCachesForUser(profile.userId);
++    return item.id;
+   }
+ 
+   Future<void> respondBuddyRequest(
+     String requestId, {
+     required String action,
++    String? targetUserId,
+   }) async {
+     await BuddyPingPokeService.instance.respondBuddyRequest(
+       requestId: requestId,
+       action: action,
+     );
+-    _discoverCache.clear();
++    if (targetUserId != null && targetUserId.trim().isNotEmpty) {
++      invalidateCachesForUser(targetUserId);
++    } else {
++      _discoverCache.clear();
++      _profileCache.clear();
++    }
+   }
+ 
+   /// Single canonical entry point to open any user's public profile screen.
+diff --git a/lib/features/social/widgets/social_action_buttons.dart b/lib/features/social/widgets/social_action_buttons.dart
+index 68b4411..423e56a 100644
+--- a/lib/features/social/widgets/social_action_buttons.dart
++++ b/lib/features/social/widgets/social_action_buttons.dart
+@@ -145,6 +145,10 @@ class SocialRelationshipActionBar extends StatelessWidget {
+   }
+ 
+   bool _allowsAction(String action) {
++    if (profile.relationshipState.isBlocked) return false;
++    if (profile.permittedActionsProvided) {
++      return profile.permittedActions.contains(action);
++    }
+     if (profile.permittedActions.isEmpty) return true;
+     return profile.permittedActions.contains(action);
+   }
+@@ -232,8 +236,10 @@ class SocialRelationshipActionBar extends StatelessWidget {
+       );
+     }
+     if (rel.isBuddyPendingReceived) {
+-      final canAccept = _allowsAction('accept_buddy');
+-      final canDecline = _allowsAction('decline_buddy') && onDeclineBuddyTap != null;
++      final canAccept =
++          _allowsAction('accept_buddy') && onAcceptBuddyTap != null;
++      final canDecline =
++          _allowsAction('decline_buddy') && onDeclineBuddyTap != null;
+       if (!canAccept && !canDecline) return const SizedBox.shrink();
+       return Row(
+         mainAxisSize: MainAxisSize.min,
+diff --git a/lib/features/social/widgets/social_people_picker_sheet.dart b/lib/features/social/widgets/social_people_picker_sheet.dart
+index 8725d04..f9e2446 100644
+--- a/lib/features/social/widgets/social_people_picker_sheet.dart
++++ b/lib/features/social/widgets/social_people_picker_sheet.dart
+@@ -175,6 +175,30 @@ class _ChallengeParticipantsSheetState
+     }
+   }
+ 
++  Future<void> _respondBuddy(PublicSocialProfile profile, String action) async {
++    final reqId = profile.relationshipState.buddyRequestId?.trim();
++    if (_busyIds.contains(profile.userId) || reqId == null || reqId.isEmpty) {
++      return;
++    }
++    setState(() => _busyIds.add(profile.userId));
++    try {
++      await SocialIdentityService.instance.respondBuddyRequest(
++        reqId,
++        action: action,
++        targetUserId: profile.userId,
++      );
++      await _load(page: 1, reset: true);
++    } catch (e) {
++      if (mounted) {
++        ScaffoldMessenger.of(context).showSnackBar(
++          SnackBar(content: Text(e.toString())),
++        );
++      }
++    } finally {
++      if (mounted) setState(() => _busyIds.remove(profile.userId));
++    }
++  }
++
+   Future<void> _addBuddy(PublicSocialProfile profile) async {
+     if (_busyIds.contains(profile.userId)) return;
+     setState(() => _busyIds.add(profile.userId));
+@@ -346,6 +370,12 @@ class _ChallengeParticipantsSheetState
+                                 ),
+                                 onFollowTap: () => _toggleFollow(item),
+                                 onAddBuddyTap: () => _addBuddy(item),
++                                onCancelBuddyTap: () =>
++                                    _respondBuddy(item, 'cancel'),
++                                onAcceptBuddyTap: () =>
++                                    _respondBuddy(item, 'accept'),
++                                onDeclineBuddyTap: () =>
++                                    _respondBuddy(item, 'decline'),
+                               );
+                             },
+                           ),
+@@ -516,7 +546,19 @@ class _SocialPeoplePickerSheetState extends State<_SocialPeoplePickerSheet> {
+     }).toList();
+   }
+ 
++  static const int maxMultiSelectCount = 20;
++
+   void _toggleSelect(PublicSocialProfile p) {
++    if (widget.multiSelect &&
++        !_selectedById.containsKey(p.userId) &&
++        _selectedById.length >= maxMultiSelectCount) {
++      ScaffoldMessenger.of(context).showSnackBar(
++        const SnackBar(
++          content: Text('You can select up to 20 people at a time.'),
++        ),
++      );
++      return;
++    }
+     setState(() {
+       if (!widget.multiSelect) {
+         _pendingPreselectedIds.clear();
+@@ -617,7 +659,25 @@ class _SocialPeoplePickerSheetState extends State<_SocialPeoplePickerSheet> {
+                     child: CircularProgressIndicator(color: Color(0xFF14AE5C)),
+                   )
+                 : _error != null
+-                    ? Center(child: Text(_error!))
++                    ? Center(
++                        child: Column(
++                          mainAxisSize: MainAxisSize.min,
++                          children: [
++                            Text(_error!),
++                            const SizedBox(height: 10),
++                            ElevatedButton(
++                              onPressed: () {
++                                if (_searchCtrl.text.trim().length >= 2) {
++                                  _onSearchChanged();
++                                } else {
++                                  _loadDiscover();
++                                }
++                              },
++                              child: const Text('Retry'),
++                            ),
++                          ],
++                        ),
++                      )
+                     : items.isEmpty
+                         ? Center(
+                             child: Text(
+diff --git a/lib/features/stories/domain/models/story_draft_model.dart b/lib/features/stories/domain/models/story_draft_model.dart
+index 7a6c2b1..d0d935d 100644
+--- a/lib/features/stories/domain/models/story_draft_model.dart
++++ b/lib/features/stories/domain/models/story_draft_model.dart
+@@ -25,6 +25,7 @@ class StoryDraft {
+   final bool? mapToChallenges;
+   final bool? mapToFeed;
+   final bool? mapToFriends;
++  final List<String> taggedUserIds;
+   final DateTime createdAt;
+   final DateTime updatedAt;
+ 
+@@ -50,6 +51,7 @@ class StoryDraft {
+     this.mapToChallenges,
+     this.mapToFeed,
+     this.mapToFriends,
++    this.taggedUserIds = const [],
+     required this.createdAt,
+     required this.updatedAt,
+   });
+@@ -93,6 +95,7 @@ class StoryDraft {
+     bool? mapToChallenges,
+     bool? mapToFeed,
+     bool? mapToFriends,
++    List<String>? taggedUserIds,
+     DateTime? createdAt,
+     DateTime? updatedAt,
+   }) {
+@@ -118,6 +121,7 @@ class StoryDraft {
+       mapToChallenges: mapToChallenges ?? this.mapToChallenges,
+       mapToFeed: mapToFeed ?? this.mapToFeed,
+       mapToFriends: mapToFriends ?? this.mapToFriends,
++      taggedUserIds: taggedUserIds ?? this.taggedUserIds,
+       createdAt: createdAt ?? this.createdAt,
+       updatedAt: updatedAt ?? this.updatedAt,
+     );
+@@ -146,6 +150,7 @@ class StoryDraft {
+       'mapToChallenges': mapToChallenges,
+       'mapToFeed': mapToFeed,
+       'mapToFriends': mapToFriends,
++      'taggedUserIds': taggedUserIds,
+       'createdAt': createdAt.toIso8601String(),
+       'updatedAt': updatedAt.toIso8601String(),
+     };
+@@ -216,6 +221,12 @@ class StoryDraft {
+       mapToChallenges: map['mapToChallenges'] is bool ? map['mapToChallenges'] as bool : null,
+       mapToFeed: map['mapToFeed'] is bool ? map['mapToFeed'] as bool : null,
+       mapToFriends: map['mapToFriends'] is bool ? map['mapToFriends'] as bool : null,
++      taggedUserIds: (map['taggedUserIds'] ?? map['tagged_user_ids']) is List
++          ? ((map['taggedUserIds'] ?? map['tagged_user_ids']) as List)
++              .map((e) => e.toString().trim())
++              .where((e) => e.isNotEmpty)
++              .toList()
++          : const [],
+       createdAt: DateTime.tryParse(map['createdAt']?.toString() ?? '') ??
+           DateTime.now(),
+       updatedAt: DateTime.tryParse(map['updatedAt']?.toString() ?? '') ??
+diff --git a/lib/features/stories/presentation/screens/post_video_page.dart b/lib/features/stories/presentation/screens/post_video_page.dart
+index 67a3911..0270e42 100644
+--- a/lib/features/stories/presentation/screens/post_video_page.dart
++++ b/lib/features/stories/presentation/screens/post_video_page.dart
+@@ -15,6 +15,7 @@ import 'package:health_tribe_app/features/challenges/services/challenge_mock_ser
+ import 'package:health_tribe_app/features/stories/presentation/screens/story_editor_page.dart';
+ import 'package:health_tribe_app/features/stories/presentation/screens/story_posting_progress_screen.dart';
+ import 'package:health_tribe_app/features/social/models/public_social_profile.dart';
++import 'package:health_tribe_app/features/social/services/social_identity_service.dart';
+ import 'package:health_tribe_app/features/social/widgets/social_people_picker_sheet.dart';
+ 
+ class PostVideoPage extends ConsumerStatefulWidget {
+@@ -37,6 +38,7 @@ class PostVideoPage extends ConsumerStatefulWidget {
+   final bool? initialMapToChallenges;
+   final bool? initialMapToFeed;
+   final bool? initialMapToFriends;
++  final List<String>? initialTaggedUserIds;
+   final Route<dynamic>? returnToRoute;
+ 
+   const PostVideoPage({
+@@ -60,6 +62,7 @@ class PostVideoPage extends ConsumerStatefulWidget {
+     this.initialMapToChallenges,
+     this.initialMapToFeed,
+     this.initialMapToFriends,
++    this.initialTaggedUserIds,
+     this.returnToRoute,
+   });
+ 
+@@ -242,6 +245,7 @@ class _PostVideoPageState extends ConsumerState<PostVideoPage> {
+     _mapToFeed = widget.initialMapToFeed ?? _mapToFeed;
+     _mapToFriends = widget.initialMapToFriends ?? _mapToFriends;
+     _syncAudienceFromChips();
++    _restoreTaggedPeople();
+ 
+     // Context-sensitive default hashtags
+     _selectedHashtags = StoryContentValidator.normalizeHashtags(widget.initialHashtags);
+@@ -575,16 +579,49 @@ class _PostVideoPageState extends ConsumerState<PostVideoPage> {
+     super.dispose();
+   }
+ 
++  Future<void> _restoreTaggedPeople() async {
++    var seedIds = widget.initialTaggedUserIds ?? const <String>[];
++    if (seedIds.isEmpty && widget.draftId != null) {
++      for (final d in ref.read(storyProvider).drafts) {
++        if (d.id == widget.draftId && d.taggedUserIds.isNotEmpty) {
++          seedIds = d.taggedUserIds;
++          break;
++        }
++      }
++    }
++    if (seedIds.isEmpty) return;
++    final resolved = <PublicSocialProfile>[];
++    for (final uid in seedIds.take(20)) {
++      final clean = uid.trim();
++      if (clean.isEmpty) continue;
++      final prof = await SocialIdentityService.instance.getPublicProfile(clean);
++      if (!mounted) return;
++      if (prof != null) {
++        resolved.add(prof);
++      }
++    }
++    if (resolved.isNotEmpty && mounted && _taggedPeople.isEmpty) {
++      setState(() => _taggedPeople = resolved);
++    }
++  }
++
+   void _handleBackToEditor() {
+     if (widget.isEditing) {
+       Navigator.pop(context);
+       return;
+     }
++    final taggedIds = _taggedPeople.map((p) => p.userId).toList();
+     if (widget.draftId == null) {
+       Navigator.pop(context, {
+         'caption': _captionController.text,
+         'hashtags': _selectedHashtags,
+         'audience': _selectedAudience,
++        'challengeTitle': _selectedChallengeTitle,
++        'challengeId': _selectedChallengeId,
++        'mapToChallenges': _mapToChallenges,
++        'mapToFeed': _mapToFeed,
++        'mapToFriends': _mapToFriends,
++        'taggedUserIds': taggedIds,
+       });
+     } else {
+       final originalFiles = widget.originalMediaFiles ?? _currentMediaFiles;
+@@ -605,6 +642,7 @@ class _PostVideoPageState extends ConsumerState<PostVideoPage> {
+             initialMapToChallenges: _mapToChallenges,
+             initialMapToFeed: _mapToFeed,
+             initialMapToFriends: _mapToFriends,
++            initialTaggedUserIds: taggedIds,
+           ),
+         ),
+       );
+@@ -623,7 +661,7 @@ class _PostVideoPageState extends ConsumerState<PostVideoPage> {
+         _selectedAudience = 'friends';
+         _audienceLabel = 'Friends & Challenge';
+       } else {
+-        _selectedAudience = 'discover';
++        _selectedAudience = 'challenges';
+         _audienceLabel = 'Challenge Only';
+       }
+     } else {
+@@ -990,6 +1028,7 @@ class _PostVideoPageState extends ConsumerState<PostVideoPage> {
+       mapToChallenges: _mapToChallenges,
+       mapToFeed: _mapToFeed,
+       mapToFriends: _mapToFriends,
++      taggedUserIds: _taggedPeople.map((p) => p.userId).toList(),
+       createdAt: existingDraft?.createdAt ?? DateTime.now(),
+       updatedAt: DateTime.now(),
+     );
+diff --git a/lib/features/stories/presentation/screens/stories_page.dart b/lib/features/stories/presentation/screens/stories_page.dart
+index 4bdf0cf..573bad7 100644
+--- a/lib/features/stories/presentation/screens/stories_page.dart
++++ b/lib/features/stories/presentation/screens/stories_page.dart
+@@ -19,6 +19,8 @@ import 'package:health_tribe_app/features/stories/presentation/widgets/challenge
+ import 'package:health_tribe_app/features/stories/presentation/widgets/comments_bottom_sheet.dart';
+ import 'package:health_tribe_app/features/stories/domain/models/story_post.dart';
+ import 'package:health_tribe_app/features/profile/user_profile_page.dart';
++import 'package:health_tribe_app/core/services/share_link_service.dart';
++import 'package:health_tribe_app/features/social/services/social_identity_service.dart';
+ import 'package:health_tribe_app/features/community/presentation/screens/followers_following_page.dart';
+ import 'package:flutter_svg/flutter_svg.dart';
+ import 'package:google_fonts/google_fonts.dart';
+@@ -594,27 +596,52 @@ class _ReelsPageItemState extends ConsumerState<_ReelsPageItem>
+     });
+   }
+ 
+-  void _handleDoubleTap() {
++  void _showReactionFailureIfAny() {
++    if (!mounted) return;
++    final err = ref.read(storyProvider).lastReactionError;
++    if (err != null && err.trim().isNotEmpty) {
++      ScaffoldMessenger.of(context)
++        ..hideCurrentSnackBar()
++        ..showSnackBar(SnackBar(content: Text(err)));
++    }
++  }
++
++  Future<void> _handleDoubleTap() async {
+     if (!widget.post.isLiked) {
+-      ref.read(storyProvider.notifier).toggleReaction(
++      final ok = await ref.read(storyProvider.notifier).toggleReaction(
+             widget.post.id,
+             'like',
+             active: true,
+           );
++      if (!ok) {
++        _showReactionFailureIfAny();
++        return;
++      }
+     }
+     _triggerReactionOverlay('like');
+   }
+ 
+-  void _handleLikePress() {
++  Future<void> _handleLikePress() async {
+     if (_showReactionPicker) {
+       setState(() => _showReactionPicker = false);
+       return;
+     }
+-    ref.read(storyProvider.notifier).toggleReaction(widget.post.id, 'like');
++    final ok = await ref
++        .read(storyProvider.notifier)
++        .toggleReaction(widget.post.id, 'like');
++    if (!ok) {
++      _showReactionFailureIfAny();
++    }
+   }
+ 
+-  void _handleSelectReaction(String reactionType) {
+-    ref.read(storyProvider.notifier).toggleReaction(widget.post.id, reactionType);
++  Future<void> _handleSelectReaction(String reactionType) async {
++    final ok = await ref
++        .read(storyProvider.notifier)
++        .toggleReaction(widget.post.id, reactionType);
++    if (!ok) {
++      _showReactionFailureIfAny();
++      return;
++    }
+     _triggerReactionOverlay(reactionType);
+   }
+ 
+@@ -862,8 +889,12 @@ class _ReelsPageItemState extends ConsumerState<_ReelsPageItem>
+                       _buildMenuOption(
+                         icon: Icons.visibility_off_outlined,
+                         title: 'Hide this story',
+-                        onTap: () {
++                        onTap: () async {
+                           Navigator.pop(ctx);
++                          await ref
++                              .read(storyProvider.notifier)
++                              .hideStory(currentPost.id);
++                          if (!mounted) return;
+                           ScaffoldMessenger.of(context).showSnackBar(
+                             const SnackBar(
+                               content: Text(
+@@ -1411,9 +1442,10 @@ class _ReelsPageItemState extends ConsumerState<_ReelsPageItem>
+                     fontWeight: FontWeight.bold,
+                   ),
+                 ),
+-                if (post.fireCount > 0 ||
+-                    post.clapCount > 0 ||
+-                    post.bicepsCount > 0) ...[
++                if (!(post.isLikesHidden && !isOwner) &&
++                    (post.fireCount > 0 ||
++                        post.clapCount > 0 ||
++                        post.bicepsCount > 0)) ...[
+                   const SizedBox(height: 6),
+                   GestureDetector(
+                     onTap: () => setState(
+@@ -1465,17 +1497,17 @@ class _ReelsPageItemState extends ConsumerState<_ReelsPageItem>
+                 ),
+                 const SizedBox(height: 18),
+ 
+-                // Share Button (Mockup 3)
++                // Share Button
+                 GestureDetector(
+                   onTap: () {
+                     Clipboard.setData(
+                       ClipboardData(
+-                        text: 'https://healthtribe.app/story/${post.id}',
++                        text: ShareLinkService.storyUrl(post.id),
+                       ),
+                     );
+                     ScaffoldMessenger.of(context).showSnackBar(
+                       const SnackBar(
+-                        content: Text('Story link copied to clipboard! ðŸ”—'),
++                        content: Text('Story link copied to clipboard!'),
+                         backgroundColor: Color(0xFF14AE5C),
+                         behavior: SnackBarBehavior.floating,
+                       ),
+@@ -1487,15 +1519,6 @@ class _ReelsPageItemState extends ConsumerState<_ReelsPageItem>
+                     height: 32,
+                   ),
+                 ),
+-                const SizedBox(height: 6),
+-                const Text(
+-                  '0',
+-                  style: TextStyle(
+-                    color: Colors.white,
+-                    fontSize: 12,
+-                    fontWeight: FontWeight.bold,
+-                  ),
+-                ),
+                 // Stories Menu Icon Button (available for all posts: options vary by owner vs other user)
+                 const SizedBox(height: 18),
+                 GestureDetector(
+@@ -1638,18 +1661,16 @@ class _ReelsPageItemState extends ConsumerState<_ReelsPageItem>
+                 // User Details (Avatar & Name & Date)
+                 GestureDetector(
+                   behavior: HitTestBehavior.opaque,
+-                  onTap: () {
+-                    Navigator.of(context).push(
+-                      MaterialPageRoute(
+-                        builder: (_) => UserProfilePage(
+-                          userId: post.userId ?? post.id,
+-                          userName: post.authorName,
+-                          avatarUrl: post.authorAvatar,
+-                          location: post.location,
+-                        ),
+-                      ),
+-                    );
+-                  },
++                  onTap: (post.userId == null || post.userId!.trim().isEmpty)
++                      ? null
++                      : () {
++                          SocialIdentityService.openPublicProfileByTarget(
++                            context,
++                            userId: post.userId!.trim(),
++                            userName: post.authorName,
++                            avatarUrl: post.authorAvatar,
++                          );
++                        },
+                   child: Row(
+                     children: [
+                       Container(
+diff --git a/lib/features/stories/presentation/screens/story_drafts_page.dart b/lib/features/stories/presentation/screens/story_drafts_page.dart
+index d366b9a..d33a895 100644
+--- a/lib/features/stories/presentation/screens/story_drafts_page.dart
++++ b/lib/features/stories/presentation/screens/story_drafts_page.dart
+@@ -90,6 +90,7 @@ class _StoryDraftsPageState extends ConsumerState<StoryDraftsPage> {
+           initialMapToChallenges: draft.mapToChallenges,
+           initialMapToFeed: draft.mapToFeed,
+           initialMapToFriends: draft.mapToFriends,
++          initialTaggedUserIds: draft.taggedUserIds,
+         ),
+       ),
+     );
+diff --git a/lib/features/stories/presentation/screens/story_editor_page.dart b/lib/features/stories/presentation/screens/story_editor_page.dart
+index 7ba70d9..e90a344 100644
+--- a/lib/features/stories/presentation/screens/story_editor_page.dart
++++ b/lib/features/stories/presentation/screens/story_editor_page.dart
+@@ -26,6 +26,7 @@ class StoryEditorPage extends StatefulWidget {
+   final bool? initialMapToChallenges;
+   final bool? initialMapToFeed;
+   final bool? initialMapToFriends;
++  final List<String>? initialTaggedUserIds;
+   final Map<String, dynamic>? initialMacroData;
+   final bool initialShowGrid;
+ 
+@@ -43,6 +44,7 @@ class StoryEditorPage extends StatefulWidget {
+     this.initialMapToChallenges,
+     this.initialMapToFeed,
+     this.initialMapToFriends,
++    this.initialTaggedUserIds,
+     this.initialMacroData,
+     this.initialShowGrid = true,
+   });
+@@ -75,6 +77,12 @@ class _StoryEditorPageState extends State<StoryEditorPage> {
+   String _draftCaption = '';
+   List<String> _draftHashtags = [];
+   String _draftAudience = 'discover';
++  String? _draftChallengeTitle;
++  String? _draftChallengeId;
++  bool? _draftMapToChallenges;
++  bool? _draftMapToFeed;
++  bool? _draftMapToFriends;
++  List<String>? _draftTaggedUserIds;
+ 
+   Map<String, dynamic>? _macroData;
+   Offset _macroCardPosition = const Offset(0, 160);
+@@ -117,6 +125,14 @@ class _StoryEditorPageState extends State<StoryEditorPage> {
+     if (widget.initialAudience != null) {
+       _draftAudience = StoryContentValidator.sanitizeAudience(widget.initialAudience);
+     }
++    _draftChallengeTitle = widget.initialChallengeTitle;
++    _draftChallengeId = widget.initialChallengeId;
++    _draftMapToChallenges = widget.initialMapToChallenges;
++    _draftMapToFeed = widget.initialMapToFeed;
++    _draftMapToFriends = widget.initialMapToFriends;
++    _draftTaggedUserIds = widget.initialTaggedUserIds != null
++        ? List<String>.from(widget.initialTaggedUserIds!)
++        : null;
+     if (widget.initialOverlaysJson != null &&
+         widget.initialOverlaysJson!.trim().isNotEmpty) {
+       try {
+@@ -237,6 +253,32 @@ class _StoryEditorPageState extends State<StoryEditorPage> {
+     });
+   }
+ 
++  void _moveCurrentMedia(int delta) {
++    final nextIdx = _currentMediaIndex + delta;
++    if (nextIdx < 0 || nextIdx >= _currentMediaFiles.length) return;
++    setState(() {
++      final fileA = _currentMediaFiles[_currentMediaIndex];
++      _currentMediaFiles[_currentMediaIndex] = _currentMediaFiles[nextIdx];
++      _currentMediaFiles[nextIdx] = fileA;
++
++      final overlaysA = _slideOverlays[_currentMediaIndex];
++      final overlaysB = _slideOverlays[nextIdx];
++      if (overlaysB != null) {
++        _slideOverlays[_currentMediaIndex] = overlaysB;
++      } else {
++        _slideOverlays.remove(_currentMediaIndex);
++      }
++      if (overlaysA != null) {
++        _slideOverlays[nextIdx] = overlaysA;
++      } else {
++        _slideOverlays.remove(nextIdx);
++      }
++      _currentMediaIndex = nextIdx;
++    });
++    _pageController.jumpToPage(_currentMediaIndex);
++    _onPageChanged(_currentMediaIndex);
++  }
++
+   void _deleteCurrentMedia() {
+     if (_currentMediaFiles.length <= 1) {
+       Navigator.pop(context);
+@@ -541,11 +583,12 @@ class _StoryEditorPageState extends State<StoryEditorPage> {
+           initialCaption: _draftCaption,
+           initialHashtags: _draftHashtags,
+           initialAudience: _draftAudience,
+-          initialChallengeTitle: widget.initialChallengeTitle,
+-          initialChallengeId: widget.initialChallengeId,
+-          initialMapToChallenges: widget.initialMapToChallenges,
+-          initialMapToFeed: widget.initialMapToFeed,
+-          initialMapToFriends: widget.initialMapToFriends,
++          initialChallengeTitle: _draftChallengeTitle,
++          initialChallengeId: _draftChallengeId,
++          initialMapToChallenges: _draftMapToChallenges,
++          initialMapToFeed: _draftMapToFeed,
++          initialMapToFriends: _draftMapToFriends,
++          initialTaggedUserIds: _draftTaggedUserIds,
+         ),
+       ),
+     );
+@@ -557,6 +600,25 @@ class _StoryEditorPageState extends State<StoryEditorPage> {
+           _draftHashtags = List<String>.from(result['hashtags'] as List);
+         }
+         _draftAudience = result['audience'] as String? ?? _draftAudience;
++        if (result.containsKey('challengeTitle')) {
++          _draftChallengeTitle = result['challengeTitle'] as String?;
++        }
++        if (result.containsKey('challengeId')) {
++          _draftChallengeId = result['challengeId'] as String?;
++        }
++        if (result['mapToChallenges'] is bool) {
++          _draftMapToChallenges = result['mapToChallenges'] as bool;
++        }
++        if (result['mapToFeed'] is bool) {
++          _draftMapToFeed = result['mapToFeed'] as bool;
++        }
++        if (result['mapToFriends'] is bool) {
++          _draftMapToFriends = result['mapToFriends'] as bool;
++        }
++        if (result['taggedUserIds'] is List) {
++          _draftTaggedUserIds =
++              (result['taggedUserIds'] as List).map((e) => e.toString()).toList();
++        }
+       });
+     }
+   }
+@@ -721,7 +783,7 @@ class _StoryEditorPageState extends State<StoryEditorPage> {
+               ),
+             ),
+ 
+-          // 5. Page Carousel Dot Indicators
++          // 5. Page Carousel Dot Indicators + Reorder Controls
+           if (_currentMediaFiles.length > 1)
+             Positioned(
+               bottom: 100,
+@@ -729,29 +791,59 @@ class _StoryEditorPageState extends State<StoryEditorPage> {
+               right: 0,
+               child: Row(
+                 mainAxisAlignment: MainAxisAlignment.center,
+-                children: List.generate(_currentMediaFiles.length, (dotIdx) {
+-                  final isCurrent = _currentMediaIndex == dotIdx;
+-                  return Container(
+-                    margin: const EdgeInsets.symmetric(
+-                      horizontal: 10,
++                children: [
++                  IconButton(
++                    key: const ValueKey('story_slide_move_left'),
++                    onPressed: _currentMediaIndex > 0
++                        ? () => _moveCurrentMedia(-1)
++                        : null,
++                    icon: Icon(
++                      Icons.swap_horiz_rounded,
++                      color: _currentMediaIndex > 0
++                          ? Colors.white
++                          : Colors.white24,
++                      size: 20,
+                     ),
+-                    width: isCurrent ? 8.5 : 6.5,
+-                    height: isCurrent ? 8.5 : 6.5,
+-                    decoration: BoxDecoration(
+-                      shape: BoxShape.circle,
+-                      color: isCurrent
++                    tooltip: 'Move slide earlier',
++                  ),
++                  ...List.generate(_currentMediaFiles.length, (dotIdx) {
++                    final isCurrent = _currentMediaIndex == dotIdx;
++                    return Container(
++                      margin: const EdgeInsets.symmetric(
++                        horizontal: 8,
++                      ),
++                      width: isCurrent ? 8.5 : 6.5,
++                      height: isCurrent ? 8.5 : 6.5,
++                      decoration: BoxDecoration(
++                        shape: BoxShape.circle,
++                        color: isCurrent
++                            ? Colors.white
++                            : Colors.white.withOpacity(0.35),
++                        boxShadow: [
++                          BoxShadow(
++                            color: Colors.black.withOpacity(0.5),
++                            blurRadius: 4,
++                            spreadRadius: 1,
++                          ),
++                        ],
++                      ),
++                    );
++                  }),
++                  IconButton(
++                    key: const ValueKey('story_slide_move_right'),
++                    onPressed: _currentMediaIndex < _currentMediaFiles.length - 1
++                        ? () => _moveCurrentMedia(1)
++                        : null,
++                    icon: Icon(
++                      Icons.arrow_forward_rounded,
++                      color: _currentMediaIndex < _currentMediaFiles.length - 1
+                           ? Colors.white
+-                          : Colors.white.withOpacity(0.35),
+-                      boxShadow: [
+-                        BoxShadow(
+-                          color: Colors.black.withOpacity(0.5),
+-                          blurRadius: 4,
+-                          spreadRadius: 1,
+-                        ),
+-                      ],
++                          : Colors.white24,
++                      size: 18,
+                     ),
+-                  );
+-                }),
++                    tooltip: 'Move slide later',
++                  ),
++                ],
+               ),
+             ),
+ 
+diff --git a/lib/features/stories/presentation/screens/story_posting_progress_screen.dart b/lib/features/stories/presentation/screens/story_posting_progress_screen.dart
+index 34d5fdc..7d5fc64 100644
+--- a/lib/features/stories/presentation/screens/story_posting_progress_screen.dart
++++ b/lib/features/stories/presentation/screens/story_posting_progress_screen.dart
+@@ -128,6 +128,14 @@ class _StoryPostingProgressScreenState
+     // 1. Guard against concurrent publishing
+     if (_isPublishing) return;
+     _isPublishing = true;
++    try {
++      await _runPostingLifecycle();
++    } finally {
++      _isPublishing = false;
++    }
++  }
++
++  Future<void> _runPostingLifecycle() async {
+ 
+     _updateStage(StoryUploadStage.preparing, stageProgress: 0.2);
+     _errorMessage = null;
+diff --git a/lib/features/stories/presentation/screens/story_viewer_page.dart b/lib/features/stories/presentation/screens/story_viewer_page.dart
+index e271d0e..019dc87 100644
+--- a/lib/features/stories/presentation/screens/story_viewer_page.dart
++++ b/lib/features/stories/presentation/screens/story_viewer_page.dart
+@@ -10,6 +10,7 @@ import 'package:health_tribe_app/core/network/authenticated_cached_image.dart';
+ import 'package:health_tribe_app/core/network/authenticated_media.dart';
+ import 'package:health_tribe_app/core/services/media_cache_manager.dart';
+ import 'package:health_tribe_app/features/stories/presentation/widgets/comments_bottom_sheet.dart';
++import 'package:health_tribe_app/features/social/services/social_identity_service.dart';
+ import 'package:health_tribe_app/features/profile/user_profile_page.dart';
+ 
+ class StoryViewerPage extends ConsumerStatefulWidget {
+@@ -183,23 +184,33 @@ class _StoryViewerPageState extends ConsumerState<StoryViewerPage>
+     }
+   }
+ 
+-  void _submitComment() {
++  Future<void> _submitComment() async {
+     final text = _commentController.text.trim();
+     if (text.isEmpty) return;
+ 
+     final currentPost = _orderedStories[_currentIndex];
+     if (currentPost.isCommentsDisabled) return;
+-    ref.read(storyProvider.notifier).addComment(currentPost.id, text);
+-
+-    _commentController.clear();
+-    _commentFocusNode.unfocus();
+-
+-    ScaffoldMessenger.of(context).showSnackBar(
+-      const SnackBar(
+-        content: Text('Comment posted! 💬'),
+-        duration: Duration(seconds: 2),
+-      ),
+-    );
++    final messenger = ScaffoldMessenger.of(context);
++    try {
++      await ref.read(storyProvider.notifier).addComment(currentPost.id, text);
++      if (!mounted) return;
++      _commentController.clear();
++      _commentFocusNode.unfocus();
++      messenger.showSnackBar(
++        const SnackBar(
++          content: Text('Comment posted! 💬'),
++          duration: Duration(seconds: 2),
++        ),
++      );
++    } catch (e) {
++      if (!mounted) return;
++      messenger.showSnackBar(
++        SnackBar(
++          content: Text('Could not post comment: $e'),
++          duration: const Duration(seconds: 2),
++        ),
++      );
++    }
+   }
+ 
+   @override
+@@ -397,23 +408,21 @@ class _StoryViewerPageState extends ConsumerState<StoryViewerPage>
+                               Expanded(
+                                 child: GestureDetector(
+                                   behavior: HitTestBehavior.opaque,
+-                                  onTap: () {
+-                                    _setCovered(true);
+-                                    Navigator.of(context)
+-                                        .push(
+-                                          MaterialPageRoute(
+-                                            builder: (_) => UserProfilePage(
+-                                              userId: post.userId ?? post.id,
+-                                              userName: post.authorName,
+-                                              avatarUrl: post.authorAvatar,
+-                                              location: post.location,
+-                                            ),
+-                                          ),
+-                                        )
+-                                        .then((_) {
+-                                          _setCovered(false);
+-                                        });
+-                                  },
++                                  onTap: (post.userId == null ||
++                                          post.userId!.trim().isEmpty)
++                                      ? null
++                                      : () {
++                                          _setCovered(true);
++                                          SocialIdentityService
++                                              .openPublicProfileByTarget(
++                                            context,
++                                            userId: post.userId!.trim(),
++                                            userName: post.authorName,
++                                            avatarUrl: post.authorAvatar,
++                                          ).then((_) {
++                                            _setCovered(false);
++                                          });
++                                        },
+                                   child: Row(
+                                     children: [
+                                       // Avatar
+diff --git a/lib/features/stories/presentation/widgets/comments_bottom_sheet.dart b/lib/features/stories/presentation/widgets/comments_bottom_sheet.dart
+index 8176c7e..cd5ba5e 100644
+--- a/lib/features/stories/presentation/widgets/comments_bottom_sheet.dart
++++ b/lib/features/stories/presentation/widgets/comments_bottom_sheet.dart
+@@ -39,7 +39,7 @@ class _CommentsBottomSheetState extends ConsumerState<CommentsBottomSheet> {
+     super.dispose();
+   }
+ 
+-  void _submitComment() {
++  Future<void> _submitComment() async {
+     final text = _commentController.text.trim();
+     if (text.isEmpty) return;
+ 
+@@ -67,27 +67,34 @@ class _CommentsBottomSheetState extends ConsumerState<CommentsBottomSheet> {
+         : 'You';
+     final authorAvatar = currentAuth.profile?['avatar_url']?.toString();
+ 
+-    ref.read(storyProvider.notifier).addComment(
+-      widget.postId,
+-      text,
+-      authorName: authorName,
+-      authorAvatar: authorAvatar,
+-      userId: currentUserId,
+-    );
+-    _commentController.clear();
+-    FocusScope.of(context).unfocus();
+-
+-
+-    // Scroll to the bottom after comment is posted
+-    WidgetsBinding.instance.addPostFrameCallback((_) {
+-      if (_scrollController.hasClients) {
+-        _scrollController.animateTo(
+-          _scrollController.position.maxScrollExtent + 80,
+-          duration: const Duration(milliseconds: 300),
+-          curve: Curves.easeOut,
+-        );
+-      }
+-    });
++    try {
++      await ref.read(storyProvider.notifier).addComment(
++        widget.postId,
++        text,
++        authorName: authorName,
++        authorAvatar: authorAvatar,
++        userId: currentUserId,
++      );
++      if (!mounted) return;
++      _commentController.clear();
++      FocusScope.of(context).unfocus();
++
++      // Scroll to the bottom after comment is posted
++      WidgetsBinding.instance.addPostFrameCallback((_) {
++        if (_scrollController.hasClients) {
++          _scrollController.animateTo(
++            _scrollController.position.maxScrollExtent + 80,
++            duration: const Duration(milliseconds: 300),
++            curve: Curves.easeOut,
++          );
++        }
++      });
++    } catch (e) {
++      if (!mounted) return;
++      ScaffoldMessenger.of(context).showSnackBar(
++        SnackBar(content: Text('Could not post comment: $e')),
++      );
++    }
+   }
+ 
+   void _replyToUser(String username) {
+@@ -369,17 +376,18 @@ class _CommentsBottomSheetState extends ConsumerState<CommentsBottomSheet> {
+                           children: [
+                             // Commenter Circular Avatar
+                             GestureDetector(
+-                              onTap: () {
+-                                Navigator.of(context).push(
+-                                  MaterialPageRoute(
+-                                    builder: (_) => UserProfilePage(
+-                                      userId: comment.userId ?? comment.authorName,
+-                                      userName: comment.authorName,
+-                                      avatarUrl: comment.authorAvatar,
+-                                    ),
+-                                  ),
+-                                );
+-                              },
++                              onTap: (comment.userId == null ||
++                                      comment.userId!.trim().isEmpty)
++                                  ? null
++                                  : () {
++                                      SocialIdentityService
++                                          .openPublicProfileByTarget(
++                                        context,
++                                        userId: comment.userId!.trim(),
++                                        userName: comment.authorName,
++                                        avatarUrl: comment.authorAvatar,
++                                      );
++                                    },
+                               child: Container(
+                                 width: 38,
+                                 height: 38,
+@@ -406,17 +414,18 @@ class _CommentsBottomSheetState extends ConsumerState<CommentsBottomSheet> {
+                                 crossAxisAlignment: CrossAxisAlignment.start,
+                                 children: [
+                                   GestureDetector(
+-                                    onTap: () {
+-                                      Navigator.of(context).push(
+-                                        MaterialPageRoute(
+-                                          builder: (_) => UserProfilePage(
+-                                            userId: comment.userId ?? comment.authorName,
+-                                            userName: comment.authorName,
+-                                            avatarUrl: comment.authorAvatar,
+-                                          ),
+-                                        ),
+-                                      );
+-                                    },
++                                    onTap: (comment.userId == null ||
++                                            comment.userId!.trim().isEmpty)
++                                        ? null
++                                        : () {
++                                            SocialIdentityService
++                                                .openPublicProfileByTarget(
++                                              context,
++                                              userId: comment.userId!.trim(),
++                                              userName: comment.authorName,
++                                              avatarUrl: comment.authorAvatar,
++                                            );
++                                          },
+                                     child: Text(
+                                       comment.authorName.isNotEmpty ? comment.authorName : 'User Profile',
+                                       style: TextStyle(
+diff --git a/lib/features/stories/presentation/widgets/story_card.dart b/lib/features/stories/presentation/widgets/story_card.dart
+index da79954..1e6d683 100644
+--- a/lib/features/stories/presentation/widgets/story_card.dart
++++ b/lib/features/stories/presentation/widgets/story_card.dart
+@@ -61,26 +61,49 @@ class _StoryCardState extends ConsumerState<StoryCard> with SingleTickerProvider
+     super.dispose();
+   }
+ 
+-  void _handleDoubleTap() {
++  Future<void> _handleDoubleTap() async {
+     if (!widget.post.isLiked) {
+-      _handleLikePress();
++      await _handleLikePress();
+     }
++    if (!mounted) return;
+     setState(() {
+       _showHeartOverlay = true;
+     });
+     _heartAnimController.forward(from: 0.0).then((_) {
+-      setState(() {
+-        _showHeartOverlay = false;
+-      });
++      if (mounted) {
++        setState(() {
++          _showHeartOverlay = false;
++        });
++      }
+     });
+   }
+ 
+-  void _handleLikePress() {
++  Future<void> _handleLikePress() async {
+     if (widget.onTapLike != null) {
+       widget.onTapLike!();
+       return;
+     }
+-    ref.read(storyProvider.notifier).toggleLike(widget.post.id);
++    final ok = await ref
++        .read(storyProvider.notifier)
++        .toggleReaction(widget.post.id, 'like');
++    if (!ok && mounted) {
++      final err = ref.read(storyProvider).lastReactionError;
++      if (err != null && err.isNotEmpty) {
++        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
++      }
++    }
++  }
++
++  Future<void> _handleReactionPress(String type) async {
++    final ok = await ref
++        .read(storyProvider.notifier)
++        .toggleReaction(widget.post.id, type);
++    if (!ok && mounted) {
++      final err = ref.read(storyProvider).lastReactionError;
++      if (err != null && err.isNotEmpty) {
++        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
++      }
++    }
+   }
+ 
+   void _openComments() {
+@@ -130,18 +153,16 @@ class _StoryCardState extends ConsumerState<StoryCard> with SingleTickerProvider
+                 Expanded(
+                   child: GestureDetector(
+                     behavior: HitTestBehavior.opaque,
+-                    onTap: () {
+-                      Navigator.of(context).push(
+-                        MaterialPageRoute(
+-                          builder: (_) => UserProfilePage(
+-                            userId: post.userId ?? post.id,
+-                            userName: post.authorName,
+-                            avatarUrl: post.authorAvatar,
+-                            location: post.location,
+-                          ),
+-                        ),
+-                      );
+-                    },
++                    onTap: (post.userId == null || post.userId!.trim().isEmpty)
++                        ? null
++                        : () {
++                            SocialIdentityService.openPublicProfileByTarget(
++                              context,
++                              userId: post.userId!.trim(),
++                              userName: post.authorName,
++                              avatarUrl: post.authorAvatar,
++                            );
++                          },
+                     child: Row(
+                       children: [
+                         // User Avatar with Ring
+@@ -462,13 +483,39 @@ class _StoryCardState extends ConsumerState<StoryCard> with SingleTickerProvider
+                         sharePositionOrigin: origin,
+                       );
+                     },
+-                    child: SvgPicture.asset(
++                  child: SvgPicture.asset(
+                       'assets/images/stories_share.svg',
+                       width: 32,
+                       height: 32,
+                     ),
+                   ),
+                 ),
++                const Spacer(),
++                if (widget.onTapLike == null) ...[
++                  _reactionPill(
++                    emoji: '🔥',
++                    active: post.isFired,
++                    count: post.isLikesHidden ? null : post.fireCount,
++                    onTap: () => _handleReactionPress('fire'),
++                    isDark: isDark,
++                  ),
++                  const SizedBox(width: 6),
++                  _reactionPill(
++                    emoji: '👏',
++                    active: post.isClapped,
++                    count: post.isLikesHidden ? null : post.clapCount,
++                    onTap: () => _handleReactionPress('clap'),
++                    isDark: isDark,
++                  ),
++                  const SizedBox(width: 6),
++                  _reactionPill(
++                    emoji: '💪',
++                    active: post.isBiceps,
++                    count: post.isLikesHidden ? null : post.bicepsCount,
++                    onTap: () => _handleReactionPress('biceps'),
++                    isDark: isDark,
++                  ),
++                ],
+               ],
+             ),
+           ),
+@@ -712,6 +759,49 @@ class _StoryCardState extends ConsumerState<StoryCard> with SingleTickerProvider
+     );
+   }
+ 
++  Widget _reactionPill({
++    required String emoji,
++    required bool active,
++    required int? count,
++    required VoidCallback onTap,
++    required bool isDark,
++  }) {
++    return GestureDetector(
++      onTap: onTap,
++      child: Container(
++        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
++        decoration: BoxDecoration(
++          color: active
++              ? const Color(0xFF14AE5C).withValues(alpha: 0.16)
++              : (isDark ? Colors.white10 : Colors.grey.shade100),
++          borderRadius: BorderRadius.circular(14),
++          border: Border.all(
++            color: active ? const Color(0xFF14AE5C) : Colors.transparent,
++          ),
++        ),
++        child: Row(
++          mainAxisSize: MainAxisSize.min,
++          children: [
++            Text(emoji, style: const TextStyle(fontSize: 13)),
++            if (count != null && count > 0) ...[
++              const SizedBox(width: 4),
++              Text(
++                '$count',
++                style: TextStyle(
++                  fontSize: 11,
++                  fontWeight: FontWeight.w700,
++                  color: active
++                      ? const Color(0xFF14AE5C)
++                      : (isDark ? Colors.white70 : Colors.black87),
++                ),
++              ),
++            ],
++          ],
++        ),
++      ),
++    );
++  }
++
+   Widget _buildAvatarPlaceholder(String name) {
+     final initial = name.isNotEmpty ? name[0].toUpperCase() : 'T';
+     return Container(
+diff --git a/lib/features/stories/providers/story_provider.dart b/lib/features/stories/providers/story_provider.dart
+index 7fc4807..4d9bf10 100644
+--- a/lib/features/stories/providers/story_provider.dart
++++ b/lib/features/stories/providers/story_provider.dart
+@@ -97,6 +97,14 @@ class StoryProvider with ChangeNotifier {
+   String _boxKey(String name) =>
+       accountId != null ? '${name}_$accountId' : name;
+ 
++  String get _scopedDraftsBoxName =>
++      (accountId != null && accountId!.trim().isNotEmpty)
++          ? '${draftsBoxName}_${accountId!.trim()}'
++          : draftsBoxName;
++
++  static String scopedDraftsBox(String accountId) =>
++      '${draftsBoxName}_${accountId.trim()}';
++
+   static String hiddenStoriesKey(String accountId) =>
+       'hidden_story_ids_v1_$accountId';
+ 
+@@ -444,6 +452,7 @@ class StoryProvider with ChangeNotifier {
+   Future<void> loadMoreFriendsPosts() async {
+     if (_isLoadingMoreFriends || !_hasMoreFriends) return;
+     _isLoadingMoreFriends = true;
++    final epoch = _fetchEpoch;
+     notifyListeners();
+ 
+     try {
+@@ -454,7 +463,7 @@ class StoryProvider with ChangeNotifier {
+               page: nextPage,
+               limit: 30,
+             ));
+-      if (_isDisposed) return;
++      if (_isDisposed || epoch != _fetchEpoch) return;
+       if (newItems.isEmpty) {
+         _hasMoreFriends = false;
+       } else {
+@@ -474,7 +483,7 @@ class StoryProvider with ChangeNotifier {
+     } catch (e) {
+       debugPrint('Error loading more friends stories: $e');
+     } finally {
+-      if (!_isDisposed) {
++      if (!_isDisposed && epoch == _fetchEpoch) {
+         _isLoadingMoreFriends = false;
+         notifyListeners();
+       }
+@@ -504,8 +513,10 @@ class StoryProvider with ChangeNotifier {
+     } catch (error) {
+       debugPrint('Error loading more challenge stories: $error');
+     } finally {
+-      _isLoadingMoreChallenges = false;
+-      if (!_isDisposed) notifyListeners();
++      if (!_isDisposed && epoch == _fetchEpoch) {
++        _isLoadingMoreChallenges = false;
++        notifyListeners();
++      }
+     }
+   }
+ 
+@@ -513,6 +524,7 @@ class StoryProvider with ChangeNotifier {
+   Future<void> loadMoreDiscoverPosts() async {
+     if (_isLoadingMoreDiscover || !_hasMoreDiscover) return;
+     _isLoadingMoreDiscover = true;
++    final epoch = _fetchEpoch;
+     notifyListeners();
+ 
+     try {
+@@ -523,7 +535,7 @@ class StoryProvider with ChangeNotifier {
+               page: nextPage,
+               limit: 30,
+             ));
+-      if (_isDisposed) return;
++      if (_isDisposed || epoch != _fetchEpoch) return;
+       if (newItems.isEmpty) {
+         _hasMoreDiscover = false;
+       } else {
+@@ -543,7 +555,7 @@ class StoryProvider with ChangeNotifier {
+     } catch (e) {
+       debugPrint('Error loading more discover stories: $e');
+     } finally {
+-      if (!_isDisposed) {
++      if (!_isDisposed && epoch == _fetchEpoch) {
+         _isLoadingMoreDiscover = false;
+         notifyListeners();
+       }
+@@ -799,6 +811,8 @@ class StoryProvider with ChangeNotifier {
+   }
+ 
+   final Set<String> _pendingReactions = {};
++  String? _lastReactionError;
++  String? get lastReactionError => _lastReactionError;
+ 
+   Future<bool> toggleReaction(
+     String postId,
+@@ -818,6 +832,8 @@ class StoryProvider with ChangeNotifier {
+     }
+     if (currentPost == null) return false;
+ 
++    _lastReactionError = null;
++    final epoch = _fetchEpoch;
+     _pendingReactions.add(lockKey);
+     final prevPost = currentPost;
+     final wasActive = switch (rtype) {
+@@ -869,7 +885,7 @@ class StoryProvider with ChangeNotifier {
+         userReactions: nextUserRx.toList()..sort(),
+       );
+     });
+-    notifyListeners();
++    if (!_isDisposed) notifyListeners();
+ 
+     try {
+       final remote = await StoryService.toggleReaction(
+@@ -877,6 +893,7 @@ class StoryProvider with ChangeNotifier {
+         rtype,
+         active: targetActive,
+       );
++      if (_isDisposed || epoch != _fetchEpoch) return false;
+       _updatePostInLists(postId, (p) {
+         final mergedRx = Map<String, int>.from(p.reactions)..addAll(remote.reactions);
+         final mergedUserRx = Set<String>.from(p.userReactions);
+@@ -903,6 +920,8 @@ class StoryProvider with ChangeNotifier {
+       return true;
+     } catch (e) {
+       debugPrint('Error updating story reaction ($rtype), rolling back selectively: $e');
++      if (_isDisposed || epoch != _fetchEpoch) return false;
++      _lastReactionError = e.toString().replaceFirst('Exception: ', '').trim();
+       _updatePostInLists(postId, (p) {
+         final revertedRx = Map<String, int>.from(p.reactions);
+         revertedRx[rtype] = prevCount;
+@@ -1287,8 +1306,11 @@ class StoryProvider with ChangeNotifier {
+   }
+ 
+   Future<void> loadDrafts() async {
++    if (_isDisposed) return;
++    final epoch = _fetchEpoch;
+     try {
+-      final box = await HiveService.instance.getBox(draftsBoxName);
++      final box = await HiveService.instance.getBox(_scopedDraftsBoxName);
++      if (_isDisposed || epoch != _fetchEpoch) return;
+       final loaded = <StoryDraft>[];
+       final recoveredDrafts = <StoryDraft>[];
+ 
+@@ -1319,9 +1341,11 @@ class StoryProvider with ChangeNotifier {
+ 
+       // Persist any recovered interrupted drafts back to Hive
+       for (final recovered in recoveredDrafts) {
++        if (_isDisposed || epoch != _fetchEpoch) return;
+         await box.put(recovered.id, recovered.toMap());
+       }
+ 
++      if (_isDisposed || epoch != _fetchEpoch) return;
+       loaded.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+       _drafts = loaded;
+       notifyListeners();
+@@ -1331,9 +1355,12 @@ class StoryProvider with ChangeNotifier {
+   }
+ 
+   Future<void> saveDraft(StoryDraft draft) async {
++    if (_isDisposed) return;
+     try {
+-      final box = await HiveService.instance.getBox(draftsBoxName);
++      final box = await HiveService.instance.getBox(_scopedDraftsBoxName);
++      if (_isDisposed) return;
+       await box.put(draft.id, draft.toMap());
++      if (_isDisposed) return;
+       final index = _drafts.indexWhere((d) => d.id == draft.id);
+       if (index >= 0) {
+         _drafts[index] = draft;
+@@ -1351,8 +1378,9 @@ class StoryProvider with ChangeNotifier {
+     String draftId, {
+     bool cleanupUploadedMedia = false,
+   }) async {
++    if (_isDisposed) return;
+     try {
+-      final box = await HiveService.instance.getBox(draftsBoxName);
++      final box = await HiveService.instance.getBox(_scopedDraftsBoxName);
+       final raw = box.get(draftId);
+       StoryDraft? targetDraft;
+ 
+@@ -1397,8 +1425,10 @@ class StoryProvider with ChangeNotifier {
+   }
+ 
+   Future<void> cleanExpiredDrafts() async {
++    if (_isDisposed) return;
+     try {
+-      final box = await HiveService.instance.getBox(draftsBoxName);
++      final box = await HiveService.instance.getBox(_scopedDraftsBoxName);
++      if (_isDisposed) return;
+       final now = DateTime.now();
+       final expiredDrafts = <StoryDraft>[];
+       final keysToDelete = <dynamic>[];
+diff --git a/lib/notification/notification.dart b/lib/notification/notification.dart
+index 0b8522f..fc0ff19 100644
+--- a/lib/notification/notification.dart
++++ b/lib/notification/notification.dart
+@@ -1,6 +1,10 @@
+ import 'package:flutter/material.dart';
+ import 'package:health_tribe_app/core/services/notification_permission_service.dart';
+ import 'package:health_tribe_app/core/services/push_notification_service.dart';
++import 'package:health_tribe_app/features/buddy_ping_poke/presentation/screens/buddies_screens.dart';
++import 'package:health_tribe_app/features/buddy_ping_poke/presentation/screens/ping_screens.dart';
++import 'package:health_tribe_app/features/buddy_ping_poke/presentation/screens/poke_screens.dart';
++import 'package:health_tribe_app/features/buddy_ping_poke/services/buddy_ping_poke_service.dart';
+ import 'package:health_tribe_app/features/challenges/domain/models/discover_challenge_model.dart';
+ import 'package:health_tribe_app/features/challenges/presentation/screens/challenge_experience.dart';
+ import 'package:health_tribe_app/features/challenges/presentation/screens/ongoing_challenge_page.dart';
+@@ -193,10 +197,9 @@ class _NotificationPageState extends State<NotificationPage> {
+                 if (snapshot.connectionState == ConnectionState.waiting &&
+                     !snapshot.hasData) {
+                   return const Center(child: CircularProgressIndicator());
+-                } else if (snapshot.hasError ||
+-                    !snapshot.hasData ||
+-                    snapshot.data!.isEmpty) {
+-                  // Fallback to empty state if there's no data or the API throws an error (e.g. not logged in)
++                } else if (snapshot.hasError) {
++                  return _buildErrorState(snapshot.error.toString());
++                } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                   return RefreshIndicator(
+                     onRefresh: _refreshNotifications,
+                     child: ListView(
+@@ -286,6 +289,45 @@ class _NotificationPageState extends State<NotificationPage> {
+     );
+   }
+ 
++  Widget _buildErrorState(String message) {
++    final clean = message.replaceFirst('Bad state: ', '').trim();
++    return Center(
++      child: Padding(
++        padding: const EdgeInsets.symmetric(horizontal: 24),
++        child: Column(
++          mainAxisAlignment: MainAxisAlignment.center,
++          children: [
++            Icon(Icons.error_outline, size: 52, color: Colors.red.shade400),
++            const SizedBox(height: 12),
++            const Text(
++              'Could not load notifications',
++              style: TextStyle(
++                fontSize: 18,
++                fontWeight: FontWeight.bold,
++                color: Colors.black87,
++              ),
++            ),
++            const SizedBox(height: 6),
++            Text(
++              clean.isNotEmpty ? clean : 'Please check your connection and try again.',
++              textAlign: TextAlign.center,
++              style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
++            ),
++            const SizedBox(height: 16),
++            ElevatedButton(
++              onPressed: _refreshNotifications,
++              style: ElevatedButton.styleFrom(
++                backgroundColor: const Color(0xFF34A853),
++                foregroundColor: Colors.white,
++              ),
++              child: const Text('Retry'),
++            ),
++          ],
++        ),
++      ),
++    );
++  }
++
+   Widget _buildEmptyState() {
+     return Center(
+       child: Column(
+@@ -392,26 +434,35 @@ class _NotificationPageState extends State<NotificationPage> {
+     final challengeId = item.challengeId?.trim();
+     final canOpenChallenge =
+         item.isChallenge && challengeId != null && challengeId.isNotEmpty;
++    final hasTypedRoute = item.isBuddyRequest ||
++        item.isHabitSharingRequest ||
++        item.isBuddyAccepted ||
++        item.isPoke ||
++        item.isPing;
+ 
+     return InkWell(
+-      onTap: canOpenProfile
+-          ? () {
+-              Navigator.push(
+-                context,
+-                MaterialPageRoute(
+-                  builder: (context) => UserProfilePage(
+-                    userId: targetId,
+-                    userName: item.actorName?.trim().isNotEmpty == true
+-                        ? item.actorName!.trim()
+-                        : (item.title.trim().isNotEmpty ? item.title.trim() : 'Member'),
+-                    avatarUrl: item.actorAvatar,
+-                  ),
+-                ),
+-              );
+-            }
++      onTap: hasTypedRoute
++          ? () => _openTypedNotificationTarget(item)
+           : canOpenChallenge
+               ? () => _openChallengeFromNotification(item, challengeId)
+-              : null,
++              : canOpenProfile
++                  ? () {
++                      Navigator.push(
++                        context,
++                        MaterialPageRoute(
++                          builder: (context) => UserProfilePage(
++                            userId: targetId,
++                            userName: item.actorName?.trim().isNotEmpty == true
++                                ? item.actorName!.trim()
++                                : (item.title.trim().isNotEmpty
++                                    ? item.title.trim()
++                                    : 'Member'),
++                            avatarUrl: item.actorAvatar,
++                          ),
++                        ),
++                      );
++                    }
++                  : null,
+       child: Padding(
+         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+         child: Row(
+@@ -583,6 +634,49 @@ class _NotificationPageState extends State<NotificationPage> {
+     return 'No additional message';
+   }
+ 
++  Future<void> _openTypedNotificationTarget(NotificationItem item) async {
++    if (item.isBuddyRequest || item.isHabitSharingRequest) {
++      await Navigator.push(
++        context,
++        MaterialPageRoute(builder: (_) => const BuddyRequestsScreen()),
++      );
++      return;
++    }
++    if (item.isBuddyAccepted) {
++      await Navigator.push(
++        context,
++        MaterialPageRoute(builder: (_) => const BuddiesHubScreen()),
++      );
++      return;
++    }
++    if (item.isPoke) {
++      await Navigator.push(
++        context,
++        MaterialPageRoute(builder: (_) => const PokeHubScreen(initialTab: 1)),
++      );
++      return;
++    }
++    if (item.isPing) {
++      final pingId = item.pingId?.trim();
++      if (pingId != null && pingId.isNotEmpty) {
++        try {
++          final inv = await BuddyPingPokeService.instance.getPingDetail(pingId);
++          if (!mounted) return;
++          await Navigator.push(
++            context,
++            MaterialPageRoute(builder: (_) => PingDetailScreen(invitation: inv)),
++          );
++          return;
++        } catch (_) {}
++      }
++      if (!mounted) return;
++      await Navigator.push(
++        context,
++        MaterialPageRoute(builder: (_) => const PingHubScreen()),
++      );
++    }
++  }
++
+   Future<void> _openChallengeFromNotification(
+     NotificationItem item,
+     String challengeId,
+@@ -679,7 +773,7 @@ class _NotificationPageState extends State<NotificationPage> {
+   Future<void> _markAllAsRead() async {
+     setState(() => _markingAllAsRead = true);
+     try {
+-      await NotificationService.markAllAsRead();
++      await NotificationService.markAllAsRead(throwOnFailure: true);
+       if (!mounted) return;
+       _loadNotifications();
+       ScaffoldMessenger.of(context).showSnackBar(
+diff --git a/test/challenge_progress_ui_test.dart b/test/challenge_progress_ui_test.dart
+index e539df7..f57dba2 100644
+--- a/test/challenge_progress_ui_test.dart
++++ b/test/challenge_progress_ui_test.dart
+@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
+ import 'package:shared_preferences/shared_preferences.dart';
+ import 'package:health_tribe_app/core/models/buddy_model.dart';
+ import 'package:health_tribe_app/features/challenges/providers/challenges_provider.dart';
++import 'package:health_tribe_app/features/challenges/services/challenges_coordinator.dart';
+ import 'helpers/challenge_test_fixtures.dart';
+ import 'helpers/seeded_challenges_repository.dart';
+ import 'package:hive/hive.dart';
+@@ -225,6 +226,13 @@ void main() {
+                 ],
+               ),
+             ),
++            challengesCoordinatorProvider.overrideWith(
++              (ref) => ChallengesCoordinator(
++                repository: ref.watch(challengesRepositoryProvider),
++                initialAuthenticated: true,
++                initialAccountId: 'current_user',
++              ),
++            ),
+           ],
+           child: const MaterialApp(
+             home: OngoingChallengePage(
+diff --git a/test/challenges_integration_regression_test.dart b/test/challenges_integration_regression_test.dart
+index 3e48a90..e060a88 100644
+--- a/test/challenges_integration_regression_test.dart
++++ b/test/challenges_integration_regression_test.dart
+@@ -16,6 +16,7 @@ import 'package:health_tribe_app/features/series/widgets/series_program_card.dar
+ import 'package:health_tribe_app/features/rewards/models/tribe_rewards_model.dart';
+ import 'package:health_tribe_app/features/challenges/models/challenge_model.dart';
+ import 'package:health_tribe_app/features/challenges/providers/challenges_provider.dart';
++import 'package:health_tribe_app/features/challenges/services/challenges_coordinator.dart';
+ import 'package:health_tribe_app/features/challenges/providers/discover_challenges_provider.dart';
+ import 'helpers/challenge_test_fixtures.dart';
+ import 'helpers/seeded_challenges_repository.dart';
+@@ -177,6 +178,14 @@ void main() {
+             ChallengeTestFixtures.defaultDiscoverChallenges(allJoined: true),
+           ),
+         ),
++        if (preEnrolled)
++          challengesCoordinatorProvider.overrideWith(
++            (ref) => ChallengesCoordinator(
++              repository: ref.watch(challengesRepositoryProvider),
++              initialAuthenticated: true,
++              initialAccountId: 'current_user',
++            ),
++          ),
+       ],
+       child: MaterialApp(
+         home: Scaffold(
+diff --git a/test/discover_challenges_cache_test.dart b/test/discover_challenges_cache_test.dart
+index d146538..eb96125 100644
+--- a/test/discover_challenges_cache_test.dart
++++ b/test/discover_challenges_cache_test.dart
+@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ import 'package:flutter_test/flutter_test.dart';
+ import 'package:hive/hive.dart';
+ import 'package:shimmer/shimmer.dart';
++import 'package:health_tribe_app/core/config/feature_flags.dart';
+ import 'package:health_tribe_app/core/network/dio_client.dart';
+ import 'package:health_tribe_app/core/services/hive_service.dart';
+ import 'package:health_tribe_app/features/challenges/domain/models/discover_challenge_model.dart';
+@@ -34,6 +35,13 @@ class _IdleDiscoveryNotifier extends DiscoveryNotifier {
+   Future<void> initIfNeeded() async {}
+ }
+ 
++class _IdleFeatureFlagsNotifier extends FeatureFlagsNotifier {
++  _IdleFeatureFlagsNotifier() : super(remoteFetcher: () async => null);
++
++  @override
++  Future<void> initIfNeeded({bool forceRefresh = false}) async {}
++}
++
+ void main() {
+   late Directory tempDir;
+ 
+@@ -268,6 +276,7 @@ void main() {
+       await tester.pumpWidget(
+         ProviderScope(
+           overrides: [
++            featureFlagsProvider.overrideWith((_) => _IdleFeatureFlagsNotifier()),
+             discoveryProvider.overrideWith((_) => _IdleDiscoveryNotifier()),
+             discoverChallengesProvider.overrideWith(
+               (ref) => _TestDiscoverNotifier(
+@@ -281,6 +290,7 @@ void main() {
+         ),
+       );
+       await tester.pump();
++      await tester.pump(const Duration(milliseconds: 50));
+ 
+       expect(find.byType(Shimmer), findsNWidgets(3));
+     });
+diff --git a/test/features/challenges/widget_setup_test.dart b/test/features/challenges/widget_setup_test.dart
+index 4725b9e..54aa2e7 100644
+--- a/test/features/challenges/widget_setup_test.dart
++++ b/test/features/challenges/widget_setup_test.dart
+@@ -62,7 +62,7 @@ void main() {
+       );
+ 
+       expect(config.kind, ChallengeWidgetKind.meal);
+-      expect(config.metricHeadline, '1/30 days');
++      expect(config.metricHeadline, '1/3 meals');
+       expect(config.totalDays, 30);
+       expect(config.mascotAsset, 'assets/images/new_nutrition_character.svg');
+       expect(
+@@ -130,7 +130,7 @@ void main() {
+ 
+       await tester.tap(find.text('Next'));
+       await tester.pumpAndSettle();
+-      expect(find.text('Add Challenge Streak'), findsOneWidget);
++      expect(find.text('Add Run Your Way'), findsOneWidget);
+       expect(find.text('3/15 km'), findsOneWidget);
+       expect(find.text('Done'), findsOneWidget);
+     });
+@@ -203,7 +203,7 @@ void main() {
+       );
+ 
+       expect(find.text('Add your widget in one tap'), findsOneWidget);
+-      expect(find.text('1/30 days'), findsOneWidget);
++      expect(find.text('1/3 meals'), findsOneWidget);
+       expect(find.text('Add widget'), findsOneWidget);
+     });
+   });
+diff --git a/test/rc4_3_agent_b_social_fixes_test.dart b/test/rc4_3_agent_b_social_fixes_test.dart
+new file mode 100644
+index 0000000..943e34e
+--- /dev/null
++++ b/test/rc4_3_agent_b_social_fixes_test.dart
+@@ -0,0 +1,241 @@
++import 'dart:io';
++
++import 'package:flutter/material.dart';
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:hive/hive.dart';
++import 'package:health_tribe_app/core/models/notification_model.dart';
++import 'package:health_tribe_app/core/services/api_service.dart';
++import 'package:health_tribe_app/core/services/notification_service.dart';
++import 'package:health_tribe_app/core/services/share_link_service.dart';
++import 'package:health_tribe_app/core/services/story_content_validator.dart';
++import 'package:health_tribe_app/features/buddy_ping_poke/presentation/widgets/buddy_social_shared_widgets.dart';
++import 'package:health_tribe_app/features/profile/user_profile_page.dart';
++import 'package:health_tribe_app/features/social/models/public_social_profile.dart';
++import 'package:health_tribe_app/features/social/widgets/social_action_buttons.dart';
++import 'package:health_tribe_app/features/stories/domain/models/story_draft_model.dart';
++import 'package:health_tribe_app/features/stories/providers/story_provider.dart';
++import 'package:shared_preferences/shared_preferences.dart';
++
++void main() {
++  TestWidgetsFlutterBinding.ensureInitialized();
++  late Directory hiveDir;
++
++  setUpAll(() {
++    hiveDir = Directory.systemTemp.createTempSync('ht_rc43_agentb_hive_');
++    Hive.init(hiveDir.path);
++  });
++
++  tearDownAll(() async {
++    await Hive.close();
++    if (hiveDir.existsSync()) {
++      hiveDir.deleteSync(recursive: true);
++    }
++  });
++
++  setUp(() {
++    SharedPreferences.setMockInitialValues({});
++  });
++
++  test('B-F06: StoryContentValidator preserves challenges audience', () {
++    expect(StoryContentValidator.sanitizeAudience('challenges'), 'challenges');
++    expect(StoryContentValidator.sanitizeAudience('CHALLENGES'), 'challenges');
++    expect(StoryContentValidator.sanitizeAudience('discover'), 'discover');
++    expect(StoryContentValidator.sanitizeAudience('friends'), 'friends');
++    expect(StoryContentValidator.sanitizeAudience('invalid'), 'friends');
++  });
++
++  testWidgets('B-F07 & B-F10: permitted_actions empty fails closed and Accept requires callback', (tester) async {
++    final blockedProfile = PublicSocialProfile.fromJson({
++      'user_id': 'u-blocked',
++      'public_user_id': 'blocked_user',
++      'display_name': 'Blocked User',
++      'permitted_actions': const <String>[],
++      'relationship_state': {
++        'follow_status': 'NONE',
++        'buddy_status': 'NONE',
++        'is_blocked': true,
++      },
++    });
++    expect(blockedProfile.permittedActionsProvided, isTrue);
++    expect(blockedProfile.relationshipState.isBlocked, isTrue);
++
++    await tester.pumpWidget(
++      MaterialApp(
++        home: Scaffold(
++          body: SocialRelationshipActionBar(
++            profile: blockedProfile,
++            mode: SocialActionMode.followAndBuddy,
++            onFollowTap: () {},
++            onAddBuddyTap: () {},
++          ),
++        ),
++      ),
++    );
++    expect(find.text('Follow'), findsNothing);
++    expect(find.text('Add Buddy'), findsNothing);
++
++    final pendingReceivedProfile = PublicSocialProfile.fromJson({
++      'user_id': 'u-req',
++      'public_user_id': 'req_user',
++      'display_name': 'Req User',
++      'permitted_actions': ['accept_buddy', 'decline_buddy'],
++      'relationship_state': {
++        'buddy_status': 'PENDING_RECEIVED',
++      },
++    });
++    await tester.pumpWidget(
++      MaterialApp(
++        home: Scaffold(
++          body: SocialRelationshipActionBar(
++            profile: pendingReceivedProfile,
++            mode: SocialActionMode.followAndBuddy,
++            onAcceptBuddyTap: null,
++            onDeclineBuddyTap: null,
++          ),
++        ),
++      ),
++    );
++    expect(find.text('Accept'), findsNothing);
++    expect(find.text('Decline'), findsNothing);
++  });
++
++  test('B-F04: NotificationItem classifies Buddy/Ping/Poke accurately & rejects false-success actions', () async {
++    final pingNotif = NotificationItem.fromJson({
++      'id': 'n-ping-1',
++      'user_id': 'u-me',
++      'actor_id': 'u-other',
++      'notification_type': 'PING_RECEIVED',
++      'entity_type': 'PING',
++      'entity_id': 'ping-uuid-1',
++      'title': 'Activity invite',
++      'body': 'Join my walk',
++      'action_status': 'PENDING',
++    });
++    expect(pingNotif.isPing, isTrue);
++    expect(pingNotif.pingId, 'ping-uuid-1');
++    expect(pingNotif.isFollow, isFalse);
++
++    final buddyNotif = NotificationItem.fromJson({
++      'id': 'n-buddy-1',
++      'user_id': 'u-me',
++      'actor_id': 'u-other',
++      'notification_type': 'BUDDY_REQUEST',
++      'entity_id': 'breq-uuid-1',
++      'title': 'Buddy request',
++      'action_status': 'PENDING',
++    });
++    expect(buddyNotif.isBuddyRequest, isTrue);
++    expect(buddyNotif.buddyRequestId, 'breq-uuid-1');
++    expect(buddyNotif.isFollow, isFalse);
++
++    final customNotif = NotificationItem.fromJson({
++      'id': 'n-custom-1',
++      'user_id': 'u-me',
++      'notification_type': 'CUSTOM_SYSTEM',
++      'title': 'Announcement',
++      'action_status': 'PENDING',
++    });
++    await expectLater(
++      NotificationService.respondToNotificationAction(customNotif, 'accept'),
++      throwsStateError,
++    );
++  });
++
++  test('B-F03 & B-F22: Story drafts use account-scoped Hive boxes and persist taggedUserIds', () async {
++    final draftA = StoryDraft(
++      id: 'd-1',
++      originalMediaPaths: const ['/tmp/a.jpg'],
++      caption: 'Account A draft',
++      hashtags: const ['#Clean'],
++      audience: 'challenges',
++      taggedUserIds: const ['u-tag-1', 'u-tag-2'],
++      createdAt: DateTime(2026, 12, 19),
++      updatedAt: DateTime(2026, 12, 19),
++    );
++    final roundtrip = StoryDraft.fromMap(draftA.toMap());
++    expect(roundtrip.audience, 'challenges');
++    expect(roundtrip.taggedUserIds, ['u-tag-1', 'u-tag-2']);
++
++    final provA = StoryProvider(accountId: 'acc_a');
++    final provB = StoryProvider(accountId: 'acc_b');
++    expect(
++      StoryProvider.scopedDraftsBox('acc_a'),
++      isNot(StoryProvider.scopedDraftsBox('acc_b')),
++    );
++    await provA.saveDraft(draftA);
++    await provB.loadDrafts();
++    expect(provA.drafts.map((d) => d.id), contains('d-1'));
++    expect(provB.drafts.map((d) => d.id), isNot(contains('d-1')));
++    provA.dispose();
++    provB.dispose();
++  });
++
++  testWidgets('B-F05 & B-F12: Handle deep-link UserProfilePage resolves target UUID and enforces BLOCKED gate', (tester) async {
++    await tester.pumpWidget(
++      ProviderScope(
++        child: MaterialApp(
++          home: UserProfilePage(
++            userId: '',
++            userName: '@alice_handle',
++            authGetOverride: (path) async {
++              expect(path, 'api/users/by-handle/alice_handle');
++              return ApiResponse(
++                success: true,
++                statusCode: 200,
++                data: {
++                  'id': 'uuid-alice-123',
++                  'public_id': 'alice_handle',
++                  'full_name': 'Alice Blocked',
++                  'is_blocked': true,
++                  'buddy_status': 'BLOCKED',
++                  'permitted_actions': const <String>[],
++                  'followers_count': 42,
++                  'following_count': 12,
++                },
++              );
++            },
++          ),
++        ),
++      ),
++    );
++    await tester.pumpAndSettle();
++
++    expect(find.text('Alice Blocked'), findsOneWidget);
++    expect(find.text('@alice_handle'), findsOneWidget);
++    // Blocked profile must stay gated with zero Follow / Add Buddy action buttons.
++    expect(find.byKey(const ValueKey('profile_follow_btn')), findsNothing);
++    expect(find.text('Follow'), findsNothing);
++    expect(find.byKey(const ValueKey('profile_add_buddy_btn')), findsNothing);
++  });
++
++  testWidgets('B-F32 & B-F33: Dark-mode BuddySocialColors helper & canonical storyUrl', (tester) async {
++    expect(ShareLinkService.storyUrl('st-99'), 'https://healthtribe.app/stories/st-99');
++
++    late Color darkSurface;
++    late Color lightSurface;
++    await tester.pumpWidget(
++      Theme(
++        data: ThemeData.dark(),
++        child: Builder(
++          builder: (ctx) {
++            darkSurface = BuddySocialColors.cardSurfaceOf(ctx);
++            return const SizedBox.shrink();
++          },
++        ),
++      ),
++    );
++    await tester.pumpWidget(
++      Theme(
++        data: ThemeData.light(),
++        child: Builder(
++          builder: (ctx) {
++            lightSurface = BuddySocialColors.cardSurfaceOf(ctx);
++            return const SizedBox.shrink();
++          },
++        ),
++      ),
++    );
++    expect(darkSurface, isNot(equals(lightSurface)));
++  });
++}

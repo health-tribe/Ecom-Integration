@@ -3,6 +3,8 @@ backups/Health-Tribe-App_c9d403f_pre_integration_20261216_145758.tar.gz
 backups/pre_discover_product_journey_20261216T183043Z/Health-Tribe-App-integration_20261216T183043Z.tar.gz
 HealthTribe_Final_Consolidation_Club_And_Figma_Handover.zip
 Final_Consolidation_Club_Handover/patches/backend_integrate_unified_social_identity.bundle
+HealthTribe_RC4_3_Integrated_Release_Assurance_Handover.zip
+rc4_3_handover_staging/bundles/backend_rc4.3.bundle
 
 # Dart / Flutter / CocoaPods build and tool caches
 healthtribe_engagement/.dart_tool/

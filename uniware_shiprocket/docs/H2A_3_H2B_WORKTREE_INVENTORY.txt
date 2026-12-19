@@ -1,0 +1,120 @@
+# H2A.3 & CONSOLIDATED H2B / H3 / H4 WORKTREE INVENTORY (2026-12-19)
+protected_rc41_backend_base=5ab2b1927b811e09fba83ae7669d445ffc242688
+rc42_consolidation_backend_base=14130ab696d3ddb96108d947c452e7e2c2bae64d
+rc43_consolidation_backend_base=fb1f9d76123b8f05c08be1532f13708ad0da5c79
+rc43_consolidation_admin_base=fbbffd0a53db60695bc1d663074471847f42c3e4
+rc43_consolidation_app_base=0b39b7ac3f38e91e435e157a41bbb75c364fdceb
+h2a3_backend_branch=review/h2a-unified-commerce-backend
+h2a3_backend_head=67b670b3570a13df8e63f61417c9c235b6127562
+h2b_rc43_backend_branch=rc/h2b-rc4.3-unified-commerce-backend
+h2b_rc43_backend_head=6abd8de7f6a1ff3ae7e574cd18ead36687cfaf47
+h3_admin_branch=rc/h3-unified-commerce-admin
+h3_admin_head=1955dcd6d98f978bfd4b2494d38b0b185aecedb3
+h4_app_branch=rc/h4-unified-commerce-app
+h4_app_head=2570ab2d30106e1fa6835a3913dbb45aff0f9792
+
+## Patch Apply Checks Against Clean Base Checkouts
+PASS git apply --check: H2A_3_BACKEND_ADDITIVE.patch (829529 bytes) onto 5ab2b192
+PASS git apply --check: H2B_RC4_2_BACKEND_CANDIDATE.patch (770645 bytes) onto 14130ab6
+PASS git apply --check: H2B_RC4_3_BACKEND_CANDIDATE.patch (795065 bytes) onto fb1f9d76
+PASS git apply --check: H3_ADMIN_RC_ADDITIVE.patch (242778 bytes) onto fbbffd0a
+PASS git apply --check: H4_FLUTTER_RC_ADDITIVE.patch (176827 bytes) onto 0b39b7ac
+
+## H2A.3 Backend Changed Files (5ab2b192..HEAD)
+commerce_integrations/__init__.py                  |    1 +
+ commerce_integrations/admin_contracts.py           |  391 +++
+ commerce_integrations/document_loader.py           |  491 ++++
+ commerce_integrations/fulfilment.py                |  184 ++
+ commerce_integrations/internal_inventory.py        | 1056 +++++++
+ commerce_integrations/local_reference.py           |  276 ++
+ commerce_integrations/manual_reports.py            | 1244 +++++++++
+ commerce_integrations/provider_contracts.py        |   78 +
+ commerce_integrations/reconciliation.py            |  708 +++++
+ commerce_integrations/reference_store.py           |  685 +++++
+ commerce_integrations/routing.py                   |  462 +++
+ commerce_integrations/shipping_webhook.py          |   92 +
+ commerce_integrations/shiprocket.py                |  743 +++++
+ commerce_integrations/uniware.py                   |  431 +++
+ integrations/storage.py                            |  114 +
+ main.py                                            |    2 +
+ .../sql/20261219_08_unified_oms_logistics.sql      | 1433 ++++++++++
+ .../sql/20261219_08_unified_oms_logistics_down.sql |  220 ++
+ repositories/commerce_checkout.py                  |   53 +-
+ repositories/commerce_integration_m2.py            |    3 +
+ repositories/commerce_integration_m4.py            |    2 +
+ repositories/commerce_orders.py                    |   87 +-
+ repositories/commerce_unified_integrations.py      | 2943 ++++++++++++++++++++
+ routers/commerce_unified_ops.py                    |  389 +++
+ services/commerce_unified_checkout.py              | 1191 ++++++++
+ tests/test_h2a1_corrective_closures_red_green.py   |  826 ++++++
+ tests/test_h2a2_red_green.py                       |  974 +++++++
+ tests/test_h2a3_red_green.py                       |  462 +++
+ tests/test_h2a_unified_commerce.py                 |  903 ++++++
+ workers/commerce_unified_worker.py                 |  627 +++++
+ 30 files changed, 17053 insertions(+), 18 deletions(-)
+
+## H2B RC4.3 Backend Changed Files (fb1f9d7..HEAD)
+commerce_integrations/__init__.py                  |    1 +
+ commerce_integrations/admin_contracts.py           |  391 +++
+ commerce_integrations/document_loader.py           |  491 ++++
+ commerce_integrations/fulfilment.py                |  184 ++
+ commerce_integrations/internal_inventory.py        | 1056 +++++++
+ commerce_integrations/local_reference.py           |  276 ++
+ commerce_integrations/manual_reports.py            | 1244 +++++++++
+ commerce_integrations/provider_contracts.py        |   78 +
+ commerce_integrations/reconciliation.py            |  708 +++++
+ commerce_integrations/reference_store.py           |  685 +++++
+ commerce_integrations/routing.py                   |  462 +++
+ commerce_integrations/shipping_webhook.py          |   92 +
+ commerce_integrations/shiprocket.py                |  743 +++++
+ commerce_integrations/uniware.py                   |  431 +++
+ integrations/storage.py                            |  114 +
+ main.py                                            |    2 +
+ migrations/CANONICAL_POST_MANIFEST_ORDER.json      |    6 +
+ .../sql/20261219_12_unified_oms_h2a3_closures.sql  |  492 ++++
+ .../20261219_12_unified_oms_h2a3_closures_down.sql |   46 +
+ repositories/commerce_checkout.py                  |   53 +-
+ repositories/commerce_integration_m2.py            |    3 +
+ repositories/commerce_integration_m4.py            |    2 +
+ repositories/commerce_orders.py                    |   87 +-
+ repositories/commerce_unified_integrations.py      | 2943 ++++++++++++++++++++
+ routers/commerce_unified_ops.py                    |  389 +++
+ services/commerce_unified_checkout.py              | 1191 ++++++++
+ tests/test_h2a1_corrective_closures_red_green.py   |  826 ++++++
+ tests/test_h2a2_red_green.py                       |  974 +++++++
+ tests/test_h2a3_red_green.py                       |  462 +++
+ tests/test_h2a_unified_commerce.py                 |  903 ++++++
+ tests/test_h2b_rc_integrated_e2e.py                |  470 ++++
+ workers/commerce_unified_worker.py                 |  627 +++++
+ 32 files changed, 16414 insertions(+), 18 deletions(-)
+
+## H3 Admin Changed Files (fbbffd0..HEAD)
+src/App.tsx                                        |    5 +-
+ src/components/ProtectedRoute.tsx                  |   48 +-
+ src/components/commerce-ops/CommerceOpsShell.tsx   |  151 +++
+ src/components/commerce-ops/ConnectionsScreens.tsx |  899 +++++++++++++++++
+ .../commerce-ops/ExceptionsAndAuditScreens.tsx     |  768 +++++++++++++++
+ src/components/commerce-ops/FulfilmentScreens.tsx  |  665 +++++++++++++
+ .../commerce-ops/SpecializedOpsScreens.tsx         |  955 ++++++++++++++++++
+ src/components/commerce-ops/types.ts               |   26 +
+ src/lib/commerce-ops-config.ts                     |  234 +++++
+ src/pages/Admin.tsx                                |   14 +-
+ src/pages/CommerceOps.tsx                          |  150 +++
+ src/pages/SupportAdmin.tsx                         |    6 +
+ src/services/commerceUnifiedOps.ts                 | 1038 ++++++++++++++++++++
+ src/test/commerce-unified-ops-client.test.ts       |  320 ++++++
+ src/test/commerce-unified-ops-ui.test.tsx          |  760 ++++++++++++++
+ 15 files changed, 6034 insertions(+), 5 deletions(-)
+
+## H4 Flutter Changed Files (0b39b7a..HEAD)
+lib/features/commerce/data/models/cart_quote.dart  | 167 ++++-
+ .../commerce/data/models/commerce_models.dart      | 732 +++++++++++++++++-
+ .../data/repositories/commerce_repository.dart     | 213 +++++-
+ .../repositories/demo_commerce_repository.dart     |  84 +++
+ .../commerce/presentation/screens/cart_screen.dart | 399 ++++++++--
+ .../presentation/screens/order_screens.dart        | 822 ++++++++++++++++++++-
+ .../presentation/screens/return_screen.dart        | 222 +++++-
+ .../commerce/providers/commerce_controller.dart    | 179 ++++-
+ .../commerce/h4_unified_commerce_test.dart         | 548 ++++++++++++++
+ .../commerce/h4_unified_commerce_widget_test.dart  | 491 ++++++++++++
+ 10 files changed, 3712 insertions(+), 145 deletions(-)
