@@ -1,0 +1,390 @@
+{
+  "version": "2026-12-19-H2A",
+  "base_canonical_commit": "5ab2b1927b811e09fba83ae7669d445ffc242688",
+  "h2a_mounted_operation_count": 28,
+  "routes": [
+    {
+      "method": "POST",
+      "path": "/api/commerce/logistics/events/{endpoint_id}",
+      "dto": null,
+      "repository_adapter": "PgLogisticsInboxBackend.enqueue_tracking / quarantine_unmapped_awb",
+      "db_tables": [
+        "commerce_integration_logistics_webhooks",
+        "commerce_integration_unmapped_webhooks",
+        "commerce_integration_packages"
+      ],
+      "test_evidence": "test_task5_checkout_physical_vs_digital_snapshots_late_payment_and_private_docs",
+      "feature_flag": "HT_COMMERCE_OPS_ENABLED",
+      "default_flag_state": "OFF (0)"
+    },
+    {
+      "method": "POST",
+      "path": "/api/uniware/authToken",
+      "dto": null,
+      "repository_adapter": "PgMarketplaceBackend (Uniware)",
+      "db_tables": [
+        "commerce_skus",
+        "commerce_seller_listings",
+        "commerce_integration_uniware_inbox",
+        "commerce_integration_packages"
+      ],
+      "test_evidence": "test_uniware / test_uniware_hardening",
+      "feature_flag": "HT_UNIWARE_ENABLED",
+      "default_flag_state": "OFF (0)"
+    },
+    {
+      "method": "GET",
+      "path": "/api/uniware/courierDetails",
+      "dto": null,
+      "repository_adapter": "PgMarketplaceBackend (Uniware)",
+      "db_tables": [
+        "commerce_skus",
+        "commerce_seller_listings",
+        "commerce_integration_uniware_inbox",
+        "commerce_integration_packages"
+      ],
+      "test_evidence": "test_uniware / test_uniware_hardening",
+      "feature_flag": "HT_UNIWARE_ENABLED",
+      "default_flag_state": "OFF (0)"
+    },
+    {
+      "method": "GET",
+      "path": "/api/uniware/orders",
+      "dto": null,
+      "repository_adapter": "PgMarketplaceBackend (Uniware)",
+      "db_tables": [
+        "commerce_skus",
+        "commerce_seller_listings",
+        "commerce_integration_uniware_inbox",
+        "commerce_integration_packages"
+      ],
+      "test_evidence": "test_uniware / test_uniware_hardening",
+      "feature_flag": "HT_UNIWARE_ENABLED",
+      "default_flag_state": "OFF (0)"
+    },
+    {
+      "method": "POST",
+      "path": "/api/uniware/orders/cancel",
+      "dto": null,
+      "repository_adapter": "PgMarketplaceBackend (Uniware)",
+      "db_tables": [
+        "commerce_skus",
+        "commerce_seller_listings",
+        "commerce_integration_uniware_inbox",
+        "commerce_integration_packages"
+      ],
+      "test_evidence": "test_uniware / test_uniware_hardening",
+      "feature_flag": "HT_UNIWARE_ENABLED",
+      "default_flag_state": "OFF (0)"
+    },
+    {
+      "method": "POST",
+      "path": "/api/uniware/orders/dispatch",
+      "dto": null,
+      "repository_adapter": "PgMarketplaceBackend (Uniware)",
+      "db_tables": [
+        "commerce_skus",
+        "commerce_seller_listings",
+        "commerce_integration_uniware_inbox",
+        "commerce_integration_packages"
+      ],
+      "test_evidence": "test_uniware / test_uniware_hardening",
+      "feature_flag": "HT_UNIWARE_ENABLED",
+      "default_flag_state": "OFF (0)"
+    },
+    {
+      "method": "GET",
+      "path": "/api/uniware/orders/labels",
+      "dto": null,
+      "repository_adapter": "PgMarketplaceBackend (Uniware)",
+      "db_tables": [
+        "commerce_skus",
+        "commerce_seller_listings",
+        "commerce_integration_uniware_inbox",
+        "commerce_integration_packages"
+      ],
+      "test_evidence": "test_uniware / test_uniware_hardening",
+      "feature_flag": "HT_UNIWARE_ENABLED",
+      "default_flag_state": "OFF (0)"
+    },
+    {
+      "method": "POST",
+      "path": "/api/uniware/orders/labels",
+      "dto": null,
+      "repository_adapter": "PgMarketplaceBackend (Uniware)",
+      "db_tables": [
+        "commerce_skus",
+        "commerce_seller_listings",
+        "commerce_integration_uniware_inbox",
+        "commerce_integration_packages"
+      ],
+      "test_evidence": "test_uniware / test_uniware_hardening",
+      "feature_flag": "HT_UNIWARE_ENABLED",
+      "default_flag_state": "OFF (0)"
+    },
+    {
+      "method": "GET",
+      "path": "/api/uniware/products",
+      "dto": null,
+      "repository_adapter": "PgMarketplaceBackend (Uniware)",
+      "db_tables": [
+        "commerce_skus",
+        "commerce_seller_listings",
+        "commerce_integration_uniware_inbox",
+        "commerce_integration_packages"
+      ],
+      "test_evidence": "test_uniware / test_uniware_hardening",
+      "feature_flag": "HT_UNIWARE_ENABLED",
+      "default_flag_state": "OFF (0)"
+    },
+    {
+      "method": "GET",
+      "path": "/api/uniware/productsCount",
+      "dto": null,
+      "repository_adapter": "PgMarketplaceBackend (Uniware)",
+      "db_tables": [
+        "commerce_skus",
+        "commerce_seller_listings",
+        "commerce_integration_uniware_inbox",
+        "commerce_integration_packages"
+      ],
+      "test_evidence": "test_uniware / test_uniware_hardening",
+      "feature_flag": "HT_UNIWARE_ENABLED",
+      "default_flag_state": "OFF (0)"
+    },
+    {
+      "method": "POST",
+      "path": "/api/uniware/updateInventory",
+      "dto": null,
+      "repository_adapter": "PgMarketplaceBackend (Uniware)",
+      "db_tables": [
+        "commerce_skus",
+        "commerce_seller_listings",
+        "commerce_integration_uniware_inbox",
+        "commerce_integration_packages"
+      ],
+      "test_evidence": "test_uniware / test_uniware_hardening",
+      "feature_flag": "HT_UNIWARE_ENABLED",
+      "default_flag_state": "OFF (0)"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/commercial-shipping-policy",
+      "dto": "CommercialShippingPolicyBody",
+      "repository_adapter": "PgUnifiedAdminRepository.update_shipping_policy",
+      "db_tables": [
+        "commerce_integration_commercial_policies",
+        "commerce_integration_product_policy_overrides",
+        "commerce_integration_audit_log"
+      ],
+      "test_evidence": "test_task5_checkout_physical_vs_digital_snapshots_late_payment_and_private_docs",
+      "feature_flag": "HT_COMMERCE_OPS_ENABLED",
+      "default_flag_state": "OFF (0)"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/connections",
+      "dto": null,
+      "repository_adapter": "PgUnifiedAdminRepository.list_connections",
+      "db_tables": [
+        "commerce_integration_connections",
+        "commerce_integration_connection_capabilities"
+      ],
+      "test_evidence": "test_rbac_cross_tenant_isolation_cas_and_pickup_internal_only",
+      "feature_flag": "HT_COMMERCE_OPS_ENABLED",
+      "default_flag_state": "OFF (0)"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/connections/{connection_id}/capabilities",
+      "dto": "ConnectionCapabilityBody",
+      "repository_adapter": "PgUnifiedAdminRepository.update_capabilities",
+      "db_tables": [
+        "commerce_integration_connection_capabilities",
+        "commerce_integration_audit_log"
+      ],
+      "test_evidence": "test_rbac_cross_tenant_isolation_cas_and_pickup_internal_only",
+      "feature_flag": "HT_COMMERCE_OPS_ENABLED",
+      "default_flag_state": "OFF (0)"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/connections/{connection_id}/verify",
+      "dto": null,
+      "repository_adapter": "PgUnifiedAdminRepository.verify_connection_readonly",
+      "db_tables": [
+        "commerce_integration_connections",
+        "commerce_integration_audit_log"
+      ],
+      "test_evidence": "H1+H2A connection verification audit",
+      "feature_flag": "HT_COMMERCE_OPS_ENABLED",
+      "default_flag_state": "OFF (0)"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/exceptions",
+      "dto": null,
+      "repository_adapter": "PgUnifiedAdminRepository.list_exceptions",
+      "db_tables": [
+        "commerce_integration_unmapped_webhooks",
+        "commerce_integration_late_payment_exceptions"
+      ],
+      "test_evidence": "test_flag_off_checkout_parity_and_warehouse_exception_cas_plus_tampered_pdf",
+      "feature_flag": "HT_COMMERCE_OPS_ENABLED",
+      "default_flag_state": "OFF (0)"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/exceptions/{exception_id}/resolve",
+      "dto": "ReconciliationResolutionBody",
+      "repository_adapter": "PgUnifiedAdminRepository.resolve_exception",
+      "db_tables": [
+        "commerce_integration_unmapped_webhooks",
+        "commerce_integration_packages",
+        "commerce_integration_audit_log"
+      ],
+      "test_evidence": "test_flag_off_checkout_parity_and_warehouse_exception_cas_plus_tampered_pdf",
+      "feature_flag": "HT_COMMERCE_OPS_ENABLED",
+      "default_flag_state": "OFF (0)"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/manual-reports/batches",
+      "dto": "ManualBatchCreateBody",
+      "repository_adapter": "PgManualReportRepository.create_batch",
+      "db_tables": [
+        "commerce_integration_report_batches"
+      ],
+      "test_evidence": "test_task7_semantic_mismatches_and_financial_tamper_red_to_green",
+      "feature_flag": "HT_COMMERCE_OPS_ENABLED",
+      "default_flag_state": "OFF (0)"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/manual-reports/batches/{batch_id}/approve",
+      "dto": "ManualBatchApproveBody",
+      "repository_adapter": "PgManualReportRepository.approve_and_apply_batch",
+      "db_tables": [
+        "commerce_integration_report_batches",
+        "commerce_integration_audit_log"
+      ],
+      "test_evidence": "test_task7_semantic_mismatches_and_financial_tamper_red_to_green",
+      "feature_flag": "HT_COMMERCE_OPS_ENABLED",
+      "default_flag_state": "OFF (0)"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/manual-reports/preview",
+      "dto": "ManualCsvPreviewBody",
+      "repository_adapter": "PgManualReportRepository.preview_csv_upload",
+      "db_tables": [],
+      "test_evidence": "test_task7_semantic_mismatches_and_financial_tamper_red_to_green",
+      "feature_flag": "HT_COMMERCE_OPS_ENABLED",
+      "default_flag_state": "OFF (0)"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/monitoring",
+      "dto": null,
+      "repository_adapter": "PgUnifiedAdminRepository.monitoring_summary",
+      "db_tables": [
+        "commerce_integration_packages",
+        "commerce_integration_late_payment_exceptions"
+      ],
+      "test_evidence": "test_h2a_unified_commerce",
+      "feature_flag": "HT_COMMERCE_OPS_ENABLED",
+      "default_flag_state": "OFF (0)"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/packages/{package_id}/documents/{doc_kind}",
+      "dto": null,
+      "repository_adapter": "PgUnifiedAdminRepository.load_package_document",
+      "db_tables": [
+        "commerce_integration_packages"
+      ],
+      "test_evidence": "test_task5_checkout_physical_vs_digital_snapshots_late_payment_and_private_docs",
+      "feature_flag": "HT_COMMERCE_OPS_ENABLED",
+      "default_flag_state": "OFF (0)"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/pickup-approvals",
+      "dto": "PickupApprovalBody",
+      "repository_adapter": "PgUnifiedAdminRepository.approve_pickup",
+      "db_tables": [
+        "commerce_integration_packages",
+        "commerce_integration_audit_log"
+      ],
+      "test_evidence": "test_task5_checkout_physical_vs_digital_snapshots_late_payment_and_private_docs",
+      "feature_flag": "HT_COMMERCE_OPS_ENABLED",
+      "default_flag_state": "OFF (0)"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/policies/approve",
+      "dto": "PolicyApproveBody",
+      "repository_adapter": "PgUnifiedAdminRepository.update_shipping_policy(approve=True)",
+      "db_tables": [
+        "commerce_integration_commercial_policies",
+        "commerce_integration_product_policy_overrides",
+        "commerce_integration_audit_log"
+      ],
+      "test_evidence": "test_task7_semantic_mismatches_and_financial_tamper_red_to_green",
+      "feature_flag": "HT_COMMERCE_OPS_ENABLED",
+      "default_flag_state": "OFF (0)"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/settlements",
+      "dto": null,
+      "repository_adapter": "PgUnifiedAdminRepository.list_settlements_preview",
+      "db_tables": [
+        "commerce_integration_manual_settlement_records"
+      ],
+      "test_evidence": "test_task7_semantic_mismatches_and_financial_tamper_red_to_green",
+      "feature_flag": "HT_COMMERCE_OPS_ENABLED",
+      "default_flag_state": "OFF (0)"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/settlements/{record_id}/review",
+      "dto": "SettlementReviewBody",
+      "repository_adapter": "PgUnifiedAdminRepository.review_settlement_record",
+      "db_tables": [
+        "commerce_integration_manual_settlement_records",
+        "commerce_integration_report_batches",
+        "commerce_integration_audit_log"
+      ],
+      "test_evidence": "test_task7_semantic_mismatches_and_financial_tamper_red_to_green",
+      "feature_flag": "HT_COMMERCE_OPS_ENABLED",
+      "default_flag_state": "OFF (0)"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/suborders",
+      "dto": null,
+      "repository_adapter": "PgUnifiedAdminRepository.list_suborders",
+      "db_tables": [
+        "commerce_integration_packages"
+      ],
+      "test_evidence": "PgUnifiedAdminRepository.list_suborders",
+      "feature_flag": "HT_COMMERCE_OPS_ENABLED",
+      "default_flag_state": "OFF (0)"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/warehouses",
+      "dto": "WarehouseMappingBody",
+      "repository_adapter": "PgUnifiedAdminRepository.upsert_warehouse_mapping",
+      "db_tables": [
+        "commerce_integration_mappings",
+        "commerce_integration_warehouse_routes",
+        "commerce_integration_audit_log"
+      ],
+      "test_evidence": "test_flag_off_checkout_parity_and_warehouse_exception_cas_plus_tampered_pdf",
+      "feature_flag": "HT_COMMERCE_OPS_ENABLED",
+      "default_flag_state": "OFF (0)"
+    }
+  ]
+}

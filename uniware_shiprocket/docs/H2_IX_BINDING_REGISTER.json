@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-19-H1-CORRECTIVE",
+  "version": "2026-12-19-H2A-RECONCILED",
   "canonical_backend_head": "5ab2b1927b811e09fba83ae7669d445ffc242688",
   "coverage": {
     "screen_workflow_groups": 36,
@@ -257,7 +257,7 @@
       "negative_acceptance_test_ids": "IQ-CON-02|IQ-CON-03|IQ-CON-04",
       "edge_case_acceptance_test_ids": "IQ-CON-04|IQ-CON-05|IQ-CON-06",
       "all_family_iq_ids": "IQ-CON-01|IQ-CON-02|IQ-CON-03|IQ-CON-04|IQ-CON-05|IQ-CON-06",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-CON",
       "hg_refs": "HG-01|HG-02|HG-11",
       "gap_refs": "G02|G19|G20"
@@ -288,7 +288,7 @@
       "negative_acceptance_test_ids": "IQ-VERIFY-01|IQ-VERIFY-02",
       "edge_case_acceptance_test_ids": "IQ-VERIFY-03|IQ-VERIFY-04",
       "all_family_iq_ids": "IQ-VERIFY-01|IQ-VERIFY-02|IQ-VERIFY-03|IQ-VERIFY-04",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-VERIFY",
       "hg_refs": "HG-02|HG-11|HG-12",
       "gap_refs": "G02|G11|G21"
@@ -350,7 +350,7 @@
       "negative_acceptance_test_ids": "IQ-CAP-01|IQ-CAP-02",
       "edge_case_acceptance_test_ids": "IQ-CAP-03|IQ-CAP-04|IQ-CAP-05",
       "all_family_iq_ids": "IQ-CAP-01|IQ-CAP-02|IQ-CAP-03|IQ-CAP-04|IQ-CAP-05",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-CAP",
       "hg_refs": "HG-02",
       "gap_refs": "G02|G19|G20"
@@ -381,7 +381,7 @@
       "negative_acceptance_test_ids": "IQ-CON-02|IQ-CON-03|IQ-CON-04",
       "edge_case_acceptance_test_ids": "IQ-CON-04|IQ-CON-05|IQ-CON-06",
       "all_family_iq_ids": "IQ-CON-01|IQ-CON-02|IQ-CON-03|IQ-CON-04|IQ-CON-05|IQ-CON-06",
-      "implementation_status": "proposed_h2",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-CON",
       "hg_refs": "HG-01|HG-02|HG-11",
       "gap_refs": "G02|G19|G20"
@@ -474,7 +474,7 @@
       "negative_acceptance_test_ids": "IQ-CON-02|IQ-CON-03|IQ-CON-04",
       "edge_case_acceptance_test_ids": "IQ-CON-04|IQ-CON-05|IQ-CON-06",
       "all_family_iq_ids": "IQ-CON-01|IQ-CON-02|IQ-CON-03|IQ-CON-04|IQ-CON-05|IQ-CON-06",
-      "implementation_status": "proposed_h2",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-CON",
       "hg_refs": "HG-01|HG-02|HG-11",
       "gap_refs": "G02|G19|G20"
@@ -505,7 +505,7 @@
       "negative_acceptance_test_ids": "IQ-VERIFY-01|IQ-VERIFY-02",
       "edge_case_acceptance_test_ids": "IQ-VERIFY-03|IQ-VERIFY-04",
       "all_family_iq_ids": "IQ-VERIFY-01|IQ-VERIFY-02|IQ-VERIFY-03|IQ-VERIFY-04",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-VERIFY",
       "hg_refs": "HG-02|HG-11|HG-12",
       "gap_refs": "G02|G11|G21"
@@ -598,7 +598,7 @@
       "negative_acceptance_test_ids": "IQ-SKU-04",
       "edge_case_acceptance_test_ids": "IQ-SKU-03|IQ-SKU-04",
       "all_family_iq_ids": "IQ-SKU-01|IQ-SKU-02|IQ-SKU-03|IQ-SKU-04",
-      "implementation_status": "proposed_h2",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-SKU",
       "hg_refs": "",
       "gap_refs": "G03|G04|G21"
@@ -629,7 +629,7 @@
       "negative_acceptance_test_ids": "IQ-WH-02|IQ-WH-03",
       "edge_case_acceptance_test_ids": "IQ-WH-03|IQ-WH-04|IQ-WH-05",
       "all_family_iq_ids": "IQ-WH-01|IQ-WH-02|IQ-WH-03|IQ-WH-04|IQ-WH-05",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-WH",
       "hg_refs": "HG-03|HG-11",
       "gap_refs": "G11|G12|G21"
@@ -753,7 +753,7 @@
       "negative_acceptance_test_ids": "IQ-ROUTE-06",
       "edge_case_acceptance_test_ids": "IQ-ROUTE-04|IQ-ROUTE-05|IQ-ROUTE-06",
       "all_family_iq_ids": "IQ-ROUTE-01|IQ-ROUTE-02|IQ-ROUTE-03|IQ-ROUTE-04|IQ-ROUTE-05|IQ-ROUTE-06",
-      "implementation_status": "proposed_h2",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-ROUTE",
       "hg_refs": "HG-03",
       "gap_refs": "G04|G06|G12|G20|G21"
@@ -784,7 +784,7 @@
       "negative_acceptance_test_ids": "IQ-WH-02|IQ-WH-03",
       "edge_case_acceptance_test_ids": "IQ-WH-03|IQ-WH-04|IQ-WH-05",
       "all_family_iq_ids": "IQ-WH-01|IQ-WH-02|IQ-WH-03|IQ-WH-04|IQ-WH-05",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-WH",
       "hg_refs": "HG-03|HG-11",
       "gap_refs": "G11|G12|G21"
@@ -877,7 +877,7 @@
       "negative_acceptance_test_ids": "IQ-CREATE-06",
       "edge_case_acceptance_test_ids": "IQ-CREATE-04|IQ-CREATE-05|IQ-CREATE-06",
       "all_family_iq_ids": "IQ-CREATE-01|IQ-CREATE-02|IQ-CREATE-03|IQ-CREATE-04|IQ-CREATE-05|IQ-CREATE-06",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-CREATE",
       "hg_refs": "HG-03|HG-12",
       "gap_refs": "G08|G09|G13|G15"
@@ -908,7 +908,7 @@
       "negative_acceptance_test_ids": "IQ-TRACK-02|IQ-TRACK-08",
       "edge_case_acceptance_test_ids": "IQ-TRACK-05|IQ-TRACK-06|IQ-TRACK-07|IQ-TRACK-08",
       "all_family_iq_ids": "IQ-TRACK-01|IQ-TRACK-02|IQ-TRACK-03|IQ-TRACK-04|IQ-TRACK-05|IQ-TRACK-06|IQ-TRACK-07|IQ-TRACK-08",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-TRACK",
       "hg_refs": "HG-07|HG-12",
       "gap_refs": "G11|G16|G18|G22|G23"
@@ -970,7 +970,7 @@
       "negative_acceptance_test_ids": "IQ-ORD-05",
       "edge_case_acceptance_test_ids": "IQ-ORD-03|IQ-ORD-04|IQ-ORD-05|IQ-PRIV-01|IQ-PRIV-02|IQ-PRIV-03|IQ-PRIV-04|IQ-PRIV-05|IQ-PRIV-06",
       "all_family_iq_ids": "IQ-ORD-01|IQ-ORD-02|IQ-ORD-03|IQ-ORD-04|IQ-ORD-05",
-      "implementation_status": "proposed_h2",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-ORD",
       "hg_refs": "HG-07",
       "gap_refs": "G06|G08|G09|G17|G25"
@@ -1063,7 +1063,7 @@
       "negative_acceptance_test_ids": "IQ-CREATE-06",
       "edge_case_acceptance_test_ids": "IQ-CREATE-04|IQ-CREATE-05|IQ-CREATE-06",
       "all_family_iq_ids": "IQ-CREATE-01|IQ-CREATE-02|IQ-CREATE-03|IQ-CREATE-04|IQ-CREATE-05|IQ-CREATE-06",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-CREATE",
       "hg_refs": "HG-03|HG-12",
       "gap_refs": "G08|G09|G13|G15"
@@ -1094,7 +1094,7 @@
       "negative_acceptance_test_ids": "IQ-LABEL-02",
       "edge_case_acceptance_test_ids": "IQ-LABEL-04|IQ-LABEL-05|IQ-LABEL-06|IQ-PRIV-01|IQ-PRIV-02|IQ-PRIV-03|IQ-PRIV-04|IQ-PRIV-05|IQ-PRIV-06",
       "all_family_iq_ids": "IQ-LABEL-01|IQ-LABEL-02|IQ-LABEL-03|IQ-LABEL-04|IQ-LABEL-05|IQ-LABEL-06",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-LABEL",
       "hg_refs": "HG-04",
       "gap_refs": "G09|G10|G11|G13|G15|G17"
@@ -1125,7 +1125,7 @@
       "negative_acceptance_test_ids": "IQ-LABEL-02",
       "edge_case_acceptance_test_ids": "IQ-LABEL-04|IQ-LABEL-05|IQ-LABEL-06|IQ-PRIV-01|IQ-PRIV-02|IQ-PRIV-03|IQ-PRIV-04|IQ-PRIV-05|IQ-PRIV-06",
       "all_family_iq_ids": "IQ-LABEL-01|IQ-LABEL-02|IQ-LABEL-03|IQ-LABEL-04|IQ-LABEL-05|IQ-LABEL-06",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-LABEL",
       "hg_refs": "HG-04",
       "gap_refs": "G09|G10|G11|G13|G15|G17"
@@ -1156,7 +1156,7 @@
       "negative_acceptance_test_ids": "IQ-LABEL-02",
       "edge_case_acceptance_test_ids": "IQ-LABEL-04|IQ-LABEL-05|IQ-LABEL-06|IQ-PRIV-01|IQ-PRIV-02|IQ-PRIV-03|IQ-PRIV-04|IQ-PRIV-05|IQ-PRIV-06",
       "all_family_iq_ids": "IQ-LABEL-01|IQ-LABEL-02|IQ-LABEL-03|IQ-LABEL-04|IQ-LABEL-05|IQ-LABEL-06",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-LABEL",
       "hg_refs": "HG-04",
       "gap_refs": "G09|G10|G11|G13|G15|G17"
@@ -1249,7 +1249,7 @@
       "negative_acceptance_test_ids": "IQ-LABEL-02",
       "edge_case_acceptance_test_ids": "IQ-LABEL-04|IQ-LABEL-05|IQ-LABEL-06|IQ-PRIV-01|IQ-PRIV-02|IQ-PRIV-03|IQ-PRIV-04|IQ-PRIV-05|IQ-PRIV-06",
       "all_family_iq_ids": "IQ-LABEL-01|IQ-LABEL-02|IQ-LABEL-03|IQ-LABEL-04|IQ-LABEL-05|IQ-LABEL-06",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-LABEL",
       "hg_refs": "HG-04",
       "gap_refs": "G09|G10|G11|G13|G15|G17"
@@ -1280,7 +1280,7 @@
       "negative_acceptance_test_ids": "IQ-LABEL-02",
       "edge_case_acceptance_test_ids": "IQ-LABEL-04|IQ-LABEL-05|IQ-LABEL-06|IQ-PRIV-01|IQ-PRIV-02|IQ-PRIV-03|IQ-PRIV-04|IQ-PRIV-05|IQ-PRIV-06",
       "all_family_iq_ids": "IQ-LABEL-01|IQ-LABEL-02|IQ-LABEL-03|IQ-LABEL-04|IQ-LABEL-05|IQ-LABEL-06",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-LABEL",
       "hg_refs": "HG-04",
       "gap_refs": "G09|G10|G11|G13|G15|G17"
@@ -1311,10 +1311,11 @@
       "negative_acceptance_test_ids": "IQ-PICK-01",
       "edge_case_acceptance_test_ids": "IQ-PICK-04|IQ-PICK-05|IQ-PICK-06|IQ-PICK-07|IQ-PRIV-01|IQ-PRIV-02|IQ-PRIV-03|IQ-PRIV-04|IQ-PRIV-05|IQ-PRIV-06",
       "all_family_iq_ids": "IQ-PICK-01|IQ-PICK-02|IQ-PICK-03|IQ-PICK-04|IQ-PICK-05|IQ-PICK-06|IQ-PICK-07",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-PICK",
       "hg_refs": "HG-04|HG-11",
-      "gap_refs": "G10|G13|G14|G15|G17"
+      "gap_refs": "G10|G13|G14|G15|G17",
+      "semantic_guard": "INTERNAL_APPROVAL_ONLY_NO_PROVIDER_PICKUP_EXPECTED_GENERATION_REQUIRED"
     },
     {
       "ix_id": "IX-CI09-06",
@@ -1342,7 +1343,7 @@
       "negative_acceptance_test_ids": "IQ-PICK-01",
       "edge_case_acceptance_test_ids": "IQ-PICK-04|IQ-PICK-05|IQ-PICK-06|IQ-PICK-07|IQ-PRIV-01|IQ-PRIV-02|IQ-PRIV-03|IQ-PRIV-04|IQ-PRIV-05|IQ-PRIV-06",
       "all_family_iq_ids": "IQ-PICK-01|IQ-PICK-02|IQ-PICK-03|IQ-PICK-04|IQ-PICK-05|IQ-PICK-06|IQ-PICK-07",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-PICK",
       "hg_refs": "HG-04|HG-11",
       "gap_refs": "G10|G13|G14|G15|G17"
@@ -1373,7 +1374,7 @@
       "negative_acceptance_test_ids": "IQ-PICK-01",
       "edge_case_acceptance_test_ids": "IQ-PICK-04|IQ-PICK-05|IQ-PICK-06|IQ-PICK-07|IQ-PRIV-01|IQ-PRIV-02|IQ-PRIV-03|IQ-PRIV-04|IQ-PRIV-05|IQ-PRIV-06",
       "all_family_iq_ids": "IQ-PICK-01|IQ-PICK-02|IQ-PICK-03|IQ-PICK-04|IQ-PICK-05|IQ-PICK-06|IQ-PICK-07",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-PICK",
       "hg_refs": "HG-04|HG-11",
       "gap_refs": "G10|G13|G14|G15|G17"
@@ -1404,7 +1405,7 @@
       "negative_acceptance_test_ids": "IQ-LABEL-02",
       "edge_case_acceptance_test_ids": "IQ-LABEL-04|IQ-LABEL-05|IQ-LABEL-06|IQ-PRIV-01|IQ-PRIV-02|IQ-PRIV-03|IQ-PRIV-04|IQ-PRIV-05|IQ-PRIV-06",
       "all_family_iq_ids": "IQ-LABEL-01|IQ-LABEL-02|IQ-LABEL-03|IQ-LABEL-04|IQ-LABEL-05|IQ-LABEL-06",
-      "implementation_status": "proposed_h2",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-LABEL",
       "hg_refs": "HG-04",
       "gap_refs": "G09|G10|G11|G13|G15|G17"
@@ -1497,7 +1498,7 @@
       "negative_acceptance_test_ids": "IQ-TRACK-02|IQ-TRACK-08",
       "edge_case_acceptance_test_ids": "IQ-TRACK-05|IQ-TRACK-06|IQ-TRACK-07|IQ-TRACK-08",
       "all_family_iq_ids": "IQ-TRACK-01|IQ-TRACK-02|IQ-TRACK-03|IQ-TRACK-04|IQ-TRACK-05|IQ-TRACK-06|IQ-TRACK-07|IQ-TRACK-08",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-TRACK",
       "hg_refs": "HG-07|HG-12",
       "gap_refs": "G11|G16|G18|G22|G23"
@@ -1528,7 +1529,7 @@
       "negative_acceptance_test_ids": "IQ-EX-03|IQ-EX-04|IQ-EX-07",
       "edge_case_acceptance_test_ids": "IQ-EX-04|IQ-EX-05|IQ-EX-06|IQ-EX-07",
       "all_family_iq_ids": "IQ-EX-01|IQ-EX-02|IQ-EX-03|IQ-EX-04|IQ-EX-05|IQ-EX-06|IQ-EX-07",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-EX",
       "hg_refs": "HG-05|HG-11",
       "gap_refs": "G08|G15|G17|G18|G19|G23|G25"
@@ -1559,7 +1560,7 @@
       "negative_acceptance_test_ids": "IQ-TRACK-02|IQ-TRACK-08",
       "edge_case_acceptance_test_ids": "IQ-TRACK-05|IQ-TRACK-06|IQ-TRACK-07|IQ-TRACK-08",
       "all_family_iq_ids": "IQ-TRACK-01|IQ-TRACK-02|IQ-TRACK-03|IQ-TRACK-04|IQ-TRACK-05|IQ-TRACK-06|IQ-TRACK-07|IQ-TRACK-08",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-TRACK",
       "hg_refs": "HG-07|HG-12",
       "gap_refs": "G11|G16|G18|G22|G23"
@@ -1652,7 +1653,7 @@
       "negative_acceptance_test_ids": "IQ-TRAIL-01|IQ-TRAIL-02",
       "edge_case_acceptance_test_ids": "IQ-TRAIL-04|IQ-TRAIL-05|IQ-TRAIL-06|IQ-PRIV-01|IQ-PRIV-02|IQ-PRIV-03|IQ-PRIV-04|IQ-PRIV-05|IQ-PRIV-06",
       "all_family_iq_ids": "IQ-TRAIL-01|IQ-TRAIL-02|IQ-TRAIL-03|IQ-TRAIL-04|IQ-TRAIL-05|IQ-TRAIL-06",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-TRAIL",
       "hg_refs": "HG-05|HG-12",
       "gap_refs": "G08|G15|G17|G19|G23"
@@ -1683,7 +1684,7 @@
       "negative_acceptance_test_ids": "IQ-EX-03|IQ-EX-04|IQ-EX-07",
       "edge_case_acceptance_test_ids": "IQ-EX-04|IQ-EX-05|IQ-EX-06|IQ-EX-07",
       "all_family_iq_ids": "IQ-EX-01|IQ-EX-02|IQ-EX-03|IQ-EX-04|IQ-EX-05|IQ-EX-06|IQ-EX-07",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-EX",
       "hg_refs": "HG-05|HG-11",
       "gap_refs": "G08|G15|G17|G18|G19|G23|G25"
@@ -1745,7 +1746,7 @@
       "negative_acceptance_test_ids": "IQ-TRACK-02|IQ-TRACK-08",
       "edge_case_acceptance_test_ids": "IQ-TRACK-05|IQ-TRACK-06|IQ-TRACK-07|IQ-TRACK-08",
       "all_family_iq_ids": "IQ-TRACK-01|IQ-TRACK-02|IQ-TRACK-03|IQ-TRACK-04|IQ-TRACK-05|IQ-TRACK-06|IQ-TRACK-07|IQ-TRACK-08",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-TRACK",
       "hg_refs": "HG-07|HG-12",
       "gap_refs": "G11|G16|G18|G22|G23"
@@ -1776,7 +1777,7 @@
       "negative_acceptance_test_ids": "IQ-EX-03|IQ-EX-04|IQ-EX-07",
       "edge_case_acceptance_test_ids": "IQ-EX-04|IQ-EX-05|IQ-EX-06|IQ-EX-07",
       "all_family_iq_ids": "IQ-EX-01|IQ-EX-02|IQ-EX-03|IQ-EX-04|IQ-EX-05|IQ-EX-06|IQ-EX-07",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-EX",
       "hg_refs": "HG-05|HG-11",
       "gap_refs": "G08|G15|G17|G18|G19|G23|G25"
@@ -1869,7 +1870,7 @@
       "negative_acceptance_test_ids": "IQ-AFTER-01",
       "edge_case_acceptance_test_ids": "IQ-AFTER-04|IQ-AFTER-05|IQ-AFTER-06|IQ-AFTER-07",
       "all_family_iq_ids": "IQ-AFTER-01|IQ-AFTER-02|IQ-AFTER-03|IQ-AFTER-04|IQ-AFTER-05|IQ-AFTER-06|IQ-AFTER-07",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-AFTER",
       "hg_refs": "HG-05|HG-12",
       "gap_refs": "G11|G16|G17|G22|G24"
@@ -1900,7 +1901,7 @@
       "negative_acceptance_test_ids": "IQ-SETTLE-01|IQ-SETTLE-06",
       "edge_case_acceptance_test_ids": "IQ-SETTLE-04|IQ-SETTLE-05|IQ-SETTLE-06",
       "all_family_iq_ids": "IQ-SETTLE-01|IQ-SETTLE-02|IQ-SETTLE-03|IQ-SETTLE-04|IQ-SETTLE-05|IQ-SETTLE-06",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-SETTLE",
       "hg_refs": "HG-06|HG-08",
       "gap_refs": "G24|G28|G29"
@@ -1962,7 +1963,7 @@
       "negative_acceptance_test_ids": "IQ-AFTER-01",
       "edge_case_acceptance_test_ids": "IQ-AFTER-04|IQ-AFTER-05|IQ-AFTER-06|IQ-AFTER-07",
       "all_family_iq_ids": "IQ-AFTER-01|IQ-AFTER-02|IQ-AFTER-03|IQ-AFTER-04|IQ-AFTER-05|IQ-AFTER-06|IQ-AFTER-07",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-AFTER",
       "hg_refs": "HG-05|HG-12",
       "gap_refs": "G11|G16|G17|G22|G24"
@@ -1993,7 +1994,7 @@
       "negative_acceptance_test_ids": "IQ-RETURN-05",
       "edge_case_acceptance_test_ids": "IQ-RETURN-04|IQ-RETURN-05|IQ-RETURN-06|IQ-RETURN-07",
       "all_family_iq_ids": "IQ-RETURN-01|IQ-RETURN-02|IQ-RETURN-03|IQ-RETURN-04|IQ-RETURN-05|IQ-RETURN-06|IQ-RETURN-07",
-      "implementation_status": "implemented_canonical_needs_h2_wiring",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-RETURN",
       "hg_refs": "HG-11",
       "gap_refs": "G16|G17|G22|G24|G30"
@@ -2086,7 +2087,7 @@
       "negative_acceptance_test_ids": "IQ-TRAIL-01|IQ-TRAIL-02",
       "edge_case_acceptance_test_ids": "IQ-TRAIL-04|IQ-TRAIL-05|IQ-TRAIL-06|IQ-PRIV-01|IQ-PRIV-02|IQ-PRIV-03|IQ-PRIV-04|IQ-PRIV-05|IQ-PRIV-06",
       "all_family_iq_ids": "IQ-TRAIL-01|IQ-TRAIL-02|IQ-TRAIL-03|IQ-TRAIL-04|IQ-TRAIL-05|IQ-TRAIL-06",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-TRAIL",
       "hg_refs": "HG-05|HG-12",
       "gap_refs": "G08|G15|G17|G19|G23"
@@ -2117,7 +2118,7 @@
       "negative_acceptance_test_ids": "IQ-EX-03|IQ-EX-04|IQ-EX-07",
       "edge_case_acceptance_test_ids": "IQ-EX-04|IQ-EX-05|IQ-EX-06|IQ-EX-07",
       "all_family_iq_ids": "IQ-EX-01|IQ-EX-02|IQ-EX-03|IQ-EX-04|IQ-EX-05|IQ-EX-06|IQ-EX-07",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-EX",
       "hg_refs": "HG-05|HG-11",
       "gap_refs": "G08|G15|G17|G18|G19|G23|G25"
@@ -2210,10 +2211,11 @@
       "negative_acceptance_test_ids": "IQ-SETTLE-01|IQ-SETTLE-06",
       "edge_case_acceptance_test_ids": "IQ-SETTLE-04|IQ-SETTLE-05|IQ-SETTLE-06",
       "all_family_iq_ids": "IQ-SETTLE-01|IQ-SETTLE-02|IQ-SETTLE-03|IQ-SETTLE-04|IQ-SETTLE-05|IQ-SETTLE-06",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-SETTLE",
       "hg_refs": "HG-06|HG-08",
-      "gap_refs": "G24|G28|G29"
+      "gap_refs": "G24|G28|G29",
+      "semantic_guard": "READ_ONLY_NON_MUTATING_PREVIEW"
     },
     {
       "ix_id": "IX-CI14-04",
@@ -2241,7 +2243,7 @@
       "negative_acceptance_test_ids": "IQ-POL-04",
       "edge_case_acceptance_test_ids": "IQ-POL-04|IQ-POL-05|IQ-POL-06",
       "all_family_iq_ids": "IQ-POL-01|IQ-POL-02|IQ-POL-03|IQ-POL-04|IQ-POL-05|IQ-POL-06",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-POL",
       "hg_refs": "HG-06",
       "gap_refs": "G07|G20|G24|G29"
@@ -2272,10 +2274,11 @@
       "negative_acceptance_test_ids": "IQ-SETTLE-01|IQ-SETTLE-06",
       "edge_case_acceptance_test_ids": "IQ-SETTLE-04|IQ-SETTLE-05|IQ-SETTLE-06",
       "all_family_iq_ids": "IQ-SETTLE-01|IQ-SETTLE-02|IQ-SETTLE-03|IQ-SETTLE-04|IQ-SETTLE-05|IQ-SETTLE-06",
-      "implementation_status": "proposed_h2",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-SETTLE",
       "hg_refs": "HG-06|HG-08",
-      "gap_refs": "G24|G28|G29"
+      "gap_refs": "G24|G28|G29",
+      "semantic_guard": "READ_ONLY_NON_MUTATING_PREVIEW"
     },
     {
       "ix_id": "IX-CI14-06",
@@ -2303,7 +2306,7 @@
       "negative_acceptance_test_ids": "IQ-SETTLE-01|IQ-SETTLE-06",
       "edge_case_acceptance_test_ids": "IQ-SETTLE-04|IQ-SETTLE-05|IQ-SETTLE-06",
       "all_family_iq_ids": "IQ-SETTLE-01|IQ-SETTLE-02|IQ-SETTLE-03|IQ-SETTLE-04|IQ-SETTLE-05|IQ-SETTLE-06",
-      "implementation_status": "proposed_h2",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-SETTLE",
       "hg_refs": "HG-06|HG-08",
       "gap_refs": "G24|G28|G29"
@@ -2334,7 +2337,7 @@
       "negative_acceptance_test_ids": "IQ-REPORT-01|IQ-REPORT-04|IQ-REPORT-05",
       "edge_case_acceptance_test_ids": "IQ-REPORT-04|IQ-REPORT-05|IQ-REPORT-06|IQ-REPORT-07|IQ-PRIV-01|IQ-PRIV-02|IQ-PRIV-03|IQ-PRIV-04|IQ-PRIV-05|IQ-PRIV-06",
       "all_family_iq_ids": "IQ-REPORT-01|IQ-REPORT-02|IQ-REPORT-03|IQ-REPORT-04|IQ-REPORT-05|IQ-REPORT-06|IQ-REPORT-07",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-REPORT",
       "hg_refs": "HG-08|HG-11",
       "gap_refs": "G17|G27|G28|G29"
@@ -2396,7 +2399,7 @@
       "negative_acceptance_test_ids": "IQ-MON-04|IQ-MON-05",
       "edge_case_acceptance_test_ids": "IQ-MON-04|IQ-MON-05|IQ-MON-06",
       "all_family_iq_ids": "IQ-MON-01|IQ-MON-02|IQ-MON-03|IQ-MON-04|IQ-MON-05|IQ-MON-06",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-MON",
       "hg_refs": "HG-01|HG-07",
       "gap_refs": "G19|G23"
@@ -2427,7 +2430,7 @@
       "negative_acceptance_test_ids": "IQ-CON-02|IQ-CON-03|IQ-CON-04",
       "edge_case_acceptance_test_ids": "IQ-CON-04|IQ-CON-05|IQ-CON-06",
       "all_family_iq_ids": "IQ-CON-01|IQ-CON-02|IQ-CON-03|IQ-CON-04|IQ-CON-05|IQ-CON-06",
-      "implementation_status": "proposed_h2",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-CON",
       "hg_refs": "HG-01|HG-02|HG-11",
       "gap_refs": "G02|G19|G20"
@@ -2458,7 +2461,7 @@
       "negative_acceptance_test_ids": "IQ-CAP-01|IQ-CAP-02",
       "edge_case_acceptance_test_ids": "IQ-CAP-03|IQ-CAP-04|IQ-CAP-05",
       "all_family_iq_ids": "IQ-CAP-01|IQ-CAP-02|IQ-CAP-03|IQ-CAP-04|IQ-CAP-05",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-CAP",
       "hg_refs": "HG-02",
       "gap_refs": "G02|G19|G20"
@@ -4783,7 +4786,7 @@
       "negative_acceptance_test_ids": "IQ-REPORT-01|IQ-REPORT-04|IQ-REPORT-05",
       "edge_case_acceptance_test_ids": "IQ-REPORT-04|IQ-REPORT-05|IQ-REPORT-06|IQ-REPORT-07|IQ-PRIV-01|IQ-PRIV-02|IQ-PRIV-03|IQ-PRIV-04|IQ-PRIV-05|IQ-PRIV-06",
       "all_family_iq_ids": "IQ-REPORT-01|IQ-REPORT-02|IQ-REPORT-03|IQ-REPORT-04|IQ-REPORT-05|IQ-REPORT-06|IQ-REPORT-07",
-      "implementation_status": "proposed_h2",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-REPORT",
       "hg_refs": "HG-08|HG-11",
       "gap_refs": "G17|G27|G28|G29"
@@ -4814,7 +4817,7 @@
       "negative_acceptance_test_ids": "IQ-REPORT-01|IQ-REPORT-04|IQ-REPORT-05",
       "edge_case_acceptance_test_ids": "IQ-REPORT-04|IQ-REPORT-05|IQ-REPORT-06|IQ-REPORT-07|IQ-PRIV-01|IQ-PRIV-02|IQ-PRIV-03|IQ-PRIV-04|IQ-PRIV-05|IQ-PRIV-06",
       "all_family_iq_ids": "IQ-REPORT-01|IQ-REPORT-02|IQ-REPORT-03|IQ-REPORT-04|IQ-REPORT-05|IQ-REPORT-06|IQ-REPORT-07",
-      "implementation_status": "proposed_h2",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-REPORT",
       "hg_refs": "HG-08|HG-11",
       "gap_refs": "G17|G27|G28|G29"
@@ -4845,7 +4848,7 @@
       "negative_acceptance_test_ids": "IQ-REPORT-01|IQ-REPORT-04|IQ-REPORT-05",
       "edge_case_acceptance_test_ids": "IQ-REPORT-04|IQ-REPORT-05|IQ-REPORT-06|IQ-REPORT-07|IQ-PRIV-01|IQ-PRIV-02|IQ-PRIV-03|IQ-PRIV-04|IQ-PRIV-05|IQ-PRIV-06",
       "all_family_iq_ids": "IQ-REPORT-01|IQ-REPORT-02|IQ-REPORT-03|IQ-REPORT-04|IQ-REPORT-05|IQ-REPORT-06|IQ-REPORT-07",
-      "implementation_status": "proposed_h2",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-REPORT",
       "hg_refs": "HG-08|HG-11",
       "gap_refs": "G17|G27|G28|G29"
@@ -4876,7 +4879,7 @@
       "negative_acceptance_test_ids": "IQ-REPORT-01|IQ-REPORT-04|IQ-REPORT-05",
       "edge_case_acceptance_test_ids": "IQ-REPORT-04|IQ-REPORT-05|IQ-REPORT-06|IQ-REPORT-07|IQ-PRIV-01|IQ-PRIV-02|IQ-PRIV-03|IQ-PRIV-04|IQ-PRIV-05|IQ-PRIV-06",
       "all_family_iq_ids": "IQ-REPORT-01|IQ-REPORT-02|IQ-REPORT-03|IQ-REPORT-04|IQ-REPORT-05|IQ-REPORT-06|IQ-REPORT-07",
-      "implementation_status": "proposed_h2",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-REPORT",
       "hg_refs": "HG-08|HG-11",
       "gap_refs": "G17|G27|G28|G29"
@@ -4907,7 +4910,7 @@
       "negative_acceptance_test_ids": "IQ-REPORT-01|IQ-REPORT-04|IQ-REPORT-05",
       "edge_case_acceptance_test_ids": "IQ-REPORT-04|IQ-REPORT-05|IQ-REPORT-06|IQ-REPORT-07|IQ-PRIV-01|IQ-PRIV-02|IQ-PRIV-03|IQ-PRIV-04|IQ-PRIV-05|IQ-PRIV-06",
       "all_family_iq_ids": "IQ-REPORT-01|IQ-REPORT-02|IQ-REPORT-03|IQ-REPORT-04|IQ-REPORT-05|IQ-REPORT-06|IQ-REPORT-07",
-      "implementation_status": "proposed_h2",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-REPORT",
       "hg_refs": "HG-08|HG-11",
       "gap_refs": "G17|G27|G28|G29"
@@ -4938,7 +4941,7 @@
       "negative_acceptance_test_ids": "IQ-REPORT-01|IQ-REPORT-04|IQ-REPORT-05",
       "edge_case_acceptance_test_ids": "IQ-REPORT-04|IQ-REPORT-05|IQ-REPORT-06|IQ-REPORT-07|IQ-PRIV-01|IQ-PRIV-02|IQ-PRIV-03|IQ-PRIV-04|IQ-PRIV-05|IQ-PRIV-06",
       "all_family_iq_ids": "IQ-REPORT-01|IQ-REPORT-02|IQ-REPORT-03|IQ-REPORT-04|IQ-REPORT-05|IQ-REPORT-06|IQ-REPORT-07",
-      "implementation_status": "proposed_h2",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-REPORT",
       "hg_refs": "HG-08|HG-11",
       "gap_refs": "G17|G27|G28|G29"
@@ -4969,7 +4972,7 @@
       "negative_acceptance_test_ids": "IQ-SETTLE-01|IQ-SETTLE-06",
       "edge_case_acceptance_test_ids": "IQ-SETTLE-04|IQ-SETTLE-05|IQ-SETTLE-06",
       "all_family_iq_ids": "IQ-SETTLE-01|IQ-SETTLE-02|IQ-SETTLE-03|IQ-SETTLE-04|IQ-SETTLE-05|IQ-SETTLE-06",
-      "implementation_status": "proposed_h2",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-SETTLE",
       "hg_refs": "HG-06|HG-08",
       "gap_refs": "G24|G28|G29"
@@ -5062,7 +5065,7 @@
       "negative_acceptance_test_ids": "IQ-INV-01",
       "edge_case_acceptance_test_ids": "IQ-INV-04|IQ-INV-05|IQ-INV-06",
       "all_family_iq_ids": "IQ-INV-01|IQ-INV-02|IQ-INV-03|IQ-INV-04|IQ-INV-05|IQ-INV-06",
-      "implementation_status": "proposed_h2",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-INV",
       "hg_refs": "HG-08|HG-09",
       "gap_refs": "G04|G05|G25|G26|G27"
@@ -5093,7 +5096,7 @@
       "negative_acceptance_test_ids": "IQ-INV-01",
       "edge_case_acceptance_test_ids": "IQ-INV-04|IQ-INV-05|IQ-INV-06",
       "all_family_iq_ids": "IQ-INV-01|IQ-INV-02|IQ-INV-03|IQ-INV-04|IQ-INV-05|IQ-INV-06",
-      "implementation_status": "proposed_h2",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-INV",
       "hg_refs": "HG-08|HG-09",
       "gap_refs": "G04|G05|G25|G26|G27"
@@ -5124,7 +5127,7 @@
       "negative_acceptance_test_ids": "IQ-INV-01",
       "edge_case_acceptance_test_ids": "IQ-INV-04|IQ-INV-05|IQ-INV-06",
       "all_family_iq_ids": "IQ-INV-01|IQ-INV-02|IQ-INV-03|IQ-INV-04|IQ-INV-05|IQ-INV-06",
-      "implementation_status": "proposed_h2",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-INV",
       "hg_refs": "HG-08|HG-09",
       "gap_refs": "G04|G05|G25|G26|G27"
@@ -5155,7 +5158,7 @@
       "negative_acceptance_test_ids": "IQ-INV-01",
       "edge_case_acceptance_test_ids": "IQ-INV-04|IQ-INV-05|IQ-INV-06",
       "all_family_iq_ids": "IQ-INV-01|IQ-INV-02|IQ-INV-03|IQ-INV-04|IQ-INV-05|IQ-INV-06",
-      "implementation_status": "proposed_h2",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-INV",
       "hg_refs": "HG-08|HG-09",
       "gap_refs": "G04|G05|G25|G26|G27"
@@ -5186,7 +5189,7 @@
       "negative_acceptance_test_ids": "IQ-PAY-06",
       "edge_case_acceptance_test_ids": "IQ-PAY-04|IQ-PAY-05|IQ-PAY-06",
       "all_family_iq_ids": "IQ-PAY-01|IQ-PAY-02|IQ-PAY-03|IQ-PAY-04|IQ-PAY-05|IQ-PAY-06",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-PAY",
       "hg_refs": "HG-06|HG-09",
       "gap_refs": "G06|G07|G25|G31"
@@ -5217,7 +5220,7 @@
       "negative_acceptance_test_ids": "IQ-POL-04",
       "edge_case_acceptance_test_ids": "IQ-POL-04|IQ-POL-05|IQ-POL-06",
       "all_family_iq_ids": "IQ-POL-01|IQ-POL-02|IQ-POL-03|IQ-POL-04|IQ-POL-05|IQ-POL-06",
-      "implementation_status": "proposed_h2",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-POL",
       "hg_refs": "HG-06",
       "gap_refs": "G07|G20|G24|G29"
@@ -5248,7 +5251,7 @@
       "negative_acceptance_test_ids": "IQ-POL-04",
       "edge_case_acceptance_test_ids": "IQ-POL-04|IQ-POL-05|IQ-POL-06",
       "all_family_iq_ids": "IQ-POL-01|IQ-POL-02|IQ-POL-03|IQ-POL-04|IQ-POL-05|IQ-POL-06",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-POL",
       "hg_refs": "HG-06",
       "gap_refs": "G07|G20|G24|G29"
@@ -5279,7 +5282,7 @@
       "negative_acceptance_test_ids": "IQ-POL-04",
       "edge_case_acceptance_test_ids": "IQ-POL-04|IQ-POL-05|IQ-POL-06",
       "all_family_iq_ids": "IQ-POL-01|IQ-POL-02|IQ-POL-03|IQ-POL-04|IQ-POL-05|IQ-POL-06",
-      "implementation_status": "proposed_h2",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-POL",
       "hg_refs": "HG-06",
       "gap_refs": "G07|G20|G24|G29"
@@ -5310,10 +5313,11 @@
       "negative_acceptance_test_ids": "IQ-SETTLE-01|IQ-SETTLE-06",
       "edge_case_acceptance_test_ids": "IQ-SETTLE-04|IQ-SETTLE-05|IQ-SETTLE-06",
       "all_family_iq_ids": "IQ-SETTLE-01|IQ-SETTLE-02|IQ-SETTLE-03|IQ-SETTLE-04|IQ-SETTLE-05|IQ-SETTLE-06",
-      "implementation_status": "proposed_h2",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-SETTLE",
       "hg_refs": "HG-06|HG-08",
-      "gap_refs": "G24|G28|G29"
+      "gap_refs": "G24|G28|G29",
+      "semantic_guard": "READ_ONLY_NON_MUTATING_PREVIEW"
     },
     {
       "ix_id": "IX-POLICY-SCREEN-05",
@@ -5341,7 +5345,7 @@
       "negative_acceptance_test_ids": "IQ-SETTLE-01|IQ-SETTLE-06",
       "edge_case_acceptance_test_ids": "IQ-SETTLE-04|IQ-SETTLE-05|IQ-SETTLE-06",
       "all_family_iq_ids": "IQ-SETTLE-01|IQ-SETTLE-02|IQ-SETTLE-03|IQ-SETTLE-04|IQ-SETTLE-05|IQ-SETTLE-06",
-      "implementation_status": "proposed_h2",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-SETTLE",
       "hg_refs": "HG-06|HG-08",
       "gap_refs": "G24|G28|G29"
@@ -5403,7 +5407,7 @@
       "negative_acceptance_test_ids": "IQ-AFTER-01",
       "edge_case_acceptance_test_ids": "IQ-AFTER-04|IQ-AFTER-05|IQ-AFTER-06|IQ-AFTER-07",
       "all_family_iq_ids": "IQ-AFTER-01|IQ-AFTER-02|IQ-AFTER-03|IQ-AFTER-04|IQ-AFTER-05|IQ-AFTER-06|IQ-AFTER-07",
-      "implementation_status": "implemented_standalone_h2_wiring_pending",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-AFTER",
       "hg_refs": "HG-05|HG-12",
       "gap_refs": "G11|G16|G17|G22|G24"
@@ -5496,7 +5500,7 @@
       "negative_acceptance_test_ids": "IQ-PAY-06",
       "edge_case_acceptance_test_ids": "IQ-PAY-04|IQ-PAY-05|IQ-PAY-06",
       "all_family_iq_ids": "IQ-PAY-01|IQ-PAY-02|IQ-PAY-03|IQ-PAY-04|IQ-PAY-05|IQ-PAY-06",
-      "implementation_status": "implemented_canonical_needs_h2_wiring",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
       "pending_development": "Canonical H2/H3/H4 wiring per IQ-PAY",
       "hg_refs": "HG-06|HG-09",
       "gap_refs": "G06|G07|G25|G31"

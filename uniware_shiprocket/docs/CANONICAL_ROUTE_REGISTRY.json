@@ -1715,5 +1715,176 @@
       "operation": "ndr_action",
       "path": "/ndr/{awb}/action"
     }
+  ],
+  "h2a_mounted_route_count": 28,
+  "h2a_mounted_routes": [
+    {
+      "method": "POST",
+      "path": "/api/commerce/logistics/events/{endpoint_id}",
+      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
+      "flag": "HT_COMMERCE_OPS_ENABLED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/uniware/authToken",
+      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
+      "flag": "HT_UNIWARE_ENABLED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/uniware/courierDetails",
+      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
+      "flag": "HT_UNIWARE_ENABLED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/uniware/orders",
+      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
+      "flag": "HT_UNIWARE_ENABLED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/uniware/orders/cancel",
+      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
+      "flag": "HT_UNIWARE_ENABLED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/uniware/orders/dispatch",
+      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
+      "flag": "HT_UNIWARE_ENABLED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/uniware/orders/labels",
+      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
+      "flag": "HT_UNIWARE_ENABLED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/uniware/orders/labels",
+      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
+      "flag": "HT_UNIWARE_ENABLED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/uniware/products",
+      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
+      "flag": "HT_UNIWARE_ENABLED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/uniware/productsCount",
+      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
+      "flag": "HT_UNIWARE_ENABLED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/uniware/updateInventory",
+      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
+      "flag": "HT_UNIWARE_ENABLED"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/commercial-shipping-policy",
+      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
+      "flag": "HT_COMMERCE_OPS_ENABLED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/connections",
+      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
+      "flag": "HT_COMMERCE_OPS_ENABLED"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/connections/{connection_id}/capabilities",
+      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
+      "flag": "HT_COMMERCE_OPS_ENABLED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/connections/{connection_id}/verify",
+      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
+      "flag": "HT_COMMERCE_OPS_ENABLED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/exceptions",
+      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
+      "flag": "HT_COMMERCE_OPS_ENABLED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/exceptions/{exception_id}/resolve",
+      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
+      "flag": "HT_COMMERCE_OPS_ENABLED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/manual-reports/batches",
+      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
+      "flag": "HT_COMMERCE_OPS_ENABLED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/manual-reports/batches/{batch_id}/approve",
+      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
+      "flag": "HT_COMMERCE_OPS_ENABLED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/manual-reports/preview",
+      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
+      "flag": "HT_COMMERCE_OPS_ENABLED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/monitoring",
+      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
+      "flag": "HT_COMMERCE_OPS_ENABLED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/packages/{package_id}/documents/{doc_kind}",
+      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
+      "flag": "HT_COMMERCE_OPS_ENABLED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/pickup-approvals",
+      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
+      "flag": "HT_COMMERCE_OPS_ENABLED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/policies/approve",
+      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
+      "flag": "HT_COMMERCE_OPS_ENABLED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/settlements",
+      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
+      "flag": "HT_COMMERCE_OPS_ENABLED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/settlements/{record_id}/review",
+      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
+      "flag": "HT_COMMERCE_OPS_ENABLED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/suborders",
+      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
+      "flag": "HT_COMMERCE_OPS_ENABLED"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/warehouses",
+      "status": "MOUNTED_IN_H2A_REVIEW_WORKTREE_FLAG_OFF",
+      "flag": "HT_COMMERCE_OPS_ENABLED"
+    }
   ]
 }

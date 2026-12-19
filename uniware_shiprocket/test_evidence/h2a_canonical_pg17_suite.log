@@ -1,0 +1,112 @@
+.s.....sss......ss.....ss.....ssssss......F.........................     [100%]
+=================================== FAILURES ===================================
+___ test_p0_taxonomy_draft_isolation_sku_override_precedence_and_guide_state ___
+
+p0_env = {'client': <starlette.testclient.TestClient object at 0x10eb4c8c0>, 'user_id': '417baea3-6d3a-4c9a-ae43-2a3da7cd769d', 'user2_id': 'e96574e0-a46d-4382-912c-ab75c224dcc5', 'maker_id': 'cf8e073a-bbd2-4421-a06f-c8e547662e23', ...}
+
+    def test_p0_taxonomy_draft_isolation_sku_override_precedence_and_guide_state(p0_env):
+        client: TestClient = p0_env["client"]
+        user_id = p0_env["user_id"]
+        maker_id = p0_env["maker_id"]
+        reviewer_id = p0_env["reviewer_id"]
+    
+        # Publish recommendation policy for user_id
+        app.dependency_overrides[require_admin_role] = lambda: maker_id
+        r_pol = client.post(
+            "/api/admin/stage3/recommendations/policies",
+            json={
+                "policy_key": "recommendation_global_policy",
+                "scope_type": "USER",
+                "scope_ref": user_id,
+                "payload": {
+                    "master_enabled": True,
+                    "allow_cold_start_fallback": False,
+                    "placements": {"DISCOVER": {"enabled": True, "session_cap": 5, "daily_cap": 10, "cooldown_hours": 0, "max_items": 5}},
+                },
+                "change_reason": "P0 Precedence test policy",
+            },
+        )
+        assert r_pol.status_code == 201, r_pol.text
+        pid = r_pol.json()["id"]
+        p0_env["policy_ids"].append(pid)
+        vl = int(r_pol.json()["version_lock"])
+        r_sub = client.post(f"/api/admin/stage3/recommendations/policies/{pid}/submit", json={"expected_version_lock": vl, "reason": "Submit"})
+        app.dependency_overrides[require_admin_role] = lambda: reviewer_id
+        r_app = client.post(f"/api/admin/stage3/recommendations/policies/{pid}/approve", json={"expected_version_lock": r_sub.json()["version_lock"], "reason": "Approve"})
+        r_pub = client.post(f"/api/admin/stage3/recommendations/policies/{pid}/publish", json={"expected_version_lock": r_app.json()["version_lock"], "reason": "Publish"})
+        assert r_pub.status_code == 200
+    
+        # Configure CATEGORY default as NEGATIVE for sleep_recovery/sleep_tracking, but SKU_A as POSITIVE override!
+        app.dependency_overrides[require_admin_role] = lambda: maker_id
+        r_bulk = client.post(
+            "/api/admin/stage3/recommendations/taxonomy/mappings/bulk",
+            json={
+                "items": [
+                    {"target_type": "CATEGORY", "target_id": p0_env["cat_id"], "tag_code": "sleep_tracking", "outcome_code": "sleep_recovery", "polarity": "NEGATIVE", "weight": 1.0},
+                    {"target_type": "SKU", "target_id": p0_env["sku_a_id"], "tag_code": "sleep_tracking", "outcome_code": "sleep_recovery", "polarity": "POSITIVE", "weight": 2.0},
+                ]
+            },
+        )
+        assert r_bulk.status_code == 201
+    
+        # DRAFT ISOLATION: live user recommendations must NOT see unpublished taxonomy mappings!
+        app.dependency_overrides[get_current_user] = lambda: user_id
+        app.dependency_overrides[core_get_current_user] = lambda: user_id
+        r_pre = client.post("/api/recommendations/context", json={"placement": "DISCOVER", "limit": 5})
+        assert r_pre.status_code == 200
+        pre_pids = {i["product_id"] for i in r_pre.json()["items"]}
+        assert p0_env["prod_a_id"] not in pre_pids
+    
+        # Maker-Checker self-approval must fail (403)
+        r_tsub = client.post("/api/admin/stage3/recommendations/taxonomy/submit", json={"change_reason": "P0 SKU override precedence", "linked_policy_id": pid})
+        assert r_tsub.status_code == 201
+        tv = r_tsub.json()["version_number"]
+        r_self_app = client.post(f"/api/admin/stage3/recommendations/taxonomy/snapshots/{tv}/approve", json={"expected_version_lock": r_tsub.json()["version_lock"]})
+        assert r_self_app.status_code == 403
+    
+        # Reviewer approves & publishes -> SKU_A POSITIVE overrides CATEGORY NEGATIVE while PROD_B inherits CATEGORY NEGATIVE exclusion!
+        app.dependency_overrides[require_admin_role] = lambda: reviewer_id
+        r_tapp = client.post(f"/api/admin/stage3/recommendations/taxonomy/snapshots/{tv}/approve", json={"expected_version_lock": r_tsub.json()["version_lock"]})
+        assert r_tapp.status_code == 200
+        r_tpub = client.post(f"/api/admin/stage3/recommendations/taxonomy/snapshots/{tv}/publish", json={"expected_version_lock": r_tapp.json()["version_lock"]})
+        assert r_tpub.status_code == 200
+    
+        r_live = client.post("/api/recommendations/context", json={"placement": "DISCOVER", "limit": 5})
+        assert r_live.status_code == 200
+        live_body = r_live.json()
+        live_pids = {i["product_id"] for i in live_body["items"]}
+        assert p0_env["prod_a_id"] in live_pids
+        assert p0_env["prod_b_id"] not in live_pids
+        # Exact taxonomy version attribution included in configuration_version + taxonomy_version!
+        assert live_body.get("taxonomy_version") == tv
+        assert f":tax-{tv}" in (live_body.get("configuration_version") or "")
+    
+        # Fail closed when NO published taxonomy snapshot exists
+        conn = _get_connection()
+        with conn:
+            with conn.cursor() as cur:
+                cur.execute("UPDATE public.recommendation_taxonomy_snapshots SET status = 'SUPERSEDED' WHERE status = 'PUBLISHED'")
+        conn.close()
+        r_fail_tax = client.post("/api/recommendations/context", json={"placement": "DISCOVER", "limit": 5})
+        assert r_fail_tax.status_code == 200
+        assert r_fail_tax.json()["items"] == []
+        assert r_fail_tax.json()["degraded_reason"] == "TAXONOMY_CONFIG_UNAVAILABLE"
+    
+        # Restore published taxonomy cleanly
+        conn = _get_connection()
+        with conn:
+            with conn.cursor() as cur:
+                cur.execute("UPDATE public.recommendation_taxonomy_snapshots SET status = 'PUBLISHED' WHERE version_number = %s", (tv,))
+        conn.close()
+    
+        # Guide state persistence (Skip + Replay + Complete) & eligibility checks
+        r_gs_web = client.get("/api/club/guide/state", params={"platform": "web", "app_build": 99999})
+        assert r_gs_web.status_code == 200
+>       klik_web = next(g for g in r_gs_web.json()["guides"] if g["guide_key"] == "klik_wheel_discovery")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       StopIteration
+
+../health-tribe-h2a-backend/tests/test_club_p0_payments_commerce_governance_adversarial.py:842: StopIteration
+=========================== short test summary info ============================
+FAILED ../health-tribe-h2a-backend/tests/test_club_p0_payments_commerce_governance_adversarial.py::test_p0_taxonomy_draft_isolation_sku_override_precedence_and_guide_state
+1 failed, 53 passed, 14 skipped in 6.75s
