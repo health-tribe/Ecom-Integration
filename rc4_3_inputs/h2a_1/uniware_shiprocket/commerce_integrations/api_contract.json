@@ -1,0 +1,2145 @@
+{
+  "admin_ops_routes": [
+    "/api/v1/commerce-ops/partners/{partner_id}/commercial-shipping-policy",
+    "/api/v1/commerce-ops/partners/{partner_id}/connections",
+    "/api/v1/commerce-ops/partners/{partner_id}/connections/{connection_id}/capabilities",
+    "/api/v1/commerce-ops/partners/{partner_id}/connections/{connection_id}/verify",
+    "/api/v1/commerce-ops/partners/{partner_id}/exceptions",
+    "/api/v1/commerce-ops/partners/{partner_id}/exceptions/{exception_id}/resolve",
+    "/api/v1/commerce-ops/partners/{partner_id}/monitoring",
+    "/api/v1/commerce-ops/partners/{partner_id}/pickup-approvals",
+    "/api/v1/commerce-ops/partners/{partner_id}/suborders",
+    "/api/v1/commerce-ops/partners/{partner_id}/warehouses"
+  ],
+  "base_commit": "14424733dd105f8799f0f71b647c33579514f765",
+  "openapi_paths_count": 20,
+  "openapi_schemas": {
+    "CommercialShippingPolicyBody": {
+      "properties": {
+        "shipping_payer": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(CUSTOMER|BRAND|HEALTH_TRIBE|SPLIT)$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Shipping Payer"
+        },
+        "rto_charge_payer": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(BRAND|HEALTH_TRIBE)$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Rto Charge Payer"
+        },
+        "free_shipping_threshold_paise": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "maximum": 100000000.0,
+              "minimum": 0.0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Free Shipping Threshold Paise"
+        },
+        "commission_basis": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(ACTIVE_SELLING_PRICE_AFTER_DISCOUNT|MRP|BASE_PRICE)$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Commission Basis"
+        },
+        "commission_bps": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "maximum": 10000.0,
+              "minimum": 0.0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Commission Bps"
+        },
+        "tax_allocation": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(GST_INCLUSIVE_SELLER|GST_EXCLUSIVE_PLATFORM)$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Tax Allocation"
+        },
+        "discount_allocation": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(BRAND_FUNDED|HEALTH_TRIBE_FUNDED|SHARED)$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Discount Allocation"
+        },
+        "reverse_shipping_payer": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(CUSTOMER|BRAND|HEALTH_TRIBE)$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reverse Shipping Payer"
+        },
+        "return_eligible": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Return Eligible"
+        },
+        "return_window_days": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "maximum": 90.0,
+              "minimum": 0.0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Return Window Days"
+        },
+        "settlement_cycle_days": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "maximum": 90.0,
+              "minimum": 1.0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Settlement Cycle Days"
+        },
+        "sku_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sku Id"
+        },
+        "remarks": {
+          "type": "string",
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Remarks"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "remarks"
+      ],
+      "title": "CommercialShippingPolicyBody"
+    },
+    "ConnectionCapabilityBody": {
+      "properties": {
+        "provider": {
+          "$ref": "#/components/schemas/ConnectionProvider"
+        },
+        "fulfilment_model": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(HEALTH_TRIBE_LOGISTICS|BRAND_MANAGED_LOGISTICS|THIRD_PARTY_LOGISTICS)$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Fulfilment Model"
+        },
+        "catalogue_enabled": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Catalogue Enabled"
+        },
+        "inventory_enabled": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Inventory Enabled"
+        },
+        "orders_enabled": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Orders Enabled"
+        },
+        "shipping_enabled": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Shipping Enabled"
+        },
+        "cod_enabled": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cod Enabled"
+        },
+        "third_party_shipping": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Third Party Shipping"
+        },
+        "split_across_warehouses": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Split Across Warehouses"
+        },
+        "expected_generation": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1.0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Expected Generation"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "provider"
+      ],
+      "title": "ConnectionCapabilityBody"
+    },
+    "ConnectionProvider": {
+      "type": "string",
+      "enum": [
+        "SHOPIFY",
+        "UNIWARE",
+        "SHIPROCKET",
+        "HEALTH_TRIBE"
+      ],
+      "title": "ConnectionProvider"
+    },
+    "HTTPValidationError": {
+      "properties": {
+        "detail": {
+          "items": {
+            "$ref": "#/components/schemas/ValidationError"
+          },
+          "type": "array",
+          "title": "Detail"
+        }
+      },
+      "type": "object",
+      "title": "HTTPValidationError"
+    },
+    "PickupApprovalBody": {
+      "properties": {
+        "package_id": {
+          "type": "string",
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Package Id"
+        },
+        "remarks": {
+          "type": "string",
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Remarks"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "package_id",
+        "remarks"
+      ],
+      "title": "PickupApprovalBody"
+    },
+    "ReconciliationResolutionBody": {
+      "properties": {
+        "resolution": {
+          "type": "string",
+          "pattern": "^(BIND_EXISTING|DISMISS|ESCALATE_SUPPORT|ESCALATE_FINANCE)$",
+          "title": "Resolution"
+        },
+        "external_order_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "External Order Id"
+        },
+        "expected_version": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1.0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Expected Version"
+        },
+        "remarks": {
+          "type": "string",
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Remarks"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "resolution",
+        "remarks"
+      ],
+      "title": "ReconciliationResolutionBody"
+    },
+    "ValidationError": {
+      "properties": {
+        "loc": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ]
+          },
+          "type": "array",
+          "title": "Location"
+        },
+        "msg": {
+          "type": "string",
+          "title": "Message"
+        },
+        "type": {
+          "type": "string",
+          "title": "Error Type"
+        },
+        "input": {
+          "title": "Input"
+        },
+        "ctx": {
+          "type": "object",
+          "title": "Context"
+        }
+      },
+      "type": "object",
+      "required": [
+        "loc",
+        "msg",
+        "type"
+      ],
+      "title": "ValidationError"
+    },
+    "WarehouseMappingBody": {
+      "properties": {
+        "facility_id": {
+          "type": "string",
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Facility Id"
+        },
+        "external_warehouse_code": {
+          "type": "string",
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "External Warehouse Code"
+        },
+        "pickup_location": {
+          "type": "string",
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Pickup Location"
+        },
+        "pickup_pincode": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]{5}$",
+          "title": "Pickup Pincode"
+        },
+        "oms_connection_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Oms Connection Id"
+        },
+        "logistics_connection_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Logistics Connection Id"
+        },
+        "expected_pickup_id": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1.0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Expected Pickup Id"
+        },
+        "approved_courier_ids": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array",
+          "maxItems": 50,
+          "title": "Approved Courier Ids"
+        },
+        "priority": {
+          "type": "integer",
+          "maximum": 1000.0,
+          "minimum": 0.0,
+          "title": "Priority",
+          "default": 0
+        },
+        "expected_generation": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1.0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Expected Generation"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "facility_id",
+        "external_warehouse_code",
+        "pickup_location",
+        "pickup_pincode"
+      ],
+      "title": "WarehouseMappingBody"
+    }
+  },
+  "shiprocket": {
+    "base_url": "https://apiv2.shiprocket.in/v1/external",
+    "inbound": [
+      {
+        "ack": "durable receipt only",
+        "auth": "x-api-key",
+        "method": "POST",
+        "path": "/logistics/events/{endpoint_id}"
+      }
+    ],
+    "outbound": [
+      {
+        "method": "POST",
+        "operation": "authenticate",
+        "path": "/auth/login"
+      },
+      {
+        "method": "GET",
+        "operation": "serviceability",
+        "path": "/courier/serviceability/"
+      },
+      {
+        "method": "GET",
+        "operation": "find_order_evidence",
+        "path": "/orders"
+      },
+      {
+        "method": "GET",
+        "operation": "get_order",
+        "path": "/orders/show/{id}"
+      },
+      {
+        "method": "GET",
+        "operation": "get_shipment",
+        "path": "/shipments/{id}"
+      },
+      {
+        "method": "GET",
+        "operation": "track",
+        "path": "/courier/track/awb/{awb}"
+      },
+      {
+        "method": "GET",
+        "operation": "ndr_details",
+        "path": "/ndr/{awb}"
+      },
+      {
+        "method": "GET",
+        "operation": "get_pickup_locations",
+        "path": "/settings/company/pickup"
+      },
+      {
+        "method": "GET",
+        "operation": "ndr_all",
+        "path": "/ndr/all"
+      },
+      {
+        "method": "GET",
+        "operation": "track_by_shipment",
+        "path": "/courier/track/shipment/{id}"
+      },
+      {
+        "method": "POST",
+        "operation": "create_forward",
+        "path": "/orders/create/adhoc"
+      },
+      {
+        "method": "POST",
+        "operation": "create_reverse",
+        "path": "/orders/create/return"
+      },
+      {
+        "method": "POST",
+        "operation": "assign_awb",
+        "path": "/courier/assign/awb"
+      },
+      {
+        "method": "POST",
+        "operation": "generate_label",
+        "path": "/courier/generate/label"
+      },
+      {
+        "method": "POST",
+        "operation": "pickup",
+        "path": "/courier/generate/pickup"
+      },
+      {
+        "method": "POST",
+        "operation": "generate_manifest",
+        "path": "/manifests/generate"
+      },
+      {
+        "method": "POST",
+        "operation": "cancel_order",
+        "path": "/orders/cancel"
+      },
+      {
+        "method": "POST",
+        "operation": "cancel_shipment",
+        "path": "/orders/cancel/shipment/awbs"
+      },
+      {
+        "method": "POST",
+        "operation": "print_invoice",
+        "path": "/orders/print/invoice"
+      },
+      {
+        "method": "POST",
+        "operation": "ndr_action",
+        "path": "/ndr/{awb}/action"
+      }
+    ]
+  },
+  "shiprocket_outbound_operations": [
+    "POST /auth/login",
+    "GET /settings/company/pickup",
+    "GET /courier/serviceability/",
+    "GET /orders/show/{id}",
+    "GET /shipments/{id}",
+    "GET /orders",
+    "GET /ndr/{awb}",
+    "GET /ndr/all",
+    "GET /courier/track/awb/{awb}",
+    "GET /courier/track/shipment/{id}",
+    "POST /orders/create/adhoc",
+    "POST /orders/create/return",
+    "POST /courier/assign/awb",
+    "POST /courier/generate/pickup",
+    "POST /courier/generate/label",
+    "POST /manifests/generate",
+    "POST /orders/cancel",
+    "POST /orders/cancel/shipment/awbs",
+    "POST /orders/print/invoice",
+    "POST /ndr/{awb}/action"
+  ],
+  "endpoint_count_summary": {
+    "admin_ops_method_path_operations": 10,
+    "admin_ops_unique_paths": 10,
+    "fastapi_method_path_operations": 21,
+    "fastapi_unique_paths": 20,
+    "shiprocket_inbound_webhook_operations": 1,
+    "shiprocket_inbound_webhook_paths": 1,
+    "shiprocket_outbound_operations": 20,
+    "shiprocket_outbound_unique_paths": 20,
+    "uniware_method_path_operations": 10,
+    "uniware_unique_paths": 9
+  },
+  "private_document_policy": {
+    "allowed_mime_types": [
+      "application/pdf"
+    ],
+    "cgnat_and_non_global_blocked": true,
+    "dns_included_in_total_deadline": true,
+    "follow_redirects": false,
+    "https_port_443_only": true,
+    "ipv4_mapped_ipv6_policy": "BLOCK_ALL_FF_MAPPED_FAIL_CLOSED",
+    "magic_header": "%PDF-",
+    "max_bytes": 5242880,
+    "pinned_async_byte_stream": true,
+    "redact_url_in_errors_and_logs": true,
+    "sha256_required_for_label_ready": true,
+    "tls_sni_verified": true
+  },
+  "provider_enums": {
+    "api_trail_source": [
+      "SHOPIFY",
+      "UNIWARE",
+      "SHIPROCKET",
+      "INTERNAL"
+    ],
+    "external_operation_provider": [
+      "SHOPIFY",
+      "UNIWARE",
+      "SHIPROCKET"
+    ],
+    "integration_connection_provider": [
+      "SHOPIFY",
+      "UNIWARE",
+      "SHIPROCKET",
+      "HEALTH_TRIBE"
+    ],
+    "inventory_authority": [
+      "INTERNAL",
+      "SHOPIFY",
+      "UNIWARE"
+    ]
+  },
+  "status": "PHASE6C_OFFLINE_HARDENED_PENDING_H1_APPROVAL_AND_UAT",
+  "uniware": {
+    "base_url": "configure with Unicommerce",
+    "routes": [
+      {
+        "auth": "seller credentials",
+        "method": "POST",
+        "path": "/authToken",
+        "schema": "AuthBody"
+      },
+      {
+        "method": "GET",
+        "path": "/productsCount",
+        "query": [
+          "publishedStatus"
+        ]
+      },
+      {
+        "method": "GET",
+        "path": "/products",
+        "projection": "ProductProjection",
+        "query": [
+          "pageNumber",
+          "pageSize",
+          "publishedStatus",
+          "skus"
+        ]
+      },
+      {
+        "method": "GET",
+        "path": "/orders",
+        "projection": "OrderProjection",
+        "query": [
+          "pageNumber",
+          "pageSize",
+          "orderDateFrom",
+          "orderDateTo",
+          "orderStatus",
+          "orderIds"
+        ]
+      },
+      {
+        "method": "POST",
+        "path": "/updateInventory",
+        "schema": "InventoryBody"
+      },
+      {
+        "method": "POST",
+        "path": "/orders/cancel",
+        "schema": "CancelBody"
+      },
+      {
+        "method": "POST",
+        "path": "/orders/dispatch",
+        "schema": "DispatchBody"
+      },
+      {
+        "method": "POST",
+        "path": "/orders/labels",
+        "schema": "PackageBody"
+      },
+      {
+        "method": "GET",
+        "path": "/orders/labels",
+        "query": [
+          "orderItemIds"
+        ],
+        "response": "base64 PDF JSON string"
+      },
+      {
+        "method": "GET",
+        "path": "/courierDetails",
+        "query": [
+          "orderItemIds"
+        ]
+      }
+    ],
+    "schemas": {
+      "AuthBody": {
+        "properties": {
+          "password": {
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          },
+          "username": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "password"
+        ],
+        "title": "AuthBody",
+        "type": "object"
+      },
+      "CancelBody": {
+        "$defs": {
+          "CancelItem": {
+            "properties": {
+              "orderItemId": {
+                "maxLength": 100,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.:-]+$",
+                "title": "Orderitemid",
+                "type": "string"
+              },
+              "productId": {
+                "maxLength": 45,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.:-]+$",
+                "title": "Productid",
+                "type": "string"
+              },
+              "quantity": {
+                "maximum": 100000,
+                "minimum": 1,
+                "title": "Quantity",
+                "type": "integer"
+              },
+              "variantId": {
+                "maxLength": 45,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.:-]+$",
+                "title": "Variantid",
+                "type": "string"
+              }
+            },
+            "required": [
+              "orderItemId",
+              "quantity",
+              "productId",
+              "variantId"
+            ],
+            "title": "CancelItem",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "orderId": {
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.:-]+$",
+            "title": "Orderid",
+            "type": "string"
+          },
+          "orderItems": {
+            "items": {
+              "$ref": "#/$defs/CancelItem"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Orderitems",
+            "type": "array"
+          }
+        },
+        "required": [
+          "orderId",
+          "orderItems"
+        ],
+        "title": "CancelBody",
+        "type": "object"
+      },
+      "DispatchBody": {
+        "$defs": {
+          "DispatchItem": {
+            "properties": {
+              "centralGstPercentage": {
+                "anyOf": [
+                  {
+                    "maximum": 100,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Centralgstpercentage"
+              },
+              "compensationCessPercentage": {
+                "anyOf": [
+                  {
+                    "maximum": 100,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Compensationcesspercentage"
+              },
+              "integratedGstPercentage": {
+                "anyOf": [
+                  {
+                    "maximum": 100,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Integratedgstpercentage"
+              },
+              "orderItemId": {
+                "maxLength": 100,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.:-]+$",
+                "title": "Orderitemid",
+                "type": "string"
+              },
+              "quantity": {
+                "maximum": 100000,
+                "minimum": 1,
+                "title": "Quantity",
+                "type": "integer"
+              },
+              "stateGstPercentage": {
+                "anyOf": [
+                  {
+                    "maximum": 100,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Stategstpercentage"
+              },
+              "taxPercentage": {
+                "anyOf": [
+                  {
+                    "maximum": 100,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Taxpercentage"
+              },
+              "taxRate": {
+                "anyOf": [
+                  {
+                    "maximum": 100,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Taxrate"
+              },
+              "unionTerritoryGstPercentage": {
+                "anyOf": [
+                  {
+                    "maximum": 100,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Unionterritorygstpercentage"
+              }
+            },
+            "required": [
+              "orderItemId",
+              "quantity"
+            ],
+            "title": "DispatchItem",
+            "type": "object"
+          },
+          "SelfShipping": {
+            "properties": {
+              "deliveryCourier": {
+                "title": "Deliverycourier",
+                "type": "string"
+              },
+              "deliveryPartner": {
+                "maxLength": 100,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.:-]+$",
+                "title": "Deliverypartner",
+                "type": "string"
+              },
+              "dispatchDate": {
+                "title": "Dispatchdate",
+                "type": "string"
+              },
+              "invoiceDate": {
+                "title": "Invoicedate",
+                "type": "string"
+              },
+              "invoiceNumber": {
+                "title": "Invoicenumber",
+                "type": "string"
+              },
+              "tentativeDeliveryDate": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Tentativedeliverydate"
+              },
+              "trackingId": {
+                "maxLength": 100,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.:-]+$",
+                "title": "Trackingid",
+                "type": "string"
+              },
+              "trackingURL": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Trackingurl"
+              }
+            },
+            "required": [
+              "deliveryPartner",
+              "deliveryCourier",
+              "dispatchDate",
+              "invoiceDate",
+              "invoiceNumber",
+              "trackingId"
+            ],
+            "title": "SelfShipping",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "orderItems": {
+            "items": {
+              "$ref": "#/$defs/DispatchItem"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Orderitems",
+            "type": "array"
+          },
+          "selfShipping": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/SelfShipping"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "orderItems"
+        ],
+        "title": "DispatchBody",
+        "type": "object"
+      },
+      "InventoryBody": {
+        "$defs": {
+          "InventoryEntry": {
+            "properties": {
+              "facilityCode": {
+                "anyOf": [
+                  {
+                    "maxLength": 100,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9_.:-]+$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Facilitycode"
+              },
+              "hsnCode": {
+                "anyOf": [
+                  {
+                    "pattern": "^[0-9]{4,8}$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Hsncode"
+              },
+              "inventory": {
+                "pattern": "^[0-9]{1,9}$",
+                "title": "Inventory",
+                "type": "string"
+              },
+              "productId": {
+                "maxLength": 45,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.:-]+$",
+                "title": "Productid",
+                "type": "string"
+              },
+              "variantId": {
+                "maxLength": 45,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.:-]+$",
+                "title": "Variantid",
+                "type": "string"
+              }
+            },
+            "required": [
+              "productId",
+              "variantId",
+              "inventory"
+            ],
+            "title": "InventoryEntry",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "inventoryList": {
+            "items": {
+              "$ref": "#/$defs/InventoryEntry"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Inventorylist",
+            "type": "array"
+          }
+        },
+        "required": [
+          "inventoryList"
+        ],
+        "title": "InventoryBody",
+        "type": "object"
+      },
+      "OrderProjection": {
+        "$defs": {
+          "OrderAddress": {
+            "properties": {
+              "addressLine1": {
+                "title": "Addressline1",
+                "type": "string"
+              },
+              "addressLine2": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Addressline2"
+              },
+              "city": {
+                "title": "City",
+                "type": "string"
+              },
+              "country": {
+                "title": "Country",
+                "type": "string"
+              },
+              "email": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Email"
+              },
+              "name": {
+                "title": "Name",
+                "type": "string"
+              },
+              "phone": {
+                "title": "Phone",
+                "type": "string"
+              },
+              "pincode": {
+                "pattern": "^[0-9]{6}$",
+                "title": "Pincode",
+                "type": "string"
+              },
+              "state": {
+                "title": "State",
+                "type": "string"
+              }
+            },
+            "required": [
+              "addressLine1",
+              "city",
+              "country",
+              "name",
+              "phone",
+              "pincode",
+              "state"
+            ],
+            "title": "OrderAddress",
+            "type": "object"
+          },
+          "OrderItemPrice": {
+            "properties": {
+              "cashOnDeliveryCharges": {
+                "title": "Cashondeliverycharges",
+                "type": "number"
+              },
+              "currency": {
+                "const": "INR",
+                "title": "Currency",
+                "type": "string"
+              },
+              "discount": {
+                "title": "Discount",
+                "type": "number"
+              },
+              "sellingPrice": {
+                "title": "Sellingprice",
+                "type": "number"
+              },
+              "shippingCharges": {
+                "title": "Shippingcharges",
+                "type": "number"
+              },
+              "totalPrice": {
+                "title": "Totalprice",
+                "type": "number"
+              },
+              "transferPrice": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Transferprice"
+              }
+            },
+            "required": [
+              "currency",
+              "cashOnDeliveryCharges",
+              "sellingPrice",
+              "shippingCharges",
+              "discount",
+              "totalPrice"
+            ],
+            "title": "OrderItemPrice",
+            "type": "object"
+          },
+          "OrderItemProjection": {
+            "properties": {
+              "courierStatus": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Courierstatus"
+              },
+              "facilityCode": {
+                "anyOf": [
+                  {
+                    "maxLength": 100,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9_.:-]+$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Facilitycode"
+              },
+              "onHold": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Onhold"
+              },
+              "orderItemId": {
+                "maxLength": 100,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.:-]+$",
+                "title": "Orderitemid",
+                "type": "string"
+              },
+              "orderItemPrice": {
+                "$ref": "#/$defs/OrderItemPrice"
+              },
+              "packetNumber": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Packetnumber"
+              },
+              "productId": {
+                "maxLength": 45,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.:-]+$",
+                "title": "Productid",
+                "type": "string"
+              },
+              "quantity": {
+                "minimum": 1,
+                "title": "Quantity",
+                "type": "integer"
+              },
+              "returnAWB": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Returnawb"
+              },
+              "returnDate": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Returndate"
+              },
+              "returnDeliveryDate": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Returndeliverydate"
+              },
+              "returnId": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Returnid"
+              },
+              "returnReason": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Returnreason"
+              },
+              "returnShippingProvider": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Returnshippingprovider"
+              },
+              "shippingMethodCode": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Shippingmethodcode"
+              },
+              "sku": {
+                "maxLength": 45,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.:-]+$",
+                "title": "Sku",
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "CREATED",
+                  "CANCELLED",
+                  "DISPATCHED",
+                  "DELIVERED",
+                  "RETURN_REQUESTED",
+                  "COURIER_RETURN"
+                ],
+                "title": "Status",
+                "type": "string"
+              },
+              "title": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Title"
+              },
+              "variantId": {
+                "maxLength": 45,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.:-]+$",
+                "title": "Variantid",
+                "type": "string"
+              }
+            },
+            "required": [
+              "orderItemId",
+              "status",
+              "productId",
+              "variantId",
+              "sku",
+              "quantity",
+              "orderItemPrice"
+            ],
+            "title": "OrderItemProjection",
+            "type": "object"
+          },
+          "OrderPrice": {
+            "properties": {
+              "currency": {
+                "const": "INR",
+                "title": "Currency",
+                "type": "string"
+              },
+              "totalCashOnDeliveryCharges": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Totalcashondeliverycharges"
+              },
+              "totalDiscount": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Totaldiscount"
+              },
+              "totalGiftCharges": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Totalgiftcharges"
+              },
+              "totalPrepaidAmount": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Totalprepaidamount"
+              },
+              "totalShippingCharges": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Totalshippingcharges"
+              },
+              "totalStoreCredit": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Totalstorecredit"
+              }
+            },
+            "required": [
+              "currency"
+            ],
+            "title": "OrderPrice",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "billingAddress": {
+            "$ref": "#/$defs/OrderAddress"
+          },
+          "cFormProvided": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Cformprovided"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Code"
+          },
+          "gstin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Gstin"
+          },
+          "id": {
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.:-]+$",
+            "title": "Id",
+            "type": "string"
+          },
+          "orderDate": {
+            "title": "Orderdate",
+            "type": "string"
+          },
+          "orderItems": {
+            "items": {
+              "$ref": "#/$defs/OrderItemProjection"
+            },
+            "minItems": 1,
+            "title": "Orderitems",
+            "type": "array"
+          },
+          "orderPrice": {
+            "$ref": "#/$defs/OrderPrice"
+          },
+          "orderStatus": {
+            "enum": [
+              "PENDING_VERIFICATION",
+              "CREATED",
+              "COMPLETE",
+              "CANCELLED"
+            ],
+            "title": "Orderstatus",
+            "type": "string"
+          },
+          "paymentType": {
+            "enum": [
+              "PREPAID",
+              "COD"
+            ],
+            "title": "Paymenttype",
+            "type": "string"
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Priority"
+          },
+          "shippingAddress": {
+            "$ref": "#/$defs/OrderAddress"
+          },
+          "sla": {
+            "title": "Sla",
+            "type": "string"
+          },
+          "taxExempted": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Taxexempted"
+          },
+          "thirdPartyShipping": {
+            "title": "Thirdpartyshipping",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "orderDate",
+          "orderStatus",
+          "sla",
+          "paymentType",
+          "orderPrice",
+          "orderItems",
+          "thirdPartyShipping",
+          "shippingAddress",
+          "billingAddress"
+        ],
+        "title": "OrderProjection",
+        "type": "object"
+      },
+      "PackageBody": {
+        "$defs": {
+          "PackItem": {
+            "properties": {
+              "centralGstPercentage": {
+                "anyOf": [
+                  {
+                    "maximum": 100,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Centralgstpercentage"
+              },
+              "compensationCessPercentage": {
+                "anyOf": [
+                  {
+                    "maximum": 100,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Compensationcesspercentage"
+              },
+              "integratedGstPercentage": {
+                "anyOf": [
+                  {
+                    "maximum": 100,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Integratedgstpercentage"
+              },
+              "invoiceDate": {
+                "title": "Invoicedate",
+                "type": "string"
+              },
+              "invoiceNumber": {
+                "maxLength": 150,
+                "minLength": 1,
+                "title": "Invoicenumber",
+                "type": "string"
+              },
+              "orderItemId": {
+                "maxLength": 100,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.:-]+$",
+                "title": "Orderitemid",
+                "type": "string"
+              },
+              "stateGstPercentage": {
+                "anyOf": [
+                  {
+                    "maximum": 100,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Stategstpercentage"
+              },
+              "taxRate": {
+                "anyOf": [
+                  {
+                    "maximum": 100,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Taxrate"
+              },
+              "unionTerritoryGstPercentage": {
+                "anyOf": [
+                  {
+                    "maximum": 100,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Unionterritorygstpercentage"
+              }
+            },
+            "required": [
+              "orderItemId",
+              "invoiceNumber",
+              "invoiceDate"
+            ],
+            "title": "PackItem",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "boxHeight": {
+            "exclusiveMinimum": 0,
+            "maximum": 10000,
+            "title": "Boxheight",
+            "type": "number"
+          },
+          "boxLength": {
+            "exclusiveMinimum": 0,
+            "maximum": 10000,
+            "title": "Boxlength",
+            "type": "number"
+          },
+          "boxWidth": {
+            "exclusiveMinimum": 0,
+            "maximum": 10000,
+            "title": "Boxwidth",
+            "type": "number"
+          },
+          "orderItems": {
+            "items": {
+              "$ref": "#/$defs/PackItem"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Orderitems",
+            "type": "array"
+          },
+          "weight": {
+            "exclusiveMinimum": 0,
+            "maximum": 1000000,
+            "title": "Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "boxHeight",
+          "boxLength",
+          "boxWidth",
+          "weight",
+          "orderItems"
+        ],
+        "title": "PackageBody",
+        "type": "object"
+      },
+      "ProductProjection": {
+        "$defs": {
+          "ProductVariant": {
+            "properties": {
+              "color": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Color"
+              },
+              "imageUrl": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Imageurl"
+              },
+              "inventory": {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Inventory"
+              },
+              "itemPrice": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/VariantPrice"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "live": {
+                "const": true,
+                "title": "Live",
+                "type": "boolean"
+              },
+              "productUrl": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Producturl"
+              },
+              "size": {
+                "title": "Size",
+                "type": "string"
+              },
+              "sku": {
+                "maxLength": 45,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.:-]+$",
+                "title": "Sku",
+                "type": "string"
+              },
+              "title": {
+                "title": "Title",
+                "type": "string"
+              },
+              "variantId": {
+                "maxLength": 45,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.:-]+$",
+                "title": "Variantid",
+                "type": "string"
+              }
+            },
+            "required": [
+              "variantId",
+              "title",
+              "sku",
+              "size",
+              "live"
+            ],
+            "title": "ProductVariant",
+            "type": "object"
+          },
+          "VariantPrice": {
+            "properties": {
+              "currency": {
+                "anyOf": [
+                  {
+                    "const": "INR",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Currency"
+              },
+              "listingPrice": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Listingprice"
+              },
+              "mrp": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Mrp"
+              },
+              "msp": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Msp"
+              },
+              "netSellerPayable": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Netsellerpayable"
+              }
+            },
+            "title": "VariantPrice",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "brand": {
+            "title": "Brand",
+            "type": "string"
+          },
+          "commissionPercentage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Commissionpercentage"
+          },
+          "created": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Created"
+          },
+          "id": {
+            "maxLength": 45,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.:-]+$",
+            "title": "Id",
+            "type": "string"
+          },
+          "logisticsCost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Logisticscost"
+          },
+          "parentTitle": {
+            "title": "Parenttitle",
+            "type": "string"
+          },
+          "paymentGatewayCharge": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Paymentgatewaycharge"
+          },
+          "variants": {
+            "items": {
+              "$ref": "#/$defs/ProductVariant"
+            },
+            "minItems": 1,
+            "title": "Variants",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "parentTitle",
+          "brand",
+          "variants"
+        ],
+        "title": "ProductProjection",
+        "type": "object"
+      }
+    }
+  }
+}

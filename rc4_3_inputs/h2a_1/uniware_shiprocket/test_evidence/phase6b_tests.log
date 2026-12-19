@@ -1,0 +1,14 @@
+test_gate_failed_pdf_blocks_label_readiness_pickup_and_manifest (commerce_integrations.tests.test_phase6b_document_loader.Phase6BDocumentLoaderTests.test_gate_failed_pdf_blocks_label_readiness_pickup_and_manifest) ... ok
+test_gate_uncertain_provider_response_blocks_duplicate_retry (commerce_integrations.tests.test_phase6b_document_loader.Phase6BDocumentLoaderTests.test_gate_uncertain_provider_response_blocks_duplicate_retry) ... ok
+test_rv24_pinned_transport_cancellation_closes_stream (commerce_integrations.tests.test_phase6b_document_loader.Phase6BDocumentLoaderTests.test_rv24_pinned_transport_cancellation_closes_stream) ... ok
+test_rv24_pinned_transport_downloads_valid_pdf_and_verifies_tls_ip_and_digest (commerce_integrations.tests.test_phase6b_document_loader.Phase6BDocumentLoaderTests.test_rv24_pinned_transport_downloads_valid_pdf_and_verifies_tls_ip_and_digest) ... ok
+test_rv24_pinned_transport_rejects_bad_responses_stream_errors_and_redacts_url (commerce_integrations.tests.test_phase6b_document_loader.Phase6BDocumentLoaderTests.test_rv24_pinned_transport_rejects_bad_responses_stream_errors_and_redacts_url) ... ok
+test_rv25_cancellation_during_dns (commerce_integrations.tests.test_phase6b_document_loader.Phase6BDocumentLoaderTests.test_rv25_cancellation_during_dns) ... ok
+test_rv25_slow_dns_fails_within_total_deadline_without_blocking_loop (commerce_integrations.tests.test_phase6b_document_loader.Phase6BDocumentLoaderTests.test_rv25_slow_dns_fails_within_total_deadline_without_blocking_loop) ... ok
+test_rv25_stalled_dns_aborts_promptly_and_remaining_budget_bounds_stream (commerce_integrations.tests.test_phase6b_document_loader.Phase6BDocumentLoaderTests.test_rv25_stalled_dns_aborts_promptly_and_remaining_budget_bounds_stream) ... ok
+test_rv26_consistent_fail_closed_ipv4_mapped_ipv6_policy (commerce_integrations.tests.test_phase6b_document_loader.Phase6BDocumentLoaderTests.test_rv26_consistent_fail_closed_ipv4_mapped_ipv6_policy) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.438s
+
+OK

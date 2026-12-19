@@ -1,0 +1,560 @@
+{
+  "version": "2026-12-19-H2A.1",
+  "base_canonical_commit": "5ab2b1927b811e09fba83ae7669d445ffc242688",
+  "h2a_mounted_operation_count": 28,
+  "h2a_mounted_unique_path_count": 27,
+  "note": "Count reduced from 28 to 27 unique operations by removing duplicate POST /pickup-approvals registration (H2A-R08).",
+  "routes": [
+    {
+      "method": "POST",
+      "path": "/api/commerce/logistics/events/{endpoint_id}",
+      "operation_id": "receive_api_commerce_logistics_events__endpoint_id__post",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
+      "auth_dependency": "HMAC X-API-Key / connection webhook token (PgLogisticsInboxBackend)",
+      "request_dto": null,
+      "response_contract": "200 JSON / application/pdf (Cache-Control: no-store)",
+      "repository_adapter": "PgLogisticsInboxBackend.enqueue_tracking / quarantine_unmapped_awb",
+      "db_tables": [
+        "commerce_integration_logistics_webhooks",
+        "commerce_integration_unmapped_webhooks",
+        "commerce_integration_packages"
+      ],
+      "conditions_and_guards": "Feature flag enabled; strict seller/connection/package ownership",
+      "error_codes": "401/403 Auth/RBAC | 404 Not Found | 409 CAS/State Conflict | 422 Pydantic/Schema/UUID | 503 Flag/Storage Unavailable",
+      "feature_flag": "HT_COMMERCE_OPS_ENABLED",
+      "default_flag_state": "OFF (0)",
+      "test_evidence": "test_task5_checkout_physical_vs_digital_snapshots_late_payment_and_private_docs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/uniware/authToken",
+      "operation_id": "authenticate_api_uniware_authToken_post",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
+      "auth_dependency": "Uniware bearer/authToken + connection seller scope (PgMarketplaceBackend)",
+      "request_dto": null,
+      "response_contract": "200 JSON / application/pdf (Cache-Control: no-store)",
+      "repository_adapter": "PgMarketplaceBackend (Uniware)",
+      "db_tables": [
+        "commerce_skus",
+        "commerce_seller_listings",
+        "commerce_integration_uniware_inbox",
+        "commerce_integration_packages"
+      ],
+      "conditions_and_guards": "Feature flag enabled; strict seller/connection/package ownership",
+      "error_codes": "401/403 Auth/RBAC | 404 Not Found | 409 CAS/State Conflict | 422 Pydantic/Schema/UUID | 503 Flag/Storage Unavailable",
+      "feature_flag": "HT_UNIWARE_ENABLED",
+      "default_flag_state": "OFF (0)",
+      "test_evidence": "test_uniware / test_uniware_hardening"
+    },
+    {
+      "method": "GET",
+      "path": "/api/uniware/courierDetails",
+      "operation_id": "courier_api_uniware_courierDetails_get",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
+      "auth_dependency": "Uniware bearer/authToken + connection seller scope (PgMarketplaceBackend)",
+      "request_dto": null,
+      "response_contract": "200 JSON / application/pdf (Cache-Control: no-store)",
+      "repository_adapter": "PgMarketplaceBackend (Uniware)",
+      "db_tables": [
+        "commerce_skus",
+        "commerce_seller_listings",
+        "commerce_integration_uniware_inbox",
+        "commerce_integration_packages"
+      ],
+      "conditions_and_guards": "Feature flag enabled; strict seller/connection/package ownership",
+      "error_codes": "401/403 Auth/RBAC | 404 Not Found | 409 CAS/State Conflict | 422 Pydantic/Schema/UUID | 503 Flag/Storage Unavailable",
+      "feature_flag": "HT_UNIWARE_ENABLED",
+      "default_flag_state": "OFF (0)",
+      "test_evidence": "test_uniware / test_uniware_hardening"
+    },
+    {
+      "method": "GET",
+      "path": "/api/uniware/orders",
+      "operation_id": "orders_api_uniware_orders_get",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
+      "auth_dependency": "Uniware bearer/authToken + connection seller scope (PgMarketplaceBackend)",
+      "request_dto": null,
+      "response_contract": "200 JSON / application/pdf (Cache-Control: no-store)",
+      "repository_adapter": "PgMarketplaceBackend (Uniware)",
+      "db_tables": [
+        "commerce_skus",
+        "commerce_seller_listings",
+        "commerce_integration_uniware_inbox",
+        "commerce_integration_packages"
+      ],
+      "conditions_and_guards": "Feature flag enabled; strict seller/connection/package ownership",
+      "error_codes": "401/403 Auth/RBAC | 404 Not Found | 409 CAS/State Conflict | 422 Pydantic/Schema/UUID | 503 Flag/Storage Unavailable",
+      "feature_flag": "HT_UNIWARE_ENABLED",
+      "default_flag_state": "OFF (0)",
+      "test_evidence": "test_uniware / test_uniware_hardening"
+    },
+    {
+      "method": "POST",
+      "path": "/api/uniware/orders/cancel",
+      "operation_id": "cancel_api_uniware_orders_cancel_post",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
+      "auth_dependency": "Uniware bearer/authToken + connection seller scope (PgMarketplaceBackend)",
+      "request_dto": null,
+      "response_contract": "200 JSON / application/pdf (Cache-Control: no-store)",
+      "repository_adapter": "PgMarketplaceBackend (Uniware)",
+      "db_tables": [
+        "commerce_skus",
+        "commerce_seller_listings",
+        "commerce_integration_uniware_inbox",
+        "commerce_integration_packages"
+      ],
+      "conditions_and_guards": "Feature flag enabled; strict seller/connection/package ownership",
+      "error_codes": "401/403 Auth/RBAC | 404 Not Found | 409 CAS/State Conflict | 422 Pydantic/Schema/UUID | 503 Flag/Storage Unavailable",
+      "feature_flag": "HT_UNIWARE_ENABLED",
+      "default_flag_state": "OFF (0)",
+      "test_evidence": "test_uniware / test_uniware_hardening"
+    },
+    {
+      "method": "POST",
+      "path": "/api/uniware/orders/dispatch",
+      "operation_id": "dispatch_api_uniware_orders_dispatch_post",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
+      "auth_dependency": "Uniware bearer/authToken + connection seller scope (PgMarketplaceBackend)",
+      "request_dto": null,
+      "response_contract": "200 JSON / application/pdf (Cache-Control: no-store)",
+      "repository_adapter": "PgMarketplaceBackend (Uniware)",
+      "db_tables": [
+        "commerce_skus",
+        "commerce_seller_listings",
+        "commerce_integration_uniware_inbox",
+        "commerce_integration_packages"
+      ],
+      "conditions_and_guards": "Feature flag enabled; strict seller/connection/package ownership",
+      "error_codes": "401/403 Auth/RBAC | 404 Not Found | 409 CAS/State Conflict | 422 Pydantic/Schema/UUID | 503 Flag/Storage Unavailable",
+      "feature_flag": "HT_UNIWARE_ENABLED",
+      "default_flag_state": "OFF (0)",
+      "test_evidence": "test_uniware / test_uniware_hardening"
+    },
+    {
+      "method": "GET",
+      "path": "/api/uniware/orders/labels",
+      "operation_id": "labels_api_uniware_orders_labels_get",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
+      "auth_dependency": "Uniware bearer/authToken + connection seller scope (PgMarketplaceBackend)",
+      "request_dto": null,
+      "response_contract": "200 JSON / application/pdf (Cache-Control: no-store)",
+      "repository_adapter": "PgMarketplaceBackend (Uniware)",
+      "db_tables": [
+        "commerce_skus",
+        "commerce_seller_listings",
+        "commerce_integration_uniware_inbox",
+        "commerce_integration_packages"
+      ],
+      "conditions_and_guards": "Feature flag enabled; strict seller/connection/package ownership",
+      "error_codes": "401/403 Auth/RBAC | 404 Not Found | 409 CAS/State Conflict | 422 Pydantic/Schema/UUID | 503 Flag/Storage Unavailable",
+      "feature_flag": "HT_UNIWARE_ENABLED",
+      "default_flag_state": "OFF (0)",
+      "test_evidence": "test_uniware / test_uniware_hardening"
+    },
+    {
+      "method": "POST",
+      "path": "/api/uniware/orders/labels",
+      "operation_id": "package_api_uniware_orders_labels_post",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
+      "auth_dependency": "Uniware bearer/authToken + connection seller scope (PgMarketplaceBackend)",
+      "request_dto": null,
+      "response_contract": "200 JSON / application/pdf (Cache-Control: no-store)",
+      "repository_adapter": "PgMarketplaceBackend (Uniware)",
+      "db_tables": [
+        "commerce_skus",
+        "commerce_seller_listings",
+        "commerce_integration_uniware_inbox",
+        "commerce_integration_packages"
+      ],
+      "conditions_and_guards": "Feature flag enabled; strict seller/connection/package ownership",
+      "error_codes": "401/403 Auth/RBAC | 404 Not Found | 409 CAS/State Conflict | 422 Pydantic/Schema/UUID | 503 Flag/Storage Unavailable",
+      "feature_flag": "HT_UNIWARE_ENABLED",
+      "default_flag_state": "OFF (0)",
+      "test_evidence": "test_uniware / test_uniware_hardening"
+    },
+    {
+      "method": "GET",
+      "path": "/api/uniware/products",
+      "operation_id": "products_api_uniware_products_get",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
+      "auth_dependency": "Uniware bearer/authToken + connection seller scope (PgMarketplaceBackend)",
+      "request_dto": null,
+      "response_contract": "200 JSON / application/pdf (Cache-Control: no-store)",
+      "repository_adapter": "PgMarketplaceBackend (Uniware)",
+      "db_tables": [
+        "commerce_skus",
+        "commerce_seller_listings",
+        "commerce_integration_uniware_inbox",
+        "commerce_integration_packages"
+      ],
+      "conditions_and_guards": "Feature flag enabled; strict seller/connection/package ownership",
+      "error_codes": "401/403 Auth/RBAC | 404 Not Found | 409 CAS/State Conflict | 422 Pydantic/Schema/UUID | 503 Flag/Storage Unavailable",
+      "feature_flag": "HT_UNIWARE_ENABLED",
+      "default_flag_state": "OFF (0)",
+      "test_evidence": "test_uniware / test_uniware_hardening"
+    },
+    {
+      "method": "GET",
+      "path": "/api/uniware/productsCount",
+      "operation_id": "count_api_uniware_productsCount_get",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
+      "auth_dependency": "Uniware bearer/authToken + connection seller scope (PgMarketplaceBackend)",
+      "request_dto": null,
+      "response_contract": "200 JSON / application/pdf (Cache-Control: no-store)",
+      "repository_adapter": "PgMarketplaceBackend (Uniware)",
+      "db_tables": [
+        "commerce_skus",
+        "commerce_seller_listings",
+        "commerce_integration_uniware_inbox",
+        "commerce_integration_packages"
+      ],
+      "conditions_and_guards": "Feature flag enabled; strict seller/connection/package ownership",
+      "error_codes": "401/403 Auth/RBAC | 404 Not Found | 409 CAS/State Conflict | 422 Pydantic/Schema/UUID | 503 Flag/Storage Unavailable",
+      "feature_flag": "HT_UNIWARE_ENABLED",
+      "default_flag_state": "OFF (0)",
+      "test_evidence": "test_uniware / test_uniware_hardening"
+    },
+    {
+      "method": "POST",
+      "path": "/api/uniware/updateInventory",
+      "operation_id": "inventory_api_uniware_updateInventory_post",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
+      "auth_dependency": "Uniware bearer/authToken + connection seller scope (PgMarketplaceBackend)",
+      "request_dto": null,
+      "response_contract": "200 JSON / application/pdf (Cache-Control: no-store)",
+      "repository_adapter": "PgMarketplaceBackend (Uniware)",
+      "db_tables": [
+        "commerce_skus",
+        "commerce_seller_listings",
+        "commerce_integration_uniware_inbox",
+        "commerce_integration_packages"
+      ],
+      "conditions_and_guards": "Feature flag enabled; strict seller/connection/package ownership",
+      "error_codes": "401/403 Auth/RBAC | 404 Not Found | 409 CAS/State Conflict | 422 Pydantic/Schema/UUID | 503 Flag/Storage Unavailable",
+      "feature_flag": "HT_UNIWARE_ENABLED",
+      "default_flag_state": "OFF (0)",
+      "test_evidence": "test_uniware / test_uniware_hardening"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/commercial-shipping-policy",
+      "operation_id": "update_shipping_policy_api_v1_commerce_ops_partners__partner_id__commercial_shipping_policy_put",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
+      "auth_dependency": "build_unified_admin_principal_dependency + _authorize(principal, partner_id, role_set)",
+      "request_dto": "CommercialShippingPolicyBody",
+      "response_contract": "200 JSON / application/pdf (Cache-Control: no-store)",
+      "repository_adapter": "PgUnifiedAdminRepository.update_shipping_policy",
+      "db_tables": [
+        "commerce_integration_commercial_policies",
+        "commerce_integration_product_policy_overrides",
+        "commerce_integration_audit_log"
+      ],
+      "conditions_and_guards": "Feature flag enabled; strict seller/connection/package ownership",
+      "error_codes": "401/403 Auth/RBAC | 404 Not Found | 409 CAS/State Conflict | 422 Pydantic/Schema/UUID | 503 Flag/Storage Unavailable",
+      "feature_flag": "HT_COMMERCE_OPS_ENABLED",
+      "default_flag_state": "OFF (0)",
+      "test_evidence": "test_task5_checkout_physical_vs_digital_snapshots_late_payment_and_private_docs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/connections",
+      "operation_id": "list_connections_api_v1_commerce_ops_partners__partner_id__connections_get",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
+      "auth_dependency": "build_unified_admin_principal_dependency + _authorize(principal, partner_id, role_set)",
+      "request_dto": null,
+      "response_contract": "200 JSON / application/pdf (Cache-Control: no-store)",
+      "repository_adapter": "PgUnifiedAdminRepository.list_connections",
+      "db_tables": [
+        "commerce_integration_connections",
+        "commerce_integration_connection_capabilities"
+      ],
+      "conditions_and_guards": "Feature flag enabled; strict seller/connection/package ownership",
+      "error_codes": "401/403 Auth/RBAC | 404 Not Found | 409 CAS/State Conflict | 422 Pydantic/Schema/UUID | 503 Flag/Storage Unavailable",
+      "feature_flag": "HT_COMMERCE_OPS_ENABLED",
+      "default_flag_state": "OFF (0)",
+      "test_evidence": "test_rbac_cross_tenant_isolation_cas_and_pickup_internal_only"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/connections/{connection_id}/capabilities",
+      "operation_id": "update_capabilities_api_v1_commerce_ops_partners__partner_id__connections__connection_id__capabilities_put",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
+      "auth_dependency": "build_unified_admin_principal_dependency + _authorize(principal, partner_id, role_set)",
+      "request_dto": "ConnectionCapabilityBody",
+      "response_contract": "200 JSON / application/pdf (Cache-Control: no-store)",
+      "repository_adapter": "PgUnifiedAdminRepository.update_capabilities",
+      "db_tables": [
+        "commerce_integration_connection_capabilities",
+        "commerce_integration_audit_log"
+      ],
+      "conditions_and_guards": "Feature flag enabled; strict seller/connection/package ownership",
+      "error_codes": "401/403 Auth/RBAC | 404 Not Found | 409 CAS/State Conflict | 422 Pydantic/Schema/UUID | 503 Flag/Storage Unavailable",
+      "feature_flag": "HT_COMMERCE_OPS_ENABLED",
+      "default_flag_state": "OFF (0)",
+      "test_evidence": "test_rbac_cross_tenant_isolation_cas_and_pickup_internal_only"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/connections/{connection_id}/verify",
+      "operation_id": "verify_connection_api_v1_commerce_ops_partners__partner_id__connections__connection_id__verify_post",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
+      "auth_dependency": "build_unified_admin_principal_dependency + _authorize(principal, partner_id, role_set)",
+      "request_dto": null,
+      "response_contract": "200 JSON / application/pdf (Cache-Control: no-store)",
+      "repository_adapter": "PgUnifiedAdminRepository.verify_connection_readonly",
+      "db_tables": [
+        "commerce_integration_connections",
+        "commerce_integration_audit_log"
+      ],
+      "conditions_and_guards": "Feature flag enabled; strict seller/connection/package ownership",
+      "error_codes": "401/403 Auth/RBAC | 404 Not Found | 409 CAS/State Conflict | 422 Pydantic/Schema/UUID | 503 Flag/Storage Unavailable",
+      "feature_flag": "HT_COMMERCE_OPS_ENABLED",
+      "default_flag_state": "OFF (0)",
+      "test_evidence": "H1+H2A connection verification audit"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/exceptions",
+      "operation_id": "list_exceptions_api_v1_commerce_ops_partners__partner_id__exceptions_get",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
+      "auth_dependency": "build_unified_admin_principal_dependency + _authorize(principal, partner_id, role_set)",
+      "request_dto": null,
+      "response_contract": "200 JSON / application/pdf (Cache-Control: no-store)",
+      "repository_adapter": "PgUnifiedAdminRepository.list_exceptions",
+      "db_tables": [
+        "commerce_integration_unmapped_webhooks",
+        "commerce_integration_late_payment_exceptions"
+      ],
+      "conditions_and_guards": "Feature flag enabled; strict seller/connection/package ownership",
+      "error_codes": "401/403 Auth/RBAC | 404 Not Found | 409 CAS/State Conflict | 422 Pydantic/Schema/UUID | 503 Flag/Storage Unavailable",
+      "feature_flag": "HT_COMMERCE_OPS_ENABLED",
+      "default_flag_state": "OFF (0)",
+      "test_evidence": "test_flag_off_checkout_parity_and_warehouse_exception_cas_plus_tampered_pdf"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/exceptions/{exception_id}/resolve",
+      "operation_id": "resolve_exception_api_v1_commerce_ops_partners__partner_id__exceptions__exception_id__resolve_post",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
+      "auth_dependency": "build_unified_admin_principal_dependency + _authorize(principal, partner_id, role_set)",
+      "request_dto": "ReconciliationResolutionBody",
+      "response_contract": "200 JSON / application/pdf (Cache-Control: no-store)",
+      "repository_adapter": "PgUnifiedAdminRepository.resolve_exception",
+      "db_tables": [
+        "commerce_integration_unmapped_webhooks",
+        "commerce_integration_packages",
+        "commerce_integration_audit_log"
+      ],
+      "conditions_and_guards": "Feature flag enabled; strict seller/connection/package ownership",
+      "error_codes": "401/403 Auth/RBAC | 404 Not Found | 409 CAS/State Conflict | 422 Pydantic/Schema/UUID | 503 Flag/Storage Unavailable",
+      "feature_flag": "HT_COMMERCE_OPS_ENABLED",
+      "default_flag_state": "OFF (0)",
+      "test_evidence": "test_flag_off_checkout_parity_and_warehouse_exception_cas_plus_tampered_pdf"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/manual-reports/batches",
+      "operation_id": "create_manual_batch_api_v1_commerce_ops_partners__partner_id__manual_reports_batches_post",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
+      "auth_dependency": "build_unified_admin_principal_dependency + _authorize(principal, partner_id, role_set)",
+      "request_dto": "ManualBatchCreateBody (facility_id, workflow_type, direction, template_version, csv_text)",
+      "response_contract": "200 JSON / application/pdf (Cache-Control: no-store)",
+      "repository_adapter": "PgManualReportRepository.create_batch",
+      "db_tables": [
+        "commerce_integration_report_batches"
+      ],
+      "conditions_and_guards": "OPS_ROLES|FINANCE_ROLES + strict CSV template schema + private storage before DB commit (rollback delete on DB failure)",
+      "error_codes": "401/403 Auth/RBAC | 404 Not Found | 409 CAS/State Conflict | 422 Pydantic/Schema/UUID | 503 Flag/Storage Unavailable",
+      "feature_flag": "HT_COMMERCE_OPS_ENABLED",
+      "default_flag_state": "OFF (0)",
+      "test_evidence": "test_task7_semantic_mismatches_and_financial_tamper_red_to_green"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/manual-reports/batches/{batch_id}/approve",
+      "operation_id": "approve_manual_batch_api_v1_commerce_ops_partners__partner_id__manual_reports_batches__batch_id__approve_post",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
+      "auth_dependency": "build_unified_admin_principal_dependency + _authorize(principal, partner_id, role_set)",
+      "request_dto": "ManualBatchApproveBody (remarks)",
+      "response_contract": "200 JSON / application/pdf (Cache-Control: no-store)",
+      "repository_adapter": "PgManualReportRepository.approve_and_apply_batch",
+      "db_tables": [
+        "commerce_integration_report_batches",
+        "commerce_integration_audit_log"
+      ],
+      "conditions_and_guards": "OPS_ROLES|FINANCE_ROLES + maker!=checker + stored CSV SHA-256 verification + SAVEPOINT row effects + valid_rows>0 required for APPLIED/PARTIAL_APPLIED",
+      "error_codes": "401/403 Auth/RBAC | 404 Not Found | 409 CAS/State Conflict | 422 Pydantic/Schema/UUID | 503 Flag/Storage Unavailable",
+      "feature_flag": "HT_COMMERCE_OPS_ENABLED",
+      "default_flag_state": "OFF (0)",
+      "test_evidence": "test_task7_semantic_mismatches_and_financial_tamper_red_to_green"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/manual-reports/preview",
+      "operation_id": "preview_manual_csv_api_v1_commerce_ops_partners__partner_id__manual_reports_preview_post",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
+      "auth_dependency": "build_unified_admin_principal_dependency + _authorize(principal, partner_id, role_set)",
+      "request_dto": "ManualCsvPreviewBody (workflow_type, csv_text)",
+      "response_contract": "200 JSON / application/pdf (Cache-Control: no-store)",
+      "repository_adapter": "PgManualReportRepository.preview_csv_upload",
+      "db_tables": [],
+      "conditions_and_guards": "OPS_ROLES|FINANCE_ROLES + strictly read-only parse + formula neutralization + syntax check",
+      "error_codes": "401/403 Auth/RBAC | 404 Not Found | 409 CAS/State Conflict | 422 Pydantic/Schema/UUID | 503 Flag/Storage Unavailable",
+      "feature_flag": "HT_COMMERCE_OPS_ENABLED",
+      "default_flag_state": "OFF (0)",
+      "test_evidence": "test_task7_semantic_mismatches_and_financial_tamper_red_to_green"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/monitoring",
+      "operation_id": "monitoring_api_v1_commerce_ops_partners__partner_id__monitoring_get",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
+      "auth_dependency": "build_unified_admin_principal_dependency + _authorize(principal, partner_id, role_set)",
+      "request_dto": null,
+      "response_contract": "200 JSON / application/pdf (Cache-Control: no-store)",
+      "repository_adapter": "PgUnifiedAdminRepository.monitoring_summary",
+      "db_tables": [
+        "commerce_integration_packages",
+        "commerce_integration_late_payment_exceptions"
+      ],
+      "conditions_and_guards": "Feature flag enabled; strict seller/connection/package ownership",
+      "error_codes": "401/403 Auth/RBAC | 404 Not Found | 409 CAS/State Conflict | 422 Pydantic/Schema/UUID | 503 Flag/Storage Unavailable",
+      "feature_flag": "HT_COMMERCE_OPS_ENABLED",
+      "default_flag_state": "OFF (0)",
+      "test_evidence": "test_h2a_unified_commerce"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/packages/{package_id}/documents/{doc_kind}",
+      "operation_id": "download_private_package_document_api_v1_commerce_ops_partners__partner_id__packages__package_id__documents__doc_kind__get",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
+      "auth_dependency": "build_unified_admin_principal_dependency + _authorize(principal, partner_id, role_set)",
+      "request_dto": null,
+      "response_contract": "200 JSON / application/pdf (Cache-Control: no-store)",
+      "repository_adapter": "PgUnifiedAdminRepository.load_package_document",
+      "db_tables": [
+        "commerce_integration_packages"
+      ],
+      "conditions_and_guards": "Feature flag enabled; strict seller/connection/package ownership",
+      "error_codes": "401/403 Auth/RBAC | 404 Not Found | 409 CAS/State Conflict | 422 Pydantic/Schema/UUID | 503 Flag/Storage Unavailable",
+      "feature_flag": "HT_COMMERCE_OPS_ENABLED",
+      "default_flag_state": "OFF (0)",
+      "test_evidence": "test_task5_checkout_physical_vs_digital_snapshots_late_payment_and_private_docs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/pickup-approvals",
+      "operation_id": "approve_pickup_with_generation_api_v1_commerce_ops_partners__partner_id__pickup_approvals_post",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
+      "auth_dependency": "build_unified_admin_principal_dependency + _authorize(principal, partner_id, role_set)",
+      "request_dto": "HostPickupApprovalBody (package_id, remarks, expected_generation>=1)",
+      "response_contract": "200 JSON / application/pdf (Cache-Control: no-store)",
+      "repository_adapter": "PgUnifiedAdminRepository.approve_pickup",
+      "db_tables": [
+        "commerce_integration_packages",
+        "commerce_integration_audit_log"
+      ],
+      "conditions_and_guards": "OPS_ROLES + expected_generation CAS + label_ready=true + internal approval only (never provider pickup)",
+      "error_codes": "401/403 Auth/RBAC | 404 Not Found | 409 CAS/State Conflict | 422 Pydantic/Schema/UUID | 503 Flag/Storage Unavailable",
+      "feature_flag": "HT_COMMERCE_OPS_ENABLED",
+      "default_flag_state": "OFF (0)",
+      "test_evidence": "test_task5_checkout_physical_vs_digital_snapshots_late_payment_and_private_docs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/policies/approve",
+      "operation_id": "approve_shipping_policy_api_v1_commerce_ops_partners__partner_id__policies_approve_post",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
+      "auth_dependency": "build_unified_admin_principal_dependency + _authorize(principal, partner_id, role_set)",
+      "request_dto": "PolicyApproveBody",
+      "response_contract": "200 JSON / application/pdf (Cache-Control: no-store)",
+      "repository_adapter": "PgUnifiedAdminRepository.update_shipping_policy(approve=True)",
+      "db_tables": [
+        "commerce_integration_commercial_policies",
+        "commerce_integration_product_policy_overrides",
+        "commerce_integration_audit_log"
+      ],
+      "conditions_and_guards": "Feature flag enabled; strict seller/connection/package ownership",
+      "error_codes": "401/403 Auth/RBAC | 404 Not Found | 409 CAS/State Conflict | 422 Pydantic/Schema/UUID | 503 Flag/Storage Unavailable",
+      "feature_flag": "HT_COMMERCE_OPS_ENABLED",
+      "default_flag_state": "OFF (0)",
+      "test_evidence": "test_task7_semantic_mismatches_and_financial_tamper_red_to_green"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/settlements",
+      "operation_id": "list_settlements_readonly_api_v1_commerce_ops_partners__partner_id__settlements_get",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
+      "auth_dependency": "build_unified_admin_principal_dependency + _authorize(principal, partner_id, role_set)",
+      "request_dto": null,
+      "response_contract": "200 JSON / application/pdf (Cache-Control: no-store)",
+      "repository_adapter": "PgUnifiedAdminRepository.list_settlements_preview",
+      "db_tables": [
+        "commerce_integration_manual_settlement_records"
+      ],
+      "conditions_and_guards": "Feature flag enabled; strict seller/connection/package ownership",
+      "error_codes": "401/403 Auth/RBAC | 404 Not Found | 409 CAS/State Conflict | 422 Pydantic/Schema/UUID | 503 Flag/Storage Unavailable",
+      "feature_flag": "HT_COMMERCE_OPS_ENABLED",
+      "default_flag_state": "OFF (0)",
+      "test_evidence": "test_task7_semantic_mismatches_and_financial_tamper_red_to_green"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/settlements/{record_id}/review",
+      "operation_id": "review_settlement_api_v1_commerce_ops_partners__partner_id__settlements__record_id__review_post",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
+      "auth_dependency": "build_unified_admin_principal_dependency + _authorize(principal, partner_id, role_set)",
+      "request_dto": "SettlementReviewBody",
+      "response_contract": "200 JSON / application/pdf (Cache-Control: no-store)",
+      "repository_adapter": "PgUnifiedAdminRepository.review_settlement_record",
+      "db_tables": [
+        "commerce_integration_manual_settlement_records",
+        "commerce_integration_report_batches",
+        "commerce_integration_audit_log"
+      ],
+      "conditions_and_guards": "Feature flag enabled; strict seller/connection/package ownership",
+      "error_codes": "401/403 Auth/RBAC | 404 Not Found | 409 CAS/State Conflict | 422 Pydantic/Schema/UUID | 503 Flag/Storage Unavailable",
+      "feature_flag": "HT_COMMERCE_OPS_ENABLED",
+      "default_flag_state": "OFF (0)",
+      "test_evidence": "test_task7_semantic_mismatches_and_financial_tamper_red_to_green"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/suborders",
+      "operation_id": "list_suborders_api_v1_commerce_ops_partners__partner_id__suborders_get",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
+      "auth_dependency": "build_unified_admin_principal_dependency + _authorize(principal, partner_id, role_set)",
+      "request_dto": null,
+      "response_contract": "200 JSON / application/pdf (Cache-Control: no-store)",
+      "repository_adapter": "PgUnifiedAdminRepository.list_suborders",
+      "db_tables": [
+        "commerce_integration_packages"
+      ],
+      "conditions_and_guards": "Feature flag enabled; strict seller/connection/package ownership",
+      "error_codes": "401/403 Auth/RBAC | 404 Not Found | 409 CAS/State Conflict | 422 Pydantic/Schema/UUID | 503 Flag/Storage Unavailable",
+      "feature_flag": "HT_COMMERCE_OPS_ENABLED",
+      "default_flag_state": "OFF (0)",
+      "test_evidence": "PgUnifiedAdminRepository.list_suborders"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/commerce-ops/partners/{partner_id}/warehouses",
+      "operation_id": "upsert_warehouse_api_v1_commerce_ops_partners__partner_id__warehouses_put",
+      "implementation_status": "MOUNTED_IN_H2A_WORKTREE_FLAG_OFF",
+      "auth_dependency": "build_unified_admin_principal_dependency + _authorize(principal, partner_id, role_set)",
+      "request_dto": "WarehouseMappingBody",
+      "response_contract": "200 JSON / application/pdf (Cache-Control: no-store)",
+      "repository_adapter": "PgUnifiedAdminRepository.upsert_warehouse_mapping",
+      "db_tables": [
+        "commerce_integration_mappings",
+        "commerce_integration_warehouse_routes",
+        "commerce_integration_audit_log"
+      ],
+      "conditions_and_guards": "Feature flag enabled; strict seller/connection/package ownership",
+      "error_codes": "401/403 Auth/RBAC | 404 Not Found | 409 CAS/State Conflict | 422 Pydantic/Schema/UUID | 503 Flag/Storage Unavailable",
+      "feature_flag": "HT_COMMERCE_OPS_ENABLED",
+      "default_flag_state": "OFF (0)",
+      "test_evidence": "test_flag_off_checkout_parity_and_warehouse_exception_cas_plus_tampered_pdf"
+    }
+  ]
+}

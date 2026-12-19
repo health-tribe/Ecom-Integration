@@ -1,0 +1,116 @@
+=== 1. INITIALIZE ISOLATED DISPOSABLE PG 17.11 CLUSTER ===
+Server: PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin25.6.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit
+
+=== 2. APPLY SUPABASE-COMPAT STUBS + FULL BASE SCHEMA + ORDERED CANONICAL MIGRATIONS ===
+Applied base full_schema_migration.sql cleanly
+Applied canonical pre-manifest: profiles_fitness_migration.sql
+Applied canonical pre-manifest: 20260907_add_profiles_location.sql
+Applied canonical pre-manifest: bug_reports_migration.sql
+Applied canonical pre-manifest: nutrition_migration.sql
+Applied canonical pre-manifest: tribes_migration.sql
+Applied canonical pre-manifest: tribe_members_migration.sql
+Applied canonical pre-manifest DDL-only: challenges_buddy_migration.sql (excluded dummy seed profiles per manifest policy)
+Applied canonical pre-manifest: 20260826_user_relationships_social_graph.sql
+Applied canonical pre-manifest: stories_migration.sql
+Applied canonical pre-manifest: stories_challenges_migration.sql
+Applied canonical pre-manifest: stories_actions_migration.sql
+Applied canonical pre-manifest: account_management_migration.sql
+Applied canonical pre-manifest: 20261005_account_lifecycle.sql
+Applied canonical pre-manifest: 001_ai_inference_user_events.sql
+Applied 67 manifest.json ordered migrations (orders 1..67)
+Applied canonical post-manifest: 20261213_03_official_challenge_presentation.sql
+Applied canonical post-manifest: 20261215_01_running_replay_and_overlap.sql
+Applied canonical post-manifest: 20261215_02_ucge_running_distance_sync.sql
+Applied canonical post-manifest: 20261216_01_nutrition_meals.sql
+Applied canonical post-manifest: 20261217_01_commerce_integration_m1_core.sql
+Applied canonical post-manifest: 20261217_01_stage3_dynamic_configuration.sql
+Applied canonical post-manifest: 20261217_02_commerce_integration_m2_orders_inventory.sql
+Applied canonical post-manifest: 20261217_03_commerce_integration_m3_webhooks_incidents.sql
+Applied canonical post-manifest: 20261217_04_commerce_integration_m4_trail_schedules.sql
+Applied canonical post-manifest: 20261217_05_canonical_nutrition_health_closure.sql
+Applied canonical post-manifest: 20261218_01_gulp_hydration_closure.sql
+Applied canonical post-manifest: 20261218_02_gulp_security_hardening.sql
+Applied canonical post-manifest: 20261218_03_buddy_ping_poke_closure.sql
+Applied canonical post-manifest: 20261218_03_trek_full_stack.sql
+Applied canonical post-manifest: 20261218_04_buddy_social_discovery_links.sql
+Applied canonical post-manifest: 20261218_05_tribe_archetypes_seed_and_profile_personalisation.sql
+Applied canonical post-manifest: 20261218_06_phase6_recommendation_intelligence.sql
+Applied canonical post-manifest: 20261218_07_unified_social_identity.sql
+Applied canonical post-manifest: 20261218_08_trek_admin_media_and_routes.sql
+Applied canonical post-manifest: 20261218_09_club_ecosystem_admin_config.sql
+Applied canonical post-manifest: 20261218_10_moderation_content_state_closure.sql
+Applied canonical post-manifest: 20261218_11_club_execution_redemption_and_taxonomy.sql
+Applied canonical post-manifest: 20261219_01_club_payments_commerce_governance_closure.sql
+Applied canonical post-manifest: 20261219_02_club_payment_status_and_commercial_cleanse.sql
+Applied canonical post-manifest: 20261219_03_p0_refund_audit_entitlement_and_provenance.sql
+Applied canonical post-manifest: 20261219_04_p0_rc3_refund_fencing_and_provenance_hardening.sql
+Applied canonical post-manifest: 20261219_05_rc4_recovery_and_provenance_immutability.sql
+Applied canonical post-manifest: 20261219_07_rc4_1_recovery_and_snapshot_hardening.sql
+Applied canonical post-manifest: recover_20261219_02_erased_commercial_plans.sql
+
+=== 3. SEED REPRESENTATIVE SHOPIFY, CLUB, PAYMENTS, REFUND, ENTITLEMENT, CATALOGUE & INVENTORY RECORDS ===
+Seeded baseline across 23 tables cleanly.
+
+=== 4. APPLY H1 UP (20261219_08) -> CLEAN DOWN -> BASELINE PARITY -> RE-UP -> BASELINE PARITY ===
+Verified all 18/18 new unified OMS/logistics tables present.
+Constraint chk_ci_api_trail_provider: CHECK ((provider = ANY (ARRAY['SHOPIFY'::text, 'UNIWARE'::text, 'SHIPROCKET'::text, 'INTERNAL'::text])))
+Constraint chk_ci_connections_provider: CHECK ((provider = ANY (ARRAY['SHOPIFY'::text, 'UNIWARE'::text, 'SHIPROCKET'::text, 'HEALTH_TRIBE'::text])))
+Constraint chk_ci_operations_provider: CHECK ((provider = ANY (ARRAY['SHOPIFY'::text, 'UNIWARE'::text, 'SHIPROCKET'::text])))
+PASS clean DOWN succeeded (0 unified tables remaining, 100% baseline SHA-256 parity across 23 tables)
+PASS RE-UP succeeded cleanly and all 23 pre-existing baseline tables preserve exact pre-H1 checksums!
+Verified warehouse_routes reuses canonical commerce_integration_mappings (no duplicate external_warehouse_code) and persists approved_pickup_id.
+
+=== 5. FOUR-DOMAIN PROVIDER ENUMS, FKS, OWNERSHIP, CAS & NEGATIVE TESTS (RV-30 / TASK 2) ===
+Verified positive inserts across all 4 provider domains + FKs + canonical WAREHOUSE mapping + approved_pickup_id + HG-04/HG-08 + unmapped_webhooks.
+PASS negative check [OperationProvider rejects HEALTH_TRIBE]: rejected (23514)
+PASS negative check [OperationProvider rejects INTERNAL]: rejected (23514)
+PASS negative check [ApiTrailSource rejects HEALTH_TRIBE]: rejected (23514)
+PASS negative check [InventoryAuthority rejects SHIPROCKET]: rejected (23514)
+PASS negative check [InventoryAuthority rejects HEALTH_TRIBE]: rejected (23514)
+PASS negative check [label_ready=true requires PDF SHA256]: rejected (23514)
+PASS negative check [pickup_approved=true requires audit actor/ts (HG-04)]: rejected (23514)
+PASS negative check [manifest_ready=true requires file+sha256 (HG-04)]: rejected (23514)
+PASS negative check [PARTNER_PORTAL_UPLOAD requires PORTAL_EVIDENCE direction (HG-08)]: rejected (23514)
+PASS negative check [Pending manual settlement cannot auto-trigger payout]: rejected (23514)
+PASS negative check [Manual after-sales cross-seller batch rejected]: rejected (P0001)
+PASS negative check [Manual after-sales cross-facility batch rejected]: rejected (P0001)
+PASS negative check [Manual after-sales cross-facility package rejected]: rejected (P0001)
+PASS negative check [Manual after-sales wrong workflow batch rejected]: rejected (P0001)
+PASS negative check [Manual after-sales duplicate row rejected]: rejected (23505)
+PASS negative check [Manual after-sales direct APPROVED start rejected]: rejected (P0001)
+PASS negative check [Manual after-sales self-approval rejected]: rejected (P0001)
+PASS negative check [Manual after-sales unauthorized refund_triggered rejected]: rejected (23514)
+PASS negative check [Manual settlement cross-seller batch rejected]: rejected (P0001)
+PASS negative check [Manual settlement cross-facility batch rejected]: rejected (P0001)
+PASS negative check [Manual settlement cross-seller order_item_id rejected]: rejected (P0001)
+PASS negative check [Manual settlement wrong workflow batch rejected]: rejected (P0001)
+PASS negative check [Manual settlement duplicate seller+sub_order_id rejected]: rejected (23505)
+PASS negative check [Manual settlement arithmetic mismatch rejected]: rejected (23514)
+PASS negative check [Manual settlement self-approval rejected]: rejected (P0001)
+PASS negative check [Manual settlement illegal transition directly to SETTLED rejected]: rejected (P0001)
+PASS negative check [Manual settlement unauthorized wallet_debited rejected]: rejected (23514)
+PASS negative check [Capabilities stale non-incrementing generation rejected]: rejected (P0001)
+PASS negative check [Warehouse route stale non-incrementing generation rejected]: rejected (P0001)
+PASS negative check [Warehouse route wrong warehouse_mapping_id facility rejected]: rejected (P0001)
+PASS negative check [Unmapped webhook stale version on promote rejected]: rejected (P0001)
+PASS negative check [policy_snapshots UPDATE immutable]: rejected (P0001)
+PASS negative check [Cross-seller balance_id rejected]: rejected (P0001)
+PASS negative check [Exceeding commerce_inventory_balances.on_hand rejected]: rejected (P0001)
+PASS negative check [Maker-checker self-approval rejected]: rejected (P0001)
+
+=== 6. CONCURRENT TRANSACTIONS, OVERSELL, OVER-ALLOCATION, DUPLICATES, EXPIRY & LATE PAYMENTS ===
+PASS concurrent inventory oversell race blocked: Insufficient ATP stock for reservation
+PASS concurrent package over-allocation race blocked: Package quantity over-allocation for item 34343434-3434-4343-8343-343434343434: 2 + 1 > 2
+PASS concurrent duplicate webhook rejected (23505 uq_ci_log_wh_dedupe)
+PASS expired reservation commit blocked: Cannot commit expired reservation 5284779e-4487-427e-b0a2-2e89bbf15e2d; route late payment to exception/refund
+PASS late payment exception logged in commerce_integration_late_payment_exceptions
+PASS concurrent CAS stale-write race rejected [connection_capabilities.generation CAS]: rowcounts=[0, 1]
+PASS concurrent CAS stale-write race rejected [warehouse_routes.generation CAS]: rowcounts=[0, 1]
+PASS concurrent CAS stale-write race rejected [unmapped_webhooks.version reconciliation CAS]: rowcounts=[0, 1]
+PASS legal non-self manual after-sales & settlement state progressions verified.
+PASS negative check [Terminal RESOLVED after-sales transition blocked]: rejected (P0001)
+PASS negative check [Terminal SETTLED transition blocked]: rejected (P0001)
+
+=== 7. GUARDED DOWN (MUST BLOCK ON LIVE/IMMUTABLE ROWS) -> FINAL BASELINE PARITY ===
+PASS guarded DOWN rejected live rows: psql:/Users/nirmalapanchole/health-tribe-integrations/uniware_shiprocket/migrations/20261219_08_unified_oms_logistics_down.sql:110: ERROR:  Rollback blocked: commerce_integration_packages has 2 live rows; disable feature flags instead
+PASS 100% pre-existing Shopify, Club, Payments, Refunds, Entitlement, Catalogue & Inventory data identical after live H1 workload!
