@@ -66,6 +66,18 @@ BEGIN
             RAISE EXCEPTION 'Rollback blocked: commerce_integration_manual_settlement_records has % live rows', v_cnt;
         END IF;
     END IF;
+    IF to_regclass('public.commerce_integration_connection_capabilities') IS NOT NULL THEN
+        SELECT COUNT(*) INTO v_cnt FROM public.commerce_integration_connection_capabilities;
+        IF v_cnt > 0 THEN
+            RAISE EXCEPTION 'Rollback blocked: commerce_integration_connection_capabilities has % live rows', v_cnt;
+        END IF;
+    END IF;
+    IF to_regclass('public.commerce_integration_unmapped_webhooks') IS NOT NULL THEN
+        SELECT COUNT(*) INTO v_cnt FROM public.commerce_integration_unmapped_webhooks;
+        IF v_cnt > 0 THEN
+            RAISE EXCEPTION 'Rollback blocked: commerce_integration_unmapped_webhooks has % live rows', v_cnt;
+        END IF;
+    END IF;
     SELECT COUNT(*) INTO v_cnt
       FROM public.commerce_integration_connections
      WHERE provider IN ('SHIPROCKET', 'HEALTH_TRIBE')
@@ -116,6 +128,10 @@ DROP TABLE IF EXISTS public.commerce_integration_routing_authorities;
 DROP TABLE IF EXISTS public.commerce_integration_warehouse_routes;
 DROP TABLE IF EXISTS public.commerce_integration_connection_capabilities;
 
+DROP FUNCTION IF EXISTS public.fn_ci_manual_settlement_records_guard();
+DROP FUNCTION IF EXISTS public.fn_ci_manual_after_sales_evidence_guard();
+DROP FUNCTION IF EXISTS public.fn_ci_unmapped_webhooks_guard();
+DROP FUNCTION IF EXISTS public.fn_ci_connection_capabilities_guard();
 DROP FUNCTION IF EXISTS public.fn_ci_report_batches_guard();
 DROP FUNCTION IF EXISTS public.fn_ci_inventory_reservations_guard();
 DROP FUNCTION IF EXISTS public.fn_ci_internal_inventory_guard();

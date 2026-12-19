@@ -15,33 +15,37 @@
   "openapi_paths_count": 20,
   "openapi_schemas": {
     "CommercialShippingPolicyBody": {
-      "additionalProperties": false,
       "properties": {
-        "commission_basis": {
-          "default": "ACTIVE_SELLING_PRICE_AFTER_DISCOUNT",
-          "pattern": "^(ACTIVE_SELLING_PRICE_AFTER_DISCOUNT|MRP|BASE_PRICE)$",
-          "title": "Commission Basis",
-          "type": "string"
+        "shipping_payer": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(CUSTOMER|BRAND|HEALTH_TRIBE|SPLIT)$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Shipping Payer"
         },
-        "commission_bps": {
-          "default": 0,
-          "maximum": 10000.0,
-          "minimum": 0.0,
-          "title": "Commission Bps",
-          "type": "integer"
-        },
-        "discount_allocation": {
-          "default": "BRAND_FUNDED",
-          "pattern": "^(BRAND_FUNDED|HEALTH_TRIBE_FUNDED|SHARED)$",
-          "title": "Discount Allocation",
-          "type": "string"
+        "rto_charge_payer": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(BRAND|HEALTH_TRIBE)$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Rto Charge Payer"
         },
         "free_shipping_threshold_paise": {
           "anyOf": [
             {
+              "type": "integer",
               "maximum": 100000000.0,
-              "minimum": 0.0,
-              "type": "integer"
+              "minimum": 0.0
             },
             {
               "type": "null"
@@ -49,53 +53,110 @@
           ],
           "title": "Free Shipping Threshold Paise"
         },
-        "remarks": {
-          "maxLength": 500,
-          "minLength": 1,
-          "title": "Remarks",
-          "type": "string"
+        "commission_basis": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(ACTIVE_SELLING_PRICE_AFTER_DISCOUNT|MRP|BASE_PRICE)$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Commission Basis"
         },
-        "return_eligible": {
-          "default": true,
-          "title": "Return Eligible",
-          "type": "boolean"
+        "commission_bps": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "maximum": 10000.0,
+              "minimum": 0.0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Commission Bps"
         },
-        "return_window_days": {
-          "default": 7,
-          "maximum": 90.0,
-          "minimum": 0.0,
-          "title": "Return Window Days",
-          "type": "integer"
+        "tax_allocation": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(GST_INCLUSIVE_SELLER|GST_EXCLUSIVE_PLATFORM)$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Tax Allocation"
+        },
+        "discount_allocation": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(BRAND_FUNDED|HEALTH_TRIBE_FUNDED|SHARED)$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Discount Allocation"
         },
         "reverse_shipping_payer": {
-          "default": "BRAND",
-          "pattern": "^(CUSTOMER|BRAND|HEALTH_TRIBE)$",
-          "title": "Reverse Shipping Payer",
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(CUSTOMER|BRAND|HEALTH_TRIBE)$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reverse Shipping Payer"
         },
-        "rto_charge_payer": {
-          "pattern": "^(BRAND|HEALTH_TRIBE)$",
-          "title": "Rto Charge Payer",
-          "type": "string"
+        "return_eligible": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Return Eligible"
+        },
+        "return_window_days": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "maximum": 90.0,
+              "minimum": 0.0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Return Window Days"
         },
         "settlement_cycle_days": {
-          "default": 7,
-          "maximum": 90.0,
-          "minimum": 1.0,
-          "title": "Settlement Cycle Days",
-          "type": "integer"
-        },
-        "shipping_payer": {
-          "pattern": "^(CUSTOMER|BRAND|HEALTH_TRIBE|SPLIT)$",
-          "title": "Shipping Payer",
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "integer",
+              "maximum": 90.0,
+              "minimum": 1.0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Settlement Cycle Days"
         },
         "sku_id": {
           "anyOf": [
             {
+              "type": "string",
               "maxLength": 100,
-              "minLength": 1,
-              "type": "string"
+              "minLength": 1
             },
             {
               "type": "null"
@@ -103,66 +164,143 @@
           ],
           "title": "Sku Id"
         },
-        "tax_allocation": {
-          "default": "GST_INCLUSIVE_SELLER",
-          "pattern": "^(GST_INCLUSIVE_SELLER|GST_EXCLUSIVE_PLATFORM)$",
-          "title": "Tax Allocation",
-          "type": "string"
+        "remarks": {
+          "type": "string",
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Remarks"
         }
       },
+      "additionalProperties": false,
+      "type": "object",
       "required": [
-        "shipping_payer",
-        "rto_charge_payer",
         "remarks"
       ],
-      "title": "CommercialShippingPolicyBody",
-      "type": "object"
+      "title": "CommercialShippingPolicyBody"
     },
     "ConnectionCapabilityBody": {
-      "additionalProperties": false,
       "properties": {
-        "catalogue_enabled": {
-          "default": true,
-          "title": "Catalogue Enabled",
-          "type": "boolean"
-        },
-        "cod_enabled": {
-          "default": false,
-          "title": "Cod Enabled",
-          "type": "boolean"
+        "provider": {
+          "$ref": "#/components/schemas/ConnectionProvider"
         },
         "fulfilment_model": {
-          "pattern": "^(HEALTH_TRIBE_LOGISTICS|BRAND_MANAGED_LOGISTICS|THIRD_PARTY_LOGISTICS)$",
-          "title": "Fulfilment Model",
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(HEALTH_TRIBE_LOGISTICS|BRAND_MANAGED_LOGISTICS|THIRD_PARTY_LOGISTICS)$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Fulfilment Model"
+        },
+        "catalogue_enabled": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Catalogue Enabled"
         },
         "inventory_enabled": {
-          "default": true,
-          "title": "Inventory Enabled",
-          "type": "boolean"
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Inventory Enabled"
         },
         "orders_enabled": {
-          "default": true,
-          "title": "Orders Enabled",
-          "type": "boolean"
-        },
-        "provider": {
-          "pattern": "^(SHOPIFY|UNIWARE|SHIPROCKET|HEALTH_TRIBE)$",
-          "title": "Provider",
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Orders Enabled"
         },
         "shipping_enabled": {
-          "default": false,
-          "title": "Shipping Enabled",
-          "type": "boolean"
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Shipping Enabled"
+        },
+        "cod_enabled": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cod Enabled"
+        },
+        "third_party_shipping": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Third Party Shipping"
+        },
+        "split_across_warehouses": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Split Across Warehouses"
+        },
+        "expected_generation": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1.0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Expected Generation"
         }
       },
+      "additionalProperties": false,
+      "type": "object",
       "required": [
-        "provider",
-        "fulfilment_model"
+        "provider"
       ],
-      "title": "ConnectionCapabilityBody",
-      "type": "object"
+      "title": "ConnectionCapabilityBody"
+    },
+    "ConnectionProvider": {
+      "type": "string",
+      "enum": [
+        "SHOPIFY",
+        "UNIWARE",
+        "SHIPROCKET",
+        "HEALTH_TRIBE"
+      ],
+      "title": "ConnectionProvider"
     },
     "HTTPValidationError": {
       "properties": {
@@ -170,45 +308,49 @@
           "items": {
             "$ref": "#/components/schemas/ValidationError"
           },
-          "title": "Detail",
-          "type": "array"
+          "type": "array",
+          "title": "Detail"
         }
       },
-      "title": "HTTPValidationError",
-      "type": "object"
+      "type": "object",
+      "title": "HTTPValidationError"
     },
     "PickupApprovalBody": {
-      "additionalProperties": false,
       "properties": {
         "package_id": {
+          "type": "string",
           "maxLength": 100,
           "minLength": 1,
-          "title": "Package Id",
-          "type": "string"
+          "title": "Package Id"
         },
         "remarks": {
+          "type": "string",
           "maxLength": 500,
           "minLength": 1,
-          "title": "Remarks",
-          "type": "string"
+          "title": "Remarks"
         }
       },
+      "additionalProperties": false,
+      "type": "object",
       "required": [
         "package_id",
         "remarks"
       ],
-      "title": "PickupApprovalBody",
-      "type": "object"
+      "title": "PickupApprovalBody"
     },
     "ReconciliationResolutionBody": {
-      "additionalProperties": false,
       "properties": {
+        "resolution": {
+          "type": "string",
+          "pattern": "^(BIND_EXISTING|DISMISS|ESCALATE_SUPPORT|ESCALATE_FINANCE)$",
+          "title": "Resolution"
+        },
         "external_order_id": {
           "anyOf": [
             {
+              "type": "string",
               "maxLength": 100,
-              "minLength": 1,
-              "type": "string"
+              "minLength": 1
             },
             {
               "type": "null"
@@ -216,34 +358,35 @@
           ],
           "title": "External Order Id"
         },
+        "expected_version": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1.0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Expected Version"
+        },
         "remarks": {
+          "type": "string",
           "maxLength": 500,
           "minLength": 1,
-          "title": "Remarks",
-          "type": "string"
-        },
-        "resolution": {
-          "pattern": "^(BIND_EXISTING|DISMISS|ESCALATE_SUPPORT|ESCALATE_FINANCE)$",
-          "title": "Resolution",
-          "type": "string"
+          "title": "Remarks"
         }
       },
+      "additionalProperties": false,
+      "type": "object",
       "required": [
         "resolution",
         "remarks"
       ],
-      "title": "ReconciliationResolutionBody",
-      "type": "object"
+      "title": "ReconciliationResolutionBody"
     },
     "ValidationError": {
       "properties": {
-        "ctx": {
-          "title": "Context",
-          "type": "object"
-        },
-        "input": {
-          "title": "Input"
-        },
         "loc": {
           "items": {
             "anyOf": [
@@ -255,55 +398,77 @@
               }
             ]
           },
-          "title": "Location",
-          "type": "array"
+          "type": "array",
+          "title": "Location"
         },
         "msg": {
-          "title": "Message",
-          "type": "string"
+          "type": "string",
+          "title": "Message"
         },
         "type": {
-          "title": "Error Type",
-          "type": "string"
+          "type": "string",
+          "title": "Error Type"
+        },
+        "input": {
+          "title": "Input"
+        },
+        "ctx": {
+          "type": "object",
+          "title": "Context"
         }
       },
+      "type": "object",
       "required": [
         "loc",
         "msg",
         "type"
       ],
-      "title": "ValidationError",
-      "type": "object"
+      "title": "ValidationError"
     },
     "WarehouseMappingBody": {
-      "additionalProperties": false,
       "properties": {
-        "approved_courier_ids": {
-          "items": {
-            "type": "integer"
-          },
-          "maxItems": 50,
-          "title": "Approved Courier Ids",
-          "type": "array"
+        "facility_id": {
+          "type": "string",
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Facility Id"
         },
         "external_warehouse_code": {
+          "type": "string",
           "maxLength": 100,
           "minLength": 1,
-          "title": "External Warehouse Code",
-          "type": "string"
+          "title": "External Warehouse Code"
         },
-        "facility_id": {
+        "pickup_location": {
+          "type": "string",
           "maxLength": 100,
           "minLength": 1,
-          "title": "Facility Id",
-          "type": "string"
+          "title": "Pickup Location"
+        },
+        "pickup_pincode": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]{5}$",
+          "title": "Pickup Pincode"
+        },
+        "oms_connection_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Oms Connection Id"
         },
         "logistics_connection_id": {
           "anyOf": [
             {
+              "type": "string",
               "maxLength": 100,
-              "minLength": 1,
-              "type": "string"
+              "minLength": 1
             },
             {
               "type": "null"
@@ -311,33 +476,55 @@
           ],
           "title": "Logistics Connection Id"
         },
-        "pickup_location": {
-          "maxLength": 100,
-          "minLength": 1,
-          "title": "Pickup Location",
-          "type": "string"
+        "expected_pickup_id": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1.0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Expected Pickup Id"
         },
-        "pickup_pincode": {
-          "pattern": "^[1-9][0-9]{5}$",
-          "title": "Pickup Pincode",
-          "type": "string"
+        "approved_courier_ids": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array",
+          "maxItems": 50,
+          "title": "Approved Courier Ids"
         },
         "priority": {
-          "default": 0,
+          "type": "integer",
           "maximum": 1000.0,
           "minimum": 0.0,
           "title": "Priority",
-          "type": "integer"
+          "default": 0
+        },
+        "expected_generation": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1.0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Expected Generation"
         }
       },
+      "additionalProperties": false,
+      "type": "object",
       "required": [
         "facility_id",
         "external_warehouse_code",
         "pickup_location",
         "pickup_pincode"
       ],
-      "title": "WarehouseMappingBody",
-      "type": "object"
+      "title": "WarehouseMappingBody"
     }
   },
   "shiprocket": {

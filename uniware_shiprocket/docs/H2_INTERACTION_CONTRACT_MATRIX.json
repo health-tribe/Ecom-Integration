@@ -1,11 +1,11 @@
 {
-  "version": "2026-12-19-H1-CLOSURE",
+  "version": "2026-12-19-H1-CORRECTIVE",
   "generated_from_repos": {
-    "backend_head": "883420d",
+    "backend_head": "bbb1b40",
     "admin_head": "fbbffd0",
     "app_head": "13ff06d",
     "standalone_base": "14424733",
-    "h1_migration_slot": "20261219_06_unified_oms_logistics.sql"
+    "h1_migration_slot": "20261219_08_unified_oms_logistics.sql"
   },
   "figjam_spec_coverage": {
     "screen_workflow_groups": 36,

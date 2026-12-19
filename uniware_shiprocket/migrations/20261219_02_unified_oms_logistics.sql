@@ -1,6 +1,6 @@
 -- DRAFT ADDITIVE MIGRATION (DO NOT APPLY TO ANY EXISTING HEALTH TRIBE DB WITHOUT EXPLICIT APPROVAL)
--- Note: Canonical backend migrations/sql/ now occupies 20261219_01..04 (Club/Refund closure + RC3 hardening);
--- before H1 canonical landing, renumber this draft to the next free slot: 20261219_05_unified_oms_logistics.sql.
+-- Note: Canonical backend migrations/sql/ now occupies 20261219_01..05 and 20261219_07 (RC4.1);
+-- before H1 canonical landing, apply at the next monotonic slot: 20261219_08_unified_oms_logistics.sql.
 -- Reuses canonical commerce_sellers, commerce_skus, commerce_seller_listings,
 -- commerce_inventory_balances, commerce_inventory_reservations, commerce_inventory_ledger,
 -- commerce_checkouts, commerce_orders, commerce_order_items, commerce_shipments,
@@ -117,15 +117,42 @@ CREATE TABLE IF NOT EXISTS public.commerce_integration_connection_capabilities (
     CONSTRAINT chk_ci_cap_generation_pos CHECK (generation >= 1)
 );
 
--- 4. Warehouse & Pickup Location Routing Configuration (with cross-partner & role ownership trigger)
+CREATE OR REPLACE FUNCTION public.fn_ci_connection_capabilities_guard()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF TG_OP = 'DELETE' THEN
+        RAISE EXCEPTION 'commerce_integration_connection_capabilities cannot be deleted';
+    END IF;
+    PERFORM pg_advisory_xact_lock(hashtext('ci_conn_cap:' || NEW.connection_id::text));
+    IF NEW.connection_id <> OLD.connection_id OR NEW.seller_id <> OLD.seller_id THEN
+        RAISE EXCEPTION 'Immutable connection_capabilities identity cannot change';
+    END IF;
+    IF NEW.generation <= OLD.generation THEN
+        RAISE EXCEPTION 'Stale connection_capabilities generation: expected > %, got %', OLD.generation, NEW.generation;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_ci_connection_capabilities_guard ON public.commerce_integration_connection_capabilities;
+CREATE TRIGGER trg_ci_connection_capabilities_guard
+    BEFORE UPDATE OR DELETE ON public.commerce_integration_connection_capabilities
+    FOR EACH ROW EXECUTE FUNCTION public.fn_ci_connection_capabilities_guard();
+
+-- 4. Warehouse & Pickup Location Routing Configuration (with cross-partner, canonical mapping & CAS triggers)
+-- External warehouse codes live solely in public.commerce_integration_mappings (kind='WAREHOUSE') to avoid dual sources of truth.
 CREATE TABLE IF NOT EXISTS public.commerce_integration_warehouse_routes (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     seller_id uuid NOT NULL REFERENCES public.commerce_sellers(id) ON DELETE RESTRICT,
     facility_id text NOT NULL,
     oms_connection_id uuid NOT NULL,
+    warehouse_mapping_id uuid NULL REFERENCES public.commerce_integration_mappings(id) ON DELETE RESTRICT,
     logistics_connection_id uuid NULL REFERENCES public.commerce_integration_connections(id) ON DELETE RESTRICT,
     pickup_location text NOT NULL,
     pickup_pincode char(6) NOT NULL,
+    approved_pickup_id bigint NULL,
     approved_courier_ids jsonb NOT NULL DEFAULT '[]'::jsonb,
     priority integer NOT NULL DEFAULT 0,
     cod_enabled boolean NOT NULL DEFAULT false,
@@ -140,6 +167,9 @@ CREATE TABLE IF NOT EXISTS public.commerce_integration_warehouse_routes (
     CONSTRAINT chk_ci_wh_facility_nonblank CHECK (char_length(btrim(facility_id)) BETWEEN 1 AND 100),
     CONSTRAINT chk_ci_wh_pickup_nonblank CHECK (char_length(btrim(pickup_location)) BETWEEN 1 AND 100),
     CONSTRAINT chk_ci_wh_pincode CHECK (pickup_pincode ~ '^[1-9][0-9]{5}$'),
+    CONSTRAINT chk_ci_wh_pickup_id_pos CHECK (approved_pickup_id IS NULL OR approved_pickup_id >= 1),
+    CONSTRAINT chk_ci_wh_pickup_id_requires_logistics CHECK (approved_pickup_id IS NULL OR logistics_connection_id IS NOT NULL),
+    CONSTRAINT chk_ci_wh_generation_pos CHECK (generation >= 1),
     CONSTRAINT chk_ci_wh_couriers_array CHECK (jsonb_typeof(approved_courier_ids) = 'array')
 );
 
@@ -179,9 +209,31 @@ RETURNS trigger
 LANGUAGE plpgsql
 AS $$
 BEGIN
+    PERFORM pg_advisory_xact_lock(hashtext('ci_wh_route:' || NEW.seller_id::text || ':' || NEW.facility_id));
     PERFORM public.fn_ci_check_logistics_connection_access(
         NEW.seller_id, NEW.oms_connection_id, NEW.logistics_connection_id
     );
+    IF NEW.warehouse_mapping_id IS NOT NULL AND NOT EXISTS (
+        SELECT 1
+          FROM public.commerce_integration_mappings m
+         WHERE m.id = NEW.warehouse_mapping_id
+           AND m.seller_id = NEW.seller_id
+           AND m.connection_id = NEW.oms_connection_id
+           AND m.kind = 'WAREHOUSE'
+           AND m.canonical_warehouse_id = NEW.facility_id
+           AND m.active = true
+    ) THEN
+        RAISE EXCEPTION 'warehouse_mapping_id % must be an active WAREHOUSE mapping for seller %, connection %, facility %',
+            NEW.warehouse_mapping_id, NEW.seller_id, NEW.oms_connection_id, NEW.facility_id;
+    END IF;
+    IF TG_OP = 'UPDATE' THEN
+        IF NEW.id <> OLD.id OR NEW.seller_id <> OLD.seller_id OR NEW.facility_id <> OLD.facility_id THEN
+            RAISE EXCEPTION 'Immutable warehouse route identity cannot change';
+        END IF;
+        IF NEW.generation <= OLD.generation THEN
+            RAISE EXCEPTION 'Stale warehouse route generation: expected > %, got %', OLD.generation, NEW.generation;
+        END IF;
+    END IF;
     RETURN NEW;
 END;
 $$;
@@ -405,10 +457,71 @@ CREATE TABLE IF NOT EXISTS public.commerce_integration_unmapped_webhooks (
     source_timestamp timestamptz NULL,
     event_hash char(64) NOT NULL,
     state text NOT NULL DEFAULT 'UNMAPPED_AWB',
+    version bigint NOT NULL DEFAULT 1 CHECK (version >= 1),
+    resolved_seller_id uuid NULL REFERENCES public.commerce_sellers(id) ON DELETE RESTRICT,
+    resolved_package_id uuid NULL REFERENCES public.commerce_integration_packages(id) ON DELETE RESTRICT,
+    resolved_by uuid NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
+    resolved_at timestamptz NULL,
+    resolution_remarks text NULL,
     received_at timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT uq_ci_unmapped_wh_dedupe UNIQUE (logistics_connection_id, awb, event_hash),
-    CONSTRAINT chk_ci_unmapped_wh_state CHECK (state IN ('UNMAPPED_AWB', 'PROMOTED', 'DISMISSED'))
+    CONSTRAINT chk_ci_unmapped_wh_state CHECK (state IN ('UNMAPPED_AWB', 'PROMOTED', 'DISMISSED')),
+    CONSTRAINT chk_ci_unmapped_wh_promoted_refs CHECK (
+        state <> 'PROMOTED'
+        OR (resolved_seller_id IS NOT NULL AND resolved_package_id IS NOT NULL AND resolved_by IS NOT NULL AND resolved_at IS NOT NULL)
+    ),
+    CONSTRAINT chk_ci_unmapped_wh_dismissed_refs CHECK (
+        state <> 'DISMISSED'
+        OR (resolved_by IS NOT NULL AND resolved_at IS NOT NULL)
+    )
 );
+
+CREATE OR REPLACE FUNCTION public.fn_ci_unmapped_webhooks_guard()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF TG_OP = 'DELETE' THEN
+        RAISE EXCEPTION 'commerce_integration_unmapped_webhooks cannot be deleted';
+    END IF;
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.state <> 'UNMAPPED_AWB' OR NEW.version <> 1 THEN
+            RAISE EXCEPTION 'New unmapped webhook must start in UNMAPPED_AWB state at version 1';
+        END IF;
+        RETURN NEW;
+    END IF;
+    PERFORM pg_advisory_xact_lock(hashtext('ci_unmapped_wh:' || NEW.id::text));
+    IF NEW.id <> OLD.id
+       OR NEW.logistics_connection_id <> OLD.logistics_connection_id
+       OR NEW.awb <> OLD.awb
+       OR NEW.event_hash <> OLD.event_hash THEN
+        RAISE EXCEPTION 'Immutable unmapped webhook identity cannot change';
+    END IF;
+    IF OLD.state <> 'UNMAPPED_AWB' THEN
+        RAISE EXCEPTION 'Resolved unmapped webhook % in terminal state % cannot change', OLD.id, OLD.state;
+    END IF;
+    IF NEW.version <= OLD.version THEN
+        RAISE EXCEPTION 'Stale unmapped webhook version: expected > %, got %', OLD.version, NEW.version;
+    END IF;
+    IF NEW.state = 'PROMOTED' AND NOT EXISTS (
+        SELECT 1
+          FROM public.commerce_integration_packages p
+         WHERE p.id = NEW.resolved_package_id
+           AND p.seller_id = NEW.resolved_seller_id
+           AND p.logistics_connection_id = NEW.logistics_connection_id
+           AND p.awb = NEW.awb
+    ) THEN
+        RAISE EXCEPTION 'Promoted unmapped webhook package % does not match seller %, connection %, AWB %',
+            NEW.resolved_package_id, NEW.resolved_seller_id, NEW.logistics_connection_id, NEW.awb;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_ci_unmapped_webhooks_guard ON public.commerce_integration_unmapped_webhooks;
+CREATE TRIGGER trg_ci_unmapped_webhooks_guard
+    BEFORE INSERT OR UPDATE OR DELETE ON public.commerce_integration_unmapped_webhooks
+    FOR EACH ROW EXECUTE FUNCTION public.fn_ci_unmapped_webhooks_guard();
 
 CREATE TABLE IF NOT EXISTS public.commerce_integration_uniware_inbox (
     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -929,12 +1042,78 @@ CREATE TABLE IF NOT EXISTS public.commerce_integration_manual_after_sales_eviden
     reviewed_by uuid NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
     created_at timestamptz NOT NULL DEFAULT now(),
     reviewed_at timestamptz NULL,
-    CONSTRAINT chk_ci_manual_after_sales_pkg_ref CHECK (package_id IS NOT NULL OR length(trim(package_code)) > 0),
+    CONSTRAINT uq_ci_manual_after_sales_dedupe UNIQUE (seller_id, package_code, event_type, source_timestamp),
+    CONSTRAINT chk_ci_manual_after_sales_facility_nonblank CHECK (char_length(btrim(facility_id)) BETWEEN 1 AND 100),
+    CONSTRAINT chk_ci_manual_after_sales_pkg_ref CHECK (char_length(btrim(package_code)) BETWEEN 1 AND 100),
     CONSTRAINT chk_ci_manual_after_sales_no_auto_financial CHECK (
-        review_status <> 'PENDING_REVIEW'
-        OR (refund_triggered = false AND reward_adjusted = false AND wallet_debited = false)
+        refund_triggered = false AND reward_adjusted = false AND wallet_debited = false
+    ),
+    CONSTRAINT chk_ci_manual_after_sales_review_actor CHECK (
+        review_status = 'PENDING_REVIEW' OR (reviewed_by IS NOT NULL AND reviewed_at IS NOT NULL)
     )
 );
+
+CREATE OR REPLACE FUNCTION public.fn_ci_manual_after_sales_evidence_guard()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_batch public.commerce_integration_report_batches%ROWTYPE;
+    v_pkg public.commerce_integration_packages%ROWTYPE;
+BEGIN
+    IF TG_OP = 'DELETE' THEN
+        RAISE EXCEPTION 'commerce_integration_manual_after_sales_evidence cannot be deleted';
+    END IF;
+    SELECT * INTO v_batch FROM public.commerce_integration_report_batches WHERE id = NEW.batch_id;
+    IF NOT FOUND
+       OR v_batch.seller_id <> NEW.seller_id
+       OR v_batch.facility_id <> NEW.facility_id
+       OR v_batch.workflow_type <> 'CANCEL_NDR_RTO_RETURN_IMPORT' THEN
+        RAISE EXCEPTION 'Manual after-sales batch % ownership or workflow mismatch', NEW.batch_id;
+    END IF;
+    IF NEW.package_id IS NOT NULL THEN
+        SELECT * INTO v_pkg FROM public.commerce_integration_packages WHERE id = NEW.package_id;
+        IF NOT FOUND
+           OR v_pkg.seller_id <> NEW.seller_id
+           OR v_pkg.facility_id <> NEW.facility_id
+           OR v_pkg.package_code <> NEW.package_code THEN
+            RAISE EXCEPTION 'Manual after-sales package % ownership or facility mismatch', NEW.package_id;
+        END IF;
+    END IF;
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.review_status <> 'PENDING_REVIEW' THEN
+            RAISE EXCEPTION 'Manual after-sales evidence must start in PENDING_REVIEW';
+        END IF;
+        RETURN NEW;
+    END IF;
+    PERFORM pg_advisory_xact_lock(hashtext('ci_manual_after_sales:' || NEW.id::text));
+    IF NEW.id <> OLD.id
+       OR NEW.batch_id <> OLD.batch_id
+       OR NEW.seller_id <> OLD.seller_id
+       OR NEW.facility_id <> OLD.facility_id
+       OR NEW.package_id IS DISTINCT FROM OLD.package_id
+       OR NEW.package_code <> OLD.package_code
+       OR NEW.event_type <> OLD.event_type
+       OR NEW.source_timestamp <> OLD.source_timestamp THEN
+        RAISE EXCEPTION 'Immutable manual after-sales evidence identity fields cannot change';
+    END IF;
+    IF OLD.review_status IN ('REJECTED', 'RESOLVED') AND NEW.review_status <> OLD.review_status THEN
+        RAISE EXCEPTION 'Manual after-sales evidence % is in terminal status %', OLD.id, OLD.review_status;
+    END IF;
+    IF OLD.review_status = 'APPROVED' AND NEW.review_status NOT IN ('APPROVED', 'RESOLVED', 'REJECTED') THEN
+        RAISE EXCEPTION 'Illegal manual after-sales transition % -> %', OLD.review_status, NEW.review_status;
+    END IF;
+    IF NEW.review_status <> OLD.review_status AND NEW.reviewed_by = v_batch.created_by THEN
+        RAISE EXCEPTION 'Maker/checker violation: batch creator % cannot approve own after-sales evidence', v_batch.created_by;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_ci_manual_after_sales_evidence_guard ON public.commerce_integration_manual_after_sales_evidence;
+CREATE TRIGGER trg_ci_manual_after_sales_evidence_guard
+    BEFORE INSERT OR UPDATE OR DELETE ON public.commerce_integration_manual_after_sales_evidence
+    FOR EACH ROW EXECUTE FUNCTION public.fn_ci_manual_after_sales_evidence_guard();
 
 CREATE TABLE IF NOT EXISTS public.commerce_integration_manual_settlement_records (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -957,10 +1136,93 @@ CREATE TABLE IF NOT EXISTS public.commerce_integration_manual_settlement_records
     created_at timestamptz NOT NULL DEFAULT now(),
     reviewed_at timestamptz NULL,
     CONSTRAINT uq_ci_manual_settlement_seller_suborder UNIQUE (seller_id, sub_order_id),
+    CONSTRAINT chk_ci_manual_settlement_facility_nonblank CHECK (char_length(btrim(facility_id)) BETWEEN 1 AND 100),
+    CONSTRAINT chk_ci_manual_settlement_suborder_nonblank CHECK (char_length(btrim(sub_order_id)) BETWEEN 1 AND 100),
+    CONSTRAINT chk_ci_manual_settlement_arithmetic CHECK (
+        net_payable_paise = gross_paise - shipping_charge_paise - commission_paise + approved_adjustment_paise
+    ),
     CONSTRAINT chk_ci_manual_settlement_no_auto_payout CHECK (
-        review_status <> 'RECONCILED_PENDING_PAYOUT'
-        OR (payout_triggered = false AND refund_triggered = false AND wallet_debited = false)
+        payout_triggered = false AND refund_triggered = false AND wallet_debited = false
+    ),
+    CONSTRAINT chk_ci_manual_settlement_review_actor CHECK (
+        review_status = 'RECONCILED_PENDING_PAYOUT' OR (reviewed_by IS NOT NULL AND reviewed_at IS NOT NULL)
     )
 );
+
+CREATE OR REPLACE FUNCTION public.fn_ci_manual_settlement_records_guard()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_batch public.commerce_integration_report_batches%ROWTYPE;
+BEGIN
+    IF TG_OP = 'DELETE' THEN
+        RAISE EXCEPTION 'commerce_integration_manual_settlement_records cannot be deleted';
+    END IF;
+    SELECT * INTO v_batch FROM public.commerce_integration_report_batches WHERE id = NEW.batch_id;
+    IF NOT FOUND
+       OR v_batch.seller_id <> NEW.seller_id
+       OR v_batch.facility_id <> NEW.facility_id
+       OR v_batch.workflow_type <> 'BILLING_SETTLEMENT_IMPORT' THEN
+        RAISE EXCEPTION 'Manual settlement batch % ownership or workflow mismatch', NEW.batch_id;
+    END IF;
+    IF NEW.order_item_id IS NOT NULL THEN
+        IF NOT EXISTS (
+            SELECT 1 FROM public.commerce_order_items oi
+             WHERE oi.id = NEW.order_item_id AND oi.seller_id = NEW.seller_id
+        ) THEN
+            RAISE EXCEPTION 'Manual settlement order_item % does not belong to seller %', NEW.order_item_id, NEW.seller_id;
+        END IF;
+        IF EXISTS (
+            SELECT 1
+              FROM public.commerce_integration_package_items pi
+              JOIN public.commerce_integration_packages p ON p.id = pi.package_id
+             WHERE pi.order_item_id = NEW.order_item_id
+        ) AND NOT EXISTS (
+            SELECT 1
+              FROM public.commerce_integration_package_items pi
+              JOIN public.commerce_integration_packages p ON p.id = pi.package_id
+             WHERE pi.order_item_id = NEW.order_item_id
+               AND p.seller_id = NEW.seller_id
+               AND p.facility_id = NEW.facility_id
+        ) THEN
+            RAISE EXCEPTION 'Manual settlement order_item % is allocated to a different facility than %',
+                NEW.order_item_id, NEW.facility_id;
+        END IF;
+    END IF;
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.review_status <> 'RECONCILED_PENDING_PAYOUT' THEN
+            RAISE EXCEPTION 'Manual settlement record must start in RECONCILED_PENDING_PAYOUT';
+        END IF;
+        RETURN NEW;
+    END IF;
+    PERFORM pg_advisory_xact_lock(hashtext('ci_manual_settlement:' || NEW.id::text));
+    IF NEW.id <> OLD.id
+       OR NEW.batch_id <> OLD.batch_id
+       OR NEW.seller_id <> OLD.seller_id
+       OR NEW.facility_id <> OLD.facility_id
+       OR NEW.order_item_id IS DISTINCT FROM OLD.order_item_id
+       OR NEW.sub_order_id <> OLD.sub_order_id THEN
+        RAISE EXCEPTION 'Immutable manual settlement identity fields cannot change';
+    END IF;
+    IF OLD.review_status = 'SETTLED' AND NEW.review_status <> 'SETTLED' THEN
+        RAISE EXCEPTION 'Manual settlement record % is terminal in SETTLED', OLD.id;
+    END IF;
+    IF (OLD.review_status = 'RECONCILED_PENDING_PAYOUT' AND NEW.review_status NOT IN ('RECONCILED_PENDING_PAYOUT', 'APPROVED_FOR_PAYOUT', 'DISPUTED'))
+       OR (OLD.review_status = 'DISPUTED' AND NEW.review_status NOT IN ('DISPUTED', 'APPROVED_FOR_PAYOUT'))
+       OR (OLD.review_status = 'APPROVED_FOR_PAYOUT' AND NEW.review_status NOT IN ('APPROVED_FOR_PAYOUT', 'SETTLED')) THEN
+        RAISE EXCEPTION 'Illegal manual settlement transition % -> %', OLD.review_status, NEW.review_status;
+    END IF;
+    IF NEW.review_status <> OLD.review_status AND NEW.reviewed_by = v_batch.created_by THEN
+        RAISE EXCEPTION 'Maker/checker violation: batch creator % cannot approve own settlement record', v_batch.created_by;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_ci_manual_settlement_records_guard ON public.commerce_integration_manual_settlement_records;
+CREATE TRIGGER trg_ci_manual_settlement_records_guard
+    BEFORE INSERT OR UPDATE OR DELETE ON public.commerce_integration_manual_settlement_records
+    FOR EACH ROW EXECUTE FUNCTION public.fn_ci_manual_settlement_records_guard();
 
 COMMIT;

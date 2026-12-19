@@ -3,13 +3,16 @@ test_customer_care_cannot_mutate_even_when_enabled (test_admin_contracts.AdminCo
 test_finance_role_shipping_policy_only (test_admin_contracts.AdminContractTests.test_finance_role_shipping_policy_only) ... ok
 test_mutations_disabled_by_default (test_admin_contracts.AdminContractTests.test_mutations_disabled_by_default) ... ok
 test_unauthenticated_denied (test_admin_contracts.AdminContractTests.test_unauthenticated_denied) ... ok
-test_e2e (test_fulfilment.BridgeTest.test_e2e) ... Executing <Task pending name='Task-23' coro=<BridgeTest.test_e2e() running at /Users/nirmalapanchole/health-tribe-integrations/uniware_shiprocket/commerce_integrations/tests/test_fulfilment.py:104> wait_for=<Future pending cb=[_chain_future.<locals>._call_check_cancel() at /opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/futures.py:389, Task.task_wakeup()] created at /opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/base_events.py:448> cb=[_run_until_complete_cb() at /opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/base_events.py:181] created at /opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/runners.py:100> took 0.122 seconds
+test_e2e (test_fulfilment.BridgeTest.test_e2e) ... Executing <Task pending name='Task-23' coro=<BridgeTest.test_e2e() running at /Users/nirmalapanchole/health-tribe-integrations/uniware_shiprocket/commerce_integrations/tests/test_fulfilment.py:104> wait_for=<Future pending cb=[_chain_future.<locals>._call_check_cancel() at /opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/futures.py:389, Task.task_wakeup()] created at /opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/base_events.py:448> cb=[_run_until_complete_cb() at /opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/base_events.py:181] created at /opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/runners.py:100> took 0.114 seconds
 ok
 test_hg02_partial_capabilities_preserve_omitted_and_reject_empty (test_h1_qa27_and_pg17_contracts.HGClosureAdminContractTests.test_hg02_partial_capabilities_preserve_omitted_and_reject_empty) ... ok
 test_hg03_warehouse_mapping_courier_ids_and_generation (test_h1_qa27_and_pg17_contracts.HGClosureAdminContractTests.test_hg03_warehouse_mapping_courier_ids_and_generation) ... ok
 test_hg05_bind_existing_requires_external_id_and_ops_role (test_h1_qa27_and_pg17_contracts.HGClosureAdminContractTests.test_hg05_bind_existing_requires_external_id_and_ops_role) ... ok
 test_hg06_sku_override_rejects_base_only_and_preserves_zero (test_h1_qa27_and_pg17_contracts.HGClosureAdminContractTests.test_hg06_sku_override_rejects_base_only_and_preserves_zero) ... ok
 test_hg07_status_filters_and_role_mapping (test_h1_qa27_and_pg17_contracts.HGClosureAdminContractTests.test_hg07_status_filters_and_role_mapping) ... ok
+test_task2_cas_generation_and_version_conflict_enforcement (test_h1_qa27_and_pg17_contracts.HGClosureAdminContractTests.test_task2_cas_generation_and_version_conflict_enforcement) ... ok
+test_task3_ix_binding_register_and_http_method_accuracy (test_h1_qa27_and_pg17_contracts.HGClosureAdminContractTests.test_task3_ix_binding_register_and_http_method_accuracy) ... ok
+test_qa27_dual_ownership_alias_contradictions_and_edge_cases (test_h1_qa27_and_pg17_contracts.ResidualQA27BCClosureTests.test_qa27_dual_ownership_alias_contradictions_and_edge_cases) ... ok
 test_qa27b_rejects_contradictory_owner_facility_or_shipment_in_ndr (test_h1_qa27_and_pg17_contracts.ResidualQA27BCClosureTests.test_qa27b_rejects_contradictory_owner_facility_or_shipment_in_ndr) ... ok
 test_qa27c_rejects_ambiguous_pickup_locations_sharing_name_and_pin (test_h1_qa27_and_pg17_contracts.ResidualQA27BCClosureTests.test_qa27c_rejects_ambiguous_pickup_locations_sharing_name_and_pin) ... ok
 test_authority_prevents_double_counting_and_supports_reservations (test_internal_inventory_and_manual_reports.InternalInventoryTests.test_authority_prevents_double_counting_and_supports_reservations) ... ok
@@ -130,6 +133,6 @@ test_self_shipping_rejects_bad_dates_and_tracking_url (test_uniware_hardening.Un
 test_self_shipping_valid_https_and_dates (test_uniware_hardening.UniwareHardeningTests.test_self_shipping_valid_https_and_dates) ... ok
 
 ----------------------------------------------------------------------
-Ran 129 tests in 2.305s
+Ran 132 tests in 2.129s
 
 OK

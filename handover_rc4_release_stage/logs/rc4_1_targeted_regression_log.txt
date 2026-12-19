@@ -1,0 +1,4 @@
+.........................................s.......                        [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_commerce_integration_offline_acceptance.py:2333: External Shopify store SKU seed earthed-soul.myshopify.com (3c2ae773-74ed-4934-8951-66f6615b6573) requires external staging/Windows DB.
+48 passed, 1 skipped in 13.09s

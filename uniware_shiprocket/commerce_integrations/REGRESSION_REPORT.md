@@ -2,15 +2,15 @@
 
 ## 1. H1 Closure, Residual QA27-B/C & Full PG17 Baseline (19 December 2026)
 
-Source: `uniware_shiprocket/commerce_integrations/` + `uniware_shiprocket/migrations/20261219_06_unified_oms_logistics*.sql` + unchanged `shopify/` and `customer_support/` allowlists on `health-tribe/Ecom-Integration` (`main @ 14424733`).
+Source: `uniware_shiprocket/commerce_integrations/` + `uniware_shiprocket/migrations/20261219_08_unified_oms_logistics*.sql` + unchanged `shopify/` and `customer_support/` allowlists on `health-tribe/Ecom-Integration` (`main @ 14424733`).
 No remote pushes, live API traffic, real customer data, external mutations, or existing Health Tribe database changes.
 
 | Verification | Environment | Result |
 |---|---|---|
-| H1 Residual Isolation (`test_h1_qa27_and_pg17_contracts.py`, `QA27-B` / `QA27-C`) | Python 3.12.16 (`MockTransport` + strict `Scope` validation) | **Red reproduced -> 2/2 passed, 0 failed, 0 skipped** (`test_evidence/h1_qa27_red_repro.log` -> `test_evidence/h1_qa27_tests.log`) |
-| Combined `uniware_shiprocket` suite (`commerce_integrations/tests`) | Python 3.12.16 (`health-tribe-stage3-backend/.venv/bin/python`, FastAPI 0.168.1, Pydantic 2.14.4, HTTPX 0.29.0) | **124 passed, 0 failed, 0 skipped** (`test_evidence/uniware_shiprocket_tests.log`) |
-| Full Canonical PG 17.11 Verification (`20261219_06_unified_oms_logistics.sql`) | Isolated local PG 17.11 cluster (`127.0.0.1:55432`) with `full_schema_migration.sql` + 14 pre-manifest DDL scripts (`challenges_buddy_migration.sql` DDL-only) + 67 `manifest.json` + 29 post-manifest through `20261219_05_rc4` & `recover_20261219_02` | **PASS**: 16 new tables + 3 altered tables + 4 provider enums verified; UP -> Clean DOWN -> RE-UP preserves 23 baseline tables 100%; 10 negative SQL checks + 5 concurrency/expiry/late-payment races PASS; Guarded DOWN blocks live data (`test_evidence/h1_pg17_verification.log`) |
-| Clean-worktree additive patch check (`14424733`) | `git apply` on detached clean checkout + `shasum -a 256` comparison + `124` suite run | **PASS** (`test_evidence/h1_patch_verification.log`) |
+| H1 Residual Isolation, `HG-02..07`, CAS & `IX` Register (`test_h1_qa27_and_pg17_contracts.py`) | Python 3.12.16 (`MockTransport` + strict `Scope` validation + FastAPI `TestClient`) | **Red reproduced -> 11/11 passed, 0 failed, 0 skipped** (`test_evidence/h1_corrective_red_repro.log` -> `test_evidence/h1_corrective_qa27_green.log`) |
+| Combined `uniware_shiprocket` suite (`commerce_integrations/tests`) | Python 3.12.16 (`health-tribe-stage3-backend/.venv/bin/python`, FastAPI 0.168.1, Pydantic 2.14.4, HTTPX 0.29.0) | **132 passed, 0 failed, 0 skipped** (`test_evidence/uniware_shiprocket_tests.log`) |
+| Full Canonical PG 17.11 Verification (`20261219_08_unified_oms_logistics.sql`) | Isolated local PG 17.11 cluster (`127.0.0.1:55432`) with `full_schema_migration.sql` + 14 pre-manifest DDL scripts (`challenges_buddy_migration.sql` DDL-only) + 67 `manifest.json` + 30 post-manifest through `20261219_07_rc4_1` & `recover_20261219_02` | **PASS**: 18 new tables + 3 altered tables + 4 provider enums verified; UP -> Clean DOWN -> RE-UP preserves 23 baseline tables 100%; 37 negative SQL checks + 8 concurrency/expiry/late-payment/CAS races PASS; Guarded DOWN blocks live data (`test_evidence/h1_pg17_verification.log`) |
+| Clean-worktree additive patch check (`14424733`) | `git apply` on detached clean checkout + `shasum -a 256` comparison + `132` suite run | **PASS** (`test_evidence/h1_patch_verification.log`) |
 | Existing Shopify explicit allowlist (unchanged) | `shopify/.venv/bin/python` (Python 3.9.6, FastAPI 0.128.8) | **364 passed, 0 failed, 0 skipped** (`test_evidence/shopify_regression.log`) |
 | Existing Customer Support explicit allowlist (unchanged) | `shopify/.venv/bin/python` (Python 3.9.6) | **200 passed, 0 failed, 0 skipped** (`test_evidence/customer_support_regression.log`) |
 

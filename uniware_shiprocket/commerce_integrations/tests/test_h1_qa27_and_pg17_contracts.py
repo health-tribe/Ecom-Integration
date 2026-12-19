@@ -282,6 +282,37 @@ class ResidualQA27BCClosureTests(unittest.IsolatedAsyncioTestCase):
             await self.client.ndr_all(self.scope, allowed_awbs={"AWB-P1"})
         self.assertNotIn("True", str(ctx_bad_n.exception))
 
+        # 8. Unauthorized AWB excluded silently + zero raw provider identifiers leaked in trail logs
+        class _RecordingTrail:
+            def __init__(self):
+                self.records = []
+
+            def record(self, rec):
+                self.records.append(rec)
+
+        rec_trail = _RecordingTrail()
+        self.client.trail = rec_trail
+        self.handler = lambda _req: httpx.Response(
+            200,
+            json={"data": [{"awb": "AWB-UNAUTH-SECRET", "channel_order_id": "ORD-UNAUTH", "partner_id": "SECRET-P9"}]},
+        )
+        unauth_out = await self.client.ndr_all(self.scope, allowed_awbs=None)
+        self.assertEqual(unauth_out["data"], [])
+        self.assertTrue(rec_trail.records)
+        trail_blob = str(rec_trail.records)
+        for sensitive in ("SECRET-SELLER-P2", "FOREIGN-WH-9", "TOK-99", "AWB-UNAUTH-SECRET", "SECRET-P9", "ORD-UNAUTH"):
+            self.assertNotIn(sensitive, trail_blob)
+
+        with self.assertRaises(ValueError):
+            await self.client.get_pickup_locations(self.scope, expected_pickup_id=True)
+        with self.assertRaises(ScopeDenied) as ctx_acc:
+            self.handler = lambda _req: httpx.Response(
+                200,
+                json={"data": [{"awb": "AWB-P1", "channel_order_id": self.scope.source_id, "account_id": "FOREIGN-ACC"}]},
+            )
+            await self.client.ndr_all(self.scope, allowed_awbs={"AWB-P1"})
+        self.assertNotIn("FOREIGN-ACC", str(ctx_acc.exception))
+
 
 class HGClosureAdminContractTests(unittest.TestCase):
     """Regression tests closing HG-02, HG-03, HG-05, HG-06, HG-07 mismatches in admin_contracts."""
@@ -450,6 +481,109 @@ class HGClosureAdminContractTests(unittest.TestCase):
         self.assertEqual(client.get("/api/v1/commerce-ops/partners/P1/suborders?status=IN_TRANSIT").status_code, 200)
         self.assertEqual(client.get("/api/v1/commerce-ops/partners/P1/exceptions?status=BOGUS").status_code, 422)
         self.assertEqual(client.get("/api/v1/commerce-ops/partners/P1/exceptions?status=UNMAPPED_AWB").status_code, 200)
+
+    def test_task2_cas_generation_and_version_conflict_enforcement(self):
+        from fastapi import FastAPI, HTTPException
+        from fastapi.testclient import TestClient
+
+        from commerce_integrations.admin_contracts import AdminPrincipal, create_commerce_admin_router
+
+        class _CasBackend:
+            def __init__(self):
+                self.cap_gen = 1
+                self.wh_gen = 1
+                self.ex_ver = 1
+
+            def list_connections(self, partner_id):
+                return []
+
+            def update_capabilities(self, partner_id, connection_id, payload, actor_id):
+                if payload.get("expected_generation") != self.cap_gen:
+                    raise HTTPException(status_code=409, detail="Stale capability generation")
+                self.cap_gen += 1
+                return {"generation": self.cap_gen}
+
+            def verify_connection_readonly(self, partner_id, connection_id, actor_id):
+                return {"ok": True}
+
+            def upsert_warehouse_mapping(self, partner_id, payload, actor_id):
+                if payload.get("expected_generation") != self.wh_gen:
+                    raise HTTPException(status_code=409, detail="Stale warehouse generation")
+                self.wh_gen += 1
+                return {"generation": self.wh_gen}
+
+            def list_suborders(self, partner_id, status):
+                return []
+
+            def approve_pickup(self, partner_id, package_id, remarks, actor_id):
+                return {"ok": True}
+
+            def list_exceptions(self, partner_id, status):
+                return []
+
+            def resolve_exception(self, partner_id, exception_id, payload, actor_id):
+                if payload.get("expected_version") != self.ex_ver:
+                    raise HTTPException(status_code=409, detail="Stale exception version")
+                self.ex_ver += 1
+                return {"version": self.ex_ver}
+
+            def monitoring_summary(self, partner_id):
+                return {"ok": True}
+
+            def update_shipping_policy(self, partner_id, payload, actor_id):
+                return {"ok": True}
+
+        app = FastAPI()
+        principal = AdminPrincipal("su-1", "SUPER_ADMIN", frozenset({"P1"}))
+        app.include_router(create_commerce_admin_router(_CasBackend(), lambda: principal, allow_mutations=True))
+        client = TestClient(app)
+
+        # Capabilities CAS: first succeeds (gen 1->2), second with stale expected_generation=1 returns 409
+        self.assertEqual(client.put("/api/v1/commerce-ops/partners/P1/connections/C1/capabilities", json={"provider": "UNIWARE", "cod_enabled": True, "expected_generation": 1}).status_code, 200)
+        self.assertEqual(client.put("/api/v1/commerce-ops/partners/P1/connections/C1/capabilities", json={"provider": "UNIWARE", "cod_enabled": False, "expected_generation": 1}).status_code, 409)
+
+        # Warehouse CAS: first succeeds (gen 1->2), stale expected_generation=1 returns 409
+        wh_payload = {"facility_id": "WH1", "external_warehouse_code": "UC-1", "pickup_location": "P1-MUM", "pickup_pincode": "400001", "expected_generation": 1}
+        self.assertEqual(client.put("/api/v1/commerce-ops/partners/P1/warehouses", json=wh_payload).status_code, 200)
+        self.assertEqual(client.put("/api/v1/commerce-ops/partners/P1/warehouses", json=wh_payload).status_code, 409)
+
+        # Reconciliation CAS: first succeeds (ver 1->2), stale expected_version=1 returns 409
+        ex_payload = {"resolution": "BIND_EXISTING", "external_order_id": "EXT-1", "expected_version": 1, "remarks": "bind"}
+        self.assertEqual(client.post("/api/v1/commerce-ops/partners/P1/exceptions/EX-1/resolve", json=ex_payload).status_code, 200)
+        self.assertEqual(client.post("/api/v1/commerce-ops/partners/P1/exceptions/EX-1/resolve", json=ex_payload).status_code, 409)
+
+    def test_task3_ix_binding_register_and_http_method_accuracy(self):
+        import json
+
+        reg = json.loads((_PKG_ROOT / "docs/H2_IX_BINDING_REGISTER.json").read_text(encoding="utf-8"))
+        spec = json.loads((_PKG_ROOT / "docs/FIGJAM_REVIEW_SPEC_20261219.json").read_text(encoding="utf-8"))
+        cov = reg["coverage"]
+        self.assertEqual(cov["screen_workflow_groups"], 36)
+        self.assertEqual(cov["total_ix_records"], 177)
+        self.assertEqual(cov["contract_families_preserved"], 29)
+        self.assertEqual(cov["acceptance_test_specs_preserved"], 172)
+
+        by_id = {r["ix_id"]: r for r in reg["interactions"]}
+        spec_ix = {a["id"] for s in spec["screens"] for a in s["actions"]}
+        self.assertEqual(set(by_id.keys()), spec_ix)
+
+        # Navigation-only CTAs must NEVER carry a mutation route or HTTP verb
+        nav_rows = [r for r in reg["interactions"] if r["interaction_classification"] == "navigation_only"]
+        self.assertEqual(len(nav_rows), 67)
+        for nr in nav_rows:
+            self.assertEqual(nr["http_method"], "NONE", nr["ix_id"])
+            self.assertTrue(nr["api_route"].startswith("NONE"), nr["ix_id"])
+
+        # Spot-check Shiprocket NDR read/action & Uniware label GET/POST & dispatch HTTP methods
+        self.assertEqual(by_id["IX-CI12-03"]["http_method"], "GET+POST")
+        self.assertIn("GET /ndr/all", by_id["IX-CI12-03"]["api_route"])
+        self.assertIn("POST /ndr/{awb}/action", by_id["IX-CI12-03"]["api_route"])
+        self.assertEqual(by_id["IX-CI09-04"]["http_method"], "GET")
+        self.assertIn("/orders/labels", by_id["IX-CI09-04"]["api_route"])
+        self.assertEqual(by_id["IX-CI08-06"]["http_method"], "POST")
+        self.assertIn("/orders/labels", by_id["IX-CI08-06"]["api_route"])
+        self.assertEqual(by_id["IX-CI11-06"]["http_method"], "POST")
+        self.assertIn("/orders/dispatch", by_id["IX-CI11-06"]["api_route"])
 
 
 if __name__ == "__main__":

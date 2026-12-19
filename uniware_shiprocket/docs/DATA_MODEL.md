@@ -22,8 +22,8 @@ Before designing new tables, the existing PostgreSQL schema was audited:
   - `public.commerce_integration_api_trail`
   - `public.commerce_integration_audit_log`
 
-## 2. Drafted Additive PostgreSQL Extensions (`uniware_shiprocket/migrations/20261219_02_unified_oms_logistics.sql` -> H1 candidate `20261219_06`, 18 New Tables)
-> **Status:** Verified `UP -> Clean DOWN -> RE-UP` on a disposable PG 17.11 cluster against the full canonical schema (`manifest.json` 1..67 + `20261213_03..20261219_05_rc4` + `recover_20261219_02`). Because canonical `20261219_01..05` are occupied, H1 landing must use **`20261219_06_unified_oms_logistics.sql`** (+ `_down.sql`). **NOT applied** to any existing Health Tribe database pending explicit user approval.
+## 2. Drafted Additive PostgreSQL Extensions (`uniware_shiprocket/migrations/20261219_02_unified_oms_logistics.sql` -> H1 candidate `20261219_08`, 18 New Tables)
+> **Status:** Verified `UP -> Clean DOWN -> RE-UP` on a disposable PG 17.11 cluster against the full canonical schema (`manifest.json` 1..67 + `20261213_03..20261219_07_rc4_1` + `recover_20261219_02`). Because canonical `20261219_01..05` and `20261219_07` are occupied, H1 landing must use **`20261219_08_unified_oms_logistics.sql`** (+ `_down.sql`). **NOT applied** to any existing Health Tribe database pending explicit user approval.
 
 1. **`commerce_integration_connections` extension (`ConnectionProvider`)**:
    - Expands `provider` check constraint to `('SHOPIFY', 'UNIWARE', 'SHIPROCKET', 'HEALTH_TRIBE')`.

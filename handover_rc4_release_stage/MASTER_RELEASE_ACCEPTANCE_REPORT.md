@@ -1,91 +1,73 @@
-# HEALTH TRIBE — RC4 FOCUSED RELEASE ASSURANCE & FINAL CLOSURE ACCEPTANCE REPORT
+# HEALTH TRIBE — RC4.1 FINAL SAFETY PATCH & CANONICAL FREEZE ACCEPTANCE REPORT
 
-- **Release Candidate Tag:** `rc/rc4-release-assurance-20261219` (preserves prior tag `rc/release-hardening-closure-20261219`)
-- **Integration Branch:** `integrate/unified-social-identity`
-- **Overall Release Disposition:** `CLOSURE_VERIFIED (RC4-01..05 & P0-RC3-01..09)` / **`HOLD FOR DEVICE UAT`** (physical Android & iOS hardware gates + optional gated external Shopify live-store smoke)
+- **Frozen Release Tag:** `rc/rc4.1-freeze-20261219` (preserves prior local tags `rc/release-hardening-closure-20261219` and `rc/rc4-release-assurance-20261219`)
+- **Integration Branch:** `integrate/unified-social-identity` (local only — zero remote pushes)
+- **Overall Release Disposition:** `FROZEN_RC4_1_SAFETY_VERIFIED` / **`HOLD FOR CONSOLIDATION & REMAINING EXTERNAL/DEVICE GATES`**
 - **Locked Wallet Policy:** `1 Gold = 1,000 Silver = INR 1` (historical ledger compatibility preserved; official Running Rewards remain disabled)
-- **FigJam Audit Board:** [Health Tribe FigJam Review](https://www.figma.com/board/B4C86YuOYis9tS9psaoQGJ?node-id=50-2330) (rendered RC4 audit verified via [`figjam_50_2330_rc4_review.png`](figma_screenshots/figjam_50_2330_rc4_review.png))
+- **Migration Slot Coordination:** Canonical `20261219_05` -> Reserved OMS Slot `20261219_06` (`uniware_shiprocket`) -> Canonical RC4.1 `20261219_07_rc4_1_recovery_and_snapshot_hardening.sql`
 
 ---
 
-## 1. Exact Canonical Repository Checkpoints & Reproducibility
+## 1. Frozen Canonical Repository Checkpoints & Reproducibility
 
-Every repository below is clean (`dirty: 0`), locally tagged `rc/rc4-release-assurance-20261219` with zero remote pushes, and replay-verified from BOTH the RC3 prerequisite commits and the Sprints base commits into temporary clones ([`logs/REPRO_CHECK_REPORT.txt`](logs/REPRO_CHECK_REPORT.txt) -> `RC4_REPRO_REPLAY_STATUS=PASS`).
+Every repository below is clean (`dirty: 0`), locally tagged `rc/rc4.1-freeze-20261219`, and replay-verified into fresh scratch clones from the RC4 commit (`bbb1b406`), RC3 prerequisite (`883420d4`), and Sprints bases (`1af03b61`, `ae812ead`, `82db3782`) with byte-identical Git trees ([`logs/REPRO_CHECK_REPORT.txt`](logs/REPRO_CHECK_REPORT.txt) -> `RC4_1_REPRO_REPLAY_STATUS=PASS`).
 
-| Repository | Sprints Base Commit | RC3 Prerequisite Commit | RC4 Final HEAD Commit | RC4 Tree Hash | Dirty Files |
-|---|---|---|---|---|---|
-| `canonical_repositories/backend` | `1af03b617b47d5b8635204835eccb509c30fec9a` | `883420d4f7c1f46ea33072326c2e9cb32fdc165f` | `bbb1b4066a80bc5e5975fdc997211c8b72953a05` | `242f261b4c6063118c1b9ff2503691a14fd33d87` | `0` |
-| `canonical_repositories/admin` | `ae812ead998a8576f76bd1a29cc0fa3abf17cdb0` | `fbbffd0a53db60695bc1d663074471847f42c3e4` | `fbbffd0a53db60695bc1d663074471847f42c3e4` | `bf6176ded25c50cbac5e58890eb617e1ce08e776` | `0` |
-| `canonical_repositories/app` | `82db3782b38985b8a6b4602caf3197295caf6128` | `13ff06d8de12b28cbc9eb1488eb3dc43adcb7733` | `13ff06d8de12b28cbc9eb1488eb3dc43adcb7733` | `db85427d476bae76082dc3b567b2ab4a13bb925b` | `0` |
+| Repository | Sprints Base Commit | RC3 Prerequisite | RC4 Base | RC4.1 Frozen HEAD | RC4.1 Tree Hash | Dirty |
+|---|---|---|---|---|---|---|
+| `canonical_repositories/backend` | `1af03b617b47d5b8635204835eccb509c30fec9a` | `883420d4f7c1f46ea33072326c2e9cb32fdc165f` | `bbb1b4066a80bc5e5975fdc997211c8b72953a05` | **`5ab2b1927b811e09fba83ae7669d445ffc242688`** | `9346e3079b68fdf9ba187942c62f2147efc682a9` | `0` |
+| `canonical_repositories/admin` | `ae812ead998a8576f76bd1a29cc0fa3abf17cdb0` | `fbbffd0a53db60695bc1d663074471847f42c3e4` | `fbbffd0a53db60695bc1d663074471847f42c3e4` | **`fbbffd0a53db60695bc1d663074471847f42c3e4`** | `bf6176ded25c50cbac5e58890eb617e1ce08e776` | `0` |
+| `canonical_repositories/app` | `82db3782b38985b8a6b4602caf3197295caf6128` | `13ff06d8de12b28cbc9eb1488eb3dc43adcb7733` | `13ff06d8de12b28cbc9eb1488eb3dc43adcb7733` | **`13ff06d8de12b28cbc9eb1488eb3dc43adcb7733`** | `db85427d476bae76082dc3b567b2ab4a13bb925b` | `0` |
 
-Exported cumulative artifacts:
-- Bundles (`bundles/`): `backend_rc4_from_rc3.bundle`, `backend_rc4_from_sprints.bundle`, `admin_rc4_from_sprints.bundle`, `app_rc4_from_sprints.bundle`
-- Unified patches (`patches/`): `backend_rc4_from_rc3.patch`, `backend_rc4_from_sprints.patch`, `admin_rc4_from_rc3.patch` (empty/no delta from RC3), `admin_rc4_from_sprints.patch`, `app_rc4_from_rc3.patch` (empty/no delta from RC3), `app_rc4_from_sprints.patch`
-
----
-
-## 2. Workstream Closure Summary (RC4-01 through RC4-05)
-
-### RC4-01 — Commercial Recovery, Rollback, Provenance Immutability & DB Permissions
-- Added additive migration [`migrations/20261219_05_rc4_recovery_and_provenance_immutability.sql`](migrations/20261219_05_rc4_recovery_and_provenance_immutability.sql) + rollback [`migrations/20261219_05_rc4_recovery_and_provenance_immutability_down.sql`](migrations/20261219_05_rc4_recovery_and_provenance_immutability_down.sql):
-  - Created `public.club_commercial_recovery_manifests` binding apply runs to an explicitly approved manifest digest (`manifest_sha256`), tier/plan allowlist (`allowlist_jsonb`), backup provenance flag, and reason.
-  - Hardened `fn_club_snapshots_immutable_payload()`: blocks `payload_sha256`, approver, and version tampering; blocks backward transitions into `DRAFT`, `PENDING`, or `REJECTED`; blocks `DELETE` on locked snapshots (`PUBLISHED` / `ROLLED_BACK` / `SUPERSEDED`) unless running under `*_test` database with `SET LOCAL ht.allow_test_cleanup = 'true'`.
-  - Revoked `PUBLIC`, `anon`, and `authenticated` mutating privileges on locked Club commercial snapshot and recovery manifest tables.
-- Hardened [`migrations/recover_20261219_02_erased_commercial_plans.sql`](migrations/recover_20261219_02_erased_commercial_plans.sql) and created [`migrations/rollback_20261219_02_commercial_recovery.sql`](migrations/rollback_20261219_02_commercial_recovery.sql):
-  - Dry-run writes zero persistent rows (stores temporary findings in `pg_temp.rc4_recovery_dry_run_manifest` + emits PostgreSQL `NOTICE`), so stale dry-run state can never mask a subsequent apply run.
-  - Apply requires a non-empty allowlist, registered `club_commercial_recovery_manifests` digest match, full backup plan JSON/price/tier/status/digest verification (unless an explicit exception flag + >= 10-char documented reason is set), `pg_advisory_xact_lock`, upsert quarantine for ambiguous rows, and reversible provenance restoration.
-- Adversarial PG17 test `test_rc4_01_*` (in `canonical_repositories/backend/tests/test_rc4_assurance_closure.py`) passes against isolated PostgreSQL (`healthtribe_phase6_final_integration_test`).
-- Disposable PG17 round-trip verification on `healthtribe_rc4_full_mig_test` (`05 DOWN -> 05 UP -> uniware_shiprocket slot 06 UP -> DOWN -> UP`) exited cleanly with `RC4_PG17_MIG_05_AND_OMS_SLOT_06_UP_DOWN_UP_PASSED` ([`logs/mig_verify_report.txt`](logs/mig_verify_report.txt)).
-
-### RC4-02 — Non-Vacuous Outcome-Level Recommendation Acceptance & `KLIK_POST_LOG` Resolution
-- **Confirmed P1 Safety Fix (`canonical_repositories/backend/services/recommendation_engine.py`):** In `_passes_eligibility_and_safety()`, allergen and contraindication exclusions now evaluate **all** candidate products regardless of category slug prefix, while `MISSING_SAFETY_METADATA` fail-closed guards remain active for `_is_consumable_product` categories.
-- **Outcome-Level Verification Across All 8 Canonical Placements:**
-  - `test_rc4_02_all_8_placements_non_vacuous_outcomes_safety_inheritance_rollback_admin` and strengthened `test_p1_rc3_07_recommendation_all_8_placements_live_e2e_governance` enforce `len(items) >= 1` plus exact expected product/outcome match across all 8 placements (`MEAL_IDEAS`, `NUTRITION_INSIGHTS`, `SHOP_TRENDING`, `CLUB_OVERVIEW`, `CHALLENGE_MILESTONE`, `GULP_HYDRATION`, `TREK_DETAIL`, `RUN_SUMMARY`).
-  - Explicitly verifies: irrelevant exclusion, allergy/contraindication overriding sponsored rules, parent-category inheritance, `SKU > PRODUCT > SUBCATEGORY > CATEGORY` precedence, missing mapping returning empty `[]` without fabrication, OOS/unpublished/expired exclusion, consent withdrawal cache invalidation, and Maker-Checker `publish -> rollback -> kill-switch`.
-- **`KLIK_POST_LOG` Discrepancy Resolution:**
-  - `KLIK_POST_LOG` does **not** exist in `SHARED_PHASE6_API_CONTRACT.json` (`v2.0.0`), backend `ALL_PLACEMENTS` (`schemas/recommendations.py`), Flutter `RecommendationPlacement` (`recommendation_models.dart`), or Web Admin.
-  - KliK post-log surfaces reuse `NUTRITION_INSIGHTS` (`klik_insight_page.dart:3226`) and `MEAL_IDEAS` (`voice_logging_sheet.dart:4215`).
-
-### RC4-03 — Full Failure & Skip Triage Without Modifying Agent 2 Social Files
-- Replaced hardcoded Windows `earthed-soul` SKU lookups in `canonical_repositories/backend/tests/test_commerce_integration_offline_acceptance.py` (`test_07`, `test_08`, `test_10`) with isolated synthetic catalog fixtures, while preserving external live-store verification behind explicit opt-in `HT_RUN_EXTERNAL_STORE_ACCEPTANCE=1` (`test_11_external_earthed_soul_seeded_store_acceptance`).
-- Added transaction-local `SET LOCAL ht.allow_test_cleanup = 'true'` to Club snapshot cleanup fixtures in `test_club_ecosystem_admin_config.py`, `test_club_execution_and_governance.py`, and `test_club_ecosystem_config.py`, reducing backend fixture teardown errors to `0`.
-- Left Agent 2 social-owned files completely untouched (`test_phase3_media_modules.py::test_04`, `test_phase5_catalog_media.py::test_02`, `test_story_media_postgres_behavior.py`).
-- Every remaining Backend failure (`14`), Backend skip (`35`), Flutter failure (`19`), and Flutter skip (`2`) is individually triaged into the 5 RC4 disposition buckets in [`REGRESSION_FAILURE_DISPOSITION_MATRIX.csv`](REGRESSION_FAILURE_DISPOSITION_MATRIX.csv) (37 lines incl. header).
-
-### RC4-04 — Granular Figma Node-to-Flutter-to-API-to-Admin-to-DB Traceability
-- Expanded [`FIGMA_NAMED_FRAME_PARITY_MATRIX.csv`](FIGMA_NAMED_FRAME_PARITY_MATRIX.csv) (41 lines incl. header) and [`FIGMA_INTERACTION_TRACEABILITY_MATRIX.csv`](FIGMA_INTERACTION_TRACEABILITY_MATRIX.csv) (13 lines incl. header) plus [`FEATURE_AND_API_TRACEABILITY_MATRIX.csv`](FEATURE_AND_API_TRACEABILITY_MATRIX.csv) (8 lines incl. header).
-- Explicitly maps individual Figma node IDs (`M00–M14` `12787:5657`..`12787:6092`, `W00–W02`, `C03`, `R00–R12` including `E09 -> R09` `12801:5929` crosswalk, `GUIDE_wheel..GUIDE_fitness` `12779:6726` / `12781:6696..7631`, and `HIKE` `12891:22778` / `12776:6740`) to Flutter handlers, OpenAPI endpoints, PostgreSQL columns, Admin configuration controls, business rules, and positive/negative tests.
-- All 4 CSVs passed strict Python `csv.reader` structural validation (`ALL_CSVS_WELL_FORMED`).
-
-### RC4-05 — Razorpay Test-Mode HTTP Contract & OMS Migration Slot Reconciliation
-- `test_rc4_05_razorpay_refund_sandbox_http_contract_and_idempotency` exercises Razorpay SDK/HTTP serialization via `httpx.MockTransport` (`X-Razorpay-Idempotency`, `count=100` pagination, `pending`/`processed` states) with zero live payment gateway calls.
-- Updated `uniware_shiprocket/docs/DATABASE_MIGRATION_REVIEW.md` and `uniware_shiprocket/docs/CANONICAL_HOST_IMPLEMENTATION_PLAN.md` so the H1 Uniware/Shiprocket OMS migration targets collision-free slot **`20261219_06_unified_oms_logistics.sql`** after canonical migration `20261219_05`.
+Exported RC4.1 bundles (`bundles/`) & patches (`patches/`):
+- `backend_rc4_1_from_rc4.bundle` / `.patch`, `backend_rc4_1_from_rc3.bundle` / `.patch`, `backend_rc4_1_from_sprints.bundle` / `.patch`
+- `admin_rc4_1_from_sprints.bundle` / `admin_rc4_1_from_rc4`/`rc3`/`sprints` patches (`admin` unchanged since RC3)
+- `app_rc4_1_from_sprints.bundle` / `app_rc4_1_from_rc3`/`sprints` patches (`app` unchanged since RC3)
 
 ---
 
-## 3. Executed Test, Build, Benchmark & Contract Results (Observed)
+## 2. RC4.1 Safety Patch Closures (Items 1–8)
 
-| Check / Suite | Observed Command Result | Log / Artifact Reference |
-|---|---|---|
-| Backend Targeted RC4 + P0 Acceptance (PG17) | `39 passed, 1 skipped in 11.87s` (gated `test_11_external_earthed_soul_seeded_store_acceptance` skipped offline) | `tests/test_rc4_assurance_closure.py`, `test_rc3_*`, `test_club_p0_*` |
-| Backend Full Suite (PG17 + `PUBLIC_API_BASE_URL=http://127.0.0.1:8000`) | **`904 passed, 14 failed, 35 skipped, 29 warnings, 21 subtests passed in 98.93s (0 errors)`** | [`logs/backend_full_regression_log.txt`](logs/backend_full_regression_log.txt) |
-| Web Admin (`npx tsc --noEmit` + Vitest + Vite PWA) | `tsc` **0 errors**; Vitest **18 files / 107 passed**; Vite build **9.52s** (`167` precache entries) | [`logs/admin_tsc_vitest_build_log.txt`](logs/admin_tsc_vitest_build_log.txt) |
-| Flutter Static Analysis (`flutter analyze lib`) | **`No issues found!` (`2.9s`)** | [`logs/flutter_toolchain.txt`](logs/flutter_toolchain.txt) |
-| Flutter Full Test Suite (`flutter test -j 1`) | **`+971 ~2 -19`** (`971 passed, 2 skipped, 19 pre-existing UI/provider failures`) | [`logs/flutter_full_regression_log.txt`](logs/flutter_full_regression_log.txt) |
-| Flutter iOS Unsigned Build (`flutter build ios --debug --no-codesign`) | **`Built build/ios/iphoneos/Runner.app` (`28.6s`)** | [`logs/flutter_ios_build_log.txt`](logs/flutter_ios_build_log.txt) |
-| Sibling Suite — Shopify Regression | **`364 passed in 16.15s`** | [`logs/sibling_suites_log.txt`](logs/sibling_suites_log.txt) |
-| Sibling Suite — Customer Support Regression | **`200 passed in 54.43s`** | [`logs/sibling_suites_log.txt`](logs/sibling_suites_log.txt) |
-| Sibling Suite — Uniware/Shiprocket OMS (`commerce_integrations`) | **`129 passed in 2.86s`** | [`logs/sibling_suites_log.txt`](logs/sibling_suites_log.txt) |
-| PG17 Migration Sequence (`05 DOWN/UP` + OMS slot `06 UP/DOWN/UP`) | **`RC4_PG17_MIG_05_AND_OMS_SLOT_06_UP_DOWN_UP_PASSED`** | [`logs/mig_verify_report.txt`](logs/mig_verify_report.txt) |
-| PG17 Public Discovery 500-User Benchmark (`EXPLAIN ANALYZE`) | **`Execution Time: 0.261 ms`** (`idx_profiles_public_discovery_filter`) | [`logs/discovery_500_benchmark.txt`](logs/discovery_500_benchmark.txt) |
-| OpenAPI Registry Snapshot | `1,144` paths / `1,390` operations / `626` schemas (`OPENAPI_SCHEMA_WITH_SHOPIFY.json` identical byte-size baseline) | [`OPENAPI_SCHEMA.json`](OPENAPI_SCHEMA.json) |
-| Reproducibility Clean-Clone Replay | **`RC4_REPRO_REPLAY_STATUS=PASS`** (patch & bundle trees match HEADs bit-for-bit) | [`logs/REPRO_CHECK_REPORT.txt`](logs/REPRO_CHECK_REPORT.txt) |
+1. **Backup Verification Bypass Prevention (`recover_20261219_02_erased_commercial_plans.sql`):**
+   - `ht.recovery_require_backup='false'` can no longer disable backup verification by itself.
+   - Disabling backup verification in `dry_run` or `apply` requires `ht.recovery_exact_provenance_exception='true'` AND a `>= 10`-character `ht.recovery_exception_reason`; in `apply` mode, both flags and the exact `exception_reason` must symmetrically match `club_commercial_recovery_manifests.exact_provenance_exception` and `exception_reason`. Whenever `club_membership_tiers_backup_pre_20261219_02` exists, full plan JSON, price, tier type, status, and digest verification always executes.
+2. **Fail-Closed Rollback Against Post-Recovery Membership Edits (`rollback_20261219_02_commercial_recovery.sql`):**
+   - Before any write, rollback acquires deterministic sorted tier-level advisory locks and `SELECT ... FOR UPDATE OF t` on all affected `club_membership_tiers` rows, compares **all** live columns (`tier_type`, `status`, `price_paise`, `plan_options_json`, `commercial_approved`, `commercial_approved_by`, `commercial_approved_at`, `commercial_provenance`, `commercial_approved_snapshot_version`, `commercial_approved_event_id`, `commercial_plan_digest`, `commercial_approval_details_json`, `updated_by`, `updated_at`) and post-apply `stage3_config_audit_log` entries against `after_state_json`, and fails closed with zero mutations if any divergence is detected.
+3. **Cross-Run Overlap Concurrency Fencing (`recover_20261219_02` & `rollback_20261219_02`):**
+   - Different `recovery_run_key` runs targeting overlapping tiers serialize deterministically via sorted `pg_advisory_xact_lock(hashtext('club_commercial_recovery_tier'), hashtext(tier_code))` + `FOR UPDATE OF t`, enforce same-`run_key` ownership for idempotency checks, and execute atomic compare-and-set updates (`ROW_COUNT = 1`) preventing silent cross-run overwrites.
+4. **Complete Provenance, Immutable `after_state_json`, & `ROLLED_BACK` Snapshot Protection (`20261219_07_rc4_1_recovery_and_snapshot_hardening.sql`):**
+   - `recover_20261219_02` records complete before-state and `RETURNING` after-state provenance (including `commercial_approved_by`, `commercial_approved_at`, `commercial_approval_details_json`, `updated_by`, `updated_at`), and `rollback_20261219_02` restores every field via atomic CAS.
+   - `20261219_07` hardens `fn_club_recovery_manifests_guard()` so `APPLIED` manifest `after_state_json`, `applied_count`, `applied_at`, and approved exception flags/reasons are strictly immutable, and extends `fn_club_snapshots_immutable_payload()` so `ROLLED_BACK` snapshots are locked identically to `APPROVED`/`PUBLISHED` rows with `ROLLED_BACK` enforced as terminal and `IN_REVIEW` backward transitions blocked.
+5. **Adversarial PG17 Tests & OMS Slot Coordination (`test_rc4_assurance_closure.py`):**
+   - Added `test_rc4_1_01_exception_manifest_validation_applied_after_state_and_rolled_back_snapshot_immutability` and `test_rc4_1_02_rollback_fails_closed_on_post_recovery_edit_and_concurrent_cross_run_tier_overlap` alongside hardened `test_rc4_01_*`.
+   - Canonical migration `20261219_05` remains occupied; OMS slot `20261219_06` remains reserved for `uniware_shiprocket`; RC4.1 landed cleanly at additive slot `20261219_07` and passed disposable PG17 `05 -> OMS 06 -> 07 UP -> DOWN -> UP` verification ([`logs/mig_verify_report.txt`](logs/mig_verify_report.txt)).
+6. **Corrected API Placement Enum & Test-Owned Taxonomy Cleanup:**
+   - Authoritative 8 placements from `schemas/recommendations.py` (`ALL_PLACEMENTS`), `SHARED_PHASE6_API_CONTRACT.json`, and Flutter `RecommendationPlacement`:
+     **`NUTRITION_INSIGHTS`, `MEAL_IDEAS`, `MEAL_PLAN`, `GROCERY_LIST`, `YAP_CHAT`, `POST_RUN`, `FITNESS_INSIGHTS`, `DISCOVER`**. (`KLIK_POST_LOG` confirmed absent/unused; KliK post-log surfaces reuse `NUTRITION_INSIGHTS` and `MEAL_IDEAS`.)
+   - Removed broad `DELETE FROM public.recommendation_taxonomy_snapshots WHERE version_number > ...` cleanups in `test_rc4_assurance_closure.py`, `test_rc3_p0_refund_and_provenance_hardening.py`, `test_recommendation_taxonomy_and_outcomes.py`, and `test_club_p0_payments_commerce_governance_adversarial.py`, restricting cleanup strictly to test-owned `created_by`/version rows and preserving unrelated taxonomy versions.
+7. **Corrected Interaction Matrix API Traces ([`FIGMA_INTERACTION_TRACEABILITY_MATRIX.csv`](FIGMA_INTERACTION_TRACEABILITY_MATRIX.csv)):**
+   - **Wallet Conversion (`W00-W02`):** `GET /api/wallet/conversion/options`, `POST /api/wallet/conversion/preview ({source_amount})`, `POST /api/wallet/conversion/execute ({expected_account, source_amount, expected_currency_config_version, expected_conversion_policy_version, idempotency_key})`, `GET /api/wallet/balance`, `GET /api/wallet/transactions` (traced via `SilverConversionScreen` -> `WalletConversionService` & `WalletActivityScreen` -> `WalletService`).
+   - **Challenge Reward Claim (`C03`):** `POST /api/club/evaluate ({claim_badge, expected_account})`, `GET /api/challenges-v2/official/{challenge_id}/rewards`, `GET /api/challenges-v2/official/rewards/summary` via `DynamicClubProfileScreen._openClaimModalForChallenge` -> `ClubProgressController.claimChallenge(challengeId, onServerClaim)` & `ClubEcosystemService.evaluateEcosystem` (no `POST /api/challenges/{id}/claim` endpoint exists).
+   - **Late-Capture Refund Retry (`R07 / R09-R12`):** Separated Flutter checkout/reservation lifecycle (`POST /api/commerce/checkouts/{id}/verify-payment`, `POST /api/club/redemption/reservations/{id}/action`) from Admin operations retry (`GET /api/admin/commerce/checkouts/late-capture-refunds`, `POST /api/admin/commerce/checkouts/late-capture-refunds/{refund_id}/retry` via `ClubEcosystemPanel.handleRetryLateRefund` -> `clubEcosystemService.retryLateCaptureRefund`).
+   - **Guide-State Update (`GUIDE_wheel`):** `GET /api/club/guide/state (?platform, app_build)` and `POST /api/club/guide/state ({guide_key, status, last_step_key, replayed})` via `KlikInsightPage` -> `ClubEcosystemService.fetchGuideState` / `updateGuideState` (corrected from `PUT` to `POST`).
+8. **Updated Regression, Schema, CSV & Reproducibility Evidence:**
+   - **Targeted 9-File PG17 Regression Suite (post-RC4.1 edits):** **`48 passed, 1 skipped in 13.09s`** ([`logs/rc4_1_targeted_regression_log.txt`](logs/rc4_1_targeted_regression_log.txt) — includes `test_rc4_01`, `test_rc4_02`, `test_rc4_05`, `test_rc4_1_01`, `test_rc4_1_02`, `test_rc3_*`, `test_club_p0_*`, `test_recommendation_taxonomy_and_outcomes.py`, `test_phase6_recommendation_intelligence.py`, `test_commerce_integration_offline_acceptance.py` with gated `test_11_external_earthed_soul_seeded_store_acceptance` skipped, `test_club_ecosystem_admin_config.py`, `test_club_execution_and_governance.py`, `test_club_ecosystem_config.py`).
+   - **Baseline Full Checks Retained From Clean Ancestor State (`admin`/`app` unchanged since RC4):**
+     - Web Admin: `0` TS errors, `18 files / 107 passed` Vitest, Vite PWA build `9.52s` ([`logs/admin_tsc_vitest_build_log.txt`](logs/admin_tsc_vitest_build_log.txt))
+     - Flutter: `flutter analyze lib` `0` issues, `flutter test -j 1` `+971 ~2 -19`, iOS `Runner.app` `28.6s` ([`logs/flutter_full_regression_log.txt`](logs/flutter_full_regression_log.txt))
+     - Full Backend Baseline (RC4 pre-RC4.1 delta): `904 passed, 14 classified pre-existing/social failed, 35 skipped, 0 errors` ([`logs/backend_full_regression_log.txt`](logs/backend_full_regression_log.txt))
+     - Sibling Suites: Shopify `364 passed`, Customer Support `200 passed`, Uniware/Shiprocket OMS `129 passed` ([`logs/sibling_suites_log.txt`](logs/sibling_suites_log.txt))
 
 ---
 
-## 4. Remaining Honest Gates (`HOLD FOR DEVICE UAT`)
+## 3. Remaining Release Gates Before Production / Store Release
 
-1. **Android Toolchain / APK / Emulator Execution:** Android SDK is not installed in this macOS build environment ([`logs/flutter_toolchain.txt`](logs/flutter_toolchain.txt)).
-2. **Physical iOS / Android Hardware Device Testing:** No physical iPhones or USB-tethered Android phones are attached ([`logs/ios_devices.txt`](logs/ios_devices.txt)), blocking on-device testing for Razorpay SDK Checkout UI, native WidgetKit/App Group extensions, Live Activities, camera/voice hardware paths, and visual parity across `M00–M14`, `W00–W02`, `C03`, `R00–R12`, and `GUIDE_*`.
-3. **Optional Live External Store Smoke (`test_11_external_earthed_soul_seeded_store_acceptance`):** Intentionally gated behind `HT_RUN_EXTERNAL_STORE_ACCEPTANCE=1` during offline QA.
-4. **Pre-existing Residual Items Owned Outside RC4 Scope:** `14` backend failures & `35` env/gated skips (incl. 2 Agent 2 social-owned media SQL tests) and `19` Flutter failures & `2` skips documented line-by-line in [`REGRESSION_FAILURE_DISPOSITION_MATRIX.csv`](REGRESSION_FAILURE_DISPOSITION_MATRIX.csv).
+1. **Physical Device UAT (`HOLD_DEVICE_UAT`):**
+   - Android SDK/ADB toolchain is absent on this macOS build host ([`logs/flutter_toolchain.txt`](logs/flutter_toolchain.txt)) — Android APK build, emulator/device execution, Health Connect permissions, and Android home-screen widgets require an Android-equipped runner.
+   - No physical iPhones or USB-tethered Android phones are attached ([`logs/ios_devices.txt`](logs/ios_devices.txt)) — on-device Razorpay SDK Checkout UI, WidgetKit/App Group extensions, Live Activities, camera/voice hardware paths, and visual inspection across `M00–M14`, `W00–W02`, `C03`, `R00–R12`, and `GUIDE_*` remain open.
+2. **Authentication & OTP Infrastructure Gate:**
+   - Live OTP/MSG91/Cognito mobile authentication verification cannot run offline in the isolated local server without valid OTP provider credentials/configuration (`14` residual backend failures include `9` pre-existing mocked/obsolete OTP & Chia auth tests documented in [`REGRESSION_FAILURE_DISPOSITION_MATRIX.csv`](REGRESSION_FAILURE_DISPOSITION_MATRIX.csv)).
+3. **External Live Integrations Gate:**
+   - `test_11_external_earthed_soul_seeded_store_acceptance` (`earthed-soul.myshopify.com`, SKU `3c2ae773-74ed-4934-8951-66f6615b6573`) is gated behind `HT_RUN_EXTERNAL_STORE_ACCEPTANCE=1` for staging/external DB verification.
+   - Live Razorpay sandbox/production keys & webhook delivery remain unexercised end-to-end against Razorpay servers (HTTP serialization/idempotency/pagination contract verified locally via `httpx.MockTransport`).
+4. **Agent 2 Social & Media Consolidation Gate:**
+   - Agent 2 independently owns social/media work (`test_phase3_media_modules.py::test_04`, `test_phase5_catalog_media.py::test_02`, `test_story_media_postgres_behavior.py`, and Flutter social identity modules); final cross-agent merge & post-consolidation full-stack regression is paused awaiting explicit consolidation instructions.

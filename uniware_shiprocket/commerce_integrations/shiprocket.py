@@ -424,6 +424,38 @@ class ShiprocketClient:
             return None
         return s
 
+    @staticmethod
+    def _assert_row_ownership(scope, row: dict, *, context: str) -> None:
+        """Independently verify every explicitly supplied ownership alias on a provider row."""
+        def _clean_alias(val, label: str) -> Optional[str]:
+            if val is None:
+                return None
+            if isinstance(val, bool) or not isinstance(val, (str, int)):
+                raise ReconciliationRequired(f"Malformed {label} ownership metadata in {context}")
+            text = str(val)
+            if not text or len(text) > 100 or any(ord(c) < 32 for c in text):
+                raise ReconciliationRequired(f"Malformed {label} ownership metadata in {context}")
+            return text
+
+        for key in ("partner_id", "seller_id"):
+            cleaned = _clean_alias(row.get(key), "partner")
+            if cleaned is not None and cleaned != scope.partner_id:
+                raise ScopeDenied(f"Contradictory partner ownership in {context}")
+
+        cleaned_acc = _clean_alias(row.get("account_id"), "account")
+        if cleaned_acc is not None and cleaned_acc != scope.account_id:
+            raise ScopeDenied(f"Contradictory account ownership in {context}")
+
+        for key in ("facility_id", "warehouse_id"):
+            cleaned = _clean_alias(row.get(key), "facility")
+            if cleaned is not None and cleaned != scope.facility_id:
+                raise ScopeDenied(f"Contradictory facility ownership in {context}")
+
+        if context == "NDR record":
+            cleaned_loc = _clean_alias(row.get("pickup_location"), "pickup")
+            if cleaned_loc is not None and cleaned_loc != scope.pickup_location:
+                raise ScopeDenied("Contradictory pickup location in NDR record")
+
     async def get_pickup_locations(self, scope, *, expected_pickup_id: Optional[int] = None):
         if expected_pickup_id is not None:
             expected_pickup_id = integer(expected_pickup_id)
@@ -454,15 +486,7 @@ class ShiprocketClient:
             pin = str(pin_raw).strip()
             if not PIN.fullmatch(pin) or pin != scope.pickup_pincode:
                 continue
-            row_partner = row.get("partner_id") if row.get("partner_id") is not None else row.get("seller_id")
-            if row_partner is not None and str(row_partner) != scope.partner_id:
-                raise ScopeDenied("Contradictory partner ownership in pickup location")
-            row_account = row.get("account_id")
-            if row_account is not None and str(row_account) != scope.account_id:
-                raise ScopeDenied("Contradictory account ownership in pickup location")
-            row_facility = row.get("facility_id") if row.get("facility_id") is not None else row.get("warehouse_id")
-            if row_facility is not None and str(row_facility) != scope.facility_id:
-                raise ScopeDenied("Contradictory facility ownership in pickup location")
+            self._assert_row_ownership(scope, row, context="pickup location")
             sanitized = {"pickup_location": loc, "pin_code": pin}
             if clean_id is not None:
                 sanitized["id"] = clean_id
@@ -537,20 +561,8 @@ class ShiprocketClient:
                     raise ReconciliationRequired("Malformed NDR shipment_id")
                 clean_ship_id = raw_ship_id
 
-            row_partner = row.get("partner_id") if row.get("partner_id") is not None else row.get("seller_id")
-            row_account = row.get("account_id")
-            row_facility = row.get("facility_id") if row.get("facility_id") is not None else row.get("warehouse_id")
-            row_pickup = row.get("pickup_location")
-
             def _assert_matching_owner():
-                if row_partner is not None and str(row_partner) != scope.partner_id:
-                    raise ScopeDenied("Contradictory partner ownership in NDR record")
-                if row_account is not None and str(row_account) != scope.account_id:
-                    raise ScopeDenied("Contradictory account ownership in NDR record")
-                if row_facility is not None and str(row_facility) != scope.facility_id:
-                    raise ScopeDenied("Contradictory facility ownership in NDR record")
-                if row_pickup is not None and str(row_pickup) != scope.pickup_location:
-                    raise ScopeDenied("Contradictory pickup location in NDR record")
+                self._assert_row_ownership(scope, row, context="NDR record")
                 if expected_ship_map is not None and awb in expected_ship_map:
                     if clean_ship_id is not None and clean_ship_id != expected_ship_map[awb]:
                         raise ScopeDenied("Contradictory shipment binding in NDR record")
@@ -560,6 +572,8 @@ class ShiprocketClient:
 
             if allowed_set is not None and awb not in allowed_set:
                 continue
+            row_facility = row.get("facility_id") if row.get("facility_id") is not None else row.get("warehouse_id")
+            row_pickup = row.get("pickup_location")
             if (
                 self.authorize(
                     scope,

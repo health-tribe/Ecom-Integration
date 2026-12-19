@@ -1,6 +1,6 @@
 # Manual Operations & Report-Based Partner Integration Specification (Phase 5D / Phase 6A Hardened)
 
-Manual and CSV/report-based partner workflows are implemented in [manual_reports.py](file:///Users/nirmalapanchole/health-tribe-integrations/uniware_shiprocket/commerce_integrations/manual_reports.py) and drafted in `public.commerce_integration_report_batches` (including `PARTNER_PORTAL_UPLOAD` / `PORTAL_EVIDENCE`), `public.commerce_integration_manual_after_sales_evidence`, and `public.commerce_integration_manual_settlement_records` ([20261219_06_unified_oms_logistics.sql](file:///Users/nirmalapanchole/health-tribe-integrations/uniware_shiprocket/migrations/20261219_06_unified_oms_logistics.sql)).
+Manual and CSV/report-based partner workflows are implemented in [manual_reports.py](file:///Users/nirmalapanchole/health-tribe-integrations/uniware_shiprocket/commerce_integrations/manual_reports.py) and drafted in `public.commerce_integration_report_batches` (including `PARTNER_PORTAL_UPLOAD` / `PORTAL_EVIDENCE`), `public.commerce_integration_manual_after_sales_evidence`, and `public.commerce_integration_manual_settlement_records` ([20261219_08_unified_oms_logistics.sql](file:///Users/nirmalapanchole/health-tribe-integrations/uniware_shiprocket/migrations/20261219_08_unified_oms_logistics.sql)).
 
 ## 1. Ten Operational Workflows — Implementation vs Manual Step vs Planned UI (`RV-23`)
 

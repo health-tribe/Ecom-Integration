@@ -424,8 +424,8 @@ class QA30ProviderEnumParityMatrixTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     recon.apply_inventory_observation("P1", "WH1", "SKU1", 5, 100.0, authoritative_source=bad_src)
 
-        # SQL CHECK constraints in 20261219_02 and H1 20261219_06 candidate must match the four domains exactly
-        for mig_name in ("migrations/20261219_02_unified_oms_logistics.sql", "migrations/20261219_06_unified_oms_logistics.sql"):
+        # SQL CHECK constraints in 20261219_02 and H1 20261219_08 candidate must match the four domains exactly
+        for mig_name in ("migrations/20261219_02_unified_oms_logistics.sql", "migrations/20261219_08_unified_oms_logistics.sql"):
             sql_text = (_PKG_ROOT / mig_name).read_text(encoding="utf-8")
 
             def extract_check(pattern: str) -> set:
@@ -446,9 +446,9 @@ class QA30ProviderEnumParityMatrixTests(unittest.TestCase):
         self.assertEqual(set(pe["api_trail_source"]), API_TRAIL_SOURCES)
         self.assertEqual(set(pe["inventory_authority"]), INVENTORY_AUTHORITIES)
 
-        # CANONICAL_HOST_IMPLEMENTATION_PLAN.md must NOT lump HEALTH_TRIBE into M2/M4 blindly and must cite free slot 20261219_06
+        # CANONICAL_HOST_IMPLEMENTATION_PLAN.md must NOT lump HEALTH_TRIBE into M2/M4 blindly and must cite free slot 20261219_08
         plan_text = (_PKG_ROOT / "docs/CANONICAL_HOST_IMPLEMENTATION_PLAN.md").read_text(encoding="utf-8")
-        self.assertIn("20261219_06_unified_oms_logistics.sql", plan_text)
+        self.assertIn("20261219_08_unified_oms_logistics.sql", plan_text)
         self.assertIn("OPERATION_PROVIDERS", plan_text)
         self.assertIn("API_TRAIL_SOURCES", plan_text)
 
