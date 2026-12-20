@@ -1,2 +1,0 @@
-# Test report
-Owner-reported baseline: 326 on Mac Python 3.9. Targeted test_phase3a.py: 13 passed in 4.50s on Python 3.13.5. Combined exported suite attempts timed out without a final summary; do not claim pass. Full Mac run required: expected 339, with original allowlist preserved and test_phase3a.py added. Grammar validation is not Python 3.9 runtime verification. No live calls used in new tests.

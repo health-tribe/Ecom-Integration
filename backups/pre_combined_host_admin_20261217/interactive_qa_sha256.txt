@@ -1,4 +1,0 @@
-8cac814d88232e5cf13f5b4adb09afb3be637380d7964293b52a19164eae7439  Health-Tribe-App-device-qa/qa_server/qa_commerce_state.json
-96a60513d17aa645e983630893c41c62829f6bf73e35406d1d6070e943e28625  Health-Tribe-App-device-qa/qa_server/qa_health_state.json
-82e8f090cdd28d963ea34e2588a0966e032b3f689268e85537c387d6eeac33da  Health-Tribe-App-device-qa/qa_server/qa_device_uat.db
-1400509a02181e394693ea67b009c46594eac8cc4f6fed71372d0c92b7377c4f  Health-Tribe-App-device-qa/qa_server/qa_forme_demo.json

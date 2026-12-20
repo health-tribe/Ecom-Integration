@@ -1,4 +1,0 @@
-Unified+M1-M4 commerce_integration tables count after UP: 44
-PASS clean DOWN preserved 100% pre-H1 baseline parity across all baseline tables.
-PASS RE-UP restored 20261219_08 cleanly with 100% baseline parity.
-PASS guarded DOWN refused destructive rollback on live data.

@@ -1,2 +1,0 @@
-# Test report
-Original full Mac baseline reported by user: 277. Exported subset available: 122. New Phase 2B tests: 26 (11 inventory, 15 order/after-sales). Combined explicit allowlist subset: 148 passed. Mock HTTP transport exercised protected Shopify creation and historical cancellation; no network writes. Remaining 155 old tests absent from export; full Mac expected 303. See LOCAL_REGRESSION_OUTPUT.txt. Run python run_regression.py only, never unrestricted pytest.

@@ -1,8 +1,0 @@
-TrailMiddleware params: ['self', 'app', 'trail', 'oauth_callback_path']
-MerchantOAuth params: ['self', 'client_id', 'client_secret', 'public_base_url', 'required_scopes', 'store', 'transport', 'trail', 'lease_owner_prefix', 'refresh_lease_ttl_seconds', 'clock', 'callback_path']
-POST /api/notifications/ non-admin status: 403
-GET /api/notifications: 200
-PATCH /api/notifications/{id}/read: 200 read= True
-DELETE /api/notifications/{id}: 200
-POST /api/bug-reports/: 201
-HOST_REVALIDATION_PASS

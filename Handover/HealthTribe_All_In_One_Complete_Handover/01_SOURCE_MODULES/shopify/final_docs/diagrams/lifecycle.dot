@@ -1,8 +1,0 @@
-digraph G {
-graph [bgcolor="white",rankdir=TB,pad=0.12,nodesep=0.32,ranksep=0.38,fontname="DejaVu Sans"];
-node [shape=box,style="rounded,filled",fontname="DejaVu Sans",fontsize=12,color="#A6C7C3",fillcolor="#F2F7F6",fontcolor="#173447",margin="0.16,0.10"];
-edge [color="#68858F",arrowsize=0.7,fontname="DejaVu Sans",fontsize=10,fontcolor="#425B66"];
-p [label="Register existing partner\nConnection PENDING"]; o [label="OAuth invite / start / callback\nEncrypted credentials"]; v [label="Verify shop identity + required scopes\nVERIFIED"]; a [label="Activate with fresh verification\nACTIVE",fillcolor="#DDEFE8"];
-s [label="Switch / deactivate\nAtomic generation fence"]; d [label="Old connection DRAINING\nHistorical reads/actions only",fillcolor="#F9EAD8",color="#C38B4C"];
-p->o->v->a->s->d; s->a [label="new connection",constraint=false,style=dashed];
-}

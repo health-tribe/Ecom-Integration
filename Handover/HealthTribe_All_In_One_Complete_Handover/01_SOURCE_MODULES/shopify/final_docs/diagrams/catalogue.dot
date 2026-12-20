@@ -1,7 +1,0 @@
-digraph G {
-graph [bgcolor="white",rankdir=TB,pad=0.12,nodesep=0.32,ranksep=0.38,fontname="DejaVu Sans"];
-node [shape=box,style="rounded,filled",fontname="DejaVu Sans",fontsize=12,color="#A6C7C3",fillcolor="#F2F7F6",fontcolor="#173447",margin="0.16,0.10"];
-edge [color="#68858F",arrowsize=0.7,fontname="DejaVu Sans",fontsize=10,fontcolor="#425B66"];
-a [label="INITIAL / INCREMENTAL\nStart or resume one OPEN job"]; b [label="Fetch bounded provider page\nNormalize external variant identity"]; c [label="Stage + cursor + revision commit"]; d [label="More pages?",shape=diamond,style="filled",fillcolor="#EDF3F6"]; e [label="Publish complete snapshot\nRetire missing items on full import",fillcolor="#DDEFE8"]; f [label="Eligible central SKU mapping\nVersioned active map; prices stay canonical"];
-a->b->c->d; d->b [label="yes / saved job",constraint=false]; d->e [label="no"]; e->f;
-}

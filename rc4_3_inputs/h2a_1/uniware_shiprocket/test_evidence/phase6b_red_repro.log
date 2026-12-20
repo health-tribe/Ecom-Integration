@@ -1,9 +1,0 @@
-=== REPRODUCE RV-24: Pinned PDF transport stream AssertionError ===
-RV-24 REPRODUCED: AssertionError: AssertionError()
-
-=== REPRODUCE RV-25: Slow DNS outside total_timeout_seconds ===
-RV-25 REPRODUCED: succeeded after 0.156s despite total_timeout_seconds=0.05s (size=14)
-
-=== REPRODUCE RV-26: IPv4-mapped IPv6 policy inconsistency ===
-_is_public_ip('::ffff:93.184.216.34') = True
-_is_public_ip('::ffff:127.0.0.1') = False

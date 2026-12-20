@@ -1,1 +1,0 @@
-"""Ticket domain service package."""

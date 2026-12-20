@@ -1,5 +1,0 @@
-=== flutter analyze lib ===
-Analyzing lib...                                                
-No issues found! (ran in 3.4s)
-=== flutter test -j 1 ===
-00:00 +0: loading /Users/nirmalapanchole/health-tribe-integrations/canonical_repositories/app/test/phase3_onboarding_fast_path_test.dart

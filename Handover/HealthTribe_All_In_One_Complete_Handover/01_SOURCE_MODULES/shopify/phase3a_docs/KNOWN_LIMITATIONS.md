@@ -1,5 +1,0 @@
-# Limitations
-- Must wire webhook_db explicitly to the existing authenticated durable inbox. Store-wide invalidation may refresh unaffected SKUs; retention/purge and inbox recreation require explicit cache invalidation and provider refresh. Cross-DB race remains; no stock reservation or absolute freshness guarantee. No background refresh introduced.
-- Maintenance requires all Phase 2B writers upgraded, local flock-capable filesystem and trusted caller with authorized partner scope. No automatic abandoned claim timer. Generic adapter claim recovery and underlying ledger IN_PROGRESS transition remain pending. Existing evidence lookup does not fetch live Shopify data.
-- Unknown refund/return outcomes without confirmed evidence remain blocked for manual review. Existing cancellation evidence may require additional financial validation. Legacy backfill requires canonical order ownership and original reference source. No live E2E, production readiness or backend integration claim.
-- Full regression and Python 3.9 runtime pending. Previous phase limitations remain.

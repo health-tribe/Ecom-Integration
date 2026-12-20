@@ -1,2 +1,0 @@
-# Implementation status
-2A: Mac regression reported 277/277. 2B inventory, optional warehouse scope, order routing, after-sales services, 14 API routes, reference SQLite, Shopify test-only adapter and offline fixtures implemented. 148/148 available tests passed (122 old + 26 new). Mac full gate expected 303. 2C not started. Backend wiring, live dummy read acceptance and production readiness remain pending.

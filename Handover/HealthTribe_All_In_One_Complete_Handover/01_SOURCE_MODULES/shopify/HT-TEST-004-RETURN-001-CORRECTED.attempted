@@ -1,1 +1,0 @@
-{"input": {"orderId": "gid://shopify/Order/19125215264802", "notifyCustomer": false, "returnLineItems": [{"fulfillmentLineItemId": "gid://shopify/FulfillmentLineItem/18966240854050", "quantity": 1, "returnReason": "DEFECTIVE", "returnReasonNote": "HT-TEST-004-RETURN-001: Simulated defective item"}]}}

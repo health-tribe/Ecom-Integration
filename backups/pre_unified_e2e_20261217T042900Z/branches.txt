@@ -1,3 +1,0 @@
-+ feat/discover-product-journey
-* main
-  remotes/origin/main

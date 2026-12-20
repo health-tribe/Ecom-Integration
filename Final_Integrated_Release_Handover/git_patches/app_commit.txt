@@ -1,5 +1,0 @@
-commit 82db3782b38985b8a6b4602caf3197295caf6128
-Author: Nirmala Panchole <tech.healthtribe@gmail.com>
-Date:   Sat Dec 19 01:31:11 2026 +0530
-
-    feat(app): real Razorpay membership checkout, restart recovery, checkout-bound coins & admin-driven KliK guide

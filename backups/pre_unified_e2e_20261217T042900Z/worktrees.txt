@@ -1,2 +1,0 @@
-/Users/nirmalapanchole/health-tribe-integrations         5e07423 [main]
-/Users/nirmalapanchole/health-tribe-discover-product-wt  27e2a80 [feat/discover-product-journey]

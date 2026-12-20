@@ -1,7 +1,0 @@
-5e07423 Push latest Discover, Care Intelligence, Customer Support, Web Admin, Device QA, and Handover updates
-2e8cf6f Update HealthTribe Care Intelligence V1.2 handover artifacts and patches
-9eaad69 Release Health Tribe Care Intelligence V1.2 final safety and host interaction hardening
-1aad50d Add Care Intelligence, web admin customer support, integration updates, and handover docs
-9078266 Include Health-Tribe-App-integration source files
-5cdcecd Shopify integration, customer care backen & front end, Custumer engagement front end
-0a06163 Ecom Integration

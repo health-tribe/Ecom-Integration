@@ -1,5 +1,0 @@
-PG_VERSION: PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin25.6.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit
-CLEAN_DB (stage5_audit_clean_40a02848): support UP=52 tables (167 indexes) -> DOWN=0 -> RE-UP=52
-EXIST_DB AFTER FULL UP: support=52, stage3_*=10, commerce_integration_*=26
-EXIST_DB AFTER ROLLBACK: support=0, stage3_*=0, commerce_integration_*=0, preserved_quiet_hours=23, preserved_challenge=Stage5PreExistingChallenge
-DISPOSABLE_DBS_CLEANED_UP

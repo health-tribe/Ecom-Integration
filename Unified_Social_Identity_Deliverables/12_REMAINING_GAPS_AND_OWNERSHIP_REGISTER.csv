@@ -1,7 +1,0 @@
-Area,Item,Status,Owner,Notes
-P2P Direct Chat,"Internal peer-to-peer user DM for `Send in chat` button",DEFERRED_NO_BACKEND,Backend / Product,"No P2P chat backend exists yet; `InviteBuddyShareSheet.isInternalPeerChatAvailable = false` honestly gates unsupported button rather than simulating chat."
-Android Native Build,"Android Gradle/APK build and device verification",BLOCKED_WITH_REASON,Local Environment,"`ANDROID_HOME` unset; `adb` and `sdkmanager` unavailable on this Mac."
-Physical iPhone Install,"Deploy `Runner.app` onto `Admin’s iPhone` (`00008120-000A4D2036C3A01E`)",PENDING_FOUNDER_APPROVAL,Founder / QA,"Debug `Runner.app` compiled cleanly; device install held to preserve existing founder data."
-Pre-existing Local DB Schema,"`test_profile_avatar_media.py::test_05` (`public.moderation_content_state` missing in Phase 6 snapshot)",PRE_EXISTING_SNAPSHOT_GAP,Backend Migration Baseline,"Unrelated pre-existing moderation table absent in this DB clone; profile avatar S3 & PII checks verified independently."
-Pre-existing Stale Flutter Test,"`test/challenge_hub_dynamic_test.dart` asserting removed `'Snap your progress'` copy",PRE_EXISTING_TEST_DRIFT,QA / Challenges,"Superseded by `ucge_dynamic_challenge_test.dart` & `challenge_hub_unified_layout_test.dart` (`2/2` and `1/1` passed)."
-Live S3 Credentials,"Production/Staging AWS S3 bucket credentials",ENVIRONMENT_ISOLATION,DevOps,"Local runs verified cleanly against `integrations/storage.py` with `LOCAL_STORAGE_ENABLED=true` without modifying AWS buckets or staging config."
