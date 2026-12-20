@@ -29,6 +29,7 @@
 | [`DEVELOPMENT_BACKLOG.md`](./DEVELOPMENT_BACKLOG.md) | Prioritized `GAP-01..03` (deferred), disabled Prod ECS flags, Legal `DRAFT` docs, `PROPOSED` SQL, and DB/device approvals |
 | [`RELEASE_SOP.md`](./RELEASE_SOP.md) | Pre/post-task workflow, Admin Prod vs UAT build isolation, **4-step safe push sequence**, safety prohibitions, and rollback policy |
 | [`CLEANUP_REPORT.md`](./CLEANUP_REPORT.md) | Storage cleanup log (`6.1 GiB -> 52 GiB` free), removed scopes `1–4`, retained standalone package justification |
+| [`DESIGN_AND_METHODOLOGY_HANDOVER.md`](./DESIGN_AND_METHODOLOGY_HANDOVER.md) | Supplementary Figma (`G4mbhkDGnL0x50vlNR5MmI`), FigJam (`coxhDtMBHHY7pvY0rfvIg9`), Phases A–G workflow & validation standards *(2026-12-20)* |
 
 Component-level references (keep updated on component changes):
 - Backend: [`canonical_repositories/backend/memory.md`](./canonical_repositories/backend/memory.md), [`canonical_repositories/backend/README.md`](./canonical_repositories/backend/README.md)

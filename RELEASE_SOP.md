@@ -7,7 +7,7 @@
 
 ## 1. Mandatory Pre-Task Checklist (Every Session)
 
-1. Read [`memory.md`](./memory.md) and component `memory.md` / `AGENTS.md` files (`canonical_repositories/backend/memory.md`, `canonical_repositories/admin/AGENTS.md`, `canonical_repositories/admin/memory.md`, `canonical_repositories/app/memory.md`).
+1. Read [`memory.md`](./memory.md), [`DESIGN_AND_METHODOLOGY_HANDOVER.md`](./DESIGN_AND_METHODOLOGY_HANDOVER.md) (including Master FigJam `coxhDtMBHHY7pvY0rfvIg9?node-id=40-4098` & Figma `G4mbhkDGnL0x50vlNR5MmI`), and component `memory.md` / `AGENTS.md` files (`canonical_repositories/backend/memory.md`, `canonical_repositories/admin/AGENTS.md`, `canonical_repositories/admin/memory.md`, `canonical_repositories/app/memory.md`).
 2. Verify active branch & clean state in each canonical repo (never clone duplicate copies or spin up ad-hoc worktrees):
    - Backend (`canonical_repositories/backend`) -> `local-testing`
    - Admin (`canonical_repositories/admin`) -> `local_testing`
