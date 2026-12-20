@@ -22,9 +22,9 @@ from typing import Any
 import httpx
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-QA_SERVER_DIR = REPO_ROOT / "Health-Tribe-App-device-qa/qa_server"
+QA_SERVER_DIR = REPO_ROOT / "qa_tools/qa_server"
 QA_SERVER_SCRIPT = QA_SERVER_DIR / "run_qa_backend.py"
-FLUTTER_DIR = REPO_ROOT / "Health-Tribe-App-device-qa"
+FLUTTER_DIR = REPO_ROOT / "canonical_repositories/app"
 WEB_ADMIN_DIR = REPO_ROOT / "web_admin_customer_support"
 WEB_ADMIN_E2E_SCRIPT = WEB_ADMIN_DIR / "scripts/run_browser_operational_e2e.mjs"
 PYTHON_BIN = str(REPO_ROOT / "shopify/.venv/bin/python")
@@ -32,7 +32,7 @@ E2E_PORT = 8799
 WEB_PORT = 4177
 WEBHOOK_SECRET = "ht-qa-shopify-webhook-secret"
 
-DEFAULT_HANDOVER_DIR = REPO_ROOT / "Handover/HealthTribe_Unified_E2E_Hardened_Final"
+DEFAULT_HANDOVER_DIR = REPO_ROOT / "qa_tools/runtime/unified_e2e"
 
 
 def _git_commit() -> str:

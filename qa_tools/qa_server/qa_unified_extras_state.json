@@ -1,0 +1,487 @@
+{
+  "goals_by_user": {
+    "cust-demo-1": {
+      "daily_calories": 2100,
+      "daily_protein": 130,
+      "daily_carbs": 210,
+      "daily_fat": 65,
+      "daily_fiber": 32
+    },
+    "cust-demo-2": {
+      "daily_calories": 1850,
+      "daily_protein": 100,
+      "daily_carbs": 190,
+      "daily_fat": 55,
+      "daily_fiber": 28
+    }
+  },
+  "diary_by_user": {
+    "cust-demo-1": {
+      "2026-12-17": {
+        "breakfast": [
+          {
+            "id": "de-c1-bf1",
+            "name": "Masala Oats Bowl",
+            "calories": 240,
+            "protein": 8.5,
+            "carbs": 38.0,
+            "fat": 5.5,
+            "fiber": 6.2,
+            "quantity": 1,
+            "unit": "bowl",
+            "serving_description": "1 bowl (220g)",
+            "icon": "oatmeal",
+            "source": "simulated_qa_inference"
+          },
+          {
+            "id": "de-c1-bf2",
+            "name": "Filter Coffee (Low Sugar)",
+            "calories": 55,
+            "protein": 2.0,
+            "carbs": 5.5,
+            "fat": 2.5,
+            "fiber": 0.0,
+            "quantity": 1,
+            "unit": "cup",
+            "serving_description": "1 cup (150ml)",
+            "icon": "coffee",
+            "source": "simulated_qa_inference"
+          }
+        ],
+        "lunch": [
+          {
+            "id": "de-c1-ln1",
+            "name": "Moong Dal Khichdi & Curd",
+            "calories": 390,
+            "protein": 15.0,
+            "carbs": 58.0,
+            "fat": 9.0,
+            "fiber": 8.0,
+            "quantity": 1,
+            "unit": "plate",
+            "serving_description": "1 medium bowl + 100g curd",
+            "icon": "rice",
+            "source": "simulated_qa_inference"
+          }
+        ],
+        "dinner": [
+          {
+            "id": "de-29eac60b",
+            "name": "Tracked Meal",
+            "calories": 0.0,
+            "protein": 0.0,
+            "carbs": 0.0,
+            "fat": 0.0,
+            "fiber": 0.0,
+            "quantity": 1,
+            "unit": "serving",
+            "serving_description": null,
+            "source": "ai_scan"
+          },
+          {
+            "id": "de-477cf5b6",
+            "name": "Tracked Meal",
+            "calories": 0.0,
+            "protein": 0.0,
+            "carbs": 0.0,
+            "fat": 0.0,
+            "fiber": 0.0,
+            "quantity": 1,
+            "unit": "serving",
+            "serving_description": null,
+            "source": "ai_scan"
+          },
+          {
+            "id": "de-629fb585",
+            "name": "Tracked Meal",
+            "calories": 0.0,
+            "protein": 0.0,
+            "carbs": 0.0,
+            "fat": 0.0,
+            "fiber": 0.0,
+            "quantity": 1,
+            "unit": "serving",
+            "serving_description": null,
+            "source": "ai_scan"
+          }
+        ],
+        "snacks": [
+          {
+            "id": "de-c1-sn1",
+            "name": "FORME Protein Bar \u2013 Dark Chocolate Crunch",
+            "calories": 210,
+            "protein": 20.0,
+            "carbs": 18.0,
+            "fat": 6.5,
+            "fiber": 5.0,
+            "quantity": 1,
+            "unit": "bar",
+            "serving_description": "1 bar (60g)",
+            "icon": "snack",
+            "source": "simulated_qa_inference"
+          }
+        ]
+      },
+      "2026-12-16": {
+        "breakfast": [
+          {
+            "id": "de-c1-y-bf1",
+            "name": "Idli & Sambar",
+            "calories": 260,
+            "protein": 8.0,
+            "carbs": 50.0,
+            "fat": 2.5,
+            "fiber": 4.8,
+            "quantity": 3,
+            "unit": "pieces",
+            "serving_description": "3 steamed idlis + 1 cup sambar",
+            "icon": "plate",
+            "source": "simulated_qa_inference"
+          }
+        ],
+        "lunch": [
+          {
+            "id": "de-c1-y-ln1",
+            "name": "Grilled Paneer Quinoa Bowl",
+            "calories": 485,
+            "protein": 28.0,
+            "carbs": 42.0,
+            "fat": 21.0,
+            "fiber": 7.5,
+            "quantity": 1,
+            "unit": "bowl",
+            "serving_description": "1 bowl (340g)",
+            "icon": "salad",
+            "source": "simulated_qa_inference"
+          }
+        ],
+        "dinner": [
+          {
+            "id": "de-c1-y-dn1",
+            "name": "Moong Dal Khichdi & Curd",
+            "calories": 390,
+            "protein": 15.0,
+            "carbs": 58.0,
+            "fat": 9.0,
+            "fiber": 8.0,
+            "quantity": 1,
+            "unit": "plate",
+            "serving_description": "1 medium bowl + 100g curd",
+            "icon": "rice",
+            "source": "simulated_qa_inference"
+          }
+        ],
+        "snacks": [
+          {
+            "id": "de-c1-y-sn1",
+            "name": "FORME Nutrition BCAA \u2013 Citrus Lime",
+            "calories": 25,
+            "protein": 5.0,
+            "carbs": 1.0,
+            "fat": 0.0,
+            "fiber": 0.0,
+            "quantity": 1,
+            "unit": "scoop",
+            "serving_description": "1 scoop (10g) in 300ml water",
+            "icon": "drink",
+            "source": "simulated_qa_inference"
+          }
+        ]
+      },
+      "2026-12-14": {
+        "breakfast": [],
+        "lunch": [],
+        "dinner": [],
+        "snacks": []
+      },
+      "2026-12-15": {
+        "breakfast": [],
+        "lunch": [],
+        "dinner": [],
+        "snacks": []
+      },
+      "2026-12-18": {
+        "breakfast": [],
+        "lunch": [],
+        "dinner": [],
+        "snacks": []
+      },
+      "2026-12-19": {
+        "breakfast": [],
+        "lunch": [],
+        "dinner": [],
+        "snacks": []
+      },
+      "2026-12-20": {
+        "breakfast": [],
+        "lunch": [],
+        "dinner": [],
+        "snacks": []
+      }
+    },
+    "cust-demo-2": {
+      "2026-12-17": {
+        "breakfast": [
+          {
+            "id": "de-c2-bf1",
+            "name": "Boiled Eggs",
+            "calories": 156,
+            "protein": 12.6,
+            "carbs": 1.2,
+            "fat": 10.6,
+            "fiber": 0.0,
+            "quantity": 2,
+            "unit": "eggs",
+            "serving_description": "2 large eggs",
+            "icon": "egg",
+            "source": "simulated_qa_inference"
+          }
+        ],
+        "lunch": [
+          {
+            "id": "de-c2-ln1",
+            "name": "Grilled Paneer Quinoa Bowl",
+            "calories": 485,
+            "protein": 28.0,
+            "carbs": 42.0,
+            "fat": 21.0,
+            "fiber": 7.5,
+            "quantity": 1,
+            "unit": "bowl",
+            "serving_description": "1 bowl (340g)",
+            "icon": "salad",
+            "source": "simulated_qa_inference"
+          }
+        ],
+        "dinner": [],
+        "snacks": []
+      }
+    }
+  },
+  "meals_by_user": {
+    "cust-demo-1": {},
+    "cust-demo-2": {}
+  },
+  "chats_by_user": {
+    "cust-demo-1": {},
+    "cust-demo-2": {}
+  },
+  "inferences": {
+    "inf-qa-7d8f7b0d": {
+      "inference_id": "inf-qa-7d8f7b0d",
+      "items": [
+        {
+          "id": "food-masala-oats",
+          "name": "Masala Oats Bowl",
+          "calories": 240,
+          "protein": 8.5,
+          "carbs": 38.0,
+          "fat": 5.5,
+          "fiber": 6.2,
+          "quantity": 1,
+          "unit": "bowl",
+          "serving_description": "1 bowl (220g)",
+          "icon": "oatmeal",
+          "source": "simulated_qa_inference"
+        },
+        {
+          "id": "food-boiled-eggs",
+          "name": "Boiled Eggs",
+          "calories": 156,
+          "protein": 12.6,
+          "carbs": 1.2,
+          "fat": 10.6,
+          "fiber": 0.0,
+          "quantity": 2,
+          "unit": "eggs",
+          "serving_description": "2 large eggs",
+          "icon": "egg",
+          "source": "simulated_qa_inference"
+        }
+      ],
+      "total": {
+        "calories": 396.0,
+        "protein": 21.1,
+        "carbs": 39.2,
+        "fat": 16.1,
+        "fiber": 6.2
+      },
+      "filename": "klik_meal_scan.jpg",
+      "content_type": "image/jpeg",
+      "simulated_qa_inference": true,
+      "source_mode": "simulated_qa_inference",
+      "message": "Simulated local KliK server inference (native camera/ML Kit run on-device).",
+      "timings": {
+        "upload_to_backend_ms": 12,
+        "upload_to_storage_ms": 8,
+        "ai_ms": 95,
+        "response_build_ms": 6
+      }
+    },
+    "inf-qa-a3b6eeaa": {
+      "inference_id": "inf-qa-a3b6eeaa",
+      "items": [
+        {
+          "id": "food-masala-oats",
+          "name": "Masala Oats Bowl",
+          "calories": 240,
+          "protein": 8.5,
+          "carbs": 38.0,
+          "fat": 5.5,
+          "fiber": 6.2,
+          "quantity": 1,
+          "unit": "bowl",
+          "serving_description": "1 bowl (220g)",
+          "icon": "oatmeal",
+          "source": "simulated_qa_inference"
+        },
+        {
+          "id": "food-boiled-eggs",
+          "name": "Boiled Eggs",
+          "calories": 156,
+          "protein": 12.6,
+          "carbs": 1.2,
+          "fat": 10.6,
+          "fiber": 0.0,
+          "quantity": 2,
+          "unit": "eggs",
+          "serving_description": "2 large eggs",
+          "icon": "egg",
+          "source": "simulated_qa_inference"
+        }
+      ],
+      "total": {
+        "calories": 396.0,
+        "protein": 21.1,
+        "carbs": 39.2,
+        "fat": 16.1,
+        "fiber": 6.2
+      },
+      "filename": "klik_meal_scan.jpg",
+      "content_type": "image/jpeg",
+      "simulated_qa_inference": true,
+      "source_mode": "simulated_qa_inference",
+      "message": "Simulated local KliK server inference (native camera/ML Kit run on-device).",
+      "timings": {
+        "upload_to_backend_ms": 12,
+        "upload_to_storage_ms": 8,
+        "ai_ms": 95,
+        "response_build_ms": 6
+      }
+    }
+  },
+  "enrollments_by_user": {
+    "cust-demo-1": {
+      "chg-qa-steps-1": {
+        "enrollment_id": "enr-c1-steps",
+        "status": "ONGOING",
+        "enrollment_status": "ACTIVE",
+        "joined_at": "2026-12-14T16:37:00.391536+05:30",
+        "current_day": 4,
+        "completed_days": 3,
+        "current_streak": 3,
+        "longest_streak": 3,
+        "progress_percentage": 57
+      },
+      "chg-qa-nutrition-1": {
+        "enrollment_id": "enr-c1-nutrition",
+        "status": "ONGOING",
+        "enrollment_status": "ACTIVE",
+        "joined_at": "2026-12-15T16:37:00.391540+05:30",
+        "current_day": 3,
+        "completed_days": 2,
+        "current_streak": 2,
+        "longest_streak": 2,
+        "progress_percentage": 43
+      }
+    },
+    "cust-demo-2": {
+      "chg-qa-sleep-1": {
+        "enrollment_id": "enr-c2-sleep",
+        "status": "ONGOING",
+        "enrollment_status": "ACTIVE",
+        "joined_at": "2026-12-16T16:37:00.391543+05:30",
+        "current_day": 2,
+        "completed_days": 1,
+        "current_streak": 1,
+        "longest_streak": 1,
+        "progress_percentage": 20
+      }
+    }
+  },
+  "wallet_tx_by_user": {
+    "cust-demo-1": [
+      {
+        "id": "wtx-c1-1",
+        "flow": "EARNED",
+        "coin_denomination": "GOLD",
+        "amount": 20,
+        "silver_equivalent": 20000,
+        "inr_equivalent": 20,
+        "silver_per_gold": 1000,
+        "reason": "FORME BCAA Purchase Reward (QA Simulated)",
+        "created_at": "2026-12-16T16:37:00.391545+05:30"
+      },
+      {
+        "id": "wtx-c1-2",
+        "flow": "EARNED",
+        "coin_denomination": "SILVER",
+        "amount": 500,
+        "silver_equivalent": 500,
+        "inr_equivalent": 0.5,
+        "silver_per_gold": 1000,
+        "reason": "7-Day Step Streak Bonus (QA Simulated)",
+        "created_at": "2026-12-17T08:37:00.391547+05:30"
+      }
+    ],
+    "cust-demo-2": [
+      {
+        "id": "wtx-c2-1",
+        "flow": "EARNED",
+        "coin_denomination": "SILVER",
+        "amount": 250,
+        "silver_equivalent": 250,
+        "inr_equivalent": 0.25,
+        "silver_per_gold": 1000,
+        "reason": "Sleep Check-In Bonus (QA Simulated)",
+        "created_at": "2026-12-17T10:37:00.391549+05:30"
+      }
+    ]
+  },
+  "gamification_by_user": {
+    "cust-demo-1": {
+      "available_balance": 200,
+      "lifetime_points": 200,
+      "active_streak_days": 2,
+      "transactions": []
+    }
+  },
+  "notifications_by_user": {
+    "cust-demo-1": [
+      {
+        "id": "notif-c1-1",
+        "user_id": "cust-demo-1",
+        "title": "Welcome to Unified Stage 1 QA",
+        "body": "Explore Discover, KliK, YAP, Run & Customer Care on cust-demo-1.",
+        "type": "qa_local_info",
+        "is_read": false,
+        "created_at": "2026-12-17T14:37:00.391551+05:30",
+        "deep_link": "healthtribe://challenges/chg-qa-steps-1"
+      }
+    ],
+    "cust-demo-2": [
+      {
+        "id": "notif-c2-1",
+        "user_id": "cust-demo-2",
+        "title": "Secondary QA Account Active",
+        "body": "Isolated account notifications for cust-demo-2.",
+        "type": "qa_local_info",
+        "is_read": false,
+        "created_at": "2026-12-17T15:37:00.391553+05:30",
+        "deep_link": "healthtribe://challenges/chg-qa-sleep-1"
+      }
+    ]
+  },
+  "push_tokens_by_device": {},
+  "user_profiles": {}
+}

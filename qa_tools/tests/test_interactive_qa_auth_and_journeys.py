@@ -20,7 +20,7 @@ def _load_isolated_qa_app(tmp_path: Path, monkeypatch):
     monkeypatch.setenv("HT_QA_HEALTH_STATE_PATH", str(tmp_path / "health_state.json"))
     monkeypatch.setenv("HT_QA_FORME_DEMO_PATH", str(tmp_path / "forme_demo.json"))
 
-    qa_server_dir = Path(__file__).resolve().parents[2] / "Health-Tribe-App-device-qa" / "qa_server"
+    qa_server_dir = Path(__file__).resolve().parents[2] / "qa_tools" / "qa_server"
     if str(qa_server_dir) not in sys.path:
         sys.path.insert(0, str(qa_server_dir))
 

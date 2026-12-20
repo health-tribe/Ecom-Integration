@@ -1,12 +1,12 @@
 [submodule "canonical_repositories/admin"]
 	path = canonical_repositories/admin
 	url = https://github.com/health-tribe/learn-hub.git
-	branch = integrate/stage5-final-admin
+	branch = local_testing
 [submodule "canonical_repositories/app"]
 	path = canonical_repositories/app
 	url = https://github.com/health-tribe/Health-Tribe-App.git
-	branch = fix/p0-ai-quality-regression
+	branch = aws-production-migration
 [submodule "canonical_repositories/backend"]
 	path = canonical_repositories/backend
 	url = https://github.com/health-tribe/htt-flutter.git
-	branch = integrate/canonical-full-stack-closure
+	branch = local-testing

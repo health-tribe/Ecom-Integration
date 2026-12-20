@@ -1,7 +1,7 @@
 """Hardened Backend Integration & Security Boundary Verification Suite.
 
 Uses ONLY isolated tmp_path persistence files and SQLite databases — NEVER
-reads or mutates Health-Tribe-App-device-qa/qa_server interactive files.
+reads or mutates qa_tools/qa_server interactive files.
 """
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from fastapi.testclient import TestClient
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-QA_SERVER_DIR = REPO_ROOT / "Health-Tribe-App-device-qa" / "qa_server"
+QA_SERVER_DIR = REPO_ROOT / "qa_tools" / "qa_server"
 for p in (str(REPO_ROOT), str(QA_SERVER_DIR)):
     if p not in sys.path:
         sys.path.insert(0, p)

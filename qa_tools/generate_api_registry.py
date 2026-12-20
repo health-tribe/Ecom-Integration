@@ -12,7 +12,7 @@ from typing import Any
 from fastapi.routing import APIRoute
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-QA_SERVER_DIR = REPO_ROOT / "Health-Tribe-App-device-qa" / "qa_server"
+QA_SERVER_DIR = REPO_ROOT / "qa_tools" / "qa_server"
 for p in (str(REPO_ROOT), str(QA_SERVER_DIR)):
     if p not in sys.path:
         sys.path.insert(0, p)
@@ -180,7 +180,7 @@ if __name__ == "__main__":
     out = Path(
         sys.argv[1]
         if len(sys.argv) > 1
-        else str(REPO_ROOT / "Handover/HealthTribe_Unified_E2E_Hardened_Final/API_REGISTRY.json")
+        else str(REPO_ROOT / "qa_tools/runtime/API_REGISTRY.json")
     )
     reg = generate_api_registry(output_path=out)
     print(

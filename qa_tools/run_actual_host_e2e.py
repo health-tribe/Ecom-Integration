@@ -19,10 +19,10 @@ import httpx
 import uvicorn
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-ADMIN_HOST_ROOT = Path.home() / "health-tribe-admin-host"
-EVIDENCE_DIR = REPO_ROOT / "Handover" / "HealthTribe_Actual_Host_E2E_Evidence"
+ADMIN_HOST_ROOT = REPO_ROOT / "canonical_repositories" / "admin"
+EVIDENCE_DIR = REPO_ROOT / "qa_tools" / "runtime" / "actual_host_e2e_evidence"
 SCREENSHOT_DIR = EVIDENCE_DIR / "screenshots"
-QA_SERVER_DIR = REPO_ROOT / "Health-Tribe-App-device-qa" / "qa_server"
+QA_SERVER_DIR = REPO_ROOT / "qa_tools" / "qa_server"
 
 QA_INTERACTIVE_FILES = [
     QA_SERVER_DIR / "qa_commerce_state.json",
@@ -403,7 +403,7 @@ def main() -> int:
             flut_env["HT_TEST_BACKEND_URL"] = api_base
             flut_res = subprocess.run(
                 ["flutter", "test", "--dart-define=FLAVOR=dev", f"--dart-define=API_BASE_URL={api_base}", "test/customer_support_local_backend_e2e_test.dart"],
-                cwd=str(REPO_ROOT / "Health-Tribe-App-integration"),
+                cwd=str(REPO_ROOT / "canonical_repositories" / "app"),
                 env=flut_env,
                 capture_output=True,
                 text=True,

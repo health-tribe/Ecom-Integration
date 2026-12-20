@@ -7,7 +7,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-QA_SERVER_DIR = REPO_ROOT / "Health-Tribe-App-device-qa" / "qa_server"
+QA_SERVER_DIR = REPO_ROOT / "qa_tools" / "qa_server"
 if str(QA_SERVER_DIR) not in sys.path:
     sys.path.insert(0, str(QA_SERVER_DIR))
 
